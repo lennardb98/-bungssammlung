@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getExercises, deleteExercise } from "@/lib/db";
+import { subscribeToExercises, deleteExercise } from "@/lib/db";
 import { Exercise } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,17 +28,16 @@ export function BrowseTab() {
   const [deleteError, setDeleteError] = useState(false);
 
   useEffect(() => {
-    const loadData = () => setExercises(getExercises());
-    loadData();
-    const interval = setInterval(loadData, 2000);
-    return () => clearInterval(interval);
+    const unsubscribe = subscribeToExercises((data) => {
+      setExercises(data);
+    });
+    return () => unsubscribe();
   }, []);
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (deletePassword === "1912") {
       if (deleteId) {
-        deleteExercise(deleteId);
-        setExercises(getExercises());
+        await deleteExercise(deleteId);
       }
       setDeleteId(null);
       setDeletePassword("");

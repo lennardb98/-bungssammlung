@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { saveExercise, getExercises } from "@/lib/db";
+import { saveExercise, getExercisesAsync } from "@/lib/db";
 import { UploadCloud } from "lucide-react";
 
 export function UploadTab() {
@@ -28,12 +28,15 @@ export function UploadTab() {
   const [existingGoals, setExistingGoals] = useState<string[]>([]);
 
   useEffect(() => {
-    const exercises = getExercises();
-    setExistingTypes(Array.from(new Set(exercises.map(e => e.type).filter(Boolean))));
-    setExistingPrinciples(Array.from(new Set(exercises.map(e => e.principle).filter(Boolean))));
-    setExistingMethods(Array.from(new Set(exercises.map(e => e.methods).filter(Boolean))));
-    setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
-    setExistingGoals(Array.from(new Set(exercises.map(e => e.goal).filter(Boolean))));
+    const loadData = async () => {
+      const exercises = await getExercisesAsync();
+      setExistingTypes(Array.from(new Set(exercises.map(e => e.type).filter(Boolean))));
+      setExistingPrinciples(Array.from(new Set(exercises.map(e => e.principle).filter(Boolean))));
+      setExistingMethods(Array.from(new Set(exercises.map(e => e.methods).filter(Boolean))));
+      setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
+      setExistingGoals(Array.from(new Set(exercises.map(e => e.goal).filter(Boolean))));
+    };
+    loadData();
   }, []);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,36 +50,41 @@ export function UploadTab() {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name || !image) {
       alert("Bitte gib einen Namen ein und lade eine Skizze hoch.");
       return;
     }
 
-    saveExercise({
-      name, trainer, goal, type, players, phase, principle, methods, procedure, coaching, image
-    });
+    try {
+      await saveExercise({
+        name, trainer, goal, type, players, phase, principle, methods, procedure, coaching, image
+      });
 
-    if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);
-    if (principle && !existingPrinciples.includes(principle)) setExistingPrinciples(prev => [...prev, principle]);
-    if (methods && !existingMethods.includes(methods)) setExistingMethods(prev => [...prev, methods]);
-    if (trainer && !existingTrainers.includes(trainer)) setExistingTrainers(prev => [...prev, trainer]);
-    if (goal && !existingGoals.includes(goal)) setExistingGoals(prev => [...prev, goal]);
+      if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);
+      if (principle && !existingPrinciples.includes(principle)) setExistingPrinciples(prev => [...prev, principle]);
+      if (methods && !existingMethods.includes(methods)) setExistingMethods(prev => [...prev, methods]);
+      if (trainer && !existingTrainers.includes(trainer)) setExistingTrainers(prev => [...prev, trainer]);
+      if (goal && !existingGoals.includes(goal)) setExistingGoals(prev => [...prev, goal]);
 
-    // Reset form
-    setImage("");
-    setName("");
-    setTrainer("");
-    setGoal("");
-    setType("");
-    setPlayers("");
-    setPhase("");
-    setPrinciple("");
-    setMethods("");
-    setProcedure("");
-    setCoaching("");
-    
-    alert("Übung erfolgreich gespeichert!");
+      // Reset form
+      setImage("");
+      setName("");
+      setTrainer("");
+      setGoal("");
+      setType("");
+      setPlayers("");
+      setPhase("");
+      setPrinciple("");
+      setMethods("");
+      setProcedure("");
+      setCoaching("");
+      
+      alert("Übung erfolgreich gespeichert!");
+    } catch (error) {
+      console.error("Fehler beim Speichern:", error);
+      alert("Es gab einen Fehler beim Speichern der Übung.");
+    }
   };
 
   return (
