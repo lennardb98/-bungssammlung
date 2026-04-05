@@ -13,3 +13,12 @@ export interface Exercise {
   image: string;
   createdAt: number;
 }
+
+export interface TrainingSession {
+  id: string;
+  title: string;
+  date: string;
+  notes: string;
+  exerciseIds: string[];
+  createdAt: number;
+}

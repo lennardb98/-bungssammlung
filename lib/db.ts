@@ -1,8 +1,9 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
-import { Exercise } from '../types';
+import { Exercise, TrainingSession } from '../types';
 
 const COLLECTION_NAME = 'exercises';
+const SESSIONS_COLLECTION = 'sessions';
 
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) => {
   const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
@@ -37,4 +38,37 @@ export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>)
 
 export const deleteExercise = async (id: string): Promise<void> => {
   await deleteDoc(doc(db, COLLECTION_NAME, id));
+};
+
+export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise, 'id' | 'createdAt'>>): Promise<void> => {
+  await updateDoc(doc(db, COLLECTION_NAME, id), exercise);
+};
+
+export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => void) => {
+  const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
+  return onSnapshot(q, (snapshot) => {
+    const sessions: TrainingSession[] = [];
+    snapshot.forEach((doc) => {
+      sessions.push({ id: doc.id, ...doc.data() } as TrainingSession);
+    });
+    callback(sessions);
+  }, (error) => {
+    console.error("Error fetching sessions:", error);
+  });
+};
+
+export const saveSession = async (session: Omit<TrainingSession, 'id' | 'createdAt'>): Promise<string> => {
+  const docRef = await addDoc(collection(db, SESSIONS_COLLECTION), {
+    ...session,
+    createdAt: Date.now(),
+  });
+  return docRef.id;
+};
+
+export const updateSession = async (id: string, session: Partial<Omit<TrainingSession, 'id' | 'createdAt'>>): Promise<void> => {
+  await updateDoc(doc(db, SESSIONS_COLLECTION, id), session);
+};
+
+export const deleteSession = async (id: string): Promise<void> => {
+  await deleteDoc(doc(db, SESSIONS_COLLECTION, id));
 };

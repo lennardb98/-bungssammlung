@@ -1,0 +1,279 @@
+import React, { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
+import { drawField, drawGoal, drawPlayer, drawBall, drawCone, drawLine, drawText, getSnappedPosition, findElementIndex } from '@/lib/canvasUtils';
+import { RotateCw, AlertCircle } from 'lucide-react';
+
+interface DesignerCanvasProps {
+  elements: any[];
+  setElements: (els: any[]) => void;
+  selectedTool: string;
+  coneColor: string;
+  playerColor: string;
+  goalType: string;
+  lineColor: string;
+  fieldType: string;
+  useGrid: boolean;
+}
+
+export const DesignerCanvas = forwardRef(({
+  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid
+}: DesignerCanvasProps, ref) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [draggedElementIndex, setDraggedElementIndex] = useState<number | null>(null);
+  const [draggedPointIndex, setDraggedPointIndex] = useState<number | null>(null);
+  const [currentPath, setCurrentPath] = useState<any>(null);
+  const [contextMenu, setContextMenu] = useState<{x: number, y: number, elementIndex: number} | null>(null);
+  const [textInputPos, setTextInputPos] = useState<{x: number, y: number} | null>(null);
+  const [textInputValue, setTextInputValue] = useState("");
+
+  useImperativeHandle(ref, () => ({
+    toDataURL: () => {
+      return canvasRef.current?.toDataURL('image/png');
+    }
+  }));
+
+  const render = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    drawField(ctx, fieldType, useGrid);
+
+    elements.forEach((el, index) => {
+      const isSelected = index === draggedElementIndex;
+      if (el.type === 'player') drawPlayer(ctx, el, isSelected);
+      else if (el.type === 'ball') drawBall(ctx, el, isSelected);
+      else if (el.type === 'cone') drawCone(ctx, el, isSelected, coneColor);
+      else if (el.type === 'goal') drawGoal(ctx, el, isSelected);
+      else if (el.type === 'line') drawLine(ctx, el, isSelected);
+      else if (el.type === 'text') drawText(ctx, el, isSelected);
+    });
+
+    if (currentPath) drawLine(ctx, currentPath, false);
+  };
+
+  useEffect(() => {
+    render();
+  }, [elements, currentPath, draggedElementIndex, fieldType, selectedTool, useGrid]);
+
+  const getMousePos = (e: React.MouseEvent) => {
+    if (!canvasRef.current) return { x: 0, y: 0 };
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  };
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!canvasRef.current) return;
+    const rawPos = getMousePos(e);
+    
+    const index = findElementIndex(elements, rawPos);
+    if (index !== -1 && elements[index].type === 'goal') {
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        elementIndex: index
+      });
+    } else {
+      setContextMenu(null);
+    }
+  };
+
+  const handleRotateGoal = () => {
+    if (contextMenu && contextMenu.elementIndex !== null) {
+      const newElements = [...elements];
+      const el = newElements[contextMenu.elementIndex];
+      el.rotation = ((el.rotation || 0) + 45) % 360;
+      setElements(newElements);
+    }
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (contextMenu) setContextMenu(null);
+    if (e.button === 2) return; // Right click
+
+    if (!canvasRef.current) return;
+    const rawPos = getMousePos(e);
+    
+    const snappedPos = getSnappedPosition(rawPos, elements, fieldType, useGrid);
+    const placePos = useGrid ? snappedPos : rawPos;
+
+    if (selectedTool === 'eraser') {
+      const index = findElementIndex(elements, rawPos);
+      if (index !== -1) setElements(elements.filter((_, i) => i !== index));
+      return;
+    }
+
+    if (selectedTool === 'select') {
+      const index = findElementIndex(elements, rawPos);
+      if (index !== -1) {
+        setDraggedElementIndex(index);
+        const el = elements[index];
+        if (el.type === 'line') {
+          const dStart = Math.sqrt((el.points[0].x - rawPos.x)**2 + (el.points[0].y - rawPos.y)**2);
+          const dEnd = Math.sqrt((el.points[1].x - rawPos.x)**2 + (el.points[1].y - rawPos.y)**2);
+          setDraggedPointIndex(dStart < dEnd ? 0 : 1);
+        } else {
+          setDraggedPointIndex(null);
+        }
+      } else {
+        setDraggedElementIndex(null);
+      }
+    } else if (['line', 'pass', 'mark', 'dribble'].includes(selectedTool)) {
+      setIsDrawing(true);
+      const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid);
+      setCurrentPath({
+        type: 'line',
+        points: [snapped, snapped],
+        color: lineColor,
+        dashed: selectedTool === 'line',
+        hasArrow: selectedTool !== 'mark',
+        variant: selectedTool === 'dribble' ? 'dribble' : 'normal'
+      });
+    } else if (selectedTool === 'text') {
+      setTextInputPos(placePos);
+      setTextInputValue("");
+      return;
+    } else {
+      let newEl: any = { ...placePos };
+      if (selectedTool === 'player') {
+        newEl = {
+          ...newEl,
+          type: 'player',
+          color: playerColor,
+          label: (elements.filter(e => e.type === 'player' && e.color === playerColor).length + 1).toString()
+        };
+      } else if (selectedTool === 'ball') {
+        newEl = { ...newEl, type: 'ball' };
+      } else if (selectedTool === 'cone') {
+        newEl = { ...newEl, type: 'cone', color: coneColor };
+      } else if (selectedTool === 'goal') {
+        newEl = { ...newEl, type: 'goal', variant: goalType, rotation: 0 };
+      }
+      setElements([...elements, newEl]);
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!canvasRef.current) return;
+    const rawPos = getMousePos(e);
+
+    if (draggedElementIndex !== null && selectedTool === 'select') {
+      const newEls = [...elements];
+      const el = newEls[draggedElementIndex];
+      const movePos = useGrid ? getSnappedPosition(rawPos, elements, fieldType, useGrid) : rawPos;
+
+      if (el.type === 'line') {
+        const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, draggedElementIndex);
+        if (draggedPointIndex !== null) el.points[draggedPointIndex] = snapped;
+      } else {
+        el.x = movePos.x;
+        el.y = movePos.y;
+      }
+      setElements(newEls);
+    } else if (isDrawing && currentPath) {
+      const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid);
+      setCurrentPath((prev: any) => ({ ...prev, points: [prev.points[0], snapped] }));
+    }
+  };
+
+  const handleMouseUp = () => {
+    if (isDrawing) {
+      if (currentPath) setElements([...elements, currentPath]);
+      setIsDrawing(false);
+      setCurrentPath(null);
+    }
+    setDraggedElementIndex(null);
+    setDraggedPointIndex(null);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = () => setContextMenu(null);
+    const handleMouseUpGlobal = () => handleMouseUp();
+    window.addEventListener('click', handleClickOutside);
+    window.addEventListener('mouseup', handleMouseUpGlobal);
+    return () => {
+      window.removeEventListener('click', handleClickOutside);
+      window.removeEventListener('mouseup', handleMouseUpGlobal);
+    };
+  }, [isDrawing, elements, currentPath]);
+
+  return (
+    <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full max-w-[800px] aspect-[8/5] overflow-hidden`}>
+      {selectedTool === 'eraser' && (
+        <div className="absolute top-2 sm:top-6 left-1/2 -translate-x-1/2 bg-red-500 text-white px-3 sm:px-5 py-1 sm:py-2 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-widest flex items-center gap-1 sm:gap-2 z-10 shadow-lg">
+          <AlertCircle size={14} /> Elemente anklicken zum Entfernen
+        </div>
+      )}
+      <canvas
+        ref={canvasRef}
+        width={800}
+        height={500}
+        className={`w-full h-full ${selectedTool === 'eraser' ? 'cursor-not-allowed' : 'cursor-crosshair'}`}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onContextMenu={handleContextMenu}
+      />
+      {contextMenu && (
+        <div
+          className="fixed bg-white rounded-lg shadow-xl border border-slate-200 z-50 p-1 flex flex-col gap-1"
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={handleRotateGoal}
+            className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded transition-colors w-full text-left"
+          >
+            <RotateCw size={14} /> Drehen 45°
+          </button>
+        </div>
+      )}
+      {textInputPos && (
+        <div 
+          className="absolute z-50 bg-white p-2 rounded-xl shadow-xl border border-slate-200 flex gap-2" 
+          style={{ 
+            left: `${(textInputPos.x / 800) * 100}%`, 
+            top: `${(textInputPos.y / 500) * 100}%`,
+            transform: 'translate(-50%, -50%)'
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input
+            autoFocus
+            className="border-none outline-none bg-slate-50 px-3 py-1.5 rounded-lg text-sm w-32 focus:ring-2 focus:ring-emerald-500"
+            value={textInputValue}
+            onChange={e => setTextInputValue(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && textInputValue.trim()) {
+                setElements([...elements, { type: 'text', x: textInputPos.x, y: textInputPos.y, text: textInputValue.trim(), color: lineColor }]);
+                setTextInputPos(null);
+              } else if (e.key === 'Escape') {
+                setTextInputPos(null);
+              }
+            }}
+            placeholder="Text..."
+          />
+          <button
+            className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
+            onClick={() => {
+              if (textInputValue.trim()) {
+                setElements([...elements, { type: 'text', x: textInputPos.x, y: textInputPos.y, text: textInputValue.trim(), color: lineColor }]);
+              }
+              setTextInputPos(null);
+            }}
+          >
+            OK
+          </button>
+        </div>
+      )}
+    </div>
+  );
+});

@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { subscribeToExercises, deleteExercise } from "@/lib/db";
+import { subscribeToExercises, deleteExercise, updateExercise } from "@/lib/db";
 import { Exercise } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import jsPDF from 'jspdf';
-import { toPng } from 'html-to-image';
 
 export function BrowseTab() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -22,10 +23,30 @@ export function BrowseTab() {
   const [filterPlayers, setFilterPlayers] = useState("all");
   const [filterPrinciple, setFilterPrinciple] = useState("all");
   const [filterMethods, setFilterMethods] = useState("all");
+  const [filterFavorite, setFilterFavorite] = useState(false);
+
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    const saved = localStorage.getItem('favorites');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const toggleFavorite = (id: string) => {
+    setFavorites(prev => {
+      const newFavs = prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id];
+      localStorage.setItem('favorites', JSON.stringify(newFavs));
+      return newFavs;
+    });
+  };
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState(false);
+
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editPassword, setEditPassword] = useState("");
+  const [editError, setEditError] = useState(false);
+  const [editData, setEditData] = useState<Partial<Exercise> | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToExercises((data) => {
@@ -47,43 +68,165 @@ export function BrowseTab() {
     }
   };
 
-  const downloadPDF = async (id: string, name: string) => {
-    const element = document.getElementById(`pdf-export-${id}`);
-    if (!element) return;
+  const handleEditClick = (ex: Exercise) => {
+    setEditId(ex.id);
+    setEditData(ex);
+    setEditPassword("");
+    setEditError(false);
+  };
+
+  const confirmEditPassword = () => {
+    if (editPassword === "1912") {
+      setIsEditModalOpen(true);
+      setEditError(false);
+    } else {
+      setEditError(true);
+    }
+  };
+
+  const saveEdit = async () => {
+    if (editId && editData) {
+      const { id, createdAt, ...updateData } = editData as Exercise;
+      await updateExercise(editId, updateData);
+      setIsEditModalOpen(false);
+      setEditId(null);
+      setEditData(null);
+    }
+  };
+
+  const [exportingId, setExportingId] = useState<string | null>(null);
+
+  const downloadPDF = async (ex: Exercise) => {
+    setExportingId(ex.id);
     
     try {
-      const dataUrl = await toPng(element, { 
-        quality: 1.0, 
-        backgroundColor: '#ffffff',
-        pixelRatio: 2,
-        style: {
-          margin: '0',
-        }
-      });
-      
       const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      
-      const elementWidth = element.offsetWidth;
-      const elementHeight = element.offsetHeight;
-      
-      const ratio = elementWidth / elementHeight;
-      
-      let finalWidth = pdfWidth;
-      let finalHeight = pdfWidth / ratio;
-      
-      if (finalHeight > pdfHeight) {
-        finalHeight = pdfHeight;
-        finalWidth = finalHeight * ratio;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const margin = 20;
+      let yPos = margin;
+
+      // Header / Title
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(22);
+      const titleLines = pdf.splitTextToSize(ex.name || "Übung", pageWidth - 2 * margin);
+      pdf.text(titleLines, margin, yPos);
+      yPos += (titleLines.length * 8) + 2;
+
+      // Trainer
+      if (ex.trainer) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(12);
+        pdf.setTextColor(100, 116, 139); // slate-500
+        pdf.text(`Trainer: ${ex.trainer}`, margin, yPos);
+        yPos += 10;
       }
-      
-      const xOffset = (pdfWidth - finalWidth) / 2;
-      
-      pdf.addImage(dataUrl, 'PNG', xOffset, 0, finalWidth, finalHeight);
-      pdf.save(`${name.replace(/\s+/g, '_')}.pdf`);
+
+      pdf.setTextColor(0, 0, 0); // reset color
+      yPos += 5; // Extra space before image/details
+
+      // Image
+      if (ex.image) {
+        try {
+          const imgProps = pdf.getImageProperties(ex.image);
+          const maxImgWidth = pageWidth - 2 * margin;
+          const maxImgHeight = 100;
+          
+          let imgWidth = maxImgWidth;
+          let imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+          
+          if (imgHeight > maxImgHeight) {
+            imgHeight = maxImgHeight;
+            imgWidth = (imgProps.width * imgHeight) / imgProps.height;
+          }
+          
+          // Center image
+          const xOffset = margin + (maxImgWidth - imgWidth) / 2;
+          
+          let imgFormat = 'PNG';
+          if (ex.image.startsWith('data:image/jpeg')) imgFormat = 'JPEG';
+          else if (ex.image.startsWith('data:image/webp')) imgFormat = 'WEBP';
+          
+          pdf.addImage(ex.image, imgFormat, xOffset, yPos, imgWidth, imgHeight);
+          yPos += imgHeight + 15;
+        } catch (e) {
+          console.error("Error adding image to PDF", e);
+          yPos += 10; // Add some space even if image fails
+        }
+      }
+
+      // Details Grid
+      pdf.setFontSize(10);
+      const details = [
+        { label: "Trainingsziel:", value: ex.goal },
+        { label: "Trainingstyp:", value: ex.type },
+        { label: "Spieleranzahl:", value: ex.players },
+        { label: "Spielphase:", value: ex.phase },
+        { label: "Prinzip:", value: ex.principle },
+        { label: "Methoden:", value: ex.methods },
+      ];
+
+      let col = 0;
+      let startYGrid = yPos;
+      let maxGridY = yPos;
+
+      details.forEach((detail, index) => {
+        if (!detail.value) return;
+        
+        const x = margin + (col * ((pageWidth - 2 * margin) / 2));
+        const y = startYGrid + (Math.floor(index / 2) * 8);
+        
+        pdf.setFont("helvetica", "bold");
+        pdf.text(detail.label, x, y);
+        
+        pdf.setFont("helvetica", "normal");
+        pdf.text(detail.value, x + 30, y);
+        
+        maxGridY = Math.max(maxGridY, y);
+        col = (col + 1) % 2;
+      });
+
+      yPos = maxGridY + 15;
+
+      // Text Areas (Procedure & Coaching)
+      const addSection = (title: string, content: string) => {
+        if (!content) return;
+        
+        // Check page break
+        if (yPos > 250) {
+          pdf.addPage();
+          yPos = margin;
+        }
+
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(14);
+        pdf.text(title, margin, yPos);
+        yPos += 7;
+
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(11);
+        const lines = pdf.splitTextToSize(content, pageWidth - 2 * margin);
+        
+        // Handle page breaks within text
+        for (let i = 0; i < lines.length; i++) {
+          if (yPos > 280) {
+            pdf.addPage();
+            yPos = margin;
+          }
+          pdf.text(lines[i], margin, yPos);
+          yPos += 6;
+        }
+        yPos += 10;
+      };
+
+      addSection("Ablauf", ex.procedure || "");
+      addSection("Coaching-Punkte", ex.coaching || "");
+
+      pdf.save(`${ex.name ? ex.name.replace(/\s+/g, '_') : 'Uebung'}.pdf`);
     } catch (error) {
-      console.error("Error generating PDF", error);
+      console.error("Fehler beim PDF Export:", error);
+      alert("Es gab einen Fehler beim Erstellen der PDF. Bitte versuche es erneut.");
+    } finally {
+      setExportingId(null);
     }
   };
 
@@ -111,11 +254,12 @@ export function BrowseTab() {
     const matchesPlayers = filterPlayers === "all" || ex.players === filterPlayers;
     const matchesPrinciple = filterPrinciple === "all" || ex.principle === filterPrinciple;
     const matchesMethods = filterMethods === "all" || ex.methods === filterMethods;
+    const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
 
-    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesMethods;
+    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesMethods && matchesFavorite;
   });
 
-  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterMethods !== "all" || searchTerm !== "";
+  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterMethods !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -125,6 +269,7 @@ export function BrowseTab() {
     setFilterPlayers("all");
     setFilterPrinciple("all");
     setFilterMethods("all");
+    setFilterFavorite(false);
   };
 
   return (
@@ -133,7 +278,7 @@ export function BrowseTab() {
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-blue-100 p-2.5 rounded-xl text-blue-600">
+            <div className="bg-emerald-100 p-2.5 rounded-xl text-emerald-600">
               <Search className="w-5 h-5" />
             </div>
             <div>
@@ -150,14 +295,24 @@ export function BrowseTab() {
           )}
         </div>
 
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <Input 
-            placeholder="Suchen nach Name, Ziel, Phase, Trainer..." 
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="pl-12 h-14 text-base bg-slate-50 border-slate-200 focus-visible:ring-blue-500 focus-visible:bg-white rounded-xl shadow-sm transition-colors"
-          />
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input 
+              placeholder="Suchen nach Name, Ziel, Phase, Trainer..." 
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="pl-12 h-14 text-base bg-slate-50 border-slate-200 focus-visible:ring-emerald-500 focus-visible:bg-white rounded-xl shadow-sm transition-colors"
+            />
+          </div>
+          <Button 
+            variant={filterFavorite ? "default" : "outline"} 
+            onClick={() => setFilterFavorite(!filterFavorite)}
+            className={`h-14 px-6 rounded-xl gap-2 shadow-sm transition-all ${filterFavorite ? 'bg-yellow-500 hover:bg-yellow-600 text-white border-transparent' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+          >
+            <Star className={`w-5 h-5 ${filterFavorite ? 'fill-white' : ''}`} />
+            Favoriten
+          </Button>
         </div>
         
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-2">
@@ -244,8 +399,23 @@ export function BrowseTab() {
                     <img src={ex.image} alt={ex.name} className="w-full h-full object-cover" />
                   </div>
                   <CardHeader className="pb-2">
-                    <CardTitle className="line-clamp-1">{ex.name}</CardTitle>
-                    {ex.trainer && <p className="text-xs text-slate-500 flex items-center gap-1"><User className="w-3 h-3"/> von {ex.trainer}</p>}
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <CardTitle className="line-clamp-1">{ex.name}</CardTitle>
+                        {ex.trainer && <p className="text-xs text-slate-500 flex items-center gap-1 mt-1"><User className="w-3 h-3"/> von {ex.trainer}</p>}
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className={`h-8 w-8 shrink-0 rounded-full transition-colors ${favorites.includes(ex.id!) ? 'text-yellow-500 hover:text-yellow-600 hover:bg-yellow-50' : 'text-slate-300 hover:text-yellow-500 hover:bg-slate-100'}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(ex.id!);
+                        }}
+                      >
+                        <Star className={`w-5 h-5 ${favorites.includes(ex.id!) ? 'fill-current' : ''}`} />
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent className="pb-4 flex-1">
                     <div className="flex flex-wrap gap-2">
@@ -301,78 +471,44 @@ export function BrowseTab() {
                     </div>
                   </div>
                   <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end">
-                    <Button onClick={() => downloadPDF(ex.id, ex.name)} variant="outline" className="flex items-center gap-2">
-                      <Download className="w-4 h-4" />
+                    <Button onClick={() => downloadPDF(ex)} variant="outline" className="flex items-center gap-2" disabled={exportingId === ex.id}>
+                      {exportingId === ex.id ? (
+                        <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <Download className="w-4 h-4" />
+                      )}
                       Als PDF herunterladen
                     </Button>
                   </div>
                 </DialogContent>
               </Dialog>
-              
-              {/* Hidden PDF Export Container */}
-              <div className="absolute left-[-9999px] top-[-9999px]">
-                <div id={`pdf-export-${ex.id}`} className="bg-white text-slate-900 p-10 flex flex-col gap-8" style={{ width: '800px' }}>
-                  <div className="border-b-2 border-slate-200 pb-4 flex justify-between items-end shrink-0">
-                    <div>
-                      <h1 className="text-3xl font-bold text-slate-900">{ex.name}</h1>
-                      {ex.trainer && <p className="text-slate-500 mt-2 flex items-center gap-1"><User className="w-4 h-4"/> Trainer: {ex.trainer}</p>}
-                    </div>
-                    <div className="text-right text-slate-400 text-sm">
-                      Trainings-App
-                    </div>
-                  </div>
 
-                  <div className="flex gap-8 shrink-0">
-                    {/* Image */}
-                    <div className="w-1/2 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex justify-center items-center h-[300px]">
-                      <img src={ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
-                    </div>
-                    
-                    {/* Details Grid */}
-                    <div className="w-1/2 grid grid-cols-2 gap-4 content-start">
-                      <DetailItem icon={<Target className="w-4 h-4" />} label="Trainingsziel" value={ex.goal} />
-                      <DetailItem icon={<Activity className="w-4 h-4" />} label="Trainingstyp" value={ex.type} />
-                      <DetailItem icon={<Users className="w-4 h-4" />} label="Spieleranzahl" value={ex.players} />
-                      <DetailItem icon={<RefreshCcw className="w-4 h-4" />} label="Spielphase" value={ex.phase} />
-                      <DetailItem icon={<Lightbulb className="w-4 h-4" />} label="Prinzip" value={ex.principle} />
-                      <DetailItem icon={<Wrench className="w-4 h-4" />} label="Methoden" value={ex.methods} />
-                    </div>
-                  </div>
-
-                  {/* Text Areas */}
-                  <div className="flex gap-8">
-                    {ex.procedure && (
-                      <div className={`flex flex-col ${ex.coaching ? 'w-1/2' : 'w-full'}`}>
-                        <h3 className="font-semibold text-lg flex items-center gap-2 text-slate-800 mb-3"><ClipboardList className="w-5 h-5 text-slate-500"/> Ablauf</h3>
-                        <div className="whitespace-pre-wrap p-5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-sm leading-relaxed">
-                          {ex.procedure}
-                        </div>
-                      </div>
-                    )}
-                    {ex.coaching && (
-                      <div className={`flex flex-col ${ex.procedure ? 'w-1/2' : 'w-full'}`}>
-                        <h3 className="font-semibold text-lg flex items-center gap-2 text-blue-800 mb-3"><Megaphone className="w-5 h-5 text-blue-500"/> Coaching-Punkte</h3>
-                        <div className="whitespace-pre-wrap p-5 rounded-lg border border-blue-200 bg-blue-50 text-slate-700 text-sm leading-relaxed">
-                          {ex.coaching}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-20 flex gap-2">
+                <Button 
+                  variant="secondary" 
+                  size="icon" 
+                  className="shadow-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    handleEditClick(ex);
+                  }}
+                >
+                  <Edit className="w-4 h-4" />
+                </Button>
+                <Button 
+                  variant="destructive" 
+                  size="icon" 
+                  className="shadow-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    setDeleteId(ex.id);
+                  }}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
               </div>
-
-              <Button 
-                variant="destructive" 
-                size="icon" 
-                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-20 shadow-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  setDeleteId(ex.id);
-                }}
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
             </div>
           ))}
         </div>
@@ -398,6 +534,87 @@ export function BrowseTab() {
           <DialogFooter>
             <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); }}>Abbrechen</Button>
             <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Password Dialog */}
+      <Dialog open={!!editId && !isEditModalOpen} onOpenChange={(open) => !open && setEditId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Passwort erforderlich</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-slate-500">Bitte gib das Passwort ein, um diese Übung zu bearbeiten.</p>
+            <Input 
+              type="password" 
+              placeholder="Passwort" 
+              value={editPassword}
+              onChange={(e) => setEditPassword(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && confirmEditPassword()}
+            />
+            {editError && <p className="text-sm text-red-500">Falsches Passwort.</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditId(null)}>Abbrechen</Button>
+            <Button onClick={confirmEditPassword}>Weiter</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Exercise Dialog */}
+      <Dialog open={isEditModalOpen} onOpenChange={(open) => !open && setIsEditModalOpen(false)}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Übung bearbeiten</DialogTitle>
+          </DialogHeader>
+          {editData && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+              <div className="space-y-2">
+                <Label>Name der Übung</Label>
+                <Input value={editData.name || ""} onChange={(e) => setEditData({...editData, name: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Trainer</Label>
+                <Input value={editData.trainer || ""} onChange={(e) => setEditData({...editData, trainer: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Trainingsziel</Label>
+                <Input value={editData.goal || ""} onChange={(e) => setEditData({...editData, goal: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Trainingstyp</Label>
+                <Input value={editData.type || ""} onChange={(e) => setEditData({...editData, type: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Spieleranzahl</Label>
+                <Input value={editData.players || ""} onChange={(e) => setEditData({...editData, players: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Spielphase</Label>
+                <Input value={editData.phase || ""} onChange={(e) => setEditData({...editData, phase: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Prinzip</Label>
+                <Input value={editData.principle || ""} onChange={(e) => setEditData({...editData, principle: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>Methoden</Label>
+                <Input value={editData.methods || ""} onChange={(e) => setEditData({...editData, methods: e.target.value})} />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label>Ablauf</Label>
+                <Textarea rows={5} value={editData.procedure || ""} onChange={(e) => setEditData({...editData, procedure: e.target.value})} />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label>Coaching-Punkte</Label>
+                <Textarea rows={5} value={editData.coaching || ""} onChange={(e) => setEditData({...editData, coaching: e.target.value})} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>Abbrechen</Button>
+            <Button onClick={saveEdit}>Speichern</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

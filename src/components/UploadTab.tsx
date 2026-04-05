@@ -5,8 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ComboboxInput } from "@/components/ui/combobox-input";
 import { saveExercise, getExercisesAsync } from "@/lib/db";
-import { UploadCloud } from "lucide-react";
+import { UploadCloud, Save } from "lucide-react";
+import { Popup } from "@/components/ui/Popup";
 
 export function UploadTab() {
   const [image, setImage] = useState<string>("");
@@ -26,6 +28,10 @@ export function UploadTab() {
   const [existingMethods, setExistingMethods] = useState<string[]>([]);
   const [existingTrainers, setExistingTrainers] = useState<string[]>([]);
   const [existingGoals, setExistingGoals] = useState<string[]>([]);
+
+  const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
+    isOpen: false, title: '', message: '', type: 'info'
+  });
 
   useEffect(() => {
     const loadData = async () => {
@@ -51,8 +57,13 @@ export function UploadTab() {
   };
 
   const handleSave = async () => {
-    if (!name || !image) {
-      alert("Bitte gib einen Namen ein und lade eine Skizze hoch.");
+    if (!name || !trainer || !goal || !type || !players || !phase || !principle || !procedure || !coaching || !image) {
+      setPopupConfig({
+        isOpen: true,
+        title: "Fehlende Angaben",
+        message: "Bitte fülle alle Felder aus und lade eine Skizze hoch, bevor du die Übung speicherst.",
+        type: 'error'
+      });
       return;
     }
 
@@ -80,15 +91,33 @@ export function UploadTab() {
       setProcedure("");
       setCoaching("");
       
-      alert("Übung erfolgreich gespeichert!");
+      setPopupConfig({
+        isOpen: true,
+        title: "Erfolg!",
+        message: "Übung erfolgreich zur Sammlung hinzugefügt.",
+        type: 'success'
+      });
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
-      alert("Es gab einen Fehler beim Speichern der Übung.");
+      setPopupConfig({
+        isOpen: true,
+        title: "Fehler",
+        message: "Es gab einen Fehler beim Speichern der Übung.",
+        type: 'error'
+      });
     }
   };
 
   return (
-    <Card>
+    <>
+      <Popup 
+        isOpen={popupConfig.isOpen} 
+        onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
+        title={popupConfig.title}
+        message={popupConfig.message}
+        type={popupConfig.type}
+      />
+      <Card>
       <CardHeader>
         <CardTitle>Neue Übung anlegen</CardTitle>
         <CardDescription>Lade eine Skizze hoch und ergänze die Kategorien.</CardDescription>
@@ -122,24 +151,15 @@ export function UploadTab() {
           </div>
           <div className="space-y-2">
             <Label>Trainer</Label>
-            <Input list="trainer-options" value={trainer} onChange={e => setTrainer(e.target.value)} placeholder="z.B. Max Mustermann" />
-            <datalist id="trainer-options">
-              {existingTrainers.map(t => <option key={t} value={t} />)}
-            </datalist>
+            <ComboboxInput options={existingTrainers} value={trainer} onValueChange={setTrainer} placeholder="z.B. Max Mustermann" />
           </div>
           <div className="space-y-2">
             <Label>Trainingsziel</Label>
-            <Input list="goal-options" value={goal} onChange={e => setGoal(e.target.value)} placeholder="z.B. Umschaltspiel" />
-            <datalist id="goal-options">
-              {existingGoals.map(g => <option key={g} value={g} />)}
-            </datalist>
+            <ComboboxInput options={existingGoals} value={goal} onValueChange={setGoal} placeholder="z.B. Umschaltspiel" />
           </div>
           <div className="space-y-2">
             <Label>Trainingstyp</Label>
-            <Input list="type-options" value={type} onChange={e => setType(e.target.value)} placeholder="z.B. Hauptteil" />
-            <datalist id="type-options">
-              {existingTypes.map(t => <option key={t} value={t} />)}
-            </datalist>
+            <ComboboxInput options={existingTypes} value={type} onValueChange={setType} placeholder="z.B. Hauptteil" />
           </div>
           <div className="space-y-2">
             <Label>Spieleranzahl</Label>
@@ -159,17 +179,11 @@ export function UploadTab() {
           </div>
           <div className="space-y-2">
             <Label>Prinzip</Label>
-            <Input list="principle-options" value={principle} onChange={e => setPrinciple(e.target.value)} placeholder="z.B. Tiefe vor Breite" />
-            <datalist id="principle-options">
-              {existingPrinciples.map(p => <option key={p} value={p} />)}
-            </datalist>
+            <ComboboxInput options={existingPrinciples} value={principle} onValueChange={setPrinciple} placeholder="z.B. Tiefe vor Breite" />
           </div>
           <div className="space-y-2">
             <Label>Methoden</Label>
-            <Input list="methods-options" value={methods} onChange={e => setMethods(e.target.value)} placeholder="z.B. Provokationsregeln, Zeitdruck" />
-            <datalist id="methods-options">
-              {existingMethods.map(m => <option key={m} value={m} />)}
-            </datalist>
+            <ComboboxInput options={existingMethods} value={methods} onValueChange={setMethods} placeholder="z.B. Provokationsregeln, Zeitdruck" />
           </div>
         </div>
 
@@ -194,8 +208,12 @@ export function UploadTab() {
           </div>
         </div>
 
-        <Button onClick={handleSave} className="w-full">Übung speichern</Button>
+        <Button onClick={handleSave} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white h-12 text-lg rounded-xl shadow-sm transition-all">
+          <Save className="w-5 h-5 mr-2" />
+          Übung speichern
+        </Button>
       </CardContent>
     </Card>
+    </>
   );
 }
