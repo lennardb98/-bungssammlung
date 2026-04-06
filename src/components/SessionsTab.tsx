@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, getExercisesAsync } from "@/lib/db";
-import { Exercise, TrainingSession } from "@/types";
+import { subscribeToSessions, saveSession, deleteSession, updateSession, getExercisesAsync, subscribeToTeams, saveTeam } from "@/lib/db";
+import { Exercise, TrainingSession, Team } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,11 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
+import { ComboboxInput } from "@/components/ui/combobox-input";
 import jsPDF from 'jspdf';
 
 export function SessionsTab() {
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [isCreating, setIsCreating] = useState(false);
   
   // Form state
@@ -23,6 +25,10 @@ export function SessionsTab() {
   const [team, setTeam] = useState("");
   const [notes, setNotes] = useState("");
   const [selectedExerciseIds, setSelectedExerciseIds] = useState<string[]>([]);
+  
+  // New Team Password Modal State
+  const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
+  const [newTeamPassword, setNewTeamPassword] = useState("");
   
   // Exercise selection state
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
@@ -55,28 +61,52 @@ export function SessionsTab() {
     isOpen: false, title: '', message: '', type: 'info'
   });
 
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === index) return;
+
+    const newIds = [...selectedExerciseIds];
+    const [draggedId] = newIds.splice(draggedIndex, 1);
+    newIds.splice(index, 0, draggedId);
+    
+    setSelectedExerciseIds(newIds);
+    setDraggedIndex(null);
+  };
+
   useEffect(() => {
-    const unsubscribe = subscribeToSessions((data) => {
+    const unsubscribeSessions = subscribeToSessions((data) => {
       setSessions(data);
+    });
+    const unsubscribeTeams = subscribeToTeams((data) => {
+      setTeams(data);
     });
     
     getExercisesAsync().then(data => setExercises(data));
     
-    return () => unsubscribe();
+    return () => {
+      unsubscribeSessions();
+      unsubscribeTeams();
+    };
   }, []);
 
-  const handleSave = async () => {
-    if (!title || !date) {
-      setPopupConfig({
-        isOpen: true,
-        title: "Fehlende Angaben",
-        message: "Bitte gib mindestens einen Titel und ein Datum ein.",
-        type: 'error'
-      });
-      return;
-    }
-
+  const performSave = async (teamPasswordToSave?: string) => {
     try {
+      if (team && !teams.find(t => t.name === team)) {
+        await saveTeam({ name: team, password: teamPasswordToSave });
+      }
+
       if (editId) {
         await updateSession(editId, {
           title,
@@ -125,8 +155,44 @@ export function SessionsTab() {
     }
   };
 
+  const handleSave = async () => {
+    if (!title || !date) {
+      setPopupConfig({
+        isOpen: true,
+        title: "Fehlende Angaben",
+        message: "Bitte gib mindestens einen Titel und ein Datum ein.",
+        type: 'error'
+      });
+      return;
+    }
+
+    if (team && !teams.find(t => t.name === team)) {
+      setNewTeamPassword("");
+      setIsNewTeamPasswordModalOpen(true);
+      return;
+    }
+
+    await performSave();
+  };
+
+  const confirmNewTeamPassword = async () => {
+    setIsNewTeamPasswordModalOpen(false);
+    await performSave(newTeamPassword);
+  };
+
   const confirmDelete = async () => {
-    if (deletePassword === "1912") {
+    const session = sessions.find(s => s.id === deleteId);
+    if (!session) return;
+
+    let expectedPassword = "1912";
+    if (session.team) {
+      const teamObj = teams.find(t => t.name === session.team);
+      if (teamObj && teamObj.password) {
+        expectedPassword = teamObj.password;
+      }
+    }
+
+    if (deletePassword === expectedPassword) {
       if (deleteId) {
         await deleteSession(deleteId);
       }
@@ -146,17 +212,25 @@ export function SessionsTab() {
   };
 
   const confirmEditPassword = () => {
-    if (editPassword === "1912") {
-      const session = sessions.find(s => s.id === editId);
-      if (session) {
-        setTitle(session.title);
-        setDate(session.date);
-        setTeam(session.team || "");
-        setNotes(session.notes);
-        setSelectedExerciseIds(session.exerciseIds || []);
-        setIsCreating(true);
-        setIsEditPasswordModalOpen(false);
+    const session = sessions.find(s => s.id === editId);
+    if (!session) return;
+
+    let expectedPassword = "1912";
+    if (session.team) {
+      const teamObj = teams.find(t => t.name === session.team);
+      if (teamObj && teamObj.password) {
+        expectedPassword = teamObj.password;
       }
+    }
+
+    if (editPassword === expectedPassword) {
+      setTitle(session.title);
+      setDate(session.date);
+      setTeam(session.team || "");
+      setNotes(session.notes);
+      setSelectedExerciseIds(session.exerciseIds || []);
+      setIsCreating(true);
+      setIsEditPasswordModalOpen(false);
     } else {
       setEditError(true);
     }
@@ -283,22 +357,22 @@ export function SessionsTab() {
       ex.principle.toLowerCase().includes(searchLower) ||
       (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
     );
-    const matchesCategory = exerciseFilterCategory && exerciseFilterCategory !== "all" ? ex.category === exerciseFilterCategory : true;
-    const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase === exerciseFilterPhase : true;
-    const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? ex.goal === exerciseFilterGoal : true;
-    const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type === exerciseFilterType : true;
-    const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players === exerciseFilterPlayers : true;
-    const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? ex.principle === exerciseFilterPrinciple : true;
+    const matchesCategory = exerciseFilterCategory && exerciseFilterCategory !== "all" ? (ex as any).category?.trim() === exerciseFilterCategory : true;
+    const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase?.trim() === exerciseFilterPhase : true;
+    const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? ex.goal?.trim() === exerciseFilterGoal : true;
+    const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type?.trim() === exerciseFilterType : true;
+    const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players?.trim() === exerciseFilterPlayers : true;
+    const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? ex.principle?.trim() === exerciseFilterPrinciple : true;
     
     return matchesSearch && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
   });
 
-  const uniqueCategories = Array.from(new Set(exercises.map(e => e.category).filter(Boolean))) as string[];
-  const uniquePhases = Array.from(new Set(exercises.map(e => e.phase).filter(Boolean))) as string[];
-  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal).filter(Boolean))) as string[];
-  const uniqueTypes = Array.from(new Set(exercises.map(e => e.type).filter(Boolean))) as string[];
-  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players).filter(Boolean))) as string[];
-  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle).filter(Boolean))) as string[];
+  const uniqueCategories = Array.from(new Set(exercises.map(e => (e as any).category?.trim()).filter(Boolean))) as string[];
+  const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean))) as string[];
+  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal?.trim()).filter(Boolean))) as string[];
+  const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean))) as string[];
+  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean))) as string[];
+  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle?.trim()).filter(Boolean))) as string[];
 
   const [filterTeam, setFilterTeam] = useState<string>("");
   const [filterStartDate, setFilterStartDate] = useState<string>("");
@@ -389,7 +463,12 @@ export function SessionsTab() {
               </div>
               <div className="space-y-2">
                 <Label>Mannschaft</Label>
-                <Input value={team} onChange={e => setTeam(e.target.value)} placeholder="z.B. U19" />
+                <ComboboxInput 
+                  options={teams.map(t => t.name)} 
+                  value={team} 
+                  onValueChange={setTeam} 
+                  placeholder="z.B. U19" 
+                />
               </div>
             </div>
 
@@ -532,7 +611,14 @@ export function SessionsTab() {
                     const ex = exercises.find(e => e.id === id);
                     if (!ex) return null;
                     return (
-                      <div key={`${id}-${index}`} className="flex items-center justify-between p-3 border border-slate-200 rounded-lg bg-white shadow-sm">
+                      <div 
+                        key={`${id}-${index}`} 
+                        className={`flex items-center justify-between p-3 border rounded-lg bg-white shadow-sm cursor-move transition-colors ${draggedIndex === index ? 'opacity-50 border-emerald-500' : 'border-slate-200 hover:border-emerald-200'}`}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, index)}
+                        onDragOver={(e) => handleDragOver(e, index)}
+                        onDrop={(e) => handleDrop(e, index)}
+                      >
                         <div className="flex items-center gap-4">
                           <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500 shrink-0">
                             {index + 1}
@@ -704,6 +790,28 @@ export function SessionsTab() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={isNewTeamPasswordModalOpen} onOpenChange={setIsNewTeamPasswordModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Neue Mannschaft erstellen</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-slate-500">Du erstellst eine neue Mannschaft ({team}). Bitte vergib ein Passwort, um zukünftig die Einheiten dieser Mannschaft zu schützen.</p>
+            <Input 
+              type="password" 
+              placeholder="Passwort für die Mannschaft" 
+              value={newTeamPassword}
+              onChange={(e) => setNewTeamPassword(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && confirmNewTeamPassword()}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsNewTeamPasswordModalOpen(false)}>Abbrechen</Button>
+            <Button onClick={confirmNewTeamPassword}>Speichern</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Session Detail Modal */}
       <Dialog open={!!selectedSession} onOpenChange={(open) => !open && setSelectedSession(null)}>
         <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-hidden bg-slate-50">
@@ -813,7 +921,7 @@ export function SessionsTab() {
                                   )}
                                   {ex.phase && (
                                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Spielphase</span>
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Trainingsphase</span>
                                       <span className="font-medium text-slate-900">{ex.phase}</span>
                                     </div>
                                   )}

@@ -25,3 +25,10 @@ export interface TrainingSession {
   exerciseIds: string[];
   createdAt: number;
 }
+
+export interface Team {
+  id: string;
+  name: string;
+  password?: string;
+  createdAt: number;
+}

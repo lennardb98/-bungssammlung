@@ -168,7 +168,7 @@ export function UploadTab() {
             <Input value={players} onChange={e => setPlayers(e.target.value)} placeholder="z.B. 8-12" />
           </div>
           <div className="space-y-2">
-            <Label>Spielphase</Label>
+            <Label>Trainingsphase</Label>
             <Select value={phase} onValueChange={setPhase}>
               <SelectTrigger><SelectValue placeholder="Phase wählen" /></SelectTrigger>
               <SelectContent>

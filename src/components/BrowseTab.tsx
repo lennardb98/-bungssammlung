@@ -155,11 +155,11 @@ export function BrowseTab() {
     doc.save(`${ex.name ? ex.name.replace(/\s+/g, '_') : 'Uebung'}.pdf`);
   };
 
-  const uniquePhases = Array.from(new Set(exercises.map(e => e.phase).filter(Boolean)));
-  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal).filter(Boolean)));
-  const uniqueTypes = Array.from(new Set(exercises.map(e => e.type).filter(Boolean)));
-  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players).filter(Boolean)));
-  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle).filter(Boolean)));
+  const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean)));
+  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal?.trim()).filter(Boolean)));
+  const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean)));
+  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean)));
+  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle?.trim()).filter(Boolean)));
 
   const filteredExercises = exercises.filter(ex => {
     const searchLower = searchTerm.toLowerCase();
@@ -172,11 +172,11 @@ export function BrowseTab() {
       (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
     );
 
-    const matchesPhase = filterPhase === "all" || ex.phase === filterPhase;
-    const matchesGoal = filterGoal === "all" || ex.goal === filterGoal;
-    const matchesType = filterType === "all" || ex.type === filterType;
-    const matchesPlayers = filterPlayers === "all" || ex.players === filterPlayers;
-    const matchesPrinciple = filterPrinciple === "all" || ex.principle === filterPrinciple;
+    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase;
+    const matchesGoal = filterGoal === "all" || ex.goal?.trim() === filterGoal;
+    const matchesType = filterType === "all" || ex.type?.trim() === filterType;
+    const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
+    const matchesPrinciple = filterPrinciple === "all" || ex.principle?.trim() === filterPrinciple;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
 
     return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesFavorite;
@@ -275,7 +275,7 @@ export function BrowseTab() {
         
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-2">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1">Spielphase</label>
+            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1">Trainingsphase</label>
             <Select value={filterPhase} onValueChange={setFilterPhase}>
               <SelectTrigger className="bg-slate-50 border-slate-200 h-10 rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Phasen" /></SelectTrigger>
               <SelectContent>
@@ -414,7 +414,7 @@ export function BrowseTab() {
                               )}
                               {ex.phase && (
                                 <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Spielphase</span>
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Trainingsphase</span>
                                   <span className="font-medium text-slate-900">{ex.phase}</span>
                                 </div>
                               )}
@@ -584,7 +584,7 @@ export function BrowseTab() {
                 <Input value={editData.players || ""} onChange={(e) => setEditData({...editData, players: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <Label>Spielphase</Label>
+                <Label>Trainingsphase</Label>
                 <Input value={editData.phase || ""} onChange={(e) => setEditData({...editData, phase: e.target.value})} />
               </div>
               <div className="space-y-2">

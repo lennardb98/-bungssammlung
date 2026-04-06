@@ -1,9 +1,31 @@
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
-import { Exercise, TrainingSession } from '../types';
+import { Exercise, TrainingSession, Team } from '../types';
 
 const COLLECTION_NAME = 'exercises';
 const SESSIONS_COLLECTION = 'sessions';
+const TEAMS_COLLECTION = 'teams';
+
+export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
+  const q = query(collection(db, TEAMS_COLLECTION), orderBy('createdAt', 'desc'));
+  return onSnapshot(q, (snapshot) => {
+    const teams: Team[] = [];
+    snapshot.forEach((doc) => {
+      teams.push({ id: doc.id, ...doc.data() } as Team);
+    });
+    callback(teams);
+  }, (error) => {
+    console.error("Error fetching teams:", error);
+  });
+};
+
+export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<string> => {
+  const docRef = await addDoc(collection(db, TEAMS_COLLECTION), {
+    ...team,
+    createdAt: Date.now(),
+  });
+  return docRef.id;
+};
 
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) => {
   const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));

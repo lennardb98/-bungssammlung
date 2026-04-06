@@ -1,6 +1,128 @@
 export const SNAP_DISTANCE = 15;
-export const GRID_SIZE = 20;
-export const GRID_OFFSET = 30;
+
+export const getGridLines = (fieldType: string, cx: number, cy: number) => {
+  const linesX: number[] = [];
+  const linesY: number[] = [];
+
+  if (fieldType === 'full') {
+    const scale = 7;
+    const fieldW = 105 * scale;
+    const fieldH = 68 * scale;
+    const startX = cx - fieldW / 2;
+    const endX = cx + fieldW / 2;
+    const startY = cy - fieldH / 2;
+    const endY = cy + fieldH / 2;
+
+    linesX.push(startX);
+    linesX.push(startX + 5.5 * scale);
+    linesX.push(startX + 11 * scale);
+    linesX.push(startX + 16.5 * scale);
+    
+    const spaceX1 = (cx - (startX + 16.5 * scale)) / 3;
+    linesX.push(startX + 16.5 * scale + spaceX1);
+    linesX.push(startX + 16.5 * scale + spaceX1 * 2);
+    
+    linesX.push(cx);
+    
+    linesX.push(cx + spaceX1);
+    linesX.push(cx + spaceX1 * 2);
+
+    linesX.push(endX - 16.5 * scale);
+    linesX.push(endX - 11 * scale);
+    linesX.push(endX - 5.5 * scale);
+    linesX.push(endX);
+
+    linesY.push(startY);
+    
+    const penBoxY1 = cy - 20.16 * scale;
+    const goalBoxY1 = cy - 9.16 * scale;
+    const goalBoxY2 = cy + 9.16 * scale;
+    const penBoxY2 = cy + 20.16 * scale;
+
+    const spaceY1 = (penBoxY1 - startY) / 2;
+    linesY.push(startY + spaceY1);
+    linesY.push(penBoxY1);
+    
+    const spaceY2 = (goalBoxY1 - penBoxY1) / 2;
+    linesY.push(penBoxY1 + spaceY2);
+    linesY.push(goalBoxY1);
+    
+    const spaceY3 = (goalBoxY2 - goalBoxY1) / 3;
+    linesY.push(goalBoxY1 + spaceY3);
+    linesY.push(goalBoxY1 + spaceY3 * 2);
+    linesY.push(goalBoxY2);
+    
+    linesY.push(goalBoxY2 + spaceY2);
+    linesY.push(penBoxY2);
+    
+    linesY.push(penBoxY2 + spaceY1);
+    linesY.push(endY);
+
+  } else if (fieldType === 'half-bottom' || fieldType === 'half' || fieldType === 'half-top') {
+    const scale = 9;
+    const fieldW = 68 * scale;
+    const fieldH = 52.5 * scale;
+    const startX = cx - fieldW / 2;
+    const endX = cx + fieldW / 2;
+    const startY = cy - fieldH / 2;
+    const endY = cy + fieldH / 2;
+
+    linesX.push(startX);
+    
+    const penBoxX1 = cx - 20.16 * scale;
+    const goalBoxX1 = cx - 9.16 * scale;
+    const goalBoxX2 = cx + 9.16 * scale;
+    const penBoxX2 = cx + 20.16 * scale;
+
+    const spaceX1 = (penBoxX1 - startX) / 2;
+    linesX.push(startX + spaceX1);
+    linesX.push(penBoxX1);
+    
+    const spaceX2 = (goalBoxX1 - penBoxX1) / 2;
+    linesX.push(penBoxX1 + spaceX2);
+    linesX.push(goalBoxX1);
+    
+    const spaceX3 = (goalBoxX2 - goalBoxX1) / 3;
+    linesX.push(goalBoxX1 + spaceX3);
+    linesX.push(goalBoxX1 + spaceX3 * 2);
+    linesX.push(goalBoxX2);
+    
+    linesX.push(goalBoxX2 + spaceX2);
+    linesX.push(penBoxX2);
+    
+    linesX.push(penBoxX2 + spaceX1);
+    linesX.push(endX);
+
+    if (fieldType === 'half-bottom' || fieldType === 'half') {
+      linesY.push(startY);
+      
+      const spaceY1 = (endY - 16.5 * scale - startY) / 3;
+      linesY.push(startY + spaceY1);
+      linesY.push(startY + spaceY1 * 2);
+      
+      linesY.push(endY - 16.5 * scale);
+      linesY.push(endY - 11 * scale);
+      linesY.push(endY - 5.5 * scale);
+      linesY.push(endY);
+    } else {
+      linesY.push(startY);
+      linesY.push(startY + 5.5 * scale);
+      linesY.push(startY + 11 * scale);
+      linesY.push(startY + 16.5 * scale);
+      
+      const spaceY1 = (endY - (startY + 16.5 * scale)) / 3;
+      linesY.push(startY + 16.5 * scale + spaceY1);
+      linesY.push(startY + 16.5 * scale + spaceY1 * 2);
+      
+      linesY.push(endY);
+    }
+  } else {
+    for (let x = 30; x <= 800 - 30; x += 20) linesX.push(x);
+    for (let y = 30; y <= 500 - 30; y += 20) linesY.push(y);
+  }
+
+  return { linesX, linesY };
+};
 
 export const findElementIndex = (elements: any[], pos: {x: number, y: number}) => {
   for (let i = elements.length - 1; i >= 0; i--) {
@@ -25,9 +147,29 @@ export const findElementIndex = (elements: any[], pos: {x: number, y: number}) =
 
 export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[], fieldType: string, useGrid: boolean, skipIndex: number | null = null) => {
   if (useGrid) {
-    const snappedX = Math.round((pos.x - 400) / GRID_SIZE) * GRID_SIZE + 400;
-    const snappedY = Math.round((pos.y - 250) / GRID_SIZE) * GRID_SIZE + 250;
-    return { x: Math.max(0, Math.min(800, snappedX)), y: Math.max(0, Math.min(500, snappedY)) };
+    const { linesX, linesY } = getGridLines(fieldType, 400, 250);
+    
+    let snappedX = pos.x;
+    let minDiffX = Infinity;
+    for (const lx of linesX) {
+      const diff = Math.abs(pos.x - lx);
+      if (diff < minDiffX) {
+        minDiffX = diff;
+        snappedX = lx;
+      }
+    }
+
+    let snappedY = pos.y;
+    let minDiffY = Infinity;
+    for (const ly of linesY) {
+      const diff = Math.abs(pos.y - ly);
+      if (diff < minDiffY) {
+        minDiffY = diff;
+        snappedY = ly;
+      }
+    }
+
+    return { x: snappedX, y: snappedY };
   }
 
   const w = 800;
@@ -103,14 +245,27 @@ export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useG
   ctx.fillRect(0, 0, w, h);
 
   if (useGrid) {
+    const { linesX, linesY } = getGridLines(fieldType, cx, cy);
+    
     ctx.save();
     ctx.beginPath();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
     ctx.lineWidth = 1;
-    for (let x = cx; x <= w - 30; x += GRID_SIZE) { ctx.moveTo(x, 30); ctx.lineTo(x, h - 30); }
-    for (let x = cx - GRID_SIZE; x >= 30; x -= GRID_SIZE) { ctx.moveTo(x, 30); ctx.lineTo(x, h - 30); }
-    for (let y = cy; y <= h - 30; y += GRID_SIZE) { ctx.moveTo(30, y); ctx.lineTo(w - 30, y); }
-    for (let y = cy - GRID_SIZE; y >= 30; y -= GRID_SIZE) { ctx.moveTo(30, y); ctx.lineTo(w - 30, y); }
+    
+    const startY = linesY[0];
+    const endY = linesY[linesY.length - 1];
+    for (const x of linesX) {
+      ctx.moveTo(x, startY);
+      ctx.lineTo(x, endY);
+    }
+    
+    const startX = linesX[0];
+    const endX = linesX[linesX.length - 1];
+    for (const y of linesY) {
+      ctx.moveTo(startX, y);
+      ctx.lineTo(endX, y);
+    }
+    
     ctx.stroke();
     ctx.restore();
   }
