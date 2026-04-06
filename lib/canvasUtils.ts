@@ -3,21 +3,24 @@ export const GRID_SIZE = 20;
 export const GRID_OFFSET = 30;
 
 export const findElementIndex = (elements: any[], pos: {x: number, y: number}) => {
-  return elements.findLastIndex(el => {
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const el = elements[i];
     if (el.type === 'line') {
       const x1 = el.points[0].x, y1 = el.points[0].y, x2 = el.points[1].x, y2 = el.points[1].y;
       const distStart = Math.sqrt((pos.x - x1)**2 + (pos.y - y1)**2);
       const distEnd = Math.sqrt((pos.x - x2)**2 + (pos.y - y2)**2);
-      if (distStart < 25 || distEnd < 25) return true;
+      if (distStart < 25 || distEnd < 25) return i;
       const lineLenSq = (x2-x1)**2 + (y2-y1)**2;
-      if (lineLenSq === 0) return false;
+      if (lineLenSq === 0) continue;
       let t = ((pos.x - x1) * (x2 - x1) + (pos.y - y1) * (y2 - y1)) / lineLenSq;
       t = Math.max(0, Math.min(1, t));
       const distLine = Math.sqrt((pos.x - (x1 + t * (x2 - x1)))**2 + (pos.y - (y1 + t * (y2 - y1)))**2);
-      return distLine < 20;
+      if (distLine < 20) return i;
+    } else {
+      if (Math.sqrt((el.x - pos.x)**2 + (el.y - pos.y)**2) < 30) return i;
     }
-    return Math.sqrt((el.x - pos.x)**2 + (el.y - pos.y)**2) < 30;
-  });
+  }
+  return -1;
 };
 
 export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[], fieldType: string, useGrid: boolean, skipIndex: number | null = null) => {
@@ -103,95 +106,129 @@ export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useG
     ctx.lineWidth = 2;
     
     if (fieldType === 'full') {
-      // Outer boundary
-      ctx.strokeRect(40, 30, 720, 440);
+      // Outer boundary (105m x 68m -> 735px x 476px)
+      // Scale: 1m = 7px
+      const fieldW = 105 * 7; // 735
+      const fieldH = 68 * 7;  // 476
+      const startX = cx - fieldW / 2;
+      const startY = cy - fieldH / 2;
+      
+      ctx.strokeRect(startX, startY, fieldW, fieldH);
       
       // Center line
       ctx.beginPath();
-      ctx.moveTo(cx, 30);
-      ctx.lineTo(cx, h - 30);
+      ctx.moveTo(cx, startY);
+      ctx.lineTo(cx, startY + fieldH);
       ctx.stroke();
       
-      // Center circle
+      // Center circle (Radius 9.15m = 64.05px)
       ctx.beginPath();
-      ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 9.15 * 7, 0, Math.PI * 2);
       ctx.stroke();
       
       // Center spot
       ctx.beginPath();
-      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 3, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
       ctx.fill();
 
-      // Left penalty box (16m)
-      ctx.strokeRect(40, cy - 120, 120, 240);
-      // Left goal area (5m)
-      ctx.strokeRect(40, cy - 50, 40, 100);
-      // Left penalty spot
+      // Goal dimensions (7.32m = 51.24px)
+      const goalW = 7.32 * 7 / 2; // half width for drawing from center
+
+      // Left penalty box (16.5m = 115.5px deep, 16.5m + 7.32m + 16.5m = 40.32m = 282.24px wide)
+      const penBoxDeep = 16.5 * 7;
+      const penBoxWide = (16.5 * 2 + 7.32) * 7;
+      ctx.strokeRect(startX, cy - penBoxWide / 2, penBoxDeep, penBoxWide);
+      
+      // Left goal area (5.5m = 38.5px deep, 5.5m + 7.32m + 5.5m = 18.32m = 128.24px wide)
+      const goalBoxDeep = 5.5 * 7;
+      const goalBoxWide = (5.5 * 2 + 7.32) * 7;
+      ctx.strokeRect(startX, cy - goalBoxWide / 2, goalBoxDeep, goalBoxWide);
+      
+      // Left penalty spot (11m = 77px)
       ctx.beginPath();
-      ctx.arc(120, cy, 3, 0, Math.PI * 2);
+      ctx.arc(startX + 11 * 7, cy, 3, 0, Math.PI * 2);
       ctx.fill();
-      // Left penalty arc
+      
+      // Left penalty arc (Radius 9.15m = 64.05px from penalty spot)
       ctx.beginPath();
-      ctx.arc(120, cy, 60, -0.84, 0.84);
+      // Calculate intersection angle
+      const arcAngle = Math.acos((16.5 - 11) / 9.15);
+      ctx.arc(startX + 11 * 7, cy, 9.15 * 7, -arcAngle, arcAngle);
       ctx.stroke();
 
-      // Right penalty box (16m)
-      ctx.strokeRect(w - 160, cy - 120, 120, 240);
-      // Right goal area (5m)
-      ctx.strokeRect(w - 80, cy - 50, 40, 100);
+      // Right penalty box
+      ctx.strokeRect(startX + fieldW - penBoxDeep, cy - penBoxWide / 2, penBoxDeep, penBoxWide);
+      // Right goal area
+      ctx.strokeRect(startX + fieldW - goalBoxDeep, cy - goalBoxWide / 2, goalBoxDeep, goalBoxWide);
       // Right penalty spot
       ctx.beginPath();
-      ctx.arc(w - 120, cy, 3, 0, Math.PI * 2);
+      ctx.arc(startX + fieldW - 11 * 7, cy, 3, 0, Math.PI * 2);
       ctx.fill();
       // Right penalty arc
       ctx.beginPath();
-      ctx.arc(w - 120, cy, 60, Math.PI - 0.84, Math.PI + 0.84);
+      ctx.arc(startX + fieldW - 11 * 7, cy, 9.15 * 7, Math.PI - arcAngle, Math.PI + arcAngle);
       ctx.stroke();
       
-      // Corner arcs
-      ctx.beginPath(); ctx.arc(40, 30, 12, 0, Math.PI/2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(w-40, 30, 12, Math.PI/2, Math.PI); ctx.stroke();
-      ctx.beginPath(); ctx.arc(40, h-30, 12, -Math.PI/2, 0); ctx.stroke();
-      ctx.beginPath(); ctx.arc(w-40, h-30, 12, Math.PI, Math.PI*1.5); ctx.stroke();
+      // Corner arcs (1m = 7px)
+      const cornerR = 7;
+      ctx.beginPath(); ctx.arc(startX, startY, cornerR, 0, Math.PI/2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(startX + fieldW, startY, cornerR, Math.PI/2, Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(startX, startY + fieldH, cornerR, -Math.PI/2, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(startX + fieldW, startY + fieldH, cornerR, Math.PI, Math.PI*1.5); ctx.stroke();
 
     } else if (fieldType === 'half') {
+      // Scale: 1m = 7px
+      const fieldW = 68 * 7;  // 476 (Width of field becomes X axis)
+      const fieldH = 52.5 * 7; // 367.5 (Half length becomes Y axis)
+      const startX = cx - fieldW / 2;
+      const startY = cy - fieldH / 2 + 30; // Offset slightly
+      
       // Outer boundary
-      ctx.strokeRect(40, 30, 720, 440);
+      ctx.strokeRect(startX, startY, fieldW, fieldH);
       
       // Halfway line (top)
       ctx.beginPath();
-      ctx.moveTo(40, 30);
-      ctx.lineTo(w - 40, 30);
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(startX + fieldW, startY);
       ctx.stroke();
       
       // Center circle (top)
       ctx.beginPath();
-      ctx.arc(cx, 30, 60, 0, Math.PI);
+      ctx.arc(cx, startY, 9.15 * 7, 0, Math.PI);
       ctx.stroke();
       
       // Center spot
       ctx.beginPath();
-      ctx.arc(cx, 30, 4, 0, Math.PI * 2);
+      ctx.arc(cx, startY, 3, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
       ctx.fill();
 
       // Penalty box (bottom)
-      ctx.strokeRect(cx - 120, h - 150, 240, 120);
+      const penBoxDeep = 16.5 * 7;
+      const penBoxWide = (16.5 * 2 + 7.32) * 7;
+      ctx.strokeRect(cx - penBoxWide / 2, startY + fieldH - penBoxDeep, penBoxWide, penBoxDeep);
+      
       // Goal area
-      ctx.strokeRect(cx - 50, h - 70, 100, 40);
+      const goalBoxDeep = 5.5 * 7;
+      const goalBoxWide = (5.5 * 2 + 7.32) * 7;
+      ctx.strokeRect(cx - goalBoxWide / 2, startY + fieldH - goalBoxDeep, goalBoxWide, goalBoxDeep);
+      
       // Penalty spot
       ctx.beginPath();
-      ctx.arc(cx, h - 110, 3, 0, Math.PI * 2);
+      ctx.arc(cx, startY + fieldH - 11 * 7, 3, 0, Math.PI * 2);
       ctx.fill();
+      
       // Penalty arc
       ctx.beginPath();
-      ctx.arc(cx, h - 110, 60, Math.PI + 0.73, Math.PI*2 - 0.73);
+      const arcAngle = Math.acos((16.5 - 11) / 9.15);
+      ctx.arc(cx, startY + fieldH - 11 * 7, 9.15 * 7, Math.PI + arcAngle, Math.PI*2 - arcAngle);
       ctx.stroke();
       
       // Corner arcs (bottom)
-      ctx.beginPath(); ctx.arc(40, h-30, 12, -Math.PI/2, 0); ctx.stroke();
-      ctx.beginPath(); ctx.arc(w-40, h-30, 12, Math.PI, Math.PI*1.5); ctx.stroke();
+      const cornerR = 7;
+      ctx.beginPath(); ctx.arc(startX, startY + fieldH, cornerR, -Math.PI/2, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(startX + fieldW, startY + fieldH, cornerR, Math.PI, Math.PI*1.5); ctx.stroke();
     }
   }
 };
@@ -318,20 +355,21 @@ export const drawPlayer = (ctx: CanvasRenderingContext2D, p: any, isSelected: bo
 
 export const drawBall = (ctx: CanvasRenderingContext2D, b: any, isSelected: boolean) => {
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, 7, 0, Math.PI * 2);
-  ctx.fillStyle = 'white';
-  ctx.fill();
-  ctx.strokeStyle = 'black';
-  ctx.lineWidth = 1;
-  ctx.stroke();
   if (isSelected) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fill();
     ctx.shadowBlur = 10;
     ctx.shadowColor = "white";
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
     ctx.stroke();
   }
+  ctx.font = '16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⚽', b.x, b.y + 1); // +1 for slight vertical alignment adjustment
   ctx.restore();
 };
 

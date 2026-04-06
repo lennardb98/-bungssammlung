@@ -22,7 +22,6 @@ export function BrowseTab() {
   const [filterType, setFilterType] = useState("all");
   const [filterPlayers, setFilterPlayers] = useState("all");
   const [filterPrinciple, setFilterPrinciple] = useState("all");
-  const [filterMethods, setFilterMethods] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -47,6 +46,22 @@ export function BrowseTab() {
   const [editError, setEditError] = useState(false);
   const [editData, setEditData] = useState<Partial<Exercise> | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 150) {
+        setIsScrolled(true);
+      } else {
+        setIsScrolled(false);
+        setIsSearchOpen(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = subscribeToExercises((data) => {
@@ -235,7 +250,6 @@ export function BrowseTab() {
   const uniqueTypes = Array.from(new Set(exercises.map(e => e.type).filter(Boolean)));
   const uniquePlayers = Array.from(new Set(exercises.map(e => e.players).filter(Boolean)));
   const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle).filter(Boolean)));
-  const uniqueMethods = Array.from(new Set(exercises.map(e => e.methods).filter(Boolean)));
 
   const filteredExercises = exercises.filter(ex => {
     const searchLower = searchTerm.toLowerCase();
@@ -253,13 +267,12 @@ export function BrowseTab() {
     const matchesType = filterType === "all" || ex.type === filterType;
     const matchesPlayers = filterPlayers === "all" || ex.players === filterPlayers;
     const matchesPrinciple = filterPrinciple === "all" || ex.principle === filterPrinciple;
-    const matchesMethods = filterMethods === "all" || ex.methods === filterMethods;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
 
-    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesMethods && matchesFavorite;
+    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesFavorite;
   });
 
-  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterMethods !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -268,12 +281,47 @@ export function BrowseTab() {
     setFilterType("all");
     setFilterPlayers("all");
     setFilterPrinciple("all");
-    setFilterMethods("all");
     setFilterFavorite(false);
   };
 
   return (
     <div className="space-y-8">
+      {/* Floating Search Button */}
+      {isScrolled && !isSearchOpen && (
+        <Button
+          className="fixed bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
+          onClick={() => setIsSearchOpen(true)}
+        >
+          <Search className="w-6 h-6" />
+        </Button>
+      )}
+
+      {/* Fixed Search Bar */}
+      {isScrolled && isSearchOpen && (
+        <div className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm p-4 shadow-md z-50 flex gap-4 items-center animate-in slide-in-from-top-2">
+          <div className="relative flex-1 max-w-3xl mx-auto flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+              <Input 
+                placeholder="Suchen nach Name, Ziel, Phase, Trainer..." 
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="pl-11 h-12 bg-slate-50 border-slate-200 focus-visible:ring-emerald-500 rounded-xl text-base w-full shadow-sm"
+                autoFocus
+              />
+            </div>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="shrink-0 rounded-full bg-slate-100 hover:bg-slate-200"
+              onClick={() => setIsSearchOpen(false)}
+            >
+              <X className="w-5 h-5 text-slate-500" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Search & Filter Section */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -371,16 +419,6 @@ export function BrowseTab() {
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1">Methoden</label>
-            <Select value={filterMethods} onValueChange={setFilterMethods}>
-              <SelectTrigger className="bg-slate-50 border-slate-200 h-10 rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Methoden" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Alle Methoden</SelectItem>
-                {uniqueMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
       </div>
 
@@ -407,7 +445,7 @@ export function BrowseTab() {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className={`h-8 w-8 shrink-0 rounded-full transition-colors ${favorites.includes(ex.id!) ? 'text-yellow-500 hover:text-yellow-600 hover:bg-yellow-50' : 'text-slate-300 hover:text-yellow-500 hover:bg-slate-100'}`}
+                        className={`h-8 w-8 shrink-0 rounded-full transition-colors relative z-20 ${favorites.includes(ex.id!) ? 'text-yellow-500 hover:text-yellow-600 hover:bg-yellow-50' : 'text-slate-300 hover:text-yellow-500 hover:bg-slate-100'}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleFavorite(ex.id!);
@@ -445,7 +483,6 @@ export function BrowseTab() {
                           <DetailItem icon={<Users className="w-4 h-4" />} label="Spieleranzahl" value={ex.players} />
                           <DetailItem icon={<RefreshCcw className="w-4 h-4" />} label="Spielphase" value={ex.phase} />
                           <DetailItem icon={<Lightbulb className="w-4 h-4" />} label="Prinzip" value={ex.principle} />
-                          <DetailItem icon={<Wrench className="w-4 h-4" />} label="Methoden" value={ex.methods} />
                         </div>
 
                         {/* Text Areas */}

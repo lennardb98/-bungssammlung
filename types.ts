@@ -9,6 +9,7 @@ export interface Exercise {
   principle: string;
   methods: string;
   procedure: string;
+  variations?: string;
   coaching: string;
   image: string;
   createdAt: number;
@@ -18,6 +19,7 @@ export interface TrainingSession {
   id: string;
   title: string;
   date: string;
+  team?: string;
   notes: string;
   exerciseIds: string[];
   createdAt: number;

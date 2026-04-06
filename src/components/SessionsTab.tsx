@@ -20,12 +20,19 @@ export function SessionsTab() {
   // Form state
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
+  const [team, setTeam] = useState("");
   const [notes, setNotes] = useState("");
   const [selectedExerciseIds, setSelectedExerciseIds] = useState<string[]>([]);
   
   // Exercise selection state
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
   const [exerciseSearch, setExerciseSearch] = useState("");
+  const [exerciseFilterCategory, setExerciseFilterCategory] = useState<string>("all");
+  const [exerciseFilterPhase, setExerciseFilterPhase] = useState<string>("all");
+  const [exerciseFilterGoal, setExerciseFilterGoal] = useState<string>("all");
+  const [exerciseFilterType, setExerciseFilterType] = useState<string>("all");
+  const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<string>("all");
+  const [exerciseFilterPrinciple, setExerciseFilterPrinciple] = useState<string>("all");
 
   const [editId, setEditId] = useState<string | null>(null);
   const [editPassword, setEditPassword] = useState("");
@@ -39,6 +46,10 @@ export function SessionsTab() {
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportOptionsOpen, setExportOptionsOpen] = useState<string | null>(null);
   const [exercisesPerPage, setExercisesPerPage] = useState<number>(2);
+
+  // Detail Modal State
+  const [selectedSession, setSelectedSession] = useState<TrainingSession | null>(null);
+  const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
 
   const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
     isOpen: false, title: '', message: '', type: 'info'
@@ -70,6 +81,7 @@ export function SessionsTab() {
         await updateSession(editId, {
           title,
           date,
+          team,
           notes,
           exerciseIds: selectedExerciseIds
         });
@@ -83,6 +95,7 @@ export function SessionsTab() {
         await saveSession({
           title,
           date,
+          team,
           notes,
           exerciseIds: selectedExerciseIds
         });
@@ -96,6 +109,7 @@ export function SessionsTab() {
 
       setTitle("");
       setDate("");
+      setTeam("");
       setNotes("");
       setSelectedExerciseIds([]);
       setIsCreating(false);
@@ -137,6 +151,7 @@ export function SessionsTab() {
       if (session) {
         setTitle(session.title);
         setDate(session.date);
+        setTeam(session.team || "");
         setNotes(session.notes);
         setSelectedExerciseIds(session.exerciseIds || []);
         setIsCreating(true);
@@ -239,6 +254,8 @@ export function SessionsTab() {
 
             addText("Ziel:", ex.goal);
             addText("Ablauf:", ex.procedure);
+            addText("Variationsmöglichkeiten:", ex.variations || "");
+            addText("Coachingpunkte:", (ex as any).coachingPoints || "");
             
           } catch (e) {
             console.error("Error adding image", e);
@@ -255,10 +272,45 @@ export function SessionsTab() {
     }
   };
 
-  const filteredExercises = exercises.filter(ex => 
-    ex.name.toLowerCase().includes(exerciseSearch.toLowerCase()) ||
-    ex.goal.toLowerCase().includes(exerciseSearch.toLowerCase())
-  );
+  const filteredExercises = exercises.filter(ex => {
+    const searchLower = exerciseSearch.toLowerCase();
+    const matchesSearch = (
+      ex.name.toLowerCase().includes(searchLower) ||
+      ex.goal.toLowerCase().includes(searchLower) ||
+      ex.phase.toLowerCase().includes(searchLower) ||
+      ex.type.toLowerCase().includes(searchLower) ||
+      ex.principle.toLowerCase().includes(searchLower) ||
+      (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
+    );
+    const matchesCategory = exerciseFilterCategory && exerciseFilterCategory !== "all" ? ex.category === exerciseFilterCategory : true;
+    const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase === exerciseFilterPhase : true;
+    const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? ex.goal === exerciseFilterGoal : true;
+    const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type === exerciseFilterType : true;
+    const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players === exerciseFilterPlayers : true;
+    const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? ex.principle === exerciseFilterPrinciple : true;
+    
+    return matchesSearch && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
+  });
+
+  const uniqueCategories = Array.from(new Set(exercises.map(e => e.category).filter(Boolean))) as string[];
+  const uniquePhases = Array.from(new Set(exercises.map(e => e.phase).filter(Boolean))) as string[];
+  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal).filter(Boolean))) as string[];
+  const uniqueTypes = Array.from(new Set(exercises.map(e => e.type).filter(Boolean))) as string[];
+  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players).filter(Boolean))) as string[];
+  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle).filter(Boolean))) as string[];
+
+  const [filterTeam, setFilterTeam] = useState<string>("");
+  const [filterStartDate, setFilterStartDate] = useState<string>("");
+  const [filterEndDate, setFilterEndDate] = useState<string>("");
+
+  const filteredSessions = sessions.filter(session => {
+    if (filterTeam && session.team !== filterTeam) return false;
+    if (filterStartDate && session.date < filterStartDate) return false;
+    if (filterEndDate && session.date > filterEndDate) return false;
+    return true;
+  });
+
+  const uniqueTeams = Array.from(new Set(sessions.map(s => s.team).filter(Boolean))) as string[];
 
   return (
     <div className="space-y-8">
@@ -270,15 +322,44 @@ export function SessionsTab() {
         type={popupConfig.type}
       />
 
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Trainingseinheiten</h2>
           <p className="text-muted-foreground">Plane deine Trainings und kombiniere Übungen.</p>
         </div>
         {!isCreating && (
-          <Button onClick={() => setIsCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
-            <Plus size={16} /> Neue Einheit planen
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto flex-wrap">
+            <select
+              className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              value={filterTeam}
+              onChange={(e) => setFilterTeam(e.target.value)}
+            >
+              <option value="">Alle Mannschaften</option>
+              {uniqueTeams.map(team => (
+                <option key={team} value={team}>{team}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-2">
+              <Input
+                type="date"
+                className="w-full sm:w-auto"
+                value={filterStartDate}
+                onChange={(e) => setFilterStartDate(e.target.value)}
+                title="Startdatum"
+              />
+              <span className="text-slate-400">-</span>
+              <Input
+                type="date"
+                className="w-full sm:w-auto"
+                value={filterEndDate}
+                onChange={(e) => setFilterEndDate(e.target.value)}
+                title="Enddatum"
+              />
+            </div>
+            <Button onClick={() => setIsCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 w-full sm:w-auto">
+              <Plus size={16} /> Neue Einheit planen
+            </Button>
+          </div>
         )}
       </div>
 
@@ -296,7 +377,7 @@ export function SessionsTab() {
             </div>
           </CardHeader>
           <CardContent className="space-y-6 pt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <Label>Titel der Einheit *</Label>
                 <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="z.B. Umschaltspiel Fokus" />
@@ -304,6 +385,10 @@ export function SessionsTab() {
               <div className="space-y-2">
                 <Label>Datum *</Label>
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Mannschaft</Label>
+                <Input value={team} onChange={e => setTeam(e.target.value)} placeholder="z.B. U19" />
               </div>
             </div>
 
@@ -328,14 +413,78 @@ export function SessionsTab() {
                     <DialogHeader>
                       <DialogTitle>Übung auswählen</DialogTitle>
                     </DialogHeader>
-                    <div className="relative mb-4">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-                      <Input 
-                        placeholder="Übungen durchsuchen..." 
-                        value={exerciseSearch}
-                        onChange={(e) => setExerciseSearch(e.target.value)}
-                        className="pl-9"
-                      />
+                    <div className="flex flex-col gap-3 mb-4">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                        <Input 
+                          placeholder="Übungen durchsuchen..." 
+                          value={exerciseSearch}
+                          onChange={(e) => setExerciseSearch(e.target.value)}
+                          className="pl-9"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <select
+                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          value={exerciseFilterCategory}
+                          onChange={(e) => setExerciseFilterCategory(e.target.value)}
+                        >
+                          <option value="all">Alle Kategorien</option>
+                          {uniqueCategories.map(cat => (
+                            <option key={cat} value={cat}>{cat}</option>
+                          ))}
+                        </select>
+                        <select
+                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          value={exerciseFilterPhase}
+                          onChange={(e) => setExerciseFilterPhase(e.target.value)}
+                        >
+                          <option value="all">Alle Phasen</option>
+                          {uniquePhases.map(phase => (
+                            <option key={phase} value={phase}>{phase}</option>
+                          ))}
+                        </select>
+                        <select
+                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          value={exerciseFilterGoal}
+                          onChange={(e) => setExerciseFilterGoal(e.target.value)}
+                        >
+                          <option value="all">Alle Ziele</option>
+                          {uniqueGoals.map(goal => (
+                            <option key={goal} value={goal}>{goal}</option>
+                          ))}
+                        </select>
+                        <select
+                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          value={exerciseFilterType}
+                          onChange={(e) => setExerciseFilterType(e.target.value)}
+                        >
+                          <option value="all">Alle Typen</option>
+                          {uniqueTypes.map(type => (
+                            <option key={type} value={type}>{type}</option>
+                          ))}
+                        </select>
+                        <select
+                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          value={exerciseFilterPlayers}
+                          onChange={(e) => setExerciseFilterPlayers(e.target.value)}
+                        >
+                          <option value="all">Alle Spieleranzahlen</option>
+                          {uniquePlayers.map(players => (
+                            <option key={players} value={players}>{players}</option>
+                          ))}
+                        </select>
+                        <select
+                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          value={exerciseFilterPrinciple}
+                          onChange={(e) => setExerciseFilterPrinciple(e.target.value)}
+                        >
+                          <option value="all">Alle Prinzipien</option>
+                          {uniquePrinciples.map(principle => (
+                            <option key={principle} value={principle}>{principle}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                     <ScrollArea className="flex-1 -mx-6 px-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
@@ -415,26 +564,27 @@ export function SessionsTab() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {sessions.length === 0 ? (
+          {filteredSessions.length === 0 ? (
             <div className="col-span-full text-center py-12 bg-white rounded-xl border border-slate-200 shadow-sm">
               <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-slate-900 mb-1">Keine Trainingseinheiten</h3>
-              <p className="text-slate-500 mb-4">Du hast noch keine Trainingseinheiten geplant.</p>
+              <h3 className="text-lg font-medium text-slate-900 mb-1">Keine Trainingseinheiten gefunden</h3>
+              <p className="text-slate-500 mb-4">Passe deine Filter an oder erstelle eine neue Einheit.</p>
               <Button onClick={() => setIsCreating(true)} variant="outline">Erste Einheit erstellen</Button>
             </div>
           ) : (
-            sessions.map(session => (
-              <Card key={session.id} className="overflow-hidden flex flex-col">
+            filteredSessions.map(session => (
+              <Card key={session.id} className="overflow-hidden flex flex-col cursor-pointer hover:border-emerald-300 transition-colors" onClick={() => { setSelectedSession(session); setCurrentExerciseIndex(0); }}>
                 <CardHeader className="bg-slate-50 border-b border-slate-100 pb-4">
                   <div className="flex justify-between items-start">
                     <div>
                       <CardTitle className="text-lg text-slate-900 line-clamp-1">{session.title}</CardTitle>
+                      {session.team && <p className="text-sm text-slate-500 font-medium">{session.team}</p>}
                       <CardDescription className="flex items-center gap-1 mt-1">
                         <Calendar className="w-3 h-3" />
                         {new Date(session.date).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
                       </CardDescription>
                     </div>
-                    <div className="flex gap-1 -mt-1 -mr-2">
+                    <div className="flex gap-1 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-600" onClick={() => setExportOptionsOpen(session.id)}>
                         {exportingId === session.id ? <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" /> : <Download className="w-4 h-4" />}
                       </Button>
@@ -550,6 +700,165 @@ export function SessionsTab() {
             <Button variant="outline" onClick={() => setIsEditPasswordModalOpen(false)}>Abbrechen</Button>
             <Button onClick={confirmEditPassword}>Weiter</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Session Detail Modal */}
+      <Dialog open={!!selectedSession} onOpenChange={(open) => !open && setSelectedSession(null)}>
+        <DialogContent className="max-w-6xl w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-hidden bg-slate-50">
+          {selectedSession && (
+            <>
+              <DialogHeader className="p-4 md:p-6 bg-white border-b border-slate-100 shrink-0">
+                <div className="flex justify-between items-start pr-8">
+                  <div>
+                    <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">{selectedSession.title}</DialogTitle>
+                    <div className="flex items-center gap-3 mt-2 text-sm text-slate-500">
+                      <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(selectedSession.date).toLocaleDateString('de-DE')}</span>
+                      {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
+                    </div>
+                  </div>
+                </div>
+              </DialogHeader>
+              
+              <div className="flex-1 overflow-hidden flex flex-col md:flex-row relative">
+                {/* Sidebar / Navigation */}
+                <div className="w-full md:w-64 bg-white border-r border-slate-100 flex flex-col shrink-0 overflow-y-auto hidden md:flex">
+                  <div className="p-4">
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Ablauf ({selectedSession.exerciseIds.length})</h3>
+                    <div className="space-y-2">
+                      {selectedSession.exerciseIds.map((id, idx) => {
+                        const ex = exercises.find(e => e.id === id);
+                        if (!ex) return null;
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => setCurrentExerciseIndex(idx)}
+                            className={`w-full text-left p-3 rounded-lg text-sm transition-colors flex items-center gap-3 ${currentExerciseIndex === idx ? 'bg-emerald-50 text-emerald-700 font-medium border border-emerald-100' : 'hover:bg-slate-50 text-slate-600 border border-transparent'}`}
+                          >
+                            <span className="w-6 h-6 rounded-full bg-white border border-slate-200 flex items-center justify-center text-xs shrink-0">{idx + 1}</span>
+                            <span className="line-clamp-2">{ex.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Main Content Area */}
+                <div 
+                  className="flex-1 overflow-y-auto p-4 md:p-6 relative"
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    (window as any).touchStartX = touch.clientX;
+                  }}
+                  onTouchEnd={(e) => {
+                    const touch = e.changedTouches[0];
+                    const touchEndX = touch.clientX;
+                    const touchStartX = (window as any).touchStartX;
+                    if (touchStartX - touchEndX > 50) {
+                      // Swipe left
+                      if (currentExerciseIndex < selectedSession.exerciseIds.length - 1) {
+                        setCurrentExerciseIndex(prev => prev + 1);
+                      }
+                    } else if (touchEndX - touchStartX > 50) {
+                      // Swipe right
+                      if (currentExerciseIndex > 0) {
+                        setCurrentExerciseIndex(prev => prev - 1);
+                      }
+                    }
+                  }}
+                >
+                  {/* Mobile Navigation Arrows */}
+                  <div className="flex md:hidden justify-between items-center mb-4 sticky top-0 bg-slate-50 z-10 py-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setCurrentExerciseIndex(prev => Math.max(0, prev - 1))}
+                      disabled={currentExerciseIndex === 0}
+                    >
+                      Zurück
+                    </Button>
+                    <span className="text-sm font-medium text-slate-600">
+                      {currentExerciseIndex + 1} / {selectedSession.exerciseIds.length}
+                    </span>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setCurrentExerciseIndex(prev => Math.min(selectedSession.exerciseIds.length - 1, prev + 1))}
+                      disabled={currentExerciseIndex === selectedSession.exerciseIds.length - 1}
+                    >
+                      Weiter
+                    </Button>
+                  </div>
+
+                  {selectedSession.exerciseIds.length > 0 ? (
+                    (() => {
+                      const ex = exercises.find(e => e.id === selectedSession.exerciseIds[currentExerciseIndex]);
+                      if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
+                      return (
+                        <div className="max-w-3xl mx-auto space-y-6">
+                          <div className="flex items-center justify-between">
+                            <h2 className="text-2xl font-bold text-slate-900">{currentExerciseIndex + 1}. {ex.name}</h2>
+                            <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm font-medium">{ex.phase}</span>
+                          </div>
+                          
+                          {ex.image && (
+                            <div className="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
+                              <img src={ex.image} alt={ex.name} className="w-full h-auto rounded-lg" />
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {ex.goal && (
+                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                  <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">🎯</div>
+                                  Ziel
+                                </h3>
+                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.goal}</p>
+                              </div>
+                            )}
+                            
+                            {ex.procedure && (
+                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">📋</div>
+                                  Ablauf
+                                </h3>
+                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.procedure}</p>
+                              </div>
+                            )}
+
+                            {ex.variations && (
+                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                  <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
+                                  Variationsmöglichkeiten
+                                </h3>
+                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.variations}</p>
+                              </div>
+                            )}
+
+                            {(ex as any).coachingPoints && (
+                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                  <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs">💡</div>
+                                  Coachingpunkte
+                                </h3>
+                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{(ex as any).coachingPoints}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="text-center text-slate-500 mt-10">Keine Übungen in dieser Einheit.</div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

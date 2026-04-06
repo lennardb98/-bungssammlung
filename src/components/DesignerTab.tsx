@@ -37,6 +37,7 @@ export function DesignerTab() {
   const [principle, setPrinciple] = useState("");
   const [methods, setMethods] = useState("");
   const [procedure, setProcedure] = useState("");
+  const [variations, setVariations] = useState("");
   const [coaching, setCoaching] = useState("");
 
   const [existingTypes, setExistingTypes] = useState<string[]>([]);
@@ -87,7 +88,7 @@ export function DesignerTab() {
 
     try {
       await saveExercise({
-        name, trainer, goal, type, players, phase, principle, methods, procedure, coaching, image
+        name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image
       });
 
       if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);
@@ -106,6 +107,7 @@ export function DesignerTab() {
       setPrinciple("");
       setMethods("");
       setProcedure("");
+      setVariations("");
       setCoaching("");
       setElements([]);
       
@@ -232,6 +234,11 @@ export function DesignerTab() {
               <div className="space-y-2">
                 <Label>Ablauf</Label>
                 <Textarea value={procedure} onChange={e => setProcedure(e.target.value)} placeholder="Wie läuft die Übung ab?" rows={4} />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Variationsmöglichkeiten (Optional)</Label>
+                <Textarea value={variations} onChange={e => setVariations(e.target.value)} placeholder="Welche Variationen gibt es?" rows={3} />
               </div>
 
               <div className="space-y-2">
