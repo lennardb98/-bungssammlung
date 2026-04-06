@@ -76,6 +76,7 @@ export function DesignerTab() {
     }
 
     const image = canvasRef.current?.toDataURL();
+    const imageCropped = canvasRef.current?.toCroppedDataURL();
     if (!image) {
       setPopupConfig({
         isOpen: true,
@@ -88,7 +89,7 @@ export function DesignerTab() {
 
     try {
       await saveExercise({
-        name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image
+        name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped
       });
 
       if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);

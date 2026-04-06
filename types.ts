@@ -12,6 +12,7 @@ export interface Exercise {
   variations?: string;
   coaching: string;
   image: string;
+  imageCropped?: string;
   createdAt: number;
 }
 

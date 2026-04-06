@@ -34,15 +34,29 @@ export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[],
   const h = 500;
   const cx = 400;
   const cy = 250;
-  const linesX = [40, w - 40, cx];
-  const linesY = [30, h - 30];
+  const linesX = [cx];
+  const linesY = [];
 
   if (fieldType === 'full') {
-    linesX.push(160, w - 160);
-    linesY.push(cy - 120, cy + 120);
-  } else if (fieldType === 'half') {
-    linesX.push(cx - 120, cx + 120);
-    linesY.push(h - 150);
+    linesX.push(40, w - 40, 160, w - 160);
+    linesY.push(30, h - 30, cy - 120, cy + 120);
+  } else if (fieldType === 'half-bottom' || fieldType === 'half' || fieldType === 'half-top') {
+    const scale = 9;
+    const fieldW = 68 * scale;
+    const fieldH = 52.5 * scale;
+    const startX = cx - fieldW / 2;
+    const startY = cy - fieldH / 2;
+    const penBoxWide = (16.5 * 2 + 7.32) * scale;
+    const penBoxDeep = 16.5 * scale;
+
+    linesX.push(startX, startX + fieldW, cx - penBoxWide / 2, cx + penBoxWide / 2);
+    linesY.push(startY, startY + fieldH);
+
+    if (fieldType === 'half-bottom' || fieldType === 'half') {
+      linesY.push(startY + fieldH - penBoxDeep);
+    } else {
+      linesY.push(startY + penBoxDeep);
+    }
   }
 
   let snappedX = pos.x;
@@ -177,58 +191,104 @@ export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useG
       ctx.beginPath(); ctx.arc(startX, startY + fieldH, cornerR, -Math.PI/2, 0); ctx.stroke();
       ctx.beginPath(); ctx.arc(startX + fieldW, startY + fieldH, cornerR, Math.PI, Math.PI*1.5); ctx.stroke();
 
-    } else if (fieldType === 'half') {
-      // Scale: 1m = 7px
-      const fieldW = 68 * 7;  // 476 (Width of field becomes X axis)
-      const fieldH = 52.5 * 7; // 367.5 (Half length becomes Y axis)
+    } else if (fieldType === 'half-bottom' || fieldType === 'half' || fieldType === 'half-top') {
+      // Scale: 1m = 9px (larger for half field)
+      const scale = 9;
+      const fieldW = 68 * scale;  // 612
+      const fieldH = 52.5 * scale; // 472.5
       const startX = cx - fieldW / 2;
-      const startY = cy - fieldH / 2 + 30; // Offset slightly
+      const startY = cy - fieldH / 2;
       
       // Outer boundary
       ctx.strokeRect(startX, startY, fieldW, fieldH);
       
-      // Halfway line (top)
-      ctx.beginPath();
-      ctx.moveTo(startX, startY);
-      ctx.lineTo(startX + fieldW, startY);
-      ctx.stroke();
-      
-      // Center circle (top)
-      ctx.beginPath();
-      ctx.arc(cx, startY, 9.15 * 7, 0, Math.PI);
-      ctx.stroke();
-      
-      // Center spot
-      ctx.beginPath();
-      ctx.arc(cx, startY, 3, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      ctx.fill();
+      if (fieldType === 'half-bottom' || fieldType === 'half') {
+        // Halfway line (top)
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(startX + fieldW, startY);
+        ctx.stroke();
+        
+        // Center circle (top)
+        ctx.beginPath();
+        ctx.arc(cx, startY, 9.15 * scale, 0, Math.PI);
+        ctx.stroke();
+        
+        // Center spot
+        ctx.beginPath();
+        ctx.arc(cx, startY, 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.fill();
 
-      // Penalty box (bottom)
-      const penBoxDeep = 16.5 * 7;
-      const penBoxWide = (16.5 * 2 + 7.32) * 7;
-      ctx.strokeRect(cx - penBoxWide / 2, startY + fieldH - penBoxDeep, penBoxWide, penBoxDeep);
-      
-      // Goal area
-      const goalBoxDeep = 5.5 * 7;
-      const goalBoxWide = (5.5 * 2 + 7.32) * 7;
-      ctx.strokeRect(cx - goalBoxWide / 2, startY + fieldH - goalBoxDeep, goalBoxWide, goalBoxDeep);
-      
-      // Penalty spot
-      ctx.beginPath();
-      ctx.arc(cx, startY + fieldH - 11 * 7, 3, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Penalty arc
-      ctx.beginPath();
-      const arcAngle = Math.acos((16.5 - 11) / 9.15);
-      ctx.arc(cx, startY + fieldH - 11 * 7, 9.15 * 7, Math.PI + arcAngle, Math.PI*2 - arcAngle);
-      ctx.stroke();
-      
-      // Corner arcs (bottom)
-      const cornerR = 7;
-      ctx.beginPath(); ctx.arc(startX, startY + fieldH, cornerR, -Math.PI/2, 0); ctx.stroke();
-      ctx.beginPath(); ctx.arc(startX + fieldW, startY + fieldH, cornerR, Math.PI, Math.PI*1.5); ctx.stroke();
+        // Penalty box (bottom)
+        const penBoxDeep = 16.5 * scale;
+        const penBoxWide = (16.5 * 2 + 7.32) * scale;
+        ctx.strokeRect(cx - penBoxWide / 2, startY + fieldH - penBoxDeep, penBoxWide, penBoxDeep);
+        
+        // Goal area
+        const goalBoxDeep = 5.5 * scale;
+        const goalBoxWide = (5.5 * 2 + 7.32) * scale;
+        ctx.strokeRect(cx - goalBoxWide / 2, startY + fieldH - goalBoxDeep, goalBoxWide, goalBoxDeep);
+        
+        // Penalty spot
+        ctx.beginPath();
+        ctx.arc(cx, startY + fieldH - 11 * scale, 3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Penalty arc
+        ctx.beginPath();
+        const arcAngle = Math.asin((16.5 - 11) / 9.15);
+        ctx.arc(cx, startY + fieldH - 11 * scale, 9.15 * scale, Math.PI + arcAngle, Math.PI*2 - arcAngle);
+        ctx.stroke();
+        
+        // Corner arcs (bottom)
+        const cornerR = 1 * scale;
+        ctx.beginPath(); ctx.arc(startX, startY + fieldH, cornerR, -Math.PI/2, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(startX + fieldW, startY + fieldH, cornerR, Math.PI, Math.PI*1.5); ctx.stroke();
+      } else if (fieldType === 'half-top') {
+        // Halfway line (bottom)
+        ctx.beginPath();
+        ctx.moveTo(startX, startY + fieldH);
+        ctx.lineTo(startX + fieldW, startY + fieldH);
+        ctx.stroke();
+        
+        // Center circle (bottom)
+        ctx.beginPath();
+        ctx.arc(cx, startY + fieldH, 9.15 * scale, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        
+        // Center spot
+        ctx.beginPath();
+        ctx.arc(cx, startY + fieldH, 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.fill();
+
+        // Penalty box (top)
+        const penBoxDeep = 16.5 * scale;
+        const penBoxWide = (16.5 * 2 + 7.32) * scale;
+        ctx.strokeRect(cx - penBoxWide / 2, startY, penBoxWide, penBoxDeep);
+        
+        // Goal area
+        const goalBoxDeep = 5.5 * scale;
+        const goalBoxWide = (5.5 * 2 + 7.32) * scale;
+        ctx.strokeRect(cx - goalBoxWide / 2, startY, goalBoxWide, goalBoxDeep);
+        
+        // Penalty spot
+        ctx.beginPath();
+        ctx.arc(cx, startY + 11 * scale, 3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Penalty arc
+        ctx.beginPath();
+        const arcAngle = Math.asin((16.5 - 11) / 9.15);
+        ctx.arc(cx, startY + 11 * scale, 9.15 * scale, arcAngle, Math.PI - arcAngle);
+        ctx.stroke();
+        
+        // Corner arcs (top)
+        const cornerR = 1 * scale;
+        ctx.beginPath(); ctx.arc(startX, startY, cornerR, 0, Math.PI/2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(startX + fieldW, startY, cornerR, Math.PI/2, Math.PI); ctx.stroke();
+      }
     }
   }
 };

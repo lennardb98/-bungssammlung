@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 export function BrowseTab() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -111,138 +112,47 @@ export function BrowseTab() {
 
   const [exportingId, setExportingId] = useState<string | null>(null);
 
-  const downloadPDF = async (ex: Exercise) => {
-    setExportingId(ex.id);
+  const downloadPDF = (ex: Exercise) => {
+    const doc = new jsPDF();
     
-    try {
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const margin = 20;
-      let yPos = margin;
-
-      // Header / Title
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(22);
-      const titleLines = pdf.splitTextToSize(ex.name || "Übung", pageWidth - 2 * margin);
-      pdf.text(titleLines, margin, yPos);
-      yPos += (titleLines.length * 8) + 2;
-
-      // Trainer
-      if (ex.trainer) {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(12);
-        pdf.setTextColor(100, 116, 139); // slate-500
-        pdf.text(`Trainer: ${ex.trainer}`, margin, yPos);
-        yPos += 10;
+    doc.setFontSize(20);
+    doc.text(ex.name || 'Ohne Titel', 20, 20);
+    
+    doc.setFontSize(12);
+    let yPos = 30;
+    
+    if (ex.phase) { doc.text(`Phase: ${ex.phase}`, 20, yPos); yPos += 10; }
+    if (ex.goal) { doc.text(`Ziel: ${ex.goal}`, 20, yPos); yPos += 10; }
+    if (ex.type) { doc.text(`Typ: ${ex.type}`, 20, yPos); yPos += 10; }
+    if (ex.players) { doc.text(`Spieler: ${ex.players}`, 20, yPos); yPos += 10; }
+    if (ex.principle) { doc.text(`Prinzip: ${ex.principle}`, 20, yPos); yPos += 10; }
+    
+    if (ex.image) {
+      try {
+        doc.addImage(ex.image, 'PNG', 20, yPos, 170, 100);
+        yPos += 110;
+      } catch (e) {
+        console.error("Fehler beim Einfügen des Bildes in PDF", e);
       }
-
-      pdf.setTextColor(0, 0, 0); // reset color
-      yPos += 5; // Extra space before image/details
-
-      // Image
-      if (ex.image) {
-        try {
-          const imgProps = pdf.getImageProperties(ex.image);
-          const maxImgWidth = pageWidth - 2 * margin;
-          const maxImgHeight = 100;
-          
-          let imgWidth = maxImgWidth;
-          let imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-          
-          if (imgHeight > maxImgHeight) {
-            imgHeight = maxImgHeight;
-            imgWidth = (imgProps.width * imgHeight) / imgProps.height;
-          }
-          
-          // Center image
-          const xOffset = margin + (maxImgWidth - imgWidth) / 2;
-          
-          let imgFormat = 'PNG';
-          if (ex.image.startsWith('data:image/jpeg')) imgFormat = 'JPEG';
-          else if (ex.image.startsWith('data:image/webp')) imgFormat = 'WEBP';
-          
-          pdf.addImage(ex.image, imgFormat, xOffset, yPos, imgWidth, imgHeight);
-          yPos += imgHeight + 15;
-        } catch (e) {
-          console.error("Error adding image to PDF", e);
-          yPos += 10; // Add some space even if image fails
-        }
-      }
-
-      // Details Grid
-      pdf.setFontSize(10);
-      const details = [
-        { label: "Trainingsziel:", value: ex.goal },
-        { label: "Trainingstyp:", value: ex.type },
-        { label: "Spieleranzahl:", value: ex.players },
-        { label: "Spielphase:", value: ex.phase },
-        { label: "Prinzip:", value: ex.principle },
-        { label: "Methoden:", value: ex.methods },
-      ];
-
-      let col = 0;
-      let startYGrid = yPos;
-      let maxGridY = yPos;
-
-      details.forEach((detail, index) => {
-        if (!detail.value) return;
-        
-        const x = margin + (col * ((pageWidth - 2 * margin) / 2));
-        const y = startYGrid + (Math.floor(index / 2) * 8);
-        
-        pdf.setFont("helvetica", "bold");
-        pdf.text(detail.label, x, y);
-        
-        pdf.setFont("helvetica", "normal");
-        pdf.text(detail.value, x + 30, y);
-        
-        maxGridY = Math.max(maxGridY, y);
-        col = (col + 1) % 2;
-      });
-
-      yPos = maxGridY + 15;
-
-      // Text Areas (Procedure & Coaching)
-      const addSection = (title: string, content: string) => {
-        if (!content) return;
-        
-        // Check page break
-        if (yPos > 250) {
-          pdf.addPage();
-          yPos = margin;
-        }
-
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(14);
-        pdf.text(title, margin, yPos);
-        yPos += 7;
-
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(11);
-        const lines = pdf.splitTextToSize(content, pageWidth - 2 * margin);
-        
-        // Handle page breaks within text
-        for (let i = 0; i < lines.length; i++) {
-          if (yPos > 280) {
-            pdf.addPage();
-            yPos = margin;
-          }
-          pdf.text(lines[i], margin, yPos);
-          yPos += 6;
-        }
-        yPos += 10;
-      };
-
-      addSection("Ablauf", ex.procedure || "");
-      addSection("Coaching-Punkte", ex.coaching || "");
-
-      pdf.save(`${ex.name ? ex.name.replace(/\s+/g, '_') : 'Uebung'}.pdf`);
-    } catch (error) {
-      console.error("Fehler beim PDF Export:", error);
-      alert("Es gab einen Fehler beim Erstellen der PDF. Bitte versuche es erneut.");
-    } finally {
-      setExportingId(null);
     }
+    
+    const addSection = (title: string, content: string) => {
+      if (!content) return;
+      if (yPos > 250) { doc.addPage(); yPos = 20; }
+      doc.setFontSize(14);
+      doc.text(title, 20, yPos);
+      yPos += 10;
+      doc.setFontSize(12);
+      const splitText = doc.splitTextToSize(content, 170);
+      doc.text(splitText, 20, yPos);
+      yPos += (splitText.length * 7) + 10;
+    };
+    
+    addSection('Ablauf', ex.procedure || '');
+    addSection('Variationen', ex.variations || '');
+    addSection('Coachingpunkte', ex.coaching || '');
+    
+    doc.save(`${ex.name ? ex.name.replace(/\s+/g, '_') : 'Uebung'}.pdf`);
   };
 
   const uniquePhases = Array.from(new Set(exercises.map(e => e.phase).filter(Boolean)));
@@ -434,7 +344,7 @@ export function BrowseTab() {
                 <Card className="overflow-hidden flex flex-col relative hover:shadow-md transition-shadow h-full">
                   <DialogTrigger render={<button className="absolute inset-0 z-10 cursor-pointer w-full h-full opacity-0" aria-label={`View details for ${ex.name}`} />} />
                   <div className="h-48 bg-slate-100 relative border-b border-slate-100">
-                    <img src={ex.image} alt={ex.name} className="w-full h-full object-cover" />
+                    <img src={ex.imageCropped || ex.image} alt={ex.name} className="w-full h-full object-cover" />
                   </div>
                   <CardHeader className="pb-2">
                     <div className="flex justify-between items-start gap-2">
@@ -463,7 +373,7 @@ export function BrowseTab() {
                     </div>
                   </CardContent>
                 </Card>
-                <DialogContent className="max-w-5xl w-[95vw] md:w-[90vw] max-h-[90vh] flex flex-col p-0 overflow-hidden">
+                <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col p-0 overflow-hidden">
                   <div className="flex-1 overflow-y-auto">
                     <div id={`pdf-content-${ex.id}`} className="flex flex-col bg-white text-slate-900 p-6">
                       <DialogHeader className="pb-4 shrink-0 border-b border-slate-100 mb-6">
@@ -471,36 +381,82 @@ export function BrowseTab() {
                         {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {ex.trainer}</p>}
                       </DialogHeader>
                       <div className="space-y-8">
-                        {/* Image */}
-                        <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex justify-center">
-                          <img src={ex.image} alt={ex.name} className="max-w-full max-h-[400px] object-contain" />
-                        </div>
-                        
-                        {/* Details Grid */}
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                          <DetailItem icon={<Target className="w-4 h-4" />} label="Trainingsziel" value={ex.goal} />
-                          <DetailItem icon={<Activity className="w-4 h-4" />} label="Trainingstyp" value={ex.type} />
-                          <DetailItem icon={<Users className="w-4 h-4" />} label="Spieleranzahl" value={ex.players} />
-                          <DetailItem icon={<RefreshCcw className="w-4 h-4" />} label="Spielphase" value={ex.phase} />
-                          <DetailItem icon={<Lightbulb className="w-4 h-4" />} label="Prinzip" value={ex.principle} />
-                        </div>
-
-                        {/* Text Areas */}
-                        <div className="space-y-6 pb-6">
-                          {ex.procedure && (
-                            <div className="space-y-2">
-                              <h3 className="font-semibold text-lg flex items-center gap-2 text-slate-800"><ClipboardList className="w-5 h-5 text-slate-500"/> Ablauf</h3>
-                              <div className="whitespace-pre-wrap p-4 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 leading-relaxed">
-                                {ex.procedure}
+                        <div className="flex flex-col lg:flex-row gap-8 items-start">
+                          {/* Left Column: Image */}
+                          {ex.image && (
+                            <div className="lg:w-1/2 shrink-0 flex justify-center">
+                              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
+                                <img src={ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
                               </div>
                             </div>
                           )}
+                          
+                          {/* Right Column: Details Grid */}
+                          <div className={ex.image ? "lg:w-1/2" : "w-full"}>
+                            <div className="grid grid-cols-2 gap-4">
+                              {ex.goal && (
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4" /> Trainingsziel</span>
+                                  <span className="font-medium text-slate-900">{ex.goal}</span>
+                                </div>
+                              )}
+                              {ex.type && (
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Activity className="w-4 h-4" /> Trainingstyp</span>
+                                  <span className="font-medium text-slate-900">{ex.type}</span>
+                                </div>
+                              )}
+                              {ex.players && (
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Users className="w-4 h-4" /> Spieleranzahl</span>
+                                  <span className="font-medium text-slate-900">{ex.players}</span>
+                                </div>
+                              )}
+                              {ex.phase && (
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Spielphase</span>
+                                  <span className="font-medium text-slate-900">{ex.phase}</span>
+                                </div>
+                              )}
+                              {ex.principle && (
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Prinzip</span>
+                                  <span className="font-medium text-slate-900">{ex.principle}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Full Width: Text Areas */}
+                        <div className="space-y-6 pb-6">
+                          {ex.procedure && (
+                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs"><ClipboardList className="w-4 h-4" /></div>
+                                Ablauf
+                              </h3>
+                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.procedure}</p>
+                            </div>
+                          )}
+
+                          {ex.variations && (
+                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
+                                Variationsmöglichkeiten
+                              </h3>
+                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.variations}</p>
+                            </div>
+                          )}
+
                           {ex.coaching && (
-                            <div className="space-y-2">
-                              <h3 className="font-semibold text-lg flex items-center gap-2 text-blue-800"><Megaphone className="w-5 h-5 text-blue-500"/> Coaching-Punkte</h3>
-                              <div className="whitespace-pre-wrap p-4 rounded-lg border border-blue-200 bg-blue-50 text-slate-700 leading-relaxed">
-                                {ex.coaching}
-                              </div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs"><Megaphone className="w-4 h-4" /></div>
+                                Coachingpunkte
+                              </h3>
+                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.coaching}</p>
                             </div>
                           )}
                         </div>
@@ -601,7 +557,7 @@ export function BrowseTab() {
 
       {/* Edit Exercise Dialog */}
       <Dialog open={isEditModalOpen} onOpenChange={(open) => !open && setIsEditModalOpen(false)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Übung bearbeiten</DialogTitle>
           </DialogHeader>

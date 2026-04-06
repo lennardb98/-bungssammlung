@@ -24,33 +24,37 @@ export default function App() {
   return (
     <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8">
       <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex items-center justify-between mb-8 relative">
-          <div className="flex items-center gap-4">
-            <img 
-              src="https://i.postimg.cc/mkHnWqG7/Gemini-Generated-Image-8syqqv8syqqv8syq.png" 
-              alt="CoachCanvas Logo" 
-              className="h-14 w-auto object-contain rounded-xl"
-              referrerPolicy="no-referrer"
-            />
-            <div>
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-slate-500 font-medium hidden sm:block">Dein digitaler Trainingsplaner</p>
+        <div className="flex flex-col mb-8 relative gap-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <img 
+                src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+                alt="CoachCanvas Logo" 
+                className="h-14 w-auto object-contain rounded-xl"
+                referrerPolicy="no-referrer"
+              />
+              <div>
+                <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+                <p className="text-slate-500 font-medium hidden sm:block">Dein digitaler Trainingsplaner</p>
+              </div>
             </div>
           </div>
           
           {/* Mobile Menu Toggle */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="md:hidden z-50 relative"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </Button>
+          <div className="md:hidden">
+            <Button 
+              variant="outline" 
+              className="w-full flex justify-center items-center gap-2 h-12 rounded-xl"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            >
+              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              <span className="font-semibold">{isMobileMenuOpen ? "Menü schließen" : "Menü öffnen"}</span>
+            </Button>
+          </div>
 
           {/* Mobile Menu Overlay */}
           {isMobileMenuOpen && (
-            <div className="absolute top-full left-0 w-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl z-[100] md:hidden flex flex-col p-2 gap-1 animate-in slide-in-from-top-2">
+            <div className="w-full bg-white border border-slate-200 rounded-2xl shadow-sm md:hidden flex flex-col p-2 gap-1 animate-in slide-in-from-top-2">
               <button onClick={() => handleTabChange("browse")} className={`flex items-center gap-3 p-4 rounded-xl font-semibold transition-all ${activeTab === "browse" ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-50"}`}>
                 <Search size={20} /> Sammlung
               </button>

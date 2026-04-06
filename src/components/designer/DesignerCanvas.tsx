@@ -30,6 +30,29 @@ export const DesignerCanvas = forwardRef(({
     toDataURL: () => {
       const canvas = canvasRef.current;
       if (!canvas) return null;
+      
+      const fullTempCanvas = document.createElement('canvas');
+      fullTempCanvas.width = canvas.width;
+      fullTempCanvas.height = canvas.height;
+      const fullTempCtx = fullTempCanvas.getContext('2d');
+      if (fullTempCtx) {
+        drawField(fullTempCtx, fieldType, false); // useGrid = false
+        elements.forEach((el, index) => {
+          const isSelected = false; // No selection on export
+          if (el.type === 'player') drawPlayer(fullTempCtx, el, isSelected);
+          else if (el.type === 'ball') drawBall(fullTempCtx, el, isSelected);
+          else if (el.type === 'cone') drawCone(fullTempCtx, el, isSelected, coneColor);
+          else if (el.type === 'goal') drawGoal(fullTempCtx, el, isSelected);
+          else if (el.type === 'line') drawLine(fullTempCtx, el, isSelected);
+          else if (el.type === 'text') drawText(fullTempCtx, el, isSelected);
+        });
+        return fullTempCanvas.toDataURL('image/png');
+      }
+      return canvas.toDataURL('image/png');
+    },
+    toCroppedDataURL: () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return null;
 
       // Find bounding box of all elements
       if (elements.length === 0) {
@@ -54,8 +77,8 @@ export const DesignerCanvas = forwardRef(({
         }
       });
 
-      // Add padding (increased to reduce zoom factor)
-      const padding = 150;
+      // Add padding (reduced to crop tighter)
+      const padding = 100;
       minX = Math.max(0, minX - padding);
       minY = Math.max(0, minY - padding);
       maxX = Math.min(canvas.width, maxX + padding);

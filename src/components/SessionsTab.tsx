@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import jsPDF from 'jspdf';
 
@@ -216,6 +216,9 @@ export function SessionsTab() {
         pdf.text(ex.name, margin, exYPos);
         exYPos += 8;
 
+        let textX = margin;
+        let textY = exYPos;
+
         if (ex.image) {
           try {
             const imgProps = pdf.getImageProperties(ex.image);
@@ -235,32 +238,30 @@ export function SessionsTab() {
             else if (ex.image.startsWith('data:image/webp')) imgFormat = 'WEBP';
             
             pdf.addImage(ex.image, imgFormat, margin, exYPos, imgWidth, imgHeight);
-            
-            // Text next to image
-            pdf.setFontSize(10);
-            pdf.setFont("helvetica", "normal");
-            const textX = margin + maxImgWidth + 10;
-            let textY = exYPos + 5;
-            
-            const addText = (label: string, val: string) => {
-              if (!val) return;
-              pdf.setFont("helvetica", "bold");
-              pdf.text(label, textX, textY);
-              pdf.setFont("helvetica", "normal");
-              const lines = pdf.splitTextToSize(val, pageWidth - textX - margin);
-              pdf.text(lines, textX, textY + 5);
-              textY += 5 + (lines.length * 5);
-            };
-
-            addText("Ziel:", ex.goal);
-            addText("Ablauf:", ex.procedure);
-            addText("Variationsmöglichkeiten:", ex.variations || "");
-            addText("Coachingpunkte:", (ex as any).coachingPoints || "");
-            
+            textX = margin + maxImgWidth + 10;
           } catch (e) {
             console.error("Error adding image", e);
           }
         }
+
+        // Text next to image (or below name if no image)
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        
+        const addText = (label: string, val: string) => {
+          if (!val) return;
+          pdf.setFont("helvetica", "bold");
+          pdf.text(label, textX, textY);
+          pdf.setFont("helvetica", "normal");
+          const lines = pdf.splitTextToSize(val, pageWidth - textX - margin);
+          pdf.text(lines, textX, textY + 5);
+          textY += 5 + (lines.length * 5);
+        };
+
+        addText("Ziel:", ex.goal);
+        addText("Ablauf:", ex.procedure);
+        addText("Variationsmöglichkeiten:", ex.variations || "");
+        addText("Coachingpunkte:", ex.coaching || "");
       });
 
       pdf.save(`${session.title.replace(/\s+/g, '_')}.pdf`);
@@ -409,7 +410,7 @@ export function SessionsTab() {
                   <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
                     <Plus size={14} /> Übung hinzufügen
                   </DialogTrigger>
-                  <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
+                  <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col">
                     <DialogHeader>
                       <DialogTitle>Übung auswählen</DialogTitle>
                     </DialogHeader>
@@ -423,7 +424,7 @@ export function SessionsTab() {
                           className="pl-9"
                         />
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                         <select
                           className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           value={exerciseFilterCategory}
@@ -501,7 +502,7 @@ export function SessionsTab() {
                             }}
                           >
                             <div className="w-16 h-16 rounded bg-white border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                              <img src={ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                              <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
                               <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
@@ -537,7 +538,7 @@ export function SessionsTab() {
                             {index + 1}
                           </div>
                           <div className="w-12 h-12 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                            <img src={ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                            <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
                           </div>
                           <div>
                             <h4 className="font-semibold text-sm text-slate-900">{ex.name}</h4>
@@ -638,7 +639,7 @@ export function SessionsTab() {
                         const ex = exercises.find(e => e.id === id);
                         return ex ? (
                           <div key={idx} className="w-8 h-8 rounded bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
-                            <img src={ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                            <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
                           </div>
                         ) : (
                           <div key={idx} className="w-8 h-8 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400">?</div>
@@ -705,7 +706,7 @@ export function SessionsTab() {
 
       {/* Session Detail Modal */}
       <Dialog open={!!selectedSession} onOpenChange={(open) => !open && setSelectedSession(null)}>
-        <DialogContent className="max-w-6xl w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-hidden bg-slate-50">
+        <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-hidden bg-slate-50">
           {selectedSession && (
             <>
               <DialogHeader className="p-4 md:p-6 bg-white border-b border-slate-100 shrink-0">
@@ -720,30 +721,7 @@ export function SessionsTab() {
                 </div>
               </DialogHeader>
               
-              <div className="flex-1 overflow-hidden flex flex-col md:flex-row relative">
-                {/* Sidebar / Navigation */}
-                <div className="w-full md:w-64 bg-white border-r border-slate-100 flex flex-col shrink-0 overflow-y-auto hidden md:flex">
-                  <div className="p-4">
-                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Ablauf ({selectedSession.exerciseIds.length})</h3>
-                    <div className="space-y-2">
-                      {selectedSession.exerciseIds.map((id, idx) => {
-                        const ex = exercises.find(e => e.id === id);
-                        if (!ex) return null;
-                        return (
-                          <button
-                            key={idx}
-                            onClick={() => setCurrentExerciseIndex(idx)}
-                            className={`w-full text-left p-3 rounded-lg text-sm transition-colors flex items-center gap-3 ${currentExerciseIndex === idx ? 'bg-emerald-50 text-emerald-700 font-medium border border-emerald-100' : 'hover:bg-slate-50 text-slate-600 border border-transparent'}`}
-                          >
-                            <span className="w-6 h-6 rounded-full bg-white border border-slate-200 flex items-center justify-center text-xs shrink-0">{idx + 1}</span>
-                            <span className="line-clamp-2">{ex.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
+              <div className="flex-1 overflow-hidden flex flex-col relative">
                 {/* Main Content Area */}
                 <div 
                   className="flex-1 overflow-y-auto p-4 md:p-6 relative"
@@ -768,8 +746,8 @@ export function SessionsTab() {
                     }
                   }}
                 >
-                  {/* Mobile Navigation Arrows */}
-                  <div className="flex md:hidden justify-between items-center mb-4 sticky top-0 bg-slate-50 z-10 py-2">
+                  {/* Navigation Arrows */}
+                  <div className="flex justify-between items-center mb-4 sticky top-0 bg-slate-50 z-10 py-2">
                     <Button 
                       variant="outline" 
                       size="sm" 
@@ -796,58 +774,89 @@ export function SessionsTab() {
                       const ex = exercises.find(e => e.id === selectedSession.exerciseIds[currentExerciseIndex]);
                       if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
                       return (
-                        <div className="max-w-3xl mx-auto space-y-6">
+                        <div className="w-full mx-auto space-y-6">
                           <div className="flex items-center justify-between">
                             <h2 className="text-2xl font-bold text-slate-900">{currentExerciseIndex + 1}. {ex.name}</h2>
                             <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm font-medium">{ex.phase}</span>
                           </div>
-                          
-                          {ex.image && (
-                            <div className="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
-                              <img src={ex.image} alt={ex.name} className="w-full h-auto rounded-lg" />
+                          <div className="space-y-8">
+                            <div className="flex flex-col lg:flex-row gap-8 items-start">
+                              {/* Left Column: Image */}
+                              {ex.image && (
+                                <div className="lg:w-1/2 shrink-0 flex justify-center">
+                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
+                                    <img src={ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Right Column: Details Grid */}
+                              <div className={ex.image ? "lg:w-1/2" : "w-full"}>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {ex.goal && (
+                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4" /> Trainingsziel</span>
+                                      <span className="font-medium text-slate-900">{ex.goal}</span>
+                                    </div>
+                                  )}
+                                  {ex.type && (
+                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Activity className="w-4 h-4" /> Trainingstyp</span>
+                                      <span className="font-medium text-slate-900">{ex.type}</span>
+                                    </div>
+                                  )}
+                                  {ex.players && (
+                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Users className="w-4 h-4" /> Spieleranzahl</span>
+                                      <span className="font-medium text-slate-900">{ex.players}</span>
+                                    </div>
+                                  )}
+                                  {ex.phase && (
+                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Spielphase</span>
+                                      <span className="font-medium text-slate-900">{ex.phase}</span>
+                                    </div>
+                                  )}
+                                  {ex.principle && (
+                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Prinzip</span>
+                                      <span className="font-medium text-slate-900">{ex.principle}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          )}
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {ex.goal && (
-                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                  <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">🎯</div>
-                                  Ziel
-                                </h3>
-                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.goal}</p>
-                              </div>
-                            )}
-                            
-                            {ex.procedure && (
-                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">📋</div>
-                                  Ablauf
-                                </h3>
-                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.procedure}</p>
-                              </div>
-                            )}
-
-                            {ex.variations && (
-                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                  <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
-                                  Variationsmöglichkeiten
-                                </h3>
-                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.variations}</p>
-                              </div>
-                            )}
-
-                            {(ex as any).coachingPoints && (
-                              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                  <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs">💡</div>
-                                  Coachingpunkte
-                                </h3>
-                                <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{(ex as any).coachingPoints}</p>
-                              </div>
-                            )}
+                            {/* Full Width: Text Areas */}
+                            <div className="space-y-6 pb-6">
+                              {ex.procedure && (
+                                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                  <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs"><ClipboardList className="w-4 h-4" /></div>
+                                    Ablauf
+                                  </h3>
+                                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.procedure}</p>
+                                </div>
+                              )}
+                              {ex.variations && (
+                                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                  <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                    <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
+                                    Variationsmöglichkeiten
+                                  </h3>
+                                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.variations}</p>
+                                </div>
+                              )}
+                              {ex.coaching && (
+                                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                                  <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                    <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs"><Megaphone className="w-4 h-4" /></div>
+                                    Coachingpunkte
+                                  </h3>
+                                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.coaching}</p>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
