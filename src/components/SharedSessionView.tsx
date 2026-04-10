@@ -1,0 +1,239 @@
+import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'react';
+import { getExercisesAsync, subscribeToSessions } from '@/lib/db';
+import { Exercise, TrainingSession } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Calendar, Users, FileText, Activity, Target, RefreshCcw, Lightbulb, Clock } from 'lucide-react';
+
+class ErrorBoundary extends React.Component<any, any> {
+  state = { hasError: false, error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("SharedSessionView Error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center bg-red-50 p-8">
+          <h2 className="text-2xl font-bold text-red-700 mb-4">Ein Fehler ist aufgetreten</h2>
+          <p className="text-red-600 mb-4">Die Trainingseinheit konnte nicht geladen werden.</p>
+          <pre className="bg-white p-4 rounded border border-red-200 text-sm text-red-800 max-w-2xl overflow-auto">
+            {this.state.error?.toString()}
+          </pre>
+        </div>
+      );
+    }
+    return (this as any).props.children;
+  }
+}
+
+function SharedSessionContent({ sessionId }: { sessionId: string }) {
+  const [session, setSession] = useState<TrainingSession | null>(null);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const ex = await getExercisesAsync();
+      setExercises(ex);
+    };
+    loadData();
+
+    const unsubscribe = subscribeToSessions((sessions) => {
+      const found = sessions.find(s => s.id === sessionId);
+      if (found) {
+        setSession(found);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [sessionId]);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Lade Trainingseinheit...</div>;
+  }
+
+  if (!session) {
+    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Trainingseinheit nicht gefunden.</div>;
+  }
+
+  const totalDuration = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
+
+  return (
+    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8">
+      <div className="max-w-4xl mx-auto space-y-8">
+        <div className="flex items-center gap-4 mb-8">
+          <img 
+            src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+            alt="CoachCanvas Logo" 
+            className="h-14 w-auto object-contain rounded-xl"
+            referrerPolicy="no-referrer"
+          />
+          <div>
+            <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+            <p className="text-slate-500 font-medium hidden sm:block">Geteilte Trainingseinheit</p>
+          </div>
+        </div>
+
+        <Card className="border-emerald-100 shadow-sm">
+          <CardHeader className="bg-emerald-50/50 border-b border-emerald-100 pb-6">
+            <div className="flex justify-between items-start">
+              <div>
+                <CardTitle className="text-2xl text-emerald-950">{typeof session.title === 'string' ? session.title : 'Trainingseinheit'}</CardTitle>
+                <div className="flex gap-4 mt-2 text-sm text-emerald-700">
+                  {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {session.date}</span>}
+                  {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {session.team}</span>}
+                  {totalDuration > 0 && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {totalDuration} Min.</span>}
+                </div>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6 space-y-8">
+            {session.notes && typeof session.notes === 'string' && (
+              <div className="bg-white p-4 rounded-xl border border-slate-200">
+                <h3 className="font-semibold text-slate-700 mb-2 flex items-center gap-2"><FileText className="w-4 h-4"/> Notizen zur Einheit</h3>
+                <p className="text-slate-600 whitespace-pre-wrap">{session.notes}</p>
+              </div>
+            )}
+
+            <div className="space-y-6">
+              <h3 className="text-xl font-bold text-slate-800 border-b pb-2">Übungen ({(session.exerciseIds || []).length})</h3>
+              
+              {(session.exerciseIds || []).map((item, index) => {
+                if (!item) return null;
+                if (Array.isArray(item)) {
+                  return (
+                    <Card key={`split-${index}`} className="overflow-hidden border-emerald-200 shadow-sm bg-emerald-50/30">
+                      <div className="p-4 border-b border-emerald-100 bg-emerald-50 flex items-center gap-2">
+                        <Users className="w-5 h-5 text-emerald-600" />
+                        <h4 className="text-lg font-bold text-emerald-900">{index + 1}. Gruppen-Split</h4>
+                      </div>
+                      <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-emerald-100">
+                        {item.map((splitId, splitIdx) => {
+                          if (typeof splitId !== 'string') return null;
+                          const ex = exercises.find(e => e.id === splitId);
+                          if (!ex) return (
+                            <div key={splitIdx} className="md:w-1/2 p-6 flex items-center justify-center text-slate-400 italic">
+                              Gruppe {splitIdx + 1}: Keine Übung zugewiesen
+                            </div>
+                          );
+                          const notes = session.exerciseNotes?.[splitId];
+                          return (
+                            <div key={splitIdx} className="md:w-1/2 p-6 flex flex-col">
+                              <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-4">Gruppe {splitIdx + 1}</div>
+                              <div className="flex justify-between items-start mb-4">
+                                <div>
+                                  <h5 className="text-base font-bold text-slate-900">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
+                                  <p className="text-xs text-slate-500">{typeof ex.phase === 'string' ? ex.phase : ''} • {typeof ex.goal === 'string' ? ex.goal : ''}</p>
+                                </div>
+                                {session.exerciseDurations?.[splitId] ? (
+                                  <div className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1">
+                                    <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
+                                  </div>
+                                ) : null}
+                              </div>
+                              {(ex.imageCropped || ex.image) && (
+                                <div className="mb-4 flex justify-center bg-white border border-slate-100 rounded-lg p-2">
+                                  <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-h-[150px] object-contain" />
+                                </div>
+                              )}
+                              {ex.procedure && typeof ex.procedure === 'string' && (
+                                <div className="mb-4">
+                                  <span className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Ablauf</span>
+                                  <p className="text-sm text-slate-700 whitespace-pre-wrap line-clamp-4">{ex.procedure}</p>
+                                </div>
+                              )}
+                              {notes && typeof notes === 'string' && (
+                                <div className="mt-auto pt-4 border-t border-slate-100">
+                                  <span className="text-xs font-semibold text-amber-600 uppercase mb-1 flex items-center gap-1"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
+                                  <p className="text-xs text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-100">{notes}</p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </Card>
+                  );
+                }
+
+                const id = item as string;
+                if (typeof id !== 'string') return null;
+                const ex = exercises.find(e => e.id === id);
+                if (!ex) return null;
+                const notes = session.exerciseNotes?.[id];
+
+                return (
+                  <Card key={`${id}-${index}`} className="overflow-hidden border-slate-200 shadow-sm">
+                    <div className="flex flex-col lg:flex-row">
+                      {(ex.imageCropped || ex.image) && (
+                        <div className="lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200">
+                          <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[250px] object-contain" />
+                        </div>
+                      )}
+                      <div className="lg:w-2/3 p-6 flex flex-col">
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h4 className="text-lg font-bold text-slate-900">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
+                            <p className="text-sm text-slate-500">{typeof ex.phase === 'string' ? ex.phase : ''} • {typeof ex.goal === 'string' ? ex.goal : ''}</p>
+                          </div>
+                          {session.exerciseDurations?.[id] ? (
+                            <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1">
+                              <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                            </div>
+                          ) : null}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 mb-4">
+                          {ex.players && typeof ex.players === 'string' && (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1"><Users className="w-3 h-3" /> Spieler</span>
+                              <span className="text-sm font-medium">{ex.players}</span>
+                            </div>
+                          )}
+                          {ex.type && typeof ex.type === 'string' && (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1"><Activity className="w-3 h-3" /> Typ</span>
+                              <span className="text-sm font-medium">{ex.type}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {ex.procedure && typeof ex.procedure === 'string' && (
+                          <div className="mb-4">
+                            <span className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Ablauf</span>
+                            <p className="text-sm text-slate-700 whitespace-pre-wrap">{ex.procedure}</p>
+                          </div>
+                        )}
+
+                        {notes && typeof notes === 'string' && (
+                          <div className="mt-auto pt-4 border-t border-slate-100">
+                            <span className="text-xs font-semibold text-amber-600 uppercase mb-1 flex items-center gap-1"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
+                            <p className="text-sm text-amber-900 bg-amber-50 p-3 rounded-lg border border-amber-100">{notes}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function SharedSessionView({ sessionId }: { sessionId: string }) {
+  return (
+    <ErrorBoundary>
+      <SharedSessionContent sessionId={sessionId} />
+    </ErrorBoundary>
+  );
+}

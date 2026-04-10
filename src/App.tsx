@@ -3,30 +3,86 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UploadTab } from "./components/UploadTab";
 import { BrowseTab } from "./components/BrowseTab";
 import { DesignerTab } from "./components/DesignerTab";
 import { SessionsTab } from "./components/SessionsTab";
+import { SharedSessionView } from "./components/SharedSessionView";
+import { HiddenStatsTable } from "./components/HiddenStatsTable";
+import { TutorialOverlay } from "./components/TutorialOverlay";
 import { Search, PenTool, UploadCloud, Calendar, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Exercise } from "@/types";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("browse");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [editExercise, setEditExercise] = useState<Exercise | null>(null);
+  const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("sharedSessionId");
+    }
+    return null;
+  });
+  const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
+  
+  const clickCountRef = useRef(0);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSharedSessionId(params.get("sharedSessionId"));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  if (sharedSessionId) {
+    return <SharedSessionView sessionId={sharedSessionId} />;
+  }
 
   const handleTabChange = (val: string) => {
     setActiveTab(val);
     setIsMobileMenuOpen(false);
+    if (val !== "designer") {
+      setEditExercise(null);
+    }
+  };
+
+  const handleEditGraphic = (exercise: Exercise) => {
+    setEditExercise(exercise);
+    setActiveTab("designer");
+  };
+
+  const handleLogoClick = () => {
+    clickCountRef.current += 1;
+    
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+    }
+
+    if (clickCountRef.current === 3) {
+      setIsStatsTableOpen(true);
+      clickCountRef.current = 0;
+    } else {
+      clickTimeoutRef.current = setTimeout(() => {
+        clickCountRef.current = 0;
+      }, 500); // 500ms window for triple click
+    }
   };
 
   return (
     <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8">
+      <TutorialOverlay />
+      <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-col mb-8 relative gap-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 cursor-pointer" onClick={handleLogoClick}>
               <img 
                 src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
                 alt="CoachCanvas Logo" 
@@ -87,13 +143,13 @@ export default function App() {
           </TabsList>
 
           <TabsContent value="browse" className="mt-8">
-            <BrowseTab />
+            <BrowseTab onEditGraphic={handleEditGraphic} />
           </TabsContent>
           <TabsContent value="sessions" className="mt-8">
             <SessionsTab />
           </TabsContent>
           <TabsContent value="designer" className="mt-8 hidden md:block">
-            <DesignerTab />
+            <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
           </TabsContent>
           <TabsContent value="upload" className="mt-8">
             <UploadTab />

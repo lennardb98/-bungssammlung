@@ -1,5 +1,5 @@
-import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { initializeApp, FirebaseApp } from 'firebase/app';
+import { getFirestore, Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCm-rVq6JkMlkshsJzXIH4XszgLBhViqxw",
@@ -11,5 +11,16 @@ const firebaseConfig = {
   measurementId: "G-6MXYT97F84"
 };
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+let app: FirebaseApp | undefined;
+let db: Firestore | any;
+
+try {
+  app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+} catch (error) {
+  console.error("Firebase initialization error:", error);
+  // Provide a dummy db object to prevent crashes if firebase fails to load
+  db = {} as any;
+}
+
+export { db };

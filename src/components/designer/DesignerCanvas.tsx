@@ -168,12 +168,33 @@ export const DesignerCanvas = forwardRef(({
     const rawPos = getMousePos(e);
     
     const index = findElementIndex(elements, rawPos);
-    if (index !== -1 && elements[index].type === 'goal') {
-      setContextMenu({
-        x: e.clientX,
-        y: e.clientY,
-        elementIndex: index
-      });
+    if (index !== -1) {
+      if (elements[index].type === 'goal') {
+        setContextMenu({
+          x: e.clientX,
+          y: e.clientY,
+          elementIndex: index
+        });
+      } else if (elements[index].type === 'line') {
+        const newElements = [...elements];
+        const el = { ...newElements[index] };
+        
+        if (el.curvePoint) {
+           const dist = Math.sqrt((el.curvePoint.x - rawPos.x)**2 + (el.curvePoint.y - rawPos.y)**2);
+           if (dist < 30) {
+             delete el.curvePoint;
+           } else {
+             el.curvePoint = rawPos;
+           }
+        } else {
+           el.curvePoint = rawPos;
+        }
+        newElements[index] = el;
+        setElements(newElements);
+        setContextMenu(null);
+      } else {
+        setContextMenu(null);
+      }
     } else {
       setContextMenu(null);
     }
@@ -212,7 +233,17 @@ export const DesignerCanvas = forwardRef(({
         if (el.type === 'line') {
           const dStart = Math.sqrt((el.points[0].x - rawPos.x)**2 + (el.points[0].y - rawPos.y)**2);
           const dEnd = Math.sqrt((el.points[1].x - rawPos.x)**2 + (el.points[1].y - rawPos.y)**2);
-          setDraggedPointIndex(dStart < dEnd ? 0 : 1);
+          
+          let dCurve = Infinity;
+          if (el.curvePoint) {
+            dCurve = Math.sqrt((el.curvePoint.x - rawPos.x)**2 + (el.curvePoint.y - rawPos.y)**2);
+          }
+
+          if (dCurve < 25 && dCurve < dStart && dCurve < dEnd) {
+            setDraggedPointIndex(2);
+          } else {
+            setDraggedPointIndex(dStart < dEnd ? 0 : 1);
+          }
         } else {
           setDraggedPointIndex(null);
         }
@@ -265,7 +296,11 @@ export const DesignerCanvas = forwardRef(({
 
       if (el.type === 'line') {
         const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, draggedElementIndex);
-        if (draggedPointIndex !== null) el.points[draggedPointIndex] = snapped;
+        if (draggedPointIndex === 0 || draggedPointIndex === 1) {
+          el.points[draggedPointIndex] = snapped;
+        } else if (draggedPointIndex === 2) {
+          el.curvePoint = snapped;
+        }
       } else {
         el.x = movePos.x;
         el.y = movePos.y;

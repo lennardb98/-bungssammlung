@@ -8,10 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
-import jsPDF from 'jspdf';
 
 export function SessionsTab() {
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
@@ -24,7 +23,9 @@ export function SessionsTab() {
   const [date, setDate] = useState("");
   const [team, setTeam] = useState("");
   const [notes, setNotes] = useState("");
-  const [selectedExerciseIds, setSelectedExerciseIds] = useState<string[]>([]);
+  const [selectedExerciseIds, setSelectedExerciseIds] = useState<(string | string[])[]>([]);
+  const [exerciseNotes, setExerciseNotes] = useState<Record<string, string>>({});
+  const [exerciseDurations, setExerciseDurations] = useState<Record<string, number>>({});
   
   // New Team Password Modal State
   const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
@@ -32,6 +33,7 @@ export function SessionsTab() {
   
   // Exercise selection state
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
+  const [splitTarget, setSplitTarget] = useState<{ index: number, splitIdx: number } | null>(null);
   const [exerciseSearch, setExerciseSearch] = useState("");
   const [exerciseFilterCategory, setExerciseFilterCategory] = useState<string>("all");
   const [exerciseFilterPhase, setExerciseFilterPhase] = useState<string>("all");
@@ -48,10 +50,6 @@ export function SessionsTab() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState(false);
-
-  const [exportingId, setExportingId] = useState<string | null>(null);
-  const [exportOptionsOpen, setExportOptionsOpen] = useState<string | null>(null);
-  const [exercisesPerPage, setExercisesPerPage] = useState<number>(2);
 
   // Detail Modal State
   const [selectedSession, setSelectedSession] = useState<TrainingSession | null>(null);
@@ -113,7 +111,9 @@ export function SessionsTab() {
           date,
           team,
           notes,
-          exerciseIds: selectedExerciseIds
+          exerciseIds: selectedExerciseIds,
+          exerciseNotes,
+          exerciseDurations
         });
         setPopupConfig({
           isOpen: true,
@@ -127,7 +127,9 @@ export function SessionsTab() {
           date,
           team,
           notes,
-          exerciseIds: selectedExerciseIds
+          exerciseIds: selectedExerciseIds,
+          exerciseNotes,
+          exerciseDurations
         });
         setPopupConfig({
           isOpen: true,
@@ -142,6 +144,8 @@ export function SessionsTab() {
       setTeam("");
       setNotes("");
       setSelectedExerciseIds([]);
+      setExerciseNotes({});
+      setExerciseDurations({});
       setIsCreating(false);
       setEditId(null);
     } catch (error) {
@@ -229,121 +233,12 @@ export function SessionsTab() {
       setTeam(session.team || "");
       setNotes(session.notes);
       setSelectedExerciseIds(session.exerciseIds || []);
+      setExerciseNotes(session.exerciseNotes || {});
+      setExerciseDurations(session.exerciseDurations || {});
       setIsCreating(true);
       setIsEditPasswordModalOpen(false);
     } else {
       setEditError(true);
-    }
-  };
-
-  const downloadSessionPDF = async (session: TrainingSession, perPage: number) => {
-    setExportingId(session.id);
-    setExportOptionsOpen(null);
-    
-    try {
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 20;
-      let yPos = margin;
-
-      // Title Page
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(28);
-      const titleLines = pdf.splitTextToSize(session.title, pageWidth - 2 * margin);
-      pdf.text(titleLines, margin, yPos);
-      yPos += (titleLines.length * 10) + 5;
-
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(14);
-      pdf.setTextColor(100, 116, 139);
-      pdf.text(`Datum: ${session.date}`, margin, yPos);
-      yPos += 15;
-
-      if (session.notes) {
-        pdf.setTextColor(0, 0, 0);
-        pdf.setFontSize(12);
-        const noteLines = pdf.splitTextToSize(session.notes, pageWidth - 2 * margin);
-        pdf.text(noteLines, margin, yPos);
-      }
-
-      // Exercises
-      const sessionExercises = (session.exerciseIds || []).map(id => exercises.find(e => e.id === id)).filter(Boolean) as Exercise[];
-      
-      if (sessionExercises.length > 0) {
-        pdf.addPage();
-      }
-
-      const exerciseHeight = (pageHeight - 2 * margin) / perPage;
-
-      sessionExercises.forEach((ex, index) => {
-        if (index > 0 && index % perPage === 0) {
-          pdf.addPage();
-        }
-
-        const currentY = margin + ((index % perPage) * exerciseHeight);
-        let exYPos = currentY;
-
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(16);
-        pdf.setTextColor(0, 0, 0);
-        pdf.text(ex.name, margin, exYPos);
-        exYPos += 8;
-
-        let textX = margin;
-        let textY = exYPos;
-
-        if (ex.image) {
-          try {
-            const imgProps = pdf.getImageProperties(ex.image);
-            const maxImgWidth = (pageWidth - 2 * margin) / 2;
-            const maxImgHeight = exerciseHeight - 20;
-            
-            let imgWidth = maxImgWidth;
-            let imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-            
-            if (imgHeight > maxImgHeight) {
-              imgHeight = maxImgHeight;
-              imgWidth = (imgProps.width * imgHeight) / imgProps.height;
-            }
-            
-            let imgFormat = 'PNG';
-            if (ex.image.startsWith('data:image/jpeg')) imgFormat = 'JPEG';
-            else if (ex.image.startsWith('data:image/webp')) imgFormat = 'WEBP';
-            
-            pdf.addImage(ex.image, imgFormat, margin, exYPos, imgWidth, imgHeight);
-            textX = margin + maxImgWidth + 10;
-          } catch (e) {
-            console.error("Error adding image", e);
-          }
-        }
-
-        // Text next to image (or below name if no image)
-        pdf.setFontSize(10);
-        pdf.setFont("helvetica", "normal");
-        
-        const addText = (label: string, val: string) => {
-          if (!val) return;
-          pdf.setFont("helvetica", "bold");
-          pdf.text(label, textX, textY);
-          pdf.setFont("helvetica", "normal");
-          const lines = pdf.splitTextToSize(val, pageWidth - textX - margin);
-          pdf.text(lines, textX, textY + 5);
-          textY += 5 + (lines.length * 5);
-        };
-
-        addText("Ziel:", ex.goal);
-        addText("Ablauf:", ex.procedure);
-        addText("Variationsmöglichkeiten:", ex.variations || "");
-        addText("Coachingpunkte:", ex.coaching || "");
-      });
-
-      pdf.save(`${session.title.replace(/\s+/g, '_')}.pdf`);
-    } catch (error) {
-      console.error("Fehler beim PDF Export:", error);
-      alert("Es gab einen Fehler beim Erstellen der PDF.");
-    } finally {
-      setExportingId(null);
     }
   };
 
@@ -485,14 +380,18 @@ export function SessionsTab() {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <Label className="text-base">Ausgewählte Übungen</Label>
-                <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
-                  <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
-                    <Plus size={14} /> Übung hinzufügen
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col">
-                    <DialogHeader>
-                      <DialogTitle>Übung auswählen</DialogTitle>
-                    </DialogHeader>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" className="gap-2" onClick={() => setSelectedExerciseIds(prev => [...prev, ["", ""]])}>
+                    <Users size={14} /> Gruppen-Split
+                  </Button>
+                  <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
+                    <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
+                      <Plus size={14} /> Übung hinzufügen
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col">
+                      <DialogHeader>
+                        <DialogTitle>Übung auswählen</DialogTitle>
+                      </DialogHeader>
                     <div className="flex flex-col gap-3 mb-4">
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
@@ -568,15 +467,35 @@ export function SessionsTab() {
                     </div>
                     <ScrollArea className="flex-1 -mx-6 px-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
-                        {filteredExercises.map(ex => (
+                        {filteredExercises.map(ex => {
+                          const isSelected = splitTarget 
+                            ? false 
+                            : selectedExerciseIds.some(item => Array.isArray(item) ? item.includes(ex.id) : item === ex.id);
+                          
+                          return (
                           <div 
                             key={ex.id} 
-                            className={`border rounded-lg p-3 cursor-pointer transition-all flex gap-3 ${selectedExerciseIds.includes(ex.id) ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-emerald-300'}`}
+                            className={`border rounded-lg p-3 cursor-pointer transition-all flex gap-3 ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-emerald-300'}`}
                             onClick={() => {
-                              if (selectedExerciseIds.includes(ex.id)) {
-                                setSelectedExerciseIds(prev => prev.filter(id => id !== ex.id));
+                              if (splitTarget) {
+                                setSelectedExerciseIds(prev => {
+                                  const newIds = [...prev];
+                                  const split = [...(newIds[splitTarget.index] as string[])];
+                                  split[splitTarget.splitIdx] = ex.id;
+                                  newIds[splitTarget.index] = split;
+                                  return newIds;
+                                });
+                                setSplitTarget(null);
+                                setIsExerciseModalOpen(false);
                               } else {
-                                setSelectedExerciseIds(prev => [...prev, ex.id]);
+                                if (isSelected) {
+                                  setSelectedExerciseIds(prev => prev.map(item => {
+                                    if (Array.isArray(item)) return item.map(id => id === ex.id ? "" : id);
+                                    return item;
+                                  }).filter(item => item !== ex.id));
+                                } else {
+                                  setSelectedExerciseIds(prev => [...prev, ex.id]);
+                                }
                               }
                             }}
                           >
@@ -586,12 +505,12 @@ export function SessionsTab() {
                             <div>
                               <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
                               <p className="text-xs text-slate-500 mt-1 line-clamp-1">{ex.goal}</p>
-                              {selectedExerciseIds.includes(ex.id) && (
+                              {isSelected && (
                                 <span className="inline-block mt-1 text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Ausgewählt</span>
                               )}
                             </div>
                           </div>
-                        ))}
+                        )})}
                       </div>
                     </ScrollArea>
                     <DialogFooter className="pt-4 border-t">
@@ -599,6 +518,7 @@ export function SessionsTab() {
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
+                </div>
               </div>
 
               {selectedExerciseIds.length === 0 ? (
@@ -607,33 +527,143 @@ export function SessionsTab() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {selectedExerciseIds.map((id, index) => {
+                  {selectedExerciseIds.map((item, index) => {
+                    if (Array.isArray(item)) {
+                      return (
+                        <div 
+                          key={`split-${index}`} 
+                          className={`flex flex-col p-3 border rounded-lg bg-slate-50 shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-emerald-500' : 'border-slate-200'}`}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, index)}
+                          onDragOver={(e) => handleDragOver(e, index)}
+                          onDrop={(e) => handleDrop(e, index)}
+                        >
+                          <div className="flex items-center justify-between mb-3 cursor-move">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-sm font-bold text-emerald-700 shrink-0">
+                                {index + 1}
+                              </div>
+                              <div className="font-semibold text-sm text-slate-700 flex items-center gap-2">
+                                <Users className="w-4 h-4" /> Gruppen-Split
+                              </div>
+                            </div>
+                            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <div className="flex flex-col md:flex-row gap-3 pl-11">
+                            {item.map((splitId, splitIdx) => {
+                              const ex = exercises.find(e => e.id === splitId);
+                              return (
+                                <div key={splitIdx} className="flex-1 border border-slate-200 bg-white rounded-md p-2 flex flex-col gap-2">
+                                  <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">Gruppe {splitIdx + 1}</div>
+                                  {ex ? (
+                                    <div className="flex items-start gap-2">
+                                      <div className="w-10 h-10 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                                        <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                                      </div>
+                                      <div className="flex-1">
+                                        <h4 className="font-semibold text-xs text-slate-900 line-clamp-1">{ex.name}</h4>
+                                        <p className="text-[10px] text-slate-500 line-clamp-1">{ex.goal}</p>
+                                      </div>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" onClick={() => {
+                                        setSelectedExerciseIds(prev => {
+                                          const newIds = [...prev];
+                                          const split = [...(newIds[index] as string[])];
+                                          split[splitIdx] = "";
+                                          newIds[index] = split;
+                                          return newIds;
+                                        });
+                                      }}>
+                                        <X className="w-3 h-3" />
+                                      </Button>
+                                    </div>
+                                  ) : (
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm" 
+                                      className="w-full h-10 text-xs border-dashed"
+                                      onClick={() => {
+                                        setSplitTarget({ index, splitIdx });
+                                        setIsExerciseModalOpen(true);
+                                      }}
+                                    >
+                                      <Plus className="w-3 h-3 mr-1" /> Übung wählen
+                                    </Button>
+                                  )}
+                                  {ex && (
+                                    <div className="flex flex-col gap-1 mt-1">
+                                      <Input 
+                                        placeholder="Notizen..." 
+                                        value={exerciseNotes[ex.id] || ""}
+                                        onChange={(e) => setExerciseNotes(prev => ({ ...prev, [ex.id]: e.target.value }))}
+                                        className="h-7 text-xs bg-slate-50"
+                                      />
+                                      <Input 
+                                        type="number"
+                                        min="1"
+                                        placeholder="Dauer (Min.)" 
+                                        value={exerciseDurations[ex.id] || ""}
+                                        onChange={(e) => setExerciseDurations(prev => ({ ...prev, [ex.id]: e.target.value ? Number(e.target.value) : 0 }))}
+                                        className="h-7 text-xs bg-slate-50"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const id = item as string;
                     const ex = exercises.find(e => e.id === id);
                     if (!ex) return null;
                     return (
                       <div 
                         key={`${id}-${index}`} 
-                        className={`flex items-center justify-between p-3 border rounded-lg bg-white shadow-sm cursor-move transition-colors ${draggedIndex === index ? 'opacity-50 border-emerald-500' : 'border-slate-200 hover:border-emerald-200'}`}
+                        className={`flex flex-col p-3 border rounded-lg bg-white shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-emerald-500' : 'border-slate-200 hover:border-emerald-200'}`}
                         draggable
                         onDragStart={(e) => handleDragStart(e, index)}
                         onDragOver={(e) => handleDragOver(e, index)}
                         onDrop={(e) => handleDrop(e, index)}
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500 shrink-0">
-                            {index + 1}
+                        <div className="flex items-center justify-between cursor-move">
+                          <div className="flex items-center gap-4">
+                            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500 shrink-0">
+                              {index + 1}
+                            </div>
+                            <div className="w-12 h-12 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                              <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                            </div>
+                            <div>
+                              <h4 className="font-semibold text-sm text-slate-900">{ex.name}</h4>
+                              <p className="text-xs text-slate-500">{ex.phase} • {ex.goal}</p>
+                            </div>
                           </div>
-                          <div className="w-12 h-12 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                            <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-sm text-slate-900">{ex.name}</h4>
-                            <p className="text-xs text-slate-500">{ex.phase} • {ex.goal}</p>
+                          <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        <div className="mt-3 pl-12 flex gap-2">
+                          <Input 
+                            placeholder="Notizen für diese Übung (z.B. Anpassungen, Spieleranzahl...)" 
+                            value={exerciseNotes[id] || ""}
+                            onChange={(e) => setExerciseNotes(prev => ({ ...prev, [id]: e.target.value }))}
+                            className="h-8 text-sm bg-slate-50 flex-1"
+                          />
+                          <div className="w-32 shrink-0">
+                            <Input 
+                              type="number"
+                              min="1"
+                              placeholder="Dauer (Min.)" 
+                              value={exerciseDurations[id] || ""}
+                              onChange={(e) => setExerciseDurations(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : 0 }))}
+                              className="h-8 text-sm bg-slate-50"
+                            />
                           </div>
                         </div>
-                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
-                          <X className="w-4 h-4" />
-                        </Button>
                       </div>
                     );
                   })}
@@ -666,41 +696,35 @@ export function SessionsTab() {
                     <div>
                       <CardTitle className="text-lg text-slate-900 line-clamp-1">{session.title}</CardTitle>
                       {session.team && <p className="text-sm text-slate-500 font-medium">{session.team}</p>}
-                      <CardDescription className="flex items-center gap-1 mt-1">
-                        <Calendar className="w-3 h-3" />
-                        {new Date(session.date).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
-                      </CardDescription>
+                      <div className="flex items-center gap-3 mt-1">
+                        <CardDescription className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {new Date(session.date).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
+                        </CardDescription>
+                        {(() => {
+                          const totalDuration = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
+                          return totalDuration > 0 ? (
+                            <CardDescription className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {totalDuration} Min.
+                            </CardDescription>
+                          ) : null;
+                        })()}
+                      </div>
                     </div>
                     <div className="flex gap-1 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-600" onClick={() => setExportOptionsOpen(session.id)}>
-                        {exportingId === session.id ? <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" /> : <Download className="w-4 h-4" />}
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-600" onClick={() => {
+                        const url = `${window.location.origin}?sharedSessionId=${session.id}`;
+                        navigator.clipboard.writeText(url);
+                        setPopupConfig({
+                          isOpen: true,
+                          title: "Link kopiert!",
+                          message: "Der Link zur Trainingseinheit wurde in die Zwischenablage kopiert.",
+                          type: 'success'
+                        });
+                      }}>
+                        <Share2 className="w-4 h-4" />
                       </Button>
-                      <Dialog open={exportOptionsOpen === session.id} onOpenChange={(open) => !open && setExportOptionsOpen(null)}>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>PDF Export Optionen</DialogTitle>
-                          </DialogHeader>
-                          <div className="py-4 space-y-4">
-                            <Label>Übungen pro Seite</Label>
-                            <div className="flex gap-4">
-                              {[1, 2, 4].map(num => (
-                                <Button
-                                  key={num}
-                                  variant={exercisesPerPage === num ? "default" : "outline"}
-                                  onClick={() => setExercisesPerPage(num)}
-                                  className="flex-1"
-                                >
-                                  {num}
-                                </Button>
-                              ))}
-                            </div>
-                          </div>
-                          <DialogFooter>
-                            <Button variant="outline" onClick={() => setExportOptionsOpen(null)}>Abbrechen</Button>
-                            <Button onClick={() => downloadSessionPDF(session, exercisesPerPage)}>Exportieren</Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600" onClick={() => handleEditClick(session)}>
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -719,9 +743,19 @@ export function SessionsTab() {
                   )}
                   
                   <div className="mt-auto">
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Übungen ({session.exerciseIds.length})</p>
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Übungen ({(session.exerciseIds || []).length})</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {session.exerciseIds.slice(0, 5).map((id, idx) => {
+                      {(session.exerciseIds || []).slice(0, 5).map((item, idx) => {
+                        if (!item) return null;
+                        if (Array.isArray(item)) {
+                          return (
+                            <div key={idx} className="w-8 h-8 rounded bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600" title="Gruppen-Split">
+                              <Users className="w-4 h-4" />
+                            </div>
+                          );
+                        }
+                        const id = item as string;
+                        if (typeof id !== 'string') return null;
                         const ex = exercises.find(e => e.id === id);
                         return ex ? (
                           <div key={idx} className="w-8 h-8 rounded bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
@@ -731,9 +765,9 @@ export function SessionsTab() {
                           <div key={idx} className="w-8 h-8 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400">?</div>
                         );
                       })}
-                      {session.exerciseIds.length > 5 && (
+                      {(session.exerciseIds || []).length > 5 && (
                         <div className="w-8 h-8 rounded bg-slate-50 border border-slate-200 flex items-center justify-center text-xs font-medium text-slate-500">
-                          +{session.exerciseIds.length - 5}
+                          +{(session.exerciseIds || []).length - 5}
                         </div>
                       )}
                     </div>
@@ -843,7 +877,7 @@ export function SessionsTab() {
                     const touchStartX = (window as any).touchStartX;
                     if (touchStartX - touchEndX > 50) {
                       // Swipe left
-                      if (currentExerciseIndex < selectedSession.exerciseIds.length - 1) {
+                      if (currentExerciseIndex < (selectedSession.exerciseIds?.length || 0) - 1) {
                         setCurrentExerciseIndex(prev => prev + 1);
                       }
                     } else if (touchEndX - touchStartX > 50) {
@@ -865,24 +899,118 @@ export function SessionsTab() {
                       Zurück
                     </Button>
                     <span className="text-sm font-medium text-slate-600">
-                      {currentExerciseIndex + 1} / {selectedSession.exerciseIds.length}
+                      {currentExerciseIndex + 1} / {selectedSession.exerciseIds?.length || 0}
                     </span>
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      onClick={() => setCurrentExerciseIndex(prev => Math.min(selectedSession.exerciseIds.length - 1, prev + 1))}
-                      disabled={currentExerciseIndex === selectedSession.exerciseIds.length - 1}
+                      onClick={() => setCurrentExerciseIndex(prev => Math.min((selectedSession.exerciseIds?.length || 1) - 1, prev + 1))}
+                      disabled={currentExerciseIndex === (selectedSession.exerciseIds?.length || 1) - 1}
                     >
                       Weiter
                     </Button>
                   </div>
 
-                  {selectedSession.exerciseIds.length > 0 ? (
+                  {selectedSession.notes && (
+                    <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm">
+                      <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                        <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
+                      </h3>
+                      <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                    </div>
+                  )}
+
+                  {((selectedSession.exerciseIds || []).length) > 0 ? (
                     (() => {
-                      const ex = exercises.find(e => e.id === selectedSession.exerciseIds[currentExerciseIndex]);
+                      const item = (selectedSession.exerciseIds || [])[currentExerciseIndex];
+                      
+                      if (!item) {
+                        return <div className="text-center text-slate-500 py-8">Übung nicht gefunden.</div>;
+                      }
+
+                      if (Array.isArray(item)) {
+                        return (
+                          <div className="w-full mx-auto space-y-6">
+                            <div className="flex items-center justify-between border-b pb-2">
+                              <h2 className="text-2xl font-bold text-emerald-900 flex items-center gap-2">
+                                <Users className="w-6 h-6" /> {currentExerciseIndex + 1}. Gruppen-Split
+                              </h2>
+                            </div>
+                            <div className="flex flex-col md:flex-row gap-6">
+                              {item.map((splitId, splitIdx) => {
+                                if (typeof splitId !== 'string') return null;
+                                const ex = exercises.find(e => e.id === splitId);
+                                const specificNote = selectedSession.exerciseNotes?.[splitId];
+                                if (!ex) return (
+                                  <div key={splitIdx} className="md:w-1/2 p-6 flex items-center justify-center text-slate-400 italic border rounded-xl border-dashed">
+                                    Gruppe {splitIdx + 1}: Keine Übung zugewiesen
+                                  </div>
+                                );
+                                return (
+                                  <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-slate-200 rounded-xl p-4 bg-white">
+                                    <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Gruppe {splitIdx + 1}</div>
+                                    {specificNote && (
+                                      <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-100 shadow-sm">
+                                        <h3 className="font-bold text-emerald-900 mb-1 flex items-center gap-2 text-xs">
+                                          <FileText className="w-3 h-3" /> Notizen
+                                        </h3>
+                                        <p className="text-emerald-800 whitespace-pre-wrap text-xs leading-relaxed">{specificNote}</p>
+                                      </div>
+                                    )}
+                                    <div className="flex items-center justify-between">
+                                      <h3 className="text-lg font-bold text-slate-900">{ex.name}</h3>
+                                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">{ex.phase}</span>
+                                    </div>
+                                    {ex.image && (
+                                      <div className="flex justify-center">
+                                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
+                                          <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[150px] object-contain" />
+                                        </div>
+                                      </div>
+                                    )}
+                                    <div className="grid grid-cols-2 gap-4 text-sm">
+                                      {ex.players && (
+                                        <div>
+                                          <span className="text-slate-500 block text-xs font-semibold uppercase">Spieler</span>
+                                          <span className="font-medium">{ex.players}</span>
+                                        </div>
+                                      )}
+                                      {ex.type && (
+                                        <div>
+                                          <span className="text-slate-500 block text-xs font-semibold uppercase">Typ</span>
+                                          <span className="font-medium">{ex.type}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                    {ex.procedure && (
+                                      <div>
+                                        <span className="text-slate-500 block text-xs font-semibold uppercase mb-1">Ablauf</span>
+                                        <p className="whitespace-pre-wrap text-slate-700 text-sm">{ex.procedure}</p>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      const exId = item as string;
+                      if (typeof exId !== 'string') return null;
+                      const ex = exercises.find(e => e.id === exId);
+                      const specificNote = selectedSession.exerciseNotes?.[exId];
                       if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
                       return (
                         <div className="w-full mx-auto space-y-6">
+                          {specificNote && (
+                            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 shadow-sm">
+                              <h3 className="font-bold text-emerald-900 mb-2 flex items-center gap-2">
+                                <FileText className="w-4 h-4" /> Notizen für diese Übung
+                              </h3>
+                              <p className="text-emerald-800 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
+                            </div>
+                          )}
                           <div className="flex items-center justify-between">
                             <h2 className="text-2xl font-bold text-slate-900">{currentExerciseIndex + 1}. {ex.name}</h2>
                             <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm font-medium">{ex.phase}</span>
@@ -925,6 +1053,12 @@ export function SessionsTab() {
                                       <span className="font-medium text-slate-900">{ex.phase}</span>
                                     </div>
                                   )}
+                                  {selectedSession.exerciseDurations?.[exId] ? (
+                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Clock className="w-4 h-4" /> Dauer</span>
+                                      <span className="font-medium text-slate-900">{selectedSession.exerciseDurations[exId]} Min.</span>
+                                    </div>
+                                  ) : null}
                                   {ex.principle && (
                                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
                                       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Prinzip</span>

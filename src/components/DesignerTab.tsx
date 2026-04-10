@@ -6,13 +6,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ComboboxInput } from "@/components/ui/combobox-input";
-import { saveExercise, getExercisesAsync } from "@/lib/db";
+import { saveExercise, updateExercise, getExercisesAsync } from "@/lib/db";
 import { DesignerToolbar } from "./designer/DesignerToolbar";
 import { DesignerCanvas } from "./designer/DesignerCanvas";
 import { Save, Layout, ClipboardList, FolderOpen, Users, Target } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
+import { Exercise } from "@/types";
 
-export function DesignerTab() {
+interface DesignerTabProps {
+  editExercise?: Exercise | null;
+  onSaveComplete?: () => void;
+}
+
+export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) {
   // Canvas State
   const [elements, setElements] = useState<any[]>([]);
   const [selectedTool, setSelectedTool] = useState('select');
@@ -64,6 +70,33 @@ export function DesignerTab() {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (editExercise) {
+      setName(editExercise.name || "");
+      setTrainer(editExercise.trainer || "");
+      setGoal(editExercise.goal || "");
+      setType(editExercise.type || "");
+      setPlayers(editExercise.players || "");
+      setPhase(editExercise.phase || "");
+      setPrinciple(editExercise.principle || "");
+      setMethods(editExercise.methods || "");
+      setProcedure(editExercise.procedure || "");
+      setVariations(editExercise.variations || "");
+      setCoaching(editExercise.coaching || "");
+      
+      if (editExercise.canvasState) {
+        try {
+          const parsedElements = JSON.parse(editExercise.canvasState);
+          setElements(parsedElements);
+        } catch (e) {
+          console.error("Failed to parse canvas state", e);
+        }
+      } else {
+        setElements([]);
+      }
+    }
+  }, [editExercise]);
+
   const handleSaveToDatabase = async () => {
     if (!name || !trainer || !goal || !type || !players || !phase || !principle || !procedure || !coaching) {
       setPopupConfig({
@@ -87,10 +120,45 @@ export function DesignerTab() {
       return;
     }
 
+    const canvasState = JSON.stringify(elements);
+
     try {
-      await saveExercise({
-        name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped
-      });
+      if (editExercise) {
+        await updateExercise(editExercise.id, {
+          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState
+        });
+        setPopupConfig({
+          isOpen: true,
+          title: "Erfolg!",
+          message: "Übung erfolgreich aktualisiert.",
+          type: 'success'
+        });
+        if (onSaveComplete) onSaveComplete();
+      } else {
+        await saveExercise({
+          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState
+        });
+        // Reset form
+        setName("");
+        setTrainer("");
+        setGoal("");
+        setType("");
+        setPlayers("");
+        setPhase("");
+        setPrinciple("");
+        setMethods("");
+        setProcedure("");
+        setVariations("");
+        setCoaching("");
+        setElements([]);
+        
+        setPopupConfig({
+          isOpen: true,
+          title: "Erfolg!",
+          message: "Übung erfolgreich zur Sammlung hinzugefügt.",
+          type: 'success'
+        });
+      }
 
       if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);
       if (principle && !existingPrinciples.includes(principle)) setExistingPrinciples(prev => [...prev, principle]);
@@ -98,26 +166,6 @@ export function DesignerTab() {
       if (trainer && !existingTrainers.includes(trainer)) setExistingTrainers(prev => [...prev, trainer]);
       if (goal && !existingGoals.includes(goal)) setExistingGoals(prev => [...prev, goal]);
 
-      // Reset form
-      setName("");
-      setTrainer("");
-      setGoal("");
-      setType("");
-      setPlayers("");
-      setPhase("");
-      setPrinciple("");
-      setMethods("");
-      setProcedure("");
-      setVariations("");
-      setCoaching("");
-      setElements([]);
-      
-      setPopupConfig({
-        isOpen: true,
-        title: "Erfolg!",
-        message: "Übung erfolgreich zur Sammlung hinzugefügt.",
-        type: 'success'
-      });
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
       setPopupConfig({
@@ -140,12 +188,17 @@ export function DesignerTab() {
       />
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Grafik erstellen</h2>
-          <p className="text-muted-foreground">Zeichne eine Übung und speichere sie direkt in der Datenbank.</p>
+          <h2 className="text-3xl font-bold tracking-tight">{editExercise ? "Grafik bearbeiten" : "Grafik erstellen"}</h2>
+          <p className="text-muted-foreground">{editExercise ? "Bearbeite die Grafik und Details deiner Übung." : "Zeichne eine Übung und speichere sie direkt in der Datenbank."}</p>
         </div>
         <div className="flex gap-2">
+          {editExercise && (
+            <Button variant="outline" onClick={() => onSaveComplete && onSaveComplete()} className="rounded-xl shadow-sm transition-all">
+              Abbrechen
+            </Button>
+          )}
           <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition-all">
-            <Save size={16} /> Als Übung speichern
+            <Save size={16} /> {editExercise ? "Übung aktualisieren" : "Als Übung speichern"}
           </Button>
         </div>
       </div>

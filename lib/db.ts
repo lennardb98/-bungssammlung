@@ -7,16 +7,21 @@ const SESSIONS_COLLECTION = 'sessions';
 const TEAMS_COLLECTION = 'teams';
 
 export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
-  const q = query(collection(db, TEAMS_COLLECTION), orderBy('createdAt', 'desc'));
-  return onSnapshot(q, (snapshot) => {
-    const teams: Team[] = [];
-    snapshot.forEach((doc) => {
-      teams.push({ id: doc.id, ...doc.data() } as Team);
+  try {
+    const q = query(collection(db, TEAMS_COLLECTION), orderBy('createdAt', 'desc'));
+    return onSnapshot(q, (snapshot) => {
+      const teams: Team[] = [];
+      snapshot.forEach((doc) => {
+        teams.push({ id: doc.id, ...doc.data() } as Team);
+      });
+      callback(teams);
+    }, (error) => {
+      console.error("Error fetching teams:", error);
     });
-    callback(teams);
-  }, (error) => {
-    console.error("Error fetching teams:", error);
-  });
+  } catch (error) {
+    console.error("Firebase error in subscribeToTeams:", error);
+    return () => {};
+  }
 };
 
 export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<string> => {
@@ -28,26 +33,36 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
 };
 
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) => {
-  const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
-  return onSnapshot(q, (snapshot) => {
+  try {
+    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
+    return onSnapshot(q, (snapshot) => {
+      const exercises: Exercise[] = [];
+      snapshot.forEach((doc) => {
+        exercises.push({ id: doc.id, ...doc.data() } as Exercise);
+      });
+      callback(exercises);
+    }, (error) => {
+      console.error("Error fetching exercises:", error);
+    });
+  } catch (error) {
+    console.error("Firebase error in subscribeToExercises:", error);
+    return () => {};
+  }
+};
+
+export const getExercisesAsync = async (): Promise<Exercise[]> => {
+  try {
+    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
+    const snapshot = await getDocs(q);
     const exercises: Exercise[] = [];
     snapshot.forEach((doc) => {
       exercises.push({ id: doc.id, ...doc.data() } as Exercise);
     });
-    callback(exercises);
-  }, (error) => {
-    console.error("Error fetching exercises:", error);
-  });
-};
-
-export const getExercisesAsync = async (): Promise<Exercise[]> => {
-  const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
-  const snapshot = await getDocs(q);
-  const exercises: Exercise[] = [];
-  snapshot.forEach((doc) => {
-    exercises.push({ id: doc.id, ...doc.data() } as Exercise);
-  });
-  return exercises;
+    return exercises;
+  } catch (error) {
+    console.error("Firebase error in getExercisesAsync:", error);
+    return [];
+  }
 };
 
 export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>): Promise<string> => {
@@ -67,28 +82,61 @@ export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise
 };
 
 export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => void) => {
-  const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
-  return onSnapshot(q, (snapshot) => {
-    const sessions: TrainingSession[] = [];
-    snapshot.forEach((doc) => {
-      sessions.push({ id: doc.id, ...doc.data() } as TrainingSession);
+  try {
+    const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
+    return onSnapshot(q, (snapshot) => {
+      const sessions: TrainingSession[] = [];
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        let exerciseIds = data.exerciseIds || [];
+        if (typeof exerciseIds === 'string') {
+          try {
+            const parsed = JSON.parse(exerciseIds);
+            // If it was double-stringified, parse again or wrap in array
+            if (typeof parsed === 'string') {
+              try {
+                exerciseIds = JSON.parse(parsed);
+              } catch (e) {
+                exerciseIds = [];
+              }
+            } else {
+              exerciseIds = parsed;
+            }
+          } catch (e) {
+            exerciseIds = [];
+          }
+        }
+        if (!Array.isArray(exerciseIds)) {
+          exerciseIds = [];
+        }
+        sessions.push({ id: doc.id, ...data, exerciseIds } as TrainingSession);
+      });
+      callback(sessions);
+    }, (error) => {
+      console.error("Error fetching sessions:", error);
     });
-    callback(sessions);
-  }, (error) => {
-    console.error("Error fetching sessions:", error);
-  });
+  } catch (error) {
+    console.error("Firebase error in subscribeToSessions:", error);
+    return () => {};
+  }
 };
 
 export const saveSession = async (session: Omit<TrainingSession, 'id' | 'createdAt'>): Promise<string> => {
-  const docRef = await addDoc(collection(db, SESSIONS_COLLECTION), {
+  const dataToSave = {
     ...session,
+    exerciseIds: JSON.stringify(session.exerciseIds),
     createdAt: Date.now(),
-  });
+  };
+  const docRef = await addDoc(collection(db, SESSIONS_COLLECTION), dataToSave);
   return docRef.id;
 };
 
 export const updateSession = async (id: string, session: Partial<Omit<TrainingSession, 'id' | 'createdAt'>>): Promise<void> => {
-  await updateDoc(doc(db, SESSIONS_COLLECTION, id), session);
+  const dataToUpdate: any = { ...session };
+  if (session.exerciseIds) {
+    dataToUpdate.exerciseIds = JSON.stringify(session.exerciseIds);
+  }
+  await updateDoc(doc(db, SESSIONS_COLLECTION, id), dataToUpdate);
 };
 
 export const deleteSession = async (id: string): Promise<void> => {

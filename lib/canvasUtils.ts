@@ -64,8 +64,14 @@ export const getGridLines = (fieldType: string, cx: number, cy: number) => {
     const fieldH = 52.5 * scale;
     const startX = cx - fieldW / 2;
     const endX = cx + fieldW / 2;
-    const startY = cy - fieldH / 2;
-    const endY = cy + fieldH / 2;
+    
+    let startY = cy - fieldH / 2;
+    if (fieldType === 'half-bottom' || fieldType === 'half') {
+      startY -= 25;
+    } else if (fieldType === 'half-top') {
+      startY += 25;
+    }
+    const endY = startY + fieldH;
 
     linesX.push(startX);
     
@@ -132,6 +138,24 @@ export const findElementIndex = (elements: any[], pos: {x: number, y: number}) =
       const distStart = Math.sqrt((pos.x - x1)**2 + (pos.y - y1)**2);
       const distEnd = Math.sqrt((pos.x - x2)**2 + (pos.y - y2)**2);
       if (distStart < 25 || distEnd < 25) return i;
+      
+      if (el.curvePoint) {
+        const distCurvePoint = Math.sqrt((pos.x - el.curvePoint.x)**2 + (pos.y - el.curvePoint.y)**2);
+        if (distCurvePoint < 25) return i;
+        
+        const cpX = 2 * el.curvePoint.x - 0.5 * x1 - 0.5 * x2;
+        const cpY = 2 * el.curvePoint.y - 0.5 * y1 - 0.5 * y2;
+        let minCurveDist = Infinity;
+        for (let t = 0; t <= 1; t += 0.05) {
+          const px = (1-t)*(1-t)*x1 + 2*(1-t)*t*cpX + t*t*x2;
+          const py = (1-t)*(1-t)*y1 + 2*(1-t)*t*cpY + t*t*y2;
+          const d = Math.sqrt((pos.x - px)**2 + (pos.y - py)**2);
+          if (d < minCurveDist) minCurveDist = d;
+        }
+        if (minCurveDist < 20) return i;
+        continue;
+      }
+
       const lineLenSq = (x2-x1)**2 + (y2-y1)**2;
       if (lineLenSq === 0) continue;
       let t = ((pos.x - x1) * (x2 - x1) + (pos.y - y1) * (y2 - y1)) / lineLenSq;
@@ -187,7 +211,14 @@ export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[],
     const fieldW = 68 * scale;
     const fieldH = 52.5 * scale;
     const startX = cx - fieldW / 2;
-    const startY = cy - fieldH / 2;
+    
+    let startY = cy - fieldH / 2;
+    if (fieldType === 'half-bottom' || fieldType === 'half') {
+      startY -= 25;
+    } else if (fieldType === 'half-top') {
+      startY += 25;
+    }
+    
     const penBoxWide = (16.5 * 2 + 7.32) * scale;
     const penBoxDeep = 16.5 * scale;
 
@@ -352,7 +383,14 @@ export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useG
       const fieldW = 68 * scale;  // 612
       const fieldH = 52.5 * scale; // 472.5
       const startX = cx - fieldW / 2;
-      const startY = cy - fieldH / 2;
+      
+      // Shift field to create space behind the goal line
+      let startY = cy - fieldH / 2;
+      if (fieldType === 'half-bottom' || fieldType === 'half') {
+        startY -= 25; // Shift up to create space at the bottom
+      } else if (fieldType === 'half-top') {
+        startY += 25; // Shift down to create space at the top
+      }
       
       // Outer boundary
       ctx.strokeRect(startX, startY, fieldW, fieldH);
@@ -544,10 +582,6 @@ export const drawText = (ctx: CanvasRenderingContext2D, t: any, isSelected: bool
     ctx.shadowBlur = 6;
     ctx.shadowColor = "white";
   }
-  // Add a subtle white outline for better readability on the field
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-  ctx.lineWidth = 3;
-  ctx.strokeText(t.text, t.x, t.y);
   ctx.fillText(t.text, t.x, t.y);
   ctx.restore();
 };
@@ -619,11 +653,24 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
   
   const headLen = 16;
   const arrowOffset = l.hasArrow ? headLen * 0.6 : 0;
-  const effDist = Math.max(0.1, dist - arrowOffset);
-  const effEnd = {
-    x: start.x + Math.cos(angle) * effDist,
-    y: start.y + Math.sin(angle) * effDist
+  
+  let endAngle = angle;
+  let visualEnd = {
+    x: start.x + Math.cos(angle) * Math.max(0.1, dist - arrowOffset),
+    y: start.y + Math.sin(angle) * Math.max(0.1, dist - arrowOffset)
   };
+
+  const isCurve = l.curvePoint && l.variant !== 'dribble';
+
+  if (isCurve) {
+    const tempCpX = 2 * l.curvePoint.x - 0.5 * start.x - 0.5 * end.x;
+    const tempCpY = 2 * l.curvePoint.y - 0.5 * start.y - 0.5 * end.y;
+    endAngle = Math.atan2(end.y - tempCpY, end.x - tempCpX);
+    visualEnd = {
+      x: end.x - arrowOffset * Math.cos(endAngle),
+      y: end.y - arrowOffset * Math.sin(endAngle)
+    };
+  }
 
   ctx.save();
   ctx.beginPath();
@@ -636,22 +683,27 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
   }
 
   if (l.variant === 'dribble') {
+    const actualDist = Math.sqrt((visualEnd.x - start.x)**2 + (visualEnd.y - start.y)**2);
     const waveAmplitude = 4;
-    // Calculate frequency so that the wave ends exactly at 0 amplitude at effDist
-    let k = Math.round((effDist * 0.25) / Math.PI);
+    let k = Math.round((actualDist * 0.25) / Math.PI);
     if (k === 0) k = 1;
-    const waveFrequency = (Math.PI * k) / effDist;
+    const waveFrequency = (Math.PI * k) / actualDist;
     
     ctx.moveTo(start.x, start.y);
-    for (let i = 0; i <= effDist; i += 2) {
+    for (let i = 0; i <= actualDist; i += 2) {
       const px = start.x + Math.cos(angle) * i - Math.sin(angle) * Math.sin(i * waveFrequency) * waveAmplitude;
       const py = start.y + Math.sin(angle) * i + Math.cos(angle) * Math.sin(i * waveFrequency) * waveAmplitude;
       ctx.lineTo(px, py);
     }
-    ctx.lineTo(effEnd.x, effEnd.y);
+    ctx.lineTo(visualEnd.x, visualEnd.y);
+  } else if (isCurve) {
+    const cpX = 2 * l.curvePoint.x - 0.5 * start.x - 0.5 * visualEnd.x;
+    const cpY = 2 * l.curvePoint.y - 0.5 * start.y - 0.5 * visualEnd.y;
+    ctx.moveTo(start.x, start.y);
+    ctx.quadraticCurveTo(cpX, cpY, visualEnd.x, visualEnd.y);
   } else {
     ctx.moveTo(start.x, start.y);
-    ctx.lineTo(effEnd.x, effEnd.y);
+    ctx.lineTo(visualEnd.x, visualEnd.y);
   }
   
   ctx.stroke();
@@ -660,12 +712,23 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
     ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(end.x, end.y);
-    ctx.lineTo(end.x - headLen * Math.cos(angle - Math.PI / 7), end.y - headLen * Math.sin(angle - Math.PI / 7));
-    ctx.lineTo(end.x - headLen * 0.6 * Math.cos(angle), end.y - headLen * 0.6 * Math.sin(angle));
-    ctx.lineTo(end.x - headLen * Math.cos(angle + Math.PI / 7), end.y - headLen * Math.sin(angle + Math.PI / 7));
+    ctx.lineTo(end.x - headLen * Math.cos(endAngle - Math.PI / 7), end.y - headLen * Math.sin(endAngle - Math.PI / 7));
+    ctx.lineTo(end.x - headLen * 0.6 * Math.cos(endAngle), end.y - headLen * 0.6 * Math.sin(endAngle));
+    ctx.lineTo(end.x - headLen * Math.cos(endAngle + Math.PI / 7), end.y - headLen * Math.sin(endAngle + Math.PI / 7));
     ctx.closePath();
     ctx.fillStyle = l.color || 'white';
     ctx.fill();
   }
+
+  if (isSelected && l.curvePoint) {
+    ctx.beginPath();
+    ctx.arc(l.curvePoint.x, l.curvePoint.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
   ctx.restore();
 };

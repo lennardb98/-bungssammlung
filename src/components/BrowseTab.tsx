@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit, PenTool } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +14,11 @@ import { Label } from "@/components/ui/label";
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
-export function BrowseTab() {
+interface BrowseTabProps {
+  onEditGraphic?: (exercise: Exercise) => void;
+}
+
+export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   
@@ -26,14 +30,23 @@ export function BrowseTab() {
   const [filterFavorite, setFilterFavorite] = useState(false);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
-    const saved = localStorage.getItem('favorites');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('favorites');
+      if (!saved) return [];
+      return JSON.parse(saved);
+    } catch (e) {
+      return [];
+    }
   });
 
   const toggleFavorite = (id: string) => {
     setFavorites(prev => {
       const newFavs = prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id];
-      localStorage.setItem('favorites', JSON.stringify(newFavs));
+      try {
+        localStorage.setItem('favorites', JSON.stringify(newFavs));
+      } catch (e) {
+        // Ignore iframe storage errors
+      }
       return newFavs;
     });
   };
@@ -164,11 +177,11 @@ export function BrowseTab() {
   const filteredExercises = exercises.filter(ex => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = (
-      ex.name.toLowerCase().includes(searchLower) ||
-      ex.goal.toLowerCase().includes(searchLower) ||
-      ex.phase.toLowerCase().includes(searchLower) ||
-      ex.type.toLowerCase().includes(searchLower) ||
-      ex.principle.toLowerCase().includes(searchLower) ||
+      (ex.name || "").toLowerCase().includes(searchLower) ||
+      (ex.goal || "").toLowerCase().includes(searchLower) ||
+      (ex.phase || "").toLowerCase().includes(searchLower) ||
+      (ex.type || "").toLowerCase().includes(searchLower) ||
+      (ex.principle || "").toLowerCase().includes(searchLower) ||
       (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
     );
 
@@ -605,9 +618,21 @@ export function BrowseTab() {
               </div>
             </div>
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>Abbrechen</Button>
-            <Button onClick={saveEdit}>Speichern</Button>
+          <DialogFooter className="flex justify-between w-full sm:justify-between">
+            <div className="flex gap-2">
+              {onEditGraphic && editData?.canvasState && (
+                <Button variant="outline" className="gap-2" onClick={() => {
+                  setIsEditModalOpen(false);
+                  onEditGraphic(editData as Exercise);
+                }}>
+                  <PenTool size={16} /> Grafik bearbeiten
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>Abbrechen</Button>
+              <Button onClick={saveEdit}>Speichern</Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

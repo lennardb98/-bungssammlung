@@ -1,5 +1,5 @@
 import React from 'react';
-import { MousePointer2, Eraser, Circle, Flag, PenTool, ArrowUpRight, Maximize2, Square, LayoutTemplate, Grid, Palette, Activity, Type } from 'lucide-react';
+import { MousePointer2, Eraser, Circle, Flag, PenTool, ArrowUpRight, Maximize2, Square, LayoutTemplate, Grid, Palette, Activity, Type, CornerUpRight } from 'lucide-react';
 
 const GoalIcon = ({ size = 18, color = "currentColor" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

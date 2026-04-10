@@ -13,6 +13,7 @@ export interface Exercise {
   coaching: string;
   image: string;
   imageCropped?: string;
+  canvasState?: string;
   createdAt: number;
 }
 
@@ -22,7 +23,9 @@ export interface TrainingSession {
   date: string;
   team?: string;
   notes: string;
-  exerciseIds: string[];
+  exerciseIds: (string | string[])[];
+  exerciseNotes?: Record<string, string>;
+  exerciseDurations?: Record<string, number>;
   createdAt: number;
 }
 
