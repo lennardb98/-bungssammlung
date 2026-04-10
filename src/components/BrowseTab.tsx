@@ -140,7 +140,22 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
     if (ex.players) { doc.text(`Spieler: ${ex.players}`, 20, yPos); yPos += 10; }
     if (ex.principle) { doc.text(`Prinzip: ${ex.principle}`, 20, yPos); yPos += 10; }
     
-    if (ex.image) {
+    if (ex.frames && ex.frames.length > 0) {
+      ex.frames.forEach((frame, idx) => {
+        if (yPos > 200) {
+          doc.addPage();
+          yPos = 20;
+        }
+        try {
+          doc.text(`Bild ${idx + 1}`, 20, yPos);
+          yPos += 5;
+          doc.addImage(frame.image, 'PNG', 20, yPos, 170, 100);
+          yPos += 110;
+        } catch (e) {
+          console.error(`Fehler beim Einfügen von Bild ${idx + 1} in PDF`, e);
+        }
+      });
+    } else if (ex.image) {
       try {
         doc.addImage(ex.image, 'PNG', 20, yPos, 170, 100);
         yPos += 110;
@@ -357,7 +372,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                 <Card className="overflow-hidden flex flex-col relative hover:shadow-md transition-shadow h-full">
                   <DialogTrigger render={<button className="absolute inset-0 z-10 cursor-pointer w-full h-full opacity-0" aria-label={`View details for ${ex.name}`} />} />
                   <div className="h-48 bg-slate-100 relative border-b border-slate-100">
-                    <img src={ex.imageCropped || ex.image} alt={ex.name} className="w-full h-full object-cover" />
+                    <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="w-full h-full object-cover" />
                   </div>
                   <CardHeader className="pb-2">
                     <div className="flex justify-between items-start gap-2">
@@ -396,16 +411,27 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                       <div className="space-y-8">
                         <div className="flex flex-col lg:flex-row gap-8 items-start">
                           {/* Left Column: Image */}
-                          {ex.image && (
+                          {ex.frames && ex.frames.length > 0 ? (
+                            <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x">
+                              {ex.frames.map((frame, fIdx) => (
+                                <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
+                                    <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                                    <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[200px] object-contain" />
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : ex.image ? (
                             <div className="lg:w-1/2 shrink-0 flex justify-center">
                               <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                                <img src={ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
+                                <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
                               </div>
                             </div>
-                          )}
+                          ) : null}
                           
                           {/* Right Column: Details Grid */}
-                          <div className={ex.image ? "lg:w-1/2" : "w-full"}>
+                          <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2" : "w-full"}>
                             <div className="grid grid-cols-2 gap-4">
                               {ex.goal && (
                                 <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">

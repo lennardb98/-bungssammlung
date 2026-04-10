@@ -12,6 +12,7 @@ import { DesignerCanvas } from "./designer/DesignerCanvas";
 import { Save, Layout, ClipboardList, FolderOpen, Users, Target } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { Exercise } from "@/types";
+import { generateFrameImages } from "@/lib/canvasUtils";
 
 interface DesignerTabProps {
   editExercise?: Exercise | null;
@@ -20,7 +21,19 @@ interface DesignerTabProps {
 
 export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) {
   // Canvas State
-  const [elements, setElements] = useState<any[]>([]);
+  const [frames, setFrames] = useState<{id: string, elements: any[]}[]>([{ id: 'frame-1', elements: [] }]);
+  const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
+  const elements = frames[currentFrameIndex]?.elements || [];
+  const setElements = React.useCallback((newElements: any[] | ((prev: any[]) => any[])) => {
+    setFrames(prevFrames => {
+      const newFrames = [...prevFrames];
+      if (!newFrames[currentFrameIndex]) return prevFrames;
+      const currentElements = newFrames[currentFrameIndex].elements;
+      newFrames[currentFrameIndex].elements = typeof newElements === 'function' ? newElements(currentElements) : newElements;
+      return newFrames;
+    });
+  }, [currentFrameIndex]);
+
   const [selectedTool, setSelectedTool] = useState('select');
   const [coneColor, setConeColor] = useState('#f97316');
   const [playerColor, setPlayerColor] = useState('#ef4444');
@@ -84,15 +97,32 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       setVariations(editExercise.variations || "");
       setCoaching(editExercise.coaching || "");
       
-      if (editExercise.canvasState) {
+      if (editExercise.frames && editExercise.frames.length > 0) {
+        const loadedFrames = editExercise.frames.map((f, i) => {
+          let els = [];
+          try { 
+            const parsed = JSON.parse(f.canvasState);
+            els = parsed.elements || parsed;
+          } catch (e) {}
+          return { id: `frame-${i}`, elements: els };
+        });
+        setFrames(loadedFrames);
+        setCurrentFrameIndex(0);
         try {
-          const parsedElements = JSON.parse(editExercise.canvasState);
-          setElements(parsedElements);
+          const firstParsed = JSON.parse(editExercise.frames[0].canvasState);
+          if (firstParsed.fieldType) setFieldType(firstParsed.fieldType);
+        } catch (e) {}
+      } else if (editExercise.canvasState) {
+        try {
+          const parsed = JSON.parse(editExercise.canvasState);
+          const els = parsed.elements || parsed;
+          setFrames([{ id: 'frame-1', elements: els }]);
+          if (parsed.fieldType) setFieldType(parsed.fieldType);
         } catch (e) {
           console.error("Failed to parse canvas state", e);
         }
       } else {
-        setElements([]);
+        setFrames([{ id: 'frame-1', elements: [] }]);
       }
     }
   }, [editExercise]);
@@ -108,9 +138,16 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       return;
     }
 
-    const image = canvasRef.current?.toDataURL();
-    const imageCropped = canvasRef.current?.toCroppedDataURL();
-    if (!image) {
+    const framesData = frames.map(f => {
+      const { dataUrl, croppedDataUrl } = generateFrameImages(f.elements, fieldType);
+      return {
+        image: dataUrl,
+        imageCropped: croppedDataUrl,
+        canvasState: JSON.stringify({ elements: f.elements, fieldType })
+      };
+    });
+
+    if (framesData.length === 0 || !framesData[0].image) {
       setPopupConfig({
         isOpen: true,
         title: "Fehler",
@@ -120,12 +157,15 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       return;
     }
 
-    const canvasState = JSON.stringify(elements);
+    const firstFrame = framesData[0];
+    const image = firstFrame.image;
+    const imageCropped = firstFrame.imageCropped;
+    const canvasState = firstFrame.canvasState;
 
     try {
       if (editExercise) {
         await updateExercise(editExercise.id, {
-          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState
+          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData
         });
         setPopupConfig({
           isOpen: true,
@@ -136,7 +176,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         if (onSaveComplete) onSaveComplete();
       } else {
         await saveExercise({
-          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState
+          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData
         });
         // Reset form
         setName("");
@@ -230,6 +270,62 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             fieldType={fieldType}
             useGrid={useGrid}
           />
+
+          {/* Frames UI */}
+          <div className="w-full max-w-[800px] mt-4 flex items-center gap-2 overflow-x-auto pb-2">
+            {frames.map((frame, idx) => (
+              <div 
+                key={frame.id} 
+                className={`relative flex-shrink-0 w-24 h-16 rounded-lg border-2 cursor-pointer overflow-hidden transition-all ${currentFrameIndex === idx ? 'border-emerald-500 shadow-md' : 'border-slate-200 hover:border-emerald-300'}`}
+                onClick={() => setCurrentFrameIndex(idx)}
+              >
+                <div className="absolute inset-0 bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500">
+                  Bild {idx + 1}
+                </div>
+                {frames.length > 1 && (
+                  <button 
+                    className="absolute top-1 right-1 bg-white/80 hover:bg-red-100 text-red-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const newFrames = frames.filter((_, i) => i !== idx);
+                      setFrames(newFrames);
+                      if (currentFrameIndex >= newFrames.length) {
+                        setCurrentFrameIndex(newFrames.length - 1);
+                      } else if (currentFrameIndex > idx) {
+                        setCurrentFrameIndex(currentFrameIndex - 1);
+                      }
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+            
+            <button 
+              className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-500 hover:text-emerald-600 transition-all"
+              onClick={() => {
+                const newFrame = { id: `frame-${Date.now()}`, elements: JSON.parse(JSON.stringify(elements)) };
+                setFrames([...frames, newFrame]);
+                setCurrentFrameIndex(frames.length);
+              }}
+            >
+              <span className="text-xl leading-none">+</span>
+              <span className="text-[10px] font-bold uppercase mt-1">Duplizieren</span>
+            </button>
+            
+            <button 
+              className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-500 hover:text-emerald-600 transition-all"
+              onClick={() => {
+                const newFrame = { id: `frame-${Date.now()}`, elements: [] };
+                setFrames([...frames, newFrame]);
+                setCurrentFrameIndex(frames.length);
+              }}
+            >
+              <span className="text-xl leading-none">+</span>
+              <span className="text-[10px] font-bold uppercase mt-1">Neu</span>
+            </button>
+          </div>
         </div>
 
         {/* Right Column: Form */}

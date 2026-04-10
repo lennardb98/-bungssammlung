@@ -4,7 +4,7 @@ import { RotateCw, AlertCircle } from 'lucide-react';
 
 interface DesignerCanvasProps {
   elements: any[];
-  setElements: (els: any[]) => void;
+  setElements: (els: any[] | ((prev: any[]) => any[])) => void;
   selectedTool: string;
   coneColor: string;
   playerColor: string;
@@ -331,7 +331,7 @@ export const DesignerCanvas = forwardRef(({
       window.removeEventListener('click', handleClickOutside);
       window.removeEventListener('mouseup', handleMouseUpGlobal);
     };
-  }, [isDrawing, elements, currentPath]);
+  }, [isDrawing, elements, currentPath, setElements]);
 
   return (
     <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full max-w-[800px] aspect-[8/5] overflow-hidden`}>

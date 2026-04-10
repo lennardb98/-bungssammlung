@@ -500,7 +500,7 @@ export function SessionsTab() {
                             }}
                           >
                             <div className="w-16 h-16 rounded bg-white border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                              <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                              <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
                               <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
@@ -560,7 +560,7 @@ export function SessionsTab() {
                                   {ex ? (
                                     <div className="flex items-start gap-2">
                                       <div className="w-10 h-10 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                                        <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                                        <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
                                       </div>
                                       <div className="flex-1">
                                         <h4 className="font-semibold text-xs text-slate-900 line-clamp-1">{ex.name}</h4>
@@ -635,7 +635,7 @@ export function SessionsTab() {
                               {index + 1}
                             </div>
                             <div className="w-12 h-12 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                              <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                              <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
                               <h4 className="font-semibold text-sm text-slate-900">{ex.name}</h4>
@@ -961,13 +961,24 @@ export function SessionsTab() {
                                       <h3 className="text-lg font-bold text-slate-900">{ex.name}</h3>
                                       <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">{ex.phase}</span>
                                     </div>
-                                    {ex.image && (
+                                    {ex.frames && ex.frames.length > 0 ? (
+                                      <div className="flex gap-2 overflow-x-auto pb-2 snap-x">
+                                        {ex.frames.map((frame, fIdx) => (
+                                          <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                                            <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
+                                              <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                                              <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[150px] object-contain" />
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : ex.image ? (
                                       <div className="flex justify-center">
                                         <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
                                           <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[150px] object-contain" />
                                         </div>
                                       </div>
-                                    )}
+                                    ) : null}
                                     <div className="grid grid-cols-2 gap-4 text-sm">
                                       {ex.players && (
                                         <div>
@@ -1018,16 +1029,27 @@ export function SessionsTab() {
                           <div className="space-y-8">
                             <div className="flex flex-col lg:flex-row gap-8 items-start">
                               {/* Left Column: Image */}
-                              {ex.image && (
+                              {ex.frames && ex.frames.length > 0 ? (
+                                <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x">
+                                  {ex.frames.map((frame, fIdx) => (
+                                    <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                                      <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
+                                        <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                                        <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[200px] object-contain" />
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : ex.image ? (
                                 <div className="lg:w-1/2 shrink-0 flex justify-center">
                                   <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                                    <img src={ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
+                                    <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
                                   </div>
                                 </div>
-                              )}
+                              ) : null}
 
                               {/* Right Column: Details Grid */}
-                              <div className={ex.image ? "lg:w-1/2" : "w-full"}>
+                              <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2" : "w-full"}>
                                 <div className="grid grid-cols-2 gap-4">
                                   {ex.goal && (
                                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">

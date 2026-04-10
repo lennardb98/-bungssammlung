@@ -137,11 +137,20 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                                   </div>
                                 ) : null}
                               </div>
-                              {(ex.imageCropped || ex.image) && (
+                              {ex.frames && ex.frames.length > 0 ? (
+                                <div className="mb-4 flex gap-2 overflow-x-auto pb-2 snap-x">
+                                  {ex.frames.map((frame, fIdx) => (
+                                    <div key={fIdx} className="flex-shrink-0 w-full flex justify-center bg-white border border-slate-100 rounded-lg p-2 snap-center relative">
+                                      <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                                      <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-h-[150px] object-contain" />
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (ex.imageCropped || ex.image) ? (
                                 <div className="mb-4 flex justify-center bg-white border border-slate-100 rounded-lg p-2">
                                   <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-h-[150px] object-contain" />
                                 </div>
-                              )}
+                              ) : null}
                               {ex.procedure && typeof ex.procedure === 'string' && (
                                 <div className="mb-4">
                                   <span className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Ablauf</span>
@@ -171,11 +180,20 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                 return (
                   <Card key={`${id}-${index}`} className="overflow-hidden border-slate-200 shadow-sm">
                     <div className="flex flex-col lg:flex-row">
-                      {(ex.imageCropped || ex.image) && (
+                      {ex.frames && ex.frames.length > 0 ? (
+                        <div className="lg:w-1/3 bg-slate-50 p-4 flex gap-2 overflow-x-auto border-b lg:border-b-0 lg:border-r border-slate-200 snap-x">
+                          {ex.frames.map((frame, fIdx) => (
+                            <div key={fIdx} className="flex-shrink-0 w-full flex items-center justify-center snap-center relative">
+                              <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                              <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[250px] object-contain" />
+                            </div>
+                          ))}
+                        </div>
+                      ) : (ex.imageCropped || ex.image) ? (
                         <div className="lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200">
                           <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[250px] object-contain" />
                         </div>
-                      )}
+                      ) : null}
                       <div className="lg:w-2/3 p-6 flex flex-col">
                         <div className="flex justify-between items-start mb-4">
                           <div>

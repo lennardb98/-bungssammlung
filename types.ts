@@ -1,3 +1,9 @@
+export interface ExerciseFrame {
+  image: string;
+  imageCropped?: string;
+  canvasState: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
@@ -14,6 +20,7 @@ export interface Exercise {
   image: string;
   imageCropped?: string;
   canvasState?: string;
+  frames?: ExerciseFrame[];
   createdAt: number;
 }
 
