@@ -23,6 +23,7 @@ export const DesignerCanvas = forwardRef(({
   const [draggedPointIndex, setDraggedPointIndex] = useState<number | null>(null);
   const [currentPath, setCurrentPath] = useState<any>(null);
   const [contextMenu, setContextMenu] = useState<{x: number, y: number, elementIndex: number} | null>(null);
+  const [playerLabelInput, setPlayerLabelInput] = useState<{index: number, x: number, y: number, value: string} | null>(null);
   const [textInputPos, setTextInputPos] = useState<{x: number, y: number} | null>(null);
   const [textInputValue, setTextInputValue] = useState("");
 
@@ -175,6 +176,14 @@ export const DesignerCanvas = forwardRef(({
           y: e.clientY,
           elementIndex: index
         });
+      } else if (elements[index].type === 'player') {
+        setPlayerLabelInput({
+          index,
+          x: e.clientX,
+          y: e.clientY,
+          value: elements[index].label || ''
+        });
+        setContextMenu(null);
       } else if (elements[index].type === 'line') {
         const newElements = [...elements];
         const el = { ...newElements[index] };
@@ -323,7 +332,10 @@ export const DesignerCanvas = forwardRef(({
   };
 
   useEffect(() => {
-    const handleClickOutside = () => setContextMenu(null);
+    const handleClickOutside = () => {
+      setContextMenu(null);
+      setPlayerLabelInput(null);
+    };
     const handleMouseUpGlobal = () => handleMouseUp();
     window.addEventListener('click', handleClickOutside);
     window.addEventListener('mouseup', handleMouseUpGlobal);
@@ -334,7 +346,7 @@ export const DesignerCanvas = forwardRef(({
   }, [isDrawing, elements, currentPath, setElements]);
 
   return (
-    <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full max-w-[800px] aspect-[8/5] overflow-hidden`}>
+    <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full max-w-[800px] aspect-[4/3] overflow-hidden`}>
       {selectedTool === 'eraser' && (
         <div className="absolute top-2 sm:top-6 left-1/2 -translate-x-1/2 bg-red-500 text-white px-3 sm:px-5 py-1 sm:py-2 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-widest flex items-center gap-1 sm:gap-2 z-10 shadow-lg">
           <AlertCircle size={14} /> Elemente anklicken zum Entfernen
@@ -343,7 +355,7 @@ export const DesignerCanvas = forwardRef(({
       <canvas
         ref={canvasRef}
         width={800}
-        height={500}
+        height={600}
         className={`w-full h-full ${selectedTool === 'eraser' ? 'cursor-not-allowed' : 'cursor-crosshair'}`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -364,12 +376,48 @@ export const DesignerCanvas = forwardRef(({
           </button>
         </div>
       )}
+      {playerLabelInput && (
+        <div 
+          className="fixed z-50 bg-white p-2 rounded-xl shadow-xl border border-slate-200 flex gap-2" 
+          style={{ top: playerLabelInput.y, left: playerLabelInput.x }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input
+            autoFocus
+            className="border-none outline-none bg-slate-50 px-3 py-1.5 rounded-lg text-sm w-24 focus:ring-2 focus:ring-emerald-500"
+            value={playerLabelInput.value}
+            onChange={e => setPlayerLabelInput({...playerLabelInput, value: e.target.value})}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                const newElements = [...elements];
+                newElements[playerLabelInput.index].label = playerLabelInput.value.trim();
+                setElements(newElements);
+                setPlayerLabelInput(null);
+              } else if (e.key === 'Escape') {
+                setPlayerLabelInput(null);
+              }
+            }}
+            placeholder="Nr/Name"
+          />
+          <button
+            className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
+            onClick={() => {
+              const newElements = [...elements];
+              newElements[playerLabelInput.index].label = playerLabelInput.value.trim();
+              setElements(newElements);
+              setPlayerLabelInput(null);
+            }}
+          >
+            OK
+          </button>
+        </div>
+      )}
       {textInputPos && (
         <div 
           className="absolute z-50 bg-white p-2 rounded-xl shadow-xl border border-slate-200 flex gap-2" 
           style={{ 
             left: `${(textInputPos.x / 800) * 100}%`, 
-            top: `${(textInputPos.y / 500) * 100}%`,
+            top: `${(textInputPos.y / 600) * 100}%`,
             transform: 'translate(-50%, -50%)'
           }}
           onClick={(e) => e.stopPropagation()}

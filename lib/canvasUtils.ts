@@ -171,7 +171,7 @@ export const findElementIndex = (elements: any[], pos: {x: number, y: number}) =
 
 export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[], fieldType: string, useGrid: boolean, skipIndex: number | null = null) => {
   if (useGrid) {
-    const { linesX, linesY } = getGridLines(fieldType, 400, 250);
+    const { linesX, linesY } = getGridLines(fieldType, 400, 300);
     
     let snappedX = pos.x;
     let minDiffX = Infinity;
@@ -197,9 +197,9 @@ export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[],
   }
 
   const w = 800;
-  const h = 500;
+  const h = 600;
   const cx = 400;
-  const cy = 250;
+  const cy = 300;
   const linesX = [cx];
   const linesY = [];
 
@@ -736,7 +736,7 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
 export const generateFrameImages = (elements: any[], fieldType: string) => {
   const canvas = document.createElement('canvas');
   canvas.width = 800;
-  canvas.height = 500;
+  canvas.height = 600;
   const ctx = canvas.getContext('2d');
   if (!ctx) return { dataUrl: '', croppedDataUrl: '' };
 

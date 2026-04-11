@@ -7,14 +7,14 @@
   "theme_color": "#059669",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "https://i.postimg.cc/TYF28gNt/8146469B-2904-4F27-866C-3FFAC116FFD3-1-105-c.jpg",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/jpeg"
     },
     {
-      "src": "/logo.png",
+      "src": "https://i.postimg.cc/TYF28gNt/8146469B-2904-4F27-866C-3FFAC116FFD3-1-105-c.jpg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg"
     }
   ]
 }
