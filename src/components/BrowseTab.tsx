@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { subscribeToExercises, deleteExercise, updateExercise } from "@/lib/db";
-import { Exercise } from "@/types";
+import { subscribeToExercises, deleteExercise, updateExercise, subscribeToUsers } from "@/lib/db";
+import { Exercise, UserProfile } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit, PenTool } from "lucide-react";
+import { useAuth } from "./AuthProvider";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit, PenTool, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +20,7 @@ interface BrowseTabProps {
 }
 
 export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
+  const { user, profile, isSuperuser, isAdmin } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   
@@ -27,6 +29,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   const [filterType, setFilterType] = useState("all");
   const [filterPlayers, setFilterPlayers] = useState("all");
   const [filterPrinciple, setFilterPrinciple] = useState("all");
+  const [filterTrainer, setFilterTrainer] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -63,6 +66,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -78,10 +82,14 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = subscribeToExercises((data) => {
+    const unsubscribeEx = subscribeToExercises((data) => {
       setExercises(data);
     });
-    return () => unsubscribe();
+    const unsubscribeUsers = subscribeToUsers(setAllUsers);
+    return () => {
+      unsubscribeEx();
+      unsubscribeUsers();
+    };
   }, []);
 
   const confirmDelete = async () => {
@@ -184,33 +192,53 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   };
 
   const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean)));
-  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal?.trim()).filter(Boolean)));
+  const uniqueGoals = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])).map(g => g?.trim()).filter(Boolean)));
   const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean)));
   const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean)));
-  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle?.trim()).filter(Boolean)));
+  const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).map(p => p?.trim()).filter(Boolean)));
+  const uniqueTrainers = Array.from(new Set(exercises.map(ex => {
+    const user = allUsers.find(u => u.uid === ex.trainerId);
+    return user ? (user.displayName || user.email) : ex.trainer;
+  }).filter(Boolean)));
+
+  const getTrainerName = (ex: Exercise) => {
+    const user = allUsers.find(u => u.uid === ex.trainerId);
+    return user ? (user.displayName || user.email) : (ex.trainer || "Unbekannt");
+  };
 
   const filteredExercises = exercises.filter(ex => {
+    // Role-based visibility logic
+    const isCreator = ex.createdBy === user?.uid;
+    const isAssignedTrainer = ex.trainerId === user?.uid;
+    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(ex.createdBy || "");
+    const canSeeAll = profile?.canSeeAllExercises;
+    
+    const canSee = isSuperuser || isAdmin || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
+    
+    if (!canSee) return false;
+
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = (
       (ex.name || "").toLowerCase().includes(searchLower) ||
-      (ex.goal || "").toLowerCase().includes(searchLower) ||
+      (Array.isArray(ex.goal) ? ex.goal.join(" ") : (ex.goal || "")).toLowerCase().includes(searchLower) ||
       (ex.phase || "").toLowerCase().includes(searchLower) ||
       (ex.type || "").toLowerCase().includes(searchLower) ||
-      (ex.principle || "").toLowerCase().includes(searchLower) ||
+      (Array.isArray(ex.principle) ? ex.principle.join(" ") : (ex.principle || "")).toLowerCase().includes(searchLower) ||
       (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
     );
 
     const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase;
-    const matchesGoal = filterGoal === "all" || ex.goal?.trim() === filterGoal;
+    const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
     const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
-    const matchesPrinciple = filterPrinciple === "all" || ex.principle?.trim() === filterPrinciple;
+    const matchesPrinciple = filterPrinciple === "all" || (Array.isArray(ex.principle) ? ex.principle.includes(filterPrinciple) : ex.principle?.trim() === filterPrinciple);
+    const matchesTrainer = filterTrainer === "all" || getTrainerName(ex) === filterTrainer;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
 
-    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesFavorite;
+    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
   });
 
-  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterTrainer !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -219,6 +247,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
     setFilterType("all");
     setFilterPlayers("all");
     setFilterPrinciple("all");
+    setFilterTrainer("all");
     setFilterFavorite(false);
   };
 
@@ -357,6 +386,17 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
             </Select>
           </div>
 
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1">Trainer</label>
+            <Select value={filterTrainer} onValueChange={setFilterTrainer}>
+              <SelectTrigger className="bg-slate-50 border-slate-200 h-10 rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainer" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle Trainer</SelectItem>
+                {uniqueTrainers.map(t => <SelectItem key={t as string} value={t as string}>{t as string}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
         </div>
       </div>
 
@@ -378,7 +418,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     <div className="flex justify-between items-start gap-2">
                       <div>
                         <CardTitle className="line-clamp-1">{ex.name}</CardTitle>
-                        {ex.trainer && <p className="text-xs text-slate-500 flex items-center gap-1 mt-1"><User className="w-3 h-3"/> von {ex.trainer}</p>}
+                        {ex.trainer && <p className="text-xs text-slate-500 flex items-center gap-1 mt-1"><User className="w-3 h-3"/> von {getTrainerName(ex)}</p>}
                       </div>
                       <Button 
                         variant="ghost" 
@@ -395,7 +435,9 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                   </CardHeader>
                   <CardContent className="pb-4 flex-1">
                     <div className="flex flex-wrap gap-2">
-                      {ex.goal && <Badge variant="secondary" className="flex items-center gap-1"><Target className="w-3 h-3"/> {ex.goal}</Badge>}
+                      {ex.goal && (Array.isArray(ex.goal) ? ex.goal : [ex.goal]).map((g, i) => (
+                        <Badge key={i} variant="secondary" className="flex items-center gap-1"><Target className="w-3 h-3"/> {g}</Badge>
+                      ))}
                       {ex.type && <Badge variant="outline" className="flex items-center gap-1"><Activity className="w-3 h-3"/> {ex.type}</Badge>}
                       {ex.players && <Badge variant="outline" className="flex items-center gap-1"><Users className="w-3 h-3"/> {ex.players} Spieler</Badge>}
                     </div>
@@ -406,7 +448,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     <div id={`pdf-content-${ex.id}`} className="flex flex-col bg-white text-slate-900 p-6">
                       <DialogHeader className="pb-4 shrink-0 border-b border-slate-100 mb-6">
                         <DialogTitle className="text-2xl text-slate-900">{ex.name}</DialogTitle>
-                        {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {ex.trainer}</p>}
+                        {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {getTrainerName(ex)}</p>}
                       </DialogHeader>
                       <div className="space-y-8">
                         <div className="flex flex-col lg:flex-row gap-8 items-start">
@@ -434,9 +476,13 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                           <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2" : "w-full"}>
                             <div className="grid grid-cols-2 gap-4">
                               {ex.goal && (
-                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4" /> Trainingsziel</span>
-                                  <span className="font-medium text-slate-900">{ex.goal}</span>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {(Array.isArray(ex.goal) ? ex.goal : [ex.goal]).map((g, i) => (
+                                      <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm">{g}</span>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                               {ex.type && (
@@ -460,7 +506,11 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                               {ex.principle && (
                                 <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Prinzip</span>
-                                  <span className="font-medium text-slate-900">{ex.principle}</span>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {(Array.isArray(ex.principle) ? ex.principle : [ex.principle]).map((p, i) => (
+                                      <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm">{p}</span>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                             </div>

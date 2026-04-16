@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, getExercisesAsync, subscribeToTeams, saveTeam } from "@/lib/db";
-import { Exercise, TrainingSession, Team } from "@/types";
+import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers } from "@/lib/db";
+import { Exercise, TrainingSession, Team, UserProfile } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,8 +11,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
+import { useAuth } from "./AuthProvider";
 
 export function SessionsTab() {
+  const { user, profile, isSuperuser, isAdmin } = useAuth();
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -59,6 +61,8 @@ export function SessionsTab() {
     isOpen: false, title: '', message: '', type: 'info'
   });
 
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   const handleDragStart = (e: React.DragEvent, index: number) => {
@@ -90,14 +94,22 @@ export function SessionsTab() {
     const unsubscribeTeams = subscribeToTeams((data) => {
       setTeams(data);
     });
+    const unsubscribeUsers = subscribeToUsers(setAllUsers);
     
-    getExercisesAsync().then(data => setExercises(data));
+    const unsubscribeEx = subscribeToExercises(setExercises);
     
     return () => {
       unsubscribeSessions();
       unsubscribeTeams();
+      unsubscribeUsers();
+      unsubscribeEx();
     };
   }, []);
+
+  const getTrainerName = (ex: Exercise) => {
+    const user = allUsers.find(u => u.uid === ex.trainerId);
+    return user ? (user.displayName || user.email) : (ex.trainer || "Unbekannt");
+  };
 
   const performSave = async (teamPasswordToSave?: string) => {
     try {
@@ -246,34 +258,42 @@ export function SessionsTab() {
     const searchLower = exerciseSearch.toLowerCase();
     const matchesSearch = (
       ex.name.toLowerCase().includes(searchLower) ||
-      ex.goal.toLowerCase().includes(searchLower) ||
+      (Array.isArray(ex.goal) ? ex.goal.join(" ") : ex.goal).toLowerCase().includes(searchLower) ||
       ex.phase.toLowerCase().includes(searchLower) ||
       ex.type.toLowerCase().includes(searchLower) ||
-      ex.principle.toLowerCase().includes(searchLower) ||
-      (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
+      (Array.isArray(ex.principle) ? ex.principle.join(" ") : ex.principle).toLowerCase().includes(searchLower) ||
+      (getTrainerName(ex).toLowerCase().includes(searchLower))
     );
     const matchesCategory = exerciseFilterCategory && exerciseFilterCategory !== "all" ? (ex as any).category?.trim() === exerciseFilterCategory : true;
     const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase?.trim() === exerciseFilterPhase : true;
-    const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? ex.goal?.trim() === exerciseFilterGoal : true;
+    const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? (Array.isArray(ex.goal) ? ex.goal.includes(exerciseFilterGoal) : ex.goal?.trim() === exerciseFilterGoal) : true;
     const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type?.trim() === exerciseFilterType : true;
     const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players?.trim() === exerciseFilterPlayers : true;
-    const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? ex.principle?.trim() === exerciseFilterPrinciple : true;
+    const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? (Array.isArray(ex.principle) ? ex.principle.includes(exerciseFilterPrinciple) : ex.principle?.trim() === exerciseFilterPrinciple) : true;
     
     return matchesSearch && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
   });
 
   const uniqueCategories = Array.from(new Set(exercises.map(e => (e as any).category?.trim()).filter(Boolean))) as string[];
   const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean))) as string[];
-  const uniqueGoals = Array.from(new Set(exercises.map(e => e.goal?.trim()).filter(Boolean))) as string[];
+  const uniqueGoals = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[];
   const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean))) as string[];
   const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean))) as string[];
-  const uniquePrinciples = Array.from(new Set(exercises.map(e => e.principle?.trim()).filter(Boolean))) as string[];
+  const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[];
 
   const [filterTeam, setFilterTeam] = useState<string>("");
   const [filterStartDate, setFilterStartDate] = useState<string>("");
   const [filterEndDate, setFilterEndDate] = useState<string>("");
 
   const filteredSessions = sessions.filter(session => {
+    // Role-based visibility logic
+    const isCreator = session.createdBy === user?.uid;
+    const canSeeAll = profile?.canSeeAllSessions;
+    
+    const canSee = isSuperuser || isAdmin || canSeeAll || isCreator;
+    
+    if (!canSee) return false;
+
     if (filterTeam && session.team !== filterTeam) return false;
     if (filterStartDate && session.date < filterStartDate) return false;
     if (filterEndDate && session.date > filterEndDate) return false;
@@ -504,7 +524,9 @@ export function SessionsTab() {
                             </div>
                             <div>
                               <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
-                              <p className="text-xs text-slate-500 mt-1 line-clamp-1">{ex.goal}</p>
+                              <p className="text-xs text-slate-500 mt-1 line-clamp-1">
+                                {Array.isArray(ex.goal) ? ex.goal.join(", ") : ex.goal} • {getTrainerName(ex)}
+                              </p>
                               {isSelected && (
                                 <span className="inline-block mt-1 text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Ausgewählt</span>
                               )}
@@ -703,7 +725,7 @@ export function SessionsTab() {
                         </CardDescription>
                         {(() => {
                           const totalDuration = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
-                          return totalDuration > 0 ? (
+                          return (totalDuration as number) > 0 ? (
                             <CardDescription className="flex items-center gap-1">
                               <Clock className="w-3 h-3" />
                               {totalDuration} Min.

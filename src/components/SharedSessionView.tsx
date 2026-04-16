@@ -1,6 +1,6 @@
 import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'react';
-import { getExercisesAsync, subscribeToSessions } from '@/lib/db';
-import { Exercise, TrainingSession } from '@/types';
+import { getExercisesAsync, subscribeToSessions, subscribeToUsers } from '@/lib/db';
+import { Exercise, TrainingSession, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar, Users, FileText, Activity, Target, RefreshCcw, Lightbulb, Clock } from 'lucide-react';
 
@@ -34,6 +34,7 @@ class ErrorBoundary extends React.Component<any, any> {
 function SharedSessionContent({ sessionId }: { sessionId: string }) {
   const [session, setSession] = useState<TrainingSession | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
     };
     loadData();
 
-    const unsubscribe = subscribeToSessions((sessions) => {
+    const unsubscribeSessions = subscribeToSessions((sessions) => {
       const found = sessions.find(s => s.id === sessionId);
       if (found) {
         setSession(found);
@@ -51,8 +52,18 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    const unsubscribeUsers = subscribeToUsers(setAllUsers);
+
+    return () => {
+      unsubscribeSessions();
+      unsubscribeUsers();
+    };
   }, [sessionId]);
+
+  const getTrainerName = (ex: Exercise) => {
+    const user = allUsers.find(u => u.uid === ex.trainerId);
+    return user ? (user.displayName || user.email) : (ex.trainer || "Unbekannt");
+  };
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Lade Trainingseinheit...</div>;
@@ -88,7 +99,7 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                 <div className="flex gap-4 mt-2 text-sm text-emerald-700">
                   {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {session.date}</span>}
                   {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {session.team}</span>}
-                  {totalDuration > 0 && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {totalDuration} Min.</span>}
+                  {(totalDuration as number) > 0 && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {totalDuration} Min.</span>}
                 </div>
               </div>
             </div>
@@ -129,7 +140,9 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                               <div className="flex justify-between items-start mb-4">
                                 <div>
                                   <h5 className="text-base font-bold text-slate-900">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
-                                  <p className="text-xs text-slate-500">{typeof ex.phase === 'string' ? ex.phase : ''} • {typeof ex.goal === 'string' ? ex.goal : ''}</p>
+                                  <p className="text-xs text-slate-500">
+                                    {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                                  </p>
                                 </div>
                                 {session.exerciseDurations?.[splitId] ? (
                                   <div className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1">
@@ -198,7 +211,9 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                         <div className="flex justify-between items-start mb-4">
                           <div>
                             <h4 className="text-lg font-bold text-slate-900">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
-                            <p className="text-sm text-slate-500">{typeof ex.phase === 'string' ? ex.phase : ''} • {typeof ex.goal === 'string' ? ex.goal : ''}</p>
+                            <p className="text-sm text-slate-500">
+                              {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                            </p>
                           </div>
                           {session.exerciseDurations?.[id] ? (
                             <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1">

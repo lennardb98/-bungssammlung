@@ -1,0 +1,10 @@
+{
+  "projectId": "bungssammlung",
+  "appId": "1:731947977989:web:71fbb99868dd2586a83b6c",
+  "apiKey": "AIzaSyCm-rVq6JkMlkshsJzXIH4XszgLBhViqxw",
+  "authDomain": "bungssammlung.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "bungssammlung.firebasestorage.app",
+  "messagingSenderId": "731947977989",
+  "measurementId": ""
+}

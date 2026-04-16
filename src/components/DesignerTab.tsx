@@ -6,13 +6,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ComboboxInput } from "@/components/ui/combobox-input";
-import { saveExercise, updateExercise, getExercisesAsync } from "@/lib/db";
+import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
+import { useAuth } from "./AuthProvider";
+import { subscribeToUsers, saveExercise, updateExercise, subscribeToExercises } from "@/lib/db";
 import { DesignerToolbar } from "./designer/DesignerToolbar";
 import { DesignerCanvas } from "./designer/DesignerCanvas";
-import { Save, Layout, ClipboardList, FolderOpen, Users, Target } from "lucide-react";
+import { Save, Layout, ClipboardList, FolderOpen, Users, Target, User as UserIcon, Wand2, Check, X as CloseIcon, Loader2 } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
-import { Exercise } from "@/types";
+import { Exercise, UserProfile } from "@/types";
 import { generateFrameImages } from "@/lib/canvasUtils";
+import { checkTextQuality } from "../services/geminiService";
 
 interface DesignerTabProps {
   editExercise?: Exercise | null;
@@ -20,6 +23,7 @@ interface DesignerTabProps {
 }
 
 export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) {
+  const { user, profile, isSuperuser } = useAuth();
   // Canvas State
   const [frames, setFrames] = useState<{id: string, elements: any[]}[]>([{ id: 'frame-1', elements: [] }]);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
@@ -49,20 +53,26 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   // Form State
   const [name, setName] = useState("");
   const [trainer, setTrainer] = useState("");
-  const [goal, setGoal] = useState("");
+  const [trainerId, setTrainerId] = useState("");
+  const [goals, setGoals] = useState<string[]>([]);
   const [type, setType] = useState("");
   const [players, setPlayers] = useState("");
   const [phase, setPhase] = useState("");
-  const [principle, setPrinciple] = useState("");
+  const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
   const [procedure, setProcedure] = useState("");
   const [variations, setVariations] = useState("");
   const [coaching, setCoaching] = useState("");
 
+  // AI State
+  const [aiLoading, setAiLoading] = useState<Record<string, boolean>>({});
+  const [aiSuggestions, setAiSuggestions] = useState<Record<string, string>>({});
+
   const [existingTypes, setExistingTypes] = useState<string[]>([]);
   const [existingPrinciples, setExistingPrinciples] = useState<string[]>([]);
   const [existingMethods, setExistingMethods] = useState<string[]>([]);
   const [existingTrainers, setExistingTrainers] = useState<string[]>([]);
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [existingGoals, setExistingGoals] = useState<string[]>([]);
 
   const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
@@ -72,26 +82,37 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const canvasRef = useRef<any>(null);
 
   useEffect(() => {
-    const loadData = async () => {
-      const exercises = await getExercisesAsync();
+    const unsubscribeEx = subscribeToExercises((exercises) => {
       setExistingTypes(Array.from(new Set(exercises.map(e => e.type).filter(Boolean))));
-      setExistingPrinciples(Array.from(new Set(exercises.map(e => e.principle).filter(Boolean))));
+      setExistingPrinciples(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[]);
       setExistingMethods(Array.from(new Set(exercises.map(e => e.methods).filter(Boolean))));
       setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
-      setExistingGoals(Array.from(new Set(exercises.map(e => e.goal).filter(Boolean))));
+      setExistingGoals(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[]);
+    });
+    const unsubUsers = subscribeToUsers(setAllUsers);
+    return () => {
+      unsubscribeEx();
+      unsubUsers();
     };
-    loadData();
   }, []);
+
+  useEffect(() => {
+    if (user && !editExercise) {
+      setTrainer(profile?.displayName || user.displayName || "");
+      setTrainerId(user.uid);
+    }
+  }, [user, profile, editExercise]);
 
   useEffect(() => {
     if (editExercise) {
       setName(editExercise.name || "");
       setTrainer(editExercise.trainer || "");
-      setGoal(editExercise.goal || "");
+      setTrainerId(editExercise.trainerId || "");
+      setGoals(Array.isArray(editExercise.goal) ? editExercise.goal : (editExercise.goal ? [editExercise.goal] : []));
       setType(editExercise.type || "");
       setPlayers(editExercise.players || "");
       setPhase(editExercise.phase || "");
-      setPrinciple(editExercise.principle || "");
+      setPrinciples(Array.isArray(editExercise.principle) ? editExercise.principle : (editExercise.principle ? [editExercise.principle] : []));
       setMethods(editExercise.methods || "");
       setProcedure(editExercise.procedure || "");
       setVariations(editExercise.variations || "");
@@ -127,12 +148,21 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     }
   }, [editExercise]);
 
+  useEffect(() => {
+    if (trainerId && allUsers.length > 0) {
+      const found = allUsers.find(u => u.uid === trainerId);
+      if (found) {
+        setTrainer(found.displayName || found.email);
+      }
+    }
+  }, [allUsers, trainerId]);
+
   const handleSaveToDatabase = async () => {
-    if (!name || !trainer || !goal || !type || !players || !phase || !principle || !procedure || !coaching) {
+    if (!name || !trainer || goals.length === 0 || !type || !players || !phase || principles.length === 0 || !procedure || !coaching) {
       setPopupConfig({
         isOpen: true,
         title: "Fehlende Angaben",
-        message: "Bitte fülle alle Felder aus, bevor du die Übung speicherst.",
+        message: "Bitte fülle alle Felder aus (inkl. mindestens einem Trainingsziel und Prinzip), bevor du die Übung speicherst.",
         type: 'error'
       });
       return;
@@ -165,7 +195,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     try {
       if (editExercise) {
         await updateExercise(editExercise.id, {
-          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData
+          name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData
         });
         setPopupConfig({
           isOpen: true,
@@ -176,16 +206,17 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         if (onSaveComplete) onSaveComplete();
       } else {
         await saveExercise({
-          name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData
+          name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
+          createdBy: user?.uid || ""
         });
         // Reset form
         setName("");
         setTrainer("");
-        setGoal("");
+        setGoals([]);
         setType("");
         setPlayers("");
         setPhase("");
-        setPrinciple("");
+        setPrinciples([]);
         setMethods("");
         setProcedure("");
         setVariations("");
@@ -199,13 +230,6 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
           type: 'success'
         });
       }
-
-      if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);
-      if (principle && !existingPrinciples.includes(principle)) setExistingPrinciples(prev => [...prev, principle]);
-      if (methods && !existingMethods.includes(methods)) setExistingMethods(prev => [...prev, methods]);
-      if (trainer && !existingTrainers.includes(trainer)) setExistingTrainers(prev => [...prev, trainer]);
-      if (goal && !existingGoals.includes(goal)) setExistingGoals(prev => [...prev, goal]);
-
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
       setPopupConfig({
@@ -215,6 +239,99 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         type: 'error'
       });
     }
+  };
+
+  const handleAiCheck = async (field: string, text: string, context: string) => {
+    if (!text.trim()) return;
+    
+    setAiLoading(prev => ({ ...prev, [field]: true }));
+    try {
+      const suggestion = await checkTextQuality(text, context);
+      if (suggestion && suggestion !== text) {
+        setAiSuggestions(prev => ({ ...prev, [field]: suggestion }));
+      } else if (suggestion === text) {
+        setPopupConfig({
+          isOpen: true,
+          title: "Alles super!",
+          message: "Die KI hat keine Fehler gefunden und die Lesbarkeit ist bereits sehr gut.",
+          type: 'info'
+        });
+      }
+    } catch (error: any) {
+      setPopupConfig({
+        isOpen: true,
+        title: "KI Fehler",
+        message: error.message,
+        type: 'error'
+      });
+    } finally {
+      setAiLoading(prev => ({ ...prev, [field]: false }));
+    }
+  };
+
+  const applyAiSuggestion = (field: string, setter: (val: string) => void) => {
+    const suggestion = aiSuggestions[field];
+    if (suggestion) {
+      setter(suggestion);
+      setAiSuggestions(prev => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  const AiCheckButton = ({ field, text, context, setter }: { field: string, text: string, context: string, setter: (val: string) => void }) => {
+    const isLoading = aiLoading[field];
+    const suggestion = aiSuggestions[field];
+
+    return (
+      <div className="space-y-2 mt-1">
+        <div className="flex justify-end">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-7 px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
+            onClick={() => handleAiCheck(field, text, context)}
+            disabled={isLoading || !text.trim()}
+          >
+            {isLoading ? <Loader2 size={12} className="animate-spin" /> : <Wand2 size={12} />}
+            KI-Check
+          </Button>
+        </div>
+        
+        {suggestion && (
+          <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-3 animate-in fade-in slide-in-from-top-2">
+            <div className="flex justify-between items-start mb-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">KI Vorschlag:</span>
+              <div className="flex gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-100 rounded-full"
+                  onClick={() => setAiSuggestions(prev => {
+                    const next = { ...prev };
+                    delete next[field];
+                    return next;
+                  })}
+                >
+                  <CloseIcon size={14} />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-6 w-6 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100 rounded-full"
+                  onClick={() => applyAiSuggestion(field, setter)}
+                >
+                  <Check size={14} />
+                </Button>
+              </div>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed italic">"{suggestion}"</p>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -344,7 +461,27 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Trainer</Label>
-                  <ComboboxInput options={existingTrainers} value={trainer} onValueChange={setTrainer} placeholder="Wählen..." />
+                  {isSuperuser ? (
+                    <Select value={trainerId} onValueChange={(val) => {
+                      setTrainerId(val);
+                      const selected = allUsers.find(u => u.uid === val);
+                      if (selected) setTrainer(selected.displayName || selected.email);
+                    }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Trainer wählen" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {allUsers.map(u => (
+                          <SelectItem key={u.uid} value={u.uid}>{u.displayName || u.email}</SelectItem>
+                        ))}
+                        {trainerId && !allUsers.find(u => u.uid === trainerId) && (
+                          <SelectItem value={trainerId}>{trainer || "Unbekannter Trainer"}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input value={trainer} disabled className="bg-slate-50" />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>Spieleranzahl</Label>
@@ -354,8 +491,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Trainingsziel</Label>
-                  <ComboboxInput options={existingGoals} value={goal} onValueChange={setGoal} placeholder="Wählen..." />
+                  <Label>Trainingsziel(e)</Label>
+                  <MultiSelectCombobox options={existingGoals} selectedValues={goals} onValuesChange={setGoals} placeholder="Wählen..." />
                 </div>
                 <div className="space-y-2">
                   <Label>Kategorie</Label>
@@ -376,24 +513,27 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Spielprinzip</Label>
-                  <ComboboxInput options={existingPrinciples} value={principle} onValueChange={setPrinciple} placeholder="Wählen..." />
+                  <Label>Spielprinzip(ien)</Label>
+                  <MultiSelectCombobox options={existingPrinciples} selectedValues={principles} onValuesChange={setPrinciples} placeholder="Wählen..." />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label>Ablauf</Label>
                 <Textarea value={procedure} onChange={e => setProcedure(e.target.value)} placeholder="Wie läuft die Übung ab?" rows={4} />
+                <AiCheckButton field="procedure" text={procedure} context="Ablauf" setter={setProcedure} />
               </div>
 
               <div className="space-y-2">
                 <Label>Variationsmöglichkeiten (Optional)</Label>
                 <Textarea value={variations} onChange={e => setVariations(e.target.value)} placeholder="Welche Variationen gibt es?" rows={3} />
+                <AiCheckButton field="variations" text={variations} context="Variationsmöglichkeiten" setter={setVariations} />
               </div>
 
               <div className="space-y-2">
                 <Label>Coachingpunkte</Label>
                 <Textarea value={coaching} onChange={e => setCoaching(e.target.value)} placeholder="Worauf ist zu achten?" rows={3} />
+                <AiCheckButton field="coaching" text={coaching} context="Coachingpunkte" setter={setCoaching} />
               </div>
             </CardContent>
           </Card>

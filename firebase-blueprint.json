@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "App user with role-based access",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["superuser", "admin", "trainer"] },
+        "visibleTrainers": { "type": "array", "description": "List of user UIDs whose exercises this user can see" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Invitation": {
+      "title": "Invitation",
+      "description": "Pending user invitation",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "trainer"] },
+        "invitedBy": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "accepted"] }
+      },
+      "required": ["email", "role", "status"]
+    },
+    "Exercise": {
+      "title": "Exercise",
+      "description": "Training exercise",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "trainerId": { "type": "string", "description": "UID of the trainer assigned to this exercise" },
+        "createdBy": { "type": "string", "description": "UID of the user who created the exercise" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "trainerId", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/invitations/{invitationId}": {
+      "schema": "Invitation",
+      "description": "Pending invitations"
+    },
+    "/exercises/{exerciseId}": {
+      "schema": "Exercise",
+      "description": "Training exercises"
+    }
+  }
+}

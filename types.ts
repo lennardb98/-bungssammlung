@@ -8,11 +8,13 @@ export interface Exercise {
   id: string;
   name: string;
   trainer?: string;
-  goal: string;
+  trainerId?: string;
+  createdBy?: string;
+  goal: string | string[];
   type: string;
   players: string;
   phase: string;
-  principle: string;
+  principle: string | string[];
   methods: string;
   procedure: string;
   variations?: string;
@@ -33,6 +35,7 @@ export interface TrainingSession {
   exerciseIds: (string | string[])[];
   exerciseNotes?: Record<string, string>;
   exerciseDurations?: Record<string, number>;
+  createdBy?: string;
   createdAt: number;
 }
 
@@ -41,4 +44,26 @@ export interface Team {
   name: string;
   password?: string;
   createdAt: number;
+}
+
+export type UserRole = 'superuser' | 'admin' | 'trainer';
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  visibleTrainers?: string[];
+  canSeeAllExercises?: boolean;
+  canSeeAllSessions?: boolean;
+  createdAt: number;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: UserRole;
+  invitedBy: string;
+  createdAt: number;
+  status: 'pending' | 'accepted';
 }

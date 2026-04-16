@@ -25,7 +25,7 @@ class GlobalErrorBoundary extends Component<{children: ReactNode}, {hasError: bo
         </div>
       );
     }
-    return this.props.children;
+    return (this as any).props.children;
   }
 }
 

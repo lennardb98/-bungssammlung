@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UploadTab } from "./components/UploadTab";
 import { BrowseTab } from "./components/BrowseTab";
@@ -12,13 +12,27 @@ import { SessionsTab } from "./components/SessionsTab";
 import { SharedSessionView } from "./components/SharedSessionView";
 import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
-import { Search, PenTool, UploadCloud, Calendar, Menu, X } from "lucide-react";
+import { AuthProvider, useAuth } from "./components/AuthProvider";
+import { UserManagement } from "./components/UserManagement";
+import { Search, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Exercise } from "@/types";
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+}
+
+function AppContent() {
+  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser } = useAuth();
   const [activeTab, setActiveTab] = useState("browse");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [editExercise, setEditExercise] = useState<Exercise | null>(null);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -29,6 +43,13 @@ export default function App() {
   });
   const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
   
+  // Auth Form State
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [authError, setAuthError] = useState("");
+
   const clickCountRef = useRef(0);
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -40,6 +61,131 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">
+        <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    try {
+      if (authMode === 'signup') {
+        if (!name) throw new Error("Bitte gib deinen Namen an.");
+        // Check invitation before creating account to give immediate feedback
+        const { checkInvitation } = await import('@/lib/db');
+        const invitation = await checkInvitation(email);
+        if (!invitation && email !== '24lennardb@gmail.com') {
+          throw new Error("Diese E-Mail Adresse wurde noch nicht freigegeben. Bitte wende dich an den Administrator.");
+        }
+        await signUpWithEmail(email, password, name);
+      } else {
+        await signInWithEmail(email, password);
+      }
+    } catch (err: any) {
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        setAuthError("E-Mail oder Passwort falsch.");
+      } else if (err.code === 'auth/email-already-in-use') {
+        setAuthError("Diese E-Mail Adresse wird bereits verwendet.");
+      } else if (err.code === 'auth/weak-password') {
+        setAuthError("Das Passwort ist zu schwach (min. 6 Zeichen).");
+      } else {
+        setAuthError(err.message);
+      }
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
+        <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
+          <div className="text-center space-y-4">
+            <div className="flex justify-center">
+              <img 
+                src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+                alt="CoachCanvas Logo" 
+                className="h-20 w-auto object-contain rounded-2xl"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+              <p className="text-slate-500 font-medium mt-1">
+                {authMode === 'login' ? 'Willkommen zurück!' : 'Erstelle dein Konto'}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleEmailAuth} className="space-y-4">
+            {authMode === 'signup' && (
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+                <Input 
+                  placeholder="Dein Name" 
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  className="h-12 rounded-xl"
+                />
+              </div>
+            )}
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
+              <Input 
+                type="email"
+                placeholder="trainer@beispiel.de" 
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                className="h-12 rounded-xl"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-500 uppercase ml-1">Passwort</label>
+              <Input 
+                type="password"
+                placeholder="••••••••" 
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                className="h-12 rounded-xl"
+              />
+            </div>
+
+            {authError && <p className="text-xs text-red-500 font-medium px-1">{authError}</p>}
+
+            <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md transition-all">
+              {authMode === 'login' ? 'Anmelden' : 'Registrieren'}
+            </Button>
+          </form>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
+            <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+          </div>
+
+          <Button onClick={signIn} variant="outline" className="w-full h-12 rounded-xl font-bold gap-3 border-slate-200 hover:bg-slate-50 transition-all">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
+            Mit Google anmelden
+          </Button>
+
+          <p className="text-center text-sm text-slate-500">
+            {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits ein Konto?'}
+            <button 
+              onClick={() => {
+                setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                setAuthError("");
+              }}
+              className="ml-1 text-emerald-600 font-bold hover:underline"
+            >
+              {authMode === 'login' ? 'Jetzt registrieren' : 'Hier anmelden'}
+            </button>
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   if (sharedSessionId) {
     return <SharedSessionView sessionId={sharedSessionId} />;
@@ -76,86 +222,137 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8">
+    <div className="min-h-screen bg-emerald-50/30 flex flex-col md:flex-row overflow-hidden">
       <TutorialOverlay />
       <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
-      <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex flex-col mb-8 relative gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 cursor-pointer" onClick={handleLogoClick}>
-              <img 
-                src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-                alt="CoachCanvas Logo" 
-                className="h-14 w-auto object-contain rounded-xl"
-                referrerPolicy="no-referrer"
-              />
-              <div>
-                <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-                <p className="text-slate-500 font-medium hidden sm:block">Dein digitaler Trainingsplaner</p>
-              </div>
-            </div>
-          </div>
-          
-          {/* Mobile Menu Toggle */}
-          <div className="md:hidden">
-            <Button 
-              variant="outline" 
-              className="w-full flex justify-center items-center gap-2 h-12 rounded-xl"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-              <span className="font-semibold">{isMobileMenuOpen ? "Menü schließen" : "Menü öffnen"}</span>
-            </Button>
-          </div>
+      
+      {/* Sidebar Desktop */}
+      <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative`}>
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="absolute -right-3 top-10 bg-white border border-slate-200 rounded-full h-6 w-6 shadow-sm z-10 hover:bg-emerald-50 hover:text-emerald-600"
+          onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        >
+          {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </Button>
 
-          {/* Mobile Menu Overlay */}
-          {isMobileMenuOpen && (
-            <div className="w-full bg-white border border-slate-200 rounded-2xl shadow-sm md:hidden flex flex-col p-2 gap-1 animate-in slide-in-from-top-2">
-              <button onClick={() => handleTabChange("browse")} className={`flex items-center gap-3 p-4 rounded-xl font-semibold transition-all ${activeTab === "browse" ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-50"}`}>
-                <Search size={20} /> Sammlung
-              </button>
-              <button onClick={() => handleTabChange("sessions")} className={`flex items-center gap-3 p-4 rounded-xl font-semibold transition-all ${activeTab === "sessions" ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-50"}`}>
-                <Calendar size={20} /> Einheiten
-              </button>
-              <button onClick={() => handleTabChange("upload")} className={`flex items-center gap-3 p-4 rounded-xl font-semibold transition-all ${activeTab === "upload" ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-50"}`}>
-                <UploadCloud size={20} /> Hochladen
-              </button>
-              {/* "Grafik erstellen" is intentionally omitted on mobile */}
-            </div>
+        <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} mb-10 cursor-pointer overflow-hidden`} onClick={handleLogoClick}>
+          <img 
+            src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+            alt="CoachCanvas Logo" 
+            className="h-10 w-auto object-contain rounded-lg shrink-0"
+            referrerPolicy="no-referrer"
+          />
+          {!isSidebarCollapsed && (
+            <h1 className="text-xl font-black text-slate-900 tracking-tight whitespace-nowrap animate-in fade-in duration-300">Coach<span className="text-emerald-500">Canvas</span></h1>
           )}
         </div>
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full relative">
-          {/* Desktop Tabs */}
-          <TabsList className="hidden md:grid w-full max-w-3xl grid-cols-4 bg-white shadow-sm border border-slate-200 rounded-2xl p-1.5 h-14 items-center">
-            <TabsTrigger value="browse" className="w-full h-full rounded-xl text-slate-500 hover:text-slate-800 font-semibold data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm transition-all flex items-center justify-center gap-2">
-              <Search size={16} /> Sammlung
-            </TabsTrigger>
-            <TabsTrigger value="sessions" className="w-full h-full rounded-xl text-slate-500 hover:text-slate-800 font-semibold data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm transition-all flex items-center justify-center gap-2">
-              <Calendar size={16} /> Einheiten
-            </TabsTrigger>
-            <TabsTrigger value="designer" className="w-full h-full rounded-xl text-slate-500 hover:text-slate-800 font-semibold data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm transition-all flex items-center justify-center gap-2">
-              <PenTool size={16} /> Grafik erstellen
-            </TabsTrigger>
-            <TabsTrigger value="upload" className="w-full h-full rounded-xl text-slate-500 hover:text-slate-800 font-semibold data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm transition-all flex items-center justify-center gap-2">
-              <UploadCloud size={16} /> Hochladen
-            </TabsTrigger>
-          </TabsList>
+        <nav className="flex-1 space-y-2">
+          <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Search size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
+          <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
+          <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
+          <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
+          {isSuperuser && (
+            <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
+          )}
+        </nav>
 
-          <TabsContent value="browse" className="mt-8">
-            <BrowseTab onEditGraphic={handleEditGraphic} />
-          </TabsContent>
-          <TabsContent value="sessions" className="mt-8">
-            <SessionsTab />
-          </TabsContent>
-          <TabsContent value="designer" className="mt-8 hidden md:block">
-            <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
-          </TabsContent>
-          <TabsContent value="upload" className="mt-8">
-            <UploadTab />
-          </TabsContent>
-        </Tabs>
+        <div className="pt-6 mt-6 border-t border-slate-100">
+          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} mb-4 px-2 overflow-hidden`}>
+            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold shrink-0">
+              {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
+            </div>
+            {!isSidebarCollapsed && (
+              <div className="flex flex-col overflow-hidden animate-in fade-in duration-300">
+                <span className="text-sm font-bold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 truncate">{profile?.role}</span>
+              </div>
+            )}
+          </div>
+          <Button variant="ghost" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all`} onClick={logout}>
+            <LogOut size={20} />
+            {!isSidebarCollapsed && <span className="font-semibold animate-in fade-in duration-300">Abmelden</span>}
+          </Button>
+        </div>
       </div>
+
+      {/* Mobile Header */}
+      <div className="md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-50">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2" onClick={handleLogoClick}>
+            <img 
+              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+              alt="CoachCanvas Logo" 
+              className="h-8 w-auto object-contain rounded-lg"
+              referrerPolicy="no-referrer"
+            />
+            <h1 className="text-lg font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+          </div>
+          <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </Button>
+        </div>
+      </div>
+
+      {/* Mobile Menu Overlay */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
+          <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Search size={24} />} label="Sammlung" large />
+          <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
+          <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
+          {isSuperuser && (
+            <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
+          )}
+          <div className="mt-auto pt-6 border-t border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
+                {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
+              </div>
+              <div className="flex flex-col">
+                <span className="font-bold text-slate-900">{profile?.displayName || user.displayName}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{profile?.role}</span>
+              </div>
+            </div>
+            <Button variant="ghost" size="icon" onClick={logout} className="text-red-500">
+              <LogOut size={24} />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-y-auto p-4 md:p-10">
+        <div className="max-w-5xl mx-auto">
+          {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} />}
+          {activeTab === "sessions" && <SessionsTab />}
+          {activeTab === "designer" && (
+            <div className="hidden md:block">
+              <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
+            </div>
+          )}
+          {activeTab === "upload" && <UploadTab />}
+          {activeTab === "users" && isSuperuser && <UserManagement />}
+        </div>
+      </main>
     </div>
+  );
+}
+
+function NavButton({ active, onClick, icon, label, large, collapsed }: { active: boolean, onClick: () => void, icon: React.ReactNode, label: string, large?: boolean, collapsed?: boolean }) {
+  return (
+    <button 
+      onClick={onClick} 
+      className={`w-full flex items-center ${collapsed ? 'justify-center' : 'gap-3'} rounded-xl font-bold transition-all duration-200 ${large ? 'p-5 text-lg' : 'p-3 text-sm'} ${
+        active 
+          ? "bg-emerald-600 text-white shadow-lg shadow-emerald-200 scale-[1.02]" 
+          : "text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 hover:translate-x-1"
+      }`}
+      title={collapsed ? label : undefined}
+    >
+      <span className={`${active ? 'text-white' : 'text-emerald-500'} shrink-0`}>{icon}</span>
+      {!collapsed && <span className="truncate animate-in fade-in duration-300">{label}</span>}
+    </button>
   );
 }

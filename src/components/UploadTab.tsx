@@ -6,7 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ComboboxInput } from "@/components/ui/combobox-input";
-import { saveExercise, getExercisesAsync } from "@/lib/db";
+import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
+import { saveExercise, subscribeToExercises } from "@/lib/db";
 import { UploadCloud, Save } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 
@@ -14,11 +15,11 @@ export function UploadTab() {
   const [image, setImage] = useState<string>("");
   const [name, setName] = useState("");
   const [trainer, setTrainer] = useState("");
-  const [goal, setGoal] = useState("");
+  const [goals, setGoals] = useState<string[]>([]);
   const [type, setType] = useState("");
   const [players, setPlayers] = useState("");
   const [phase, setPhase] = useState("");
-  const [principle, setPrinciple] = useState("");
+  const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
   const [procedure, setProcedure] = useState("");
   const [variations, setVariations] = useState("");
@@ -35,15 +36,14 @@ export function UploadTab() {
   });
 
   useEffect(() => {
-    const loadData = async () => {
-      const exercises = await getExercisesAsync();
+    const unsubscribe = subscribeToExercises((exercises) => {
       setExistingTypes(Array.from(new Set(exercises.map(e => e.type).filter(Boolean))));
-      setExistingPrinciples(Array.from(new Set(exercises.map(e => e.principle).filter(Boolean))));
+      setExistingPrinciples(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[]);
       setExistingMethods(Array.from(new Set(exercises.map(e => e.methods).filter(Boolean))));
       setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
-      setExistingGoals(Array.from(new Set(exercises.map(e => e.goal).filter(Boolean))));
-    };
-    loadData();
+      setExistingGoals(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[]);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -58,11 +58,11 @@ export function UploadTab() {
   };
 
   const handleSave = async () => {
-    if (!name || !trainer || !goal || !type || !players || !phase || !principle || !procedure || !coaching || !image) {
+    if (!name || !trainer || goals.length === 0 || !type || !players || !phase || principles.length === 0 || !procedure || !coaching || !image) {
       setPopupConfig({
         isOpen: true,
         title: "Fehlende Angaben",
-        message: "Bitte fülle alle Felder aus und lade eine Skizze hoch, bevor du die Übung speicherst.",
+        message: "Bitte fülle alle Felder aus (inkl. mindestens einem Trainingsziel und Prinzip) und lade eine Skizze hoch.",
         type: 'error'
       });
       return;
@@ -70,24 +70,18 @@ export function UploadTab() {
 
     try {
       await saveExercise({
-        name, trainer, goal, type, players, phase, principle, methods, procedure, variations, coaching, image
+        name, trainer, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image
       });
-
-      if (type && !existingTypes.includes(type)) setExistingTypes(prev => [...prev, type]);
-      if (principle && !existingPrinciples.includes(principle)) setExistingPrinciples(prev => [...prev, principle]);
-      if (methods && !existingMethods.includes(methods)) setExistingMethods(prev => [...prev, methods]);
-      if (trainer && !existingTrainers.includes(trainer)) setExistingTrainers(prev => [...prev, trainer]);
-      if (goal && !existingGoals.includes(goal)) setExistingGoals(prev => [...prev, goal]);
 
       // Reset form
       setImage("");
       setName("");
       setTrainer("");
-      setGoal("");
+      setGoals([]);
       setType("");
       setPlayers("");
       setPhase("");
-      setPrinciple("");
+      setPrinciples([]);
       setMethods("");
       setProcedure("");
       setVariations("");
@@ -156,8 +150,13 @@ export function UploadTab() {
             <ComboboxInput options={existingTrainers} value={trainer} onValueChange={setTrainer} placeholder="z.B. Max Mustermann" />
           </div>
           <div className="space-y-2">
-            <Label>Trainingsziel</Label>
-            <ComboboxInput options={existingGoals} value={goal} onValueChange={setGoal} placeholder="z.B. Umschaltspiel" />
+            <Label>Trainingsziel(e)</Label>
+            <MultiSelectCombobox 
+              options={existingGoals} 
+              selectedValues={goals} 
+              onValuesChange={setGoals} 
+              placeholder="z.B. Umschaltspiel" 
+            />
           </div>
           <div className="space-y-2">
             <Label>Trainingstyp</Label>
@@ -180,8 +179,13 @@ export function UploadTab() {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Prinzip</Label>
-            <ComboboxInput options={existingPrinciples} value={principle} onValueChange={setPrinciple} placeholder="z.B. Tiefe vor Breite" />
+            <Label>Prinzip(ien)</Label>
+            <MultiSelectCombobox 
+              options={existingPrinciples} 
+              selectedValues={principles} 
+              onValuesChange={setPrinciples} 
+              placeholder="z.B. Tiefe vor Breite" 
+            />
           </div>
           <div className="space-y-2">
             <Label>Methoden</Label>
