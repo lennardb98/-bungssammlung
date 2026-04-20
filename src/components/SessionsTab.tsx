@@ -404,6 +404,9 @@ export function SessionsTab() {
                   <Button variant="outline" size="sm" className="gap-2" onClick={() => setSelectedExerciseIds(prev => [...prev, ["", ""]])}>
                     <Users size={14} /> Gruppen-Split
                   </Button>
+                  <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => setSelectedExerciseIds(prev => [...prev, `text:Abschluss: Freies Spiel` ])}>
+                    <FileText size={14} /> Freitext hinzufügen
+                  </Button>
                   <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
                     <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
                       <Plus size={14} /> Übung hinzufügen
@@ -523,7 +526,12 @@ export function SessionsTab() {
                               <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
-                              <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
+                                {ex.isHidden && (
+                                  <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Versteckt</span>
+                                )}
+                              </div>
                               <p className="text-xs text-slate-500 mt-1 line-clamp-1">
                                 {Array.isArray(ex.goal) ? ex.goal.join(", ") : ex.goal} • {getTrainerName(ex)}
                               </p>
@@ -575,6 +583,45 @@ export function SessionsTab() {
                           </div>
                           <div className="flex flex-col md:flex-row gap-3 pl-11">
                             {item.map((splitId, splitIdx) => {
+                              if (typeof splitId === 'string' && splitId.startsWith('text:')) {
+                                const customText = splitId.substring(5);
+                                return (
+                                  <div key={splitIdx} className="flex-1 border border-blue-200 bg-blue-50/30 rounded-md p-2 flex flex-col gap-2">
+                                    <div className="text-xs font-medium text-blue-500 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
+                                    <div className="flex items-start gap-2">
+                                      <div className="w-10 h-10 rounded bg-blue-100 flex items-center justify-center shrink-0">
+                                        <FileText className="w-5 h-5 text-blue-500" />
+                                      </div>
+                                      <div className="flex-1">
+                                        <Input 
+                                          value={customText} 
+                                          onChange={(e) => {
+                                            setSelectedExerciseIds(prev => {
+                                              const newIds = [...prev];
+                                              const split = [...(newIds[index] as string[])];
+                                              split[splitIdx] = `text:${e.target.value}`;
+                                              newIds[index] = split;
+                                              return newIds;
+                                            });
+                                          }}
+                                          className="h-7 text-xs bg-white border-blue-100"
+                                        />
+                                      </div>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" onClick={() => {
+                                        setSelectedExerciseIds(prev => {
+                                          const newIds = [...prev];
+                                          const split = [...(newIds[index] as string[])];
+                                          split[splitIdx] = "";
+                                          newIds[index] = split;
+                                          return newIds;
+                                        });
+                                      }}>
+                                        <X className="w-3 h-3" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                );
+                              }
                               const ex = exercises.find(e => e.id === splitId);
                               return (
                                 <div key={splitIdx} className="flex-1 border border-slate-200 bg-white rounded-md p-2 flex flex-col gap-2">
@@ -640,6 +687,67 @@ export function SessionsTab() {
                     }
 
                     const id = item as string;
+                    if (id && id.startsWith('text:')) {
+                      const customText = id.substring(5);
+                      return (
+                        <div 
+                          key={`custom-${index}`} 
+                          className={`flex flex-col p-3 border rounded-lg bg-blue-50 shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-blue-500' : 'border-blue-200 hover:border-blue-300'}`}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, index)}
+                          onDragOver={(e) => handleDragOver(e, index)}
+                          onDrop={(e) => handleDrop(e, index)}
+                        >
+                          <div className="flex items-center justify-between cursor-move">
+                            <div className="flex items-center gap-4 flex-1">
+                              <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-sm font-bold text-blue-500 shrink-0">
+                                {index + 1}
+                              </div>
+                              <div className="w-12 h-12 rounded bg-white border border-blue-100 flex items-center justify-center shrink-0">
+                                <FileText className="w-6 h-6 text-blue-400" />
+                              </div>
+                              <div className="flex-1">
+                                <Label className="text-[10px] text-blue-600 font-bold uppercase mb-1 block">Freitext Übung</Label>
+                                <Input 
+                                  value={customText} 
+                                  onChange={(e) => {
+                                    setSelectedExerciseIds(prev => {
+                                      const newIds = [...prev];
+                                      newIds[index] = `text:${e.target.value}`;
+                                      return newIds;
+                                    });
+                                  }}
+                                  className="h-9 font-semibold text-slate-900 bg-white border-blue-100"
+                                  placeholder="z.B. 6vs6 freies Spiel zum Abschluss..."
+                                />
+                              </div>
+                            </div>
+                            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <div className="mt-3 pl-12 flex gap-2">
+                             <Input 
+                              placeholder="Zusätzliche Notizen zum Freitext..." 
+                              value={exerciseNotes[id] || ""}
+                              onChange={(e) => setExerciseNotes(prev => ({ ...prev, [id]: e.target.value }))}
+                              className="h-8 text-sm bg-white/50 flex-1 border-blue-100"
+                            />
+                            <div className="w-32 shrink-0">
+                              <Input 
+                                type="number"
+                                min="1"
+                                placeholder="Dauer (Min.)" 
+                                value={exerciseDurations[id] || ""}
+                                onChange={(e) => setExerciseDurations(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : 0 }))}
+                                className="h-8 text-sm bg-white/50 border-blue-100"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
                     const ex = exercises.find(e => e.id === id);
                     if (!ex) return null;
                     return (

@@ -63,6 +63,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const [procedure, setProcedure] = useState("");
   const [variations, setVariations] = useState("");
   const [coaching, setCoaching] = useState("");
+  const [isHidden, setIsHidden] = useState(false);
 
   // AI State
   const [aiLoading, setAiLoading] = useState<Record<string, boolean>>({});
@@ -117,6 +118,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       setProcedure(editExercise.procedure || "");
       setVariations(editExercise.variations || "");
       setCoaching(editExercise.coaching || "");
+      setIsHidden(!!editExercise.isHidden);
       
       if (editExercise.frames && editExercise.frames.length > 0) {
         const loadedFrames = editExercise.frames.map((f, i) => {
@@ -195,7 +197,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     try {
       if (editExercise) {
         await updateExercise(editExercise.id, {
-          name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData
+          name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
+          isHidden
         });
         setPopupConfig({
           isOpen: true,
@@ -207,7 +210,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       } else {
         await saveExercise({
           name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
-          createdBy: user?.uid || ""
+          createdBy: user?.uid || "",
+          isHidden
         });
         // Reset form
         setName("");
@@ -284,6 +288,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const AiCheckButton = ({ field, text, context, setter }: { field: string, text: string, context: string, setter: (val: string) => void }) => {
     const isLoading = aiLoading[field];
     const suggestion = aiSuggestions[field];
+
+    if (!isSuperuser) return null;
 
     return (
       <div className="space-y-2 mt-1">
@@ -448,9 +454,25 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         {/* Right Column: Form */}
         <div className="w-full xl:w-[400px] shrink-0">
           <Card>
-            <CardHeader>
-              <CardTitle>Übungsdetails</CardTitle>
-              <CardDescription>Fülle die Informationen für die Datenbank aus.</CardDescription>
+            <CardHeader className="relative">
+              <div className="flex justify-between items-start">
+                <div>
+                  <CardTitle>Übungsdetails</CardTitle>
+                  <CardDescription>Fülle die Informationen für die Datenbank aus.</CardDescription>
+                </div>
+                {isSuperuser && (
+                  <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
+                    <Label htmlFor="hidden-toggle" className="text-[10px] font-bold uppercase cursor-pointer text-amber-700">Versteckt</Label>
+                    <input 
+                      id="hidden-toggle"
+                      type="checkbox" 
+                      checked={isHidden} 
+                      onChange={(e) => setIsHidden(e.target.checked)}
+                      className="w-4 h-4 accent-amber-500 cursor-pointer"
+                    />
+                  </div>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">

@@ -10,6 +10,7 @@ import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
 import { saveExercise, subscribeToExercises } from "@/lib/db";
 import { UploadCloud, Save } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
+import { useAuth } from "./AuthProvider";
 
 export function UploadTab() {
   const [image, setImage] = useState<string>("");
@@ -24,12 +25,14 @@ export function UploadTab() {
   const [procedure, setProcedure] = useState("");
   const [variations, setVariations] = useState("");
   const [coaching, setCoaching] = useState("");
+  const [isHidden, setIsHidden] = useState(false);
 
   const [existingTypes, setExistingTypes] = useState<string[]>([]);
   const [existingPrinciples, setExistingPrinciples] = useState<string[]>([]);
   const [existingMethods, setExistingMethods] = useState<string[]>([]);
   const [existingTrainers, setExistingTrainers] = useState<string[]>([]);
   const [existingGoals, setExistingGoals] = useState<string[]>([]);
+  const { isSuperuser } = useAuth();
 
   const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
     isOpen: false, title: '', message: '', type: 'info'
@@ -70,7 +73,7 @@ export function UploadTab() {
 
     try {
       await saveExercise({
-        name, trainer, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image
+        name, trainer, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, isHidden
       });
 
       // Reset form
@@ -86,6 +89,7 @@ export function UploadTab() {
       setProcedure("");
       setVariations("");
       setCoaching("");
+      setIsHidden(false);
       
       setPopupConfig({
         isOpen: true,
@@ -114,9 +118,25 @@ export function UploadTab() {
         type={popupConfig.type}
       />
       <Card>
-      <CardHeader>
-        <CardTitle>Neue Übung anlegen</CardTitle>
-        <CardDescription>Lade eine Skizze hoch und ergänze die Kategorien.</CardDescription>
+      <CardHeader className="relative">
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle>Neue Übung anlegen</CardTitle>
+            <CardDescription>Lade eine Skizze hoch und ergänze die Kategorien.</CardDescription>
+          </div>
+          {isSuperuser && (
+            <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
+              <Label htmlFor="hidden-upload-toggle" className="text-[10px] font-bold uppercase cursor-pointer text-amber-700">Versteckt</Label>
+              <input 
+                id="hidden-upload-toggle"
+                type="checkbox" 
+                checked={isHidden} 
+                onChange={(e) => setIsHidden(e.target.checked)}
+                className="w-4 h-4 accent-amber-500 cursor-pointer"
+              />
+            </div>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Image Upload */}

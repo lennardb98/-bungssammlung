@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'react';
-import { getExercisesAsync, subscribeToSessions, subscribeToUsers } from '@/lib/db';
+import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar, Users, FileText, Activity, Target, RefreshCcw, Lightbulb, Clock } from 'lucide-react';
@@ -38,26 +38,38 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadData = async () => {
-      const ex = await getExercisesAsync();
-      setExercises(ex);
-    };
-    loadData();
-
-    const unsubscribeSessions = subscribeToSessions((sessions) => {
-      const found = sessions.find(s => s.id === sessionId);
-      if (found) {
-        setSession(found);
+    const loadSessionData = async () => {
+      setLoading(true);
+      try {
+        const foundSession = await getSessionByIdAsync(sessionId);
+        if (foundSession) {
+          setSession(foundSession);
+          
+          // Flatten exercise IDs (handle potential grouped splits)
+          const allExIds = (foundSession.exerciseIds || []).flatMap(item => 
+            Array.isArray(item) ? item : [item]
+          ).filter(id => typeof id === 'string' && !id.startsWith('text:')) as string[];
+          
+          if (allExIds.length > 0) {
+            const foundExercises = await getExercisesByIdsAsync(allExIds);
+            setExercises(foundExercises);
+            
+            // Get unique trainer IDs
+            const trainerIds = Array.from(new Set(foundExercises.map(ex => ex.trainerId).filter(Boolean))) as string[];
+            if (trainerIds.length > 0) {
+              const profiles = await getUserProfilesByIdsAsync(trainerIds);
+              setAllUsers(profiles);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error loading shared session data:", err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
-    });
-
-    const unsubscribeUsers = subscribeToUsers(setAllUsers);
-
-    return () => {
-      unsubscribeSessions();
-      unsubscribeUsers();
     };
+
+    loadSessionData();
   }, [sessionId]);
 
   const getTrainerName = (ex: Exercise) => {
@@ -127,6 +139,35 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                       <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-emerald-100">
                         {item.map((splitId, splitIdx) => {
                           if (typeof splitId !== 'string') return null;
+                          
+                          if (splitId.startsWith('text:')) {
+                            const customText = splitId.substring(5);
+                            return (
+                              <div key={splitIdx} className="md:w-1/2 p-6 flex flex-col bg-blue-50/20">
+                                <div className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-4">Gruppe {splitIdx + 1} (Handnotiz)</div>
+                                <div className="flex items-start gap-3 mb-4">
+                                  <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                                    <FileText className="w-6 h-6 text-blue-600" />
+                                  </div>
+                                  <div>
+                                    <h5 className="text-base font-bold text-slate-800">{customText}</h5>
+                                    <p className="text-xs text-slate-500 italic">Freitext Übung</p>
+                                  </div>
+                                  {session.exerciseDurations?.[splitId] ? (
+                                    <div className="ml-auto bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1">
+                                      <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
+                                    </div>
+                                  ) : null}
+                                </div>
+                                {session.exerciseNotes?.[splitId] && (
+                                  <div className="mt-2 p-3 bg-white border border-blue-100 rounded-lg text-sm text-slate-600 italic">
+                                    {session.exerciseNotes[splitId]}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+
                           const ex = exercises.find(e => e.id === splitId);
                           if (!ex) return (
                             <div key={splitIdx} className="md:w-1/2 p-6 flex items-center justify-center text-slate-400 italic">
@@ -165,15 +206,27 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                                 </div>
                               ) : null}
                               {ex.procedure && typeof ex.procedure === 'string' && (
-                                <div className="mb-4">
+                                <div className="mb-3">
                                   <span className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Ablauf</span>
-                                  <p className="text-sm text-slate-700 whitespace-pre-wrap line-clamp-4">{ex.procedure}</p>
+                                  <div className="max-h-[120px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap tabular-nums">
+                                    {ex.procedure}
+                                  </div>
+                                </div>
+                              )}
+                              {ex.coaching && typeof ex.coaching === 'string' && (
+                                <div className="mb-3">
+                                  <span className="text-xs font-semibold text-emerald-600 uppercase mb-1 block">Coaching</span>
+                                  <div className="max-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap font-medium border-l-2 border-emerald-100 pl-2 italic">
+                                    {ex.coaching}
+                                  </div>
                                 </div>
                               )}
                               {notes && typeof notes === 'string' && (
-                                <div className="mt-auto pt-4 border-t border-slate-100">
+                                <div className="mt-auto pt-3 border-t border-slate-100">
                                   <span className="text-xs font-semibold text-amber-600 uppercase mb-1 flex items-center gap-1"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
-                                  <p className="text-xs text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-100">{notes}</p>
+                                  <div className="max-h-[80px] overflow-y-auto pr-2 custom-scrollbar text-xs text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-100 whitespace-pre-wrap">
+                                    {notes}
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -186,6 +239,41 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
 
                 const id = item as string;
                 if (typeof id !== 'string') return null;
+                
+                if (id.startsWith('text:')) {
+                  const customText = id.substring(5);
+                  const notes = session.exerciseNotes?.[id];
+                  return (
+                    <Card key={`custom-${index}`} className="overflow-hidden border-blue-200 shadow-sm bg-blue-50/10">
+                      <div className="p-6 flex flex-col">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                              <FileText className="w-6 h-6 text-blue-600" />
+                            </div>
+                            <div>
+                              <h4 className="text-lg font-bold text-slate-900">{index + 1}. {customText}</h4>
+                              <p className="text-sm text-blue-600 font-medium">Freitext-Element</p>
+                            </div>
+                          </div>
+                          {session.exerciseDurations?.[id] ? (
+                            <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1">
+                              <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                            </div>
+                          ) : null}
+                        </div>
+                        
+                        {notes && (
+                          <div className="mt-2 pt-4 border-t border-blue-100">
+                             <span className="text-xs font-semibold text-blue-600 uppercase mb-2 block flex items-center gap-1.5"><FileText className="w-4 h-4" /> Notizen</span>
+                             <p className="text-slate-600 whitespace-pre-wrap italic bg-white p-4 rounded-xl border border-blue-100">{notes}</p>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  );
+                }
+
                 const ex = exercises.find(e => e.id === id);
                 if (!ex) return null;
                 const notes = session.exerciseNotes?.[id];
@@ -238,16 +326,38 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
                         </div>
 
                         {ex.procedure && typeof ex.procedure === 'string' && (
-                          <div className="mb-4">
-                            <span className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Ablauf</span>
-                            <p className="text-sm text-slate-700 whitespace-pre-wrap">{ex.procedure}</p>
+                          <div className="mb-5">
+                            <span className="text-xs font-semibold text-slate-500 uppercase mb-1.5 block">Ablauf</span>
+                            <div className="max-h-[300px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed tabular-nums">
+                              {ex.procedure}
+                            </div>
+                          </div>
+                        )}
+
+                        {ex.coaching && typeof ex.coaching === 'string' && (
+                          <div className="mb-5">
+                            <span className="text-xs font-semibold text-emerald-600 uppercase mb-1.5 block">Coaching-Punkte</span>
+                            <div className="max-h-[200px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-medium border-l-4 border-emerald-100 pl-4 italic">
+                              {ex.coaching}
+                            </div>
+                          </div>
+                        )}
+
+                        {ex.variations && typeof ex.variations === 'string' && (
+                          <div className="mb-5">
+                            <span className="text-xs font-semibold text-amber-600 uppercase mb-1.5 block">Variationen</span>
+                            <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed opacity-90">
+                              {ex.variations}
+                            </div>
                           </div>
                         )}
 
                         {notes && typeof notes === 'string' && (
-                          <div className="mt-auto pt-4 border-t border-slate-100">
-                            <span className="text-xs font-semibold text-amber-600 uppercase mb-1 flex items-center gap-1"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
-                            <p className="text-sm text-amber-900 bg-amber-50 p-3 rounded-lg border border-amber-100">{notes}</p>
+                          <div className="mt-auto pt-5 border-t border-slate-100">
+                            <span className="text-xs font-semibold text-amber-600 uppercase mb-2 flex items-center gap-1.5"><FileText className="w-4 h-4" /> Trainer-Notizen zur Einheit</span>
+                            <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-sm text-amber-900 bg-amber-50/50 p-4 rounded-xl border border-amber-100 whitespace-pre-wrap">
+                              {notes}
+                            </div>
                           </div>
                         )}
                       </div>

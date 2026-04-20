@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit, PenTool, Shield } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit, PenTool, Shield, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -217,6 +217,9 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
     
     if (!canSee) return false;
 
+    // Filter out hidden exercises unless superuser
+    if (ex.isHidden && !isSuperuser) return false;
+
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = (
       (ex.name || "").toLowerCase().includes(searchLower) ||
@@ -417,7 +420,14 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                   <CardHeader className="pb-2">
                     <div className="flex justify-between items-start gap-2">
                       <div>
-                        <CardTitle className="line-clamp-1">{ex.name}</CardTitle>
+                        <div className="flex items-center gap-2">
+                          <CardTitle className="line-clamp-1">{ex.name}</CardTitle>
+                          {isSuperuser && ex.isHidden && (
+                            <Badge variant="warning" className="bg-amber-100 text-amber-700 border-amber-200 h-5 px-1.5 text-[10px] uppercase">
+                              Versteckt
+                            </Badge>
+                          )}
+                        </div>
                         {ex.trainer && <p className="text-xs text-slate-500 flex items-center gap-1 mt-1"><User className="w-3 h-3"/> von {getTrainerName(ex)}</p>}
                       </div>
                       <Button 
@@ -566,6 +576,21 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
               </Dialog>
 
               <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-20 flex gap-2">
+                {isSuperuser && (
+                  <Button 
+                    variant="secondary" 
+                    size="icon" 
+                    className={`shadow-sm ${ex.isHidden ? 'bg-amber-100 text-amber-600 hover:bg-amber-200' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      updateExercise(ex.id!, { isHidden: !ex.isHidden });
+                    }}
+                    title={ex.isHidden ? "Übung einblenden" : "Übung verstecken"}
+                  >
+                    {ex.isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
+                  </Button>
+                )}
                 <Button 
                   variant="secondary" 
                   size="icon" 

@@ -24,6 +24,7 @@ export interface Exercise {
   canvasState?: string;
   frames?: ExerciseFrame[];
   createdAt: number;
+  isHidden?: boolean;
 }
 
 export interface TrainingSession {

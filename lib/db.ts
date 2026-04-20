@@ -1,6 +1,10 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Exercise, TrainingSession, Team, UserProfile, Invitation } from '../types';
+
+const COLLECTION_NAME = 'exercises';
+const SESSIONS_COLLECTION = 'sessions';
+const TEAMS_COLLECTION = 'teams';
 
 enum OperationType {
   CREATE = 'create',
@@ -11,6 +15,77 @@ enum OperationType {
   WRITE = 'write',
 }
 
+export const getSessionByIdAsync = async (id: string): Promise<TrainingSession | null> => {
+  try {
+    const docSnap = await getDoc(doc(db, SESSIONS_COLLECTION, id));
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      let exerciseIds = data.exerciseIds || [];
+      if (typeof exerciseIds === 'string') {
+        try {
+          const parsed = JSON.parse(exerciseIds);
+          exerciseIds = typeof parsed === 'string' ? JSON.parse(parsed) : parsed;
+        } catch (e) { exerciseIds = []; }
+      }
+      return { id: docSnap.id, ...data, exerciseIds: Array.isArray(exerciseIds) ? exerciseIds : [] } as TrainingSession;
+    }
+    return null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `${SESSIONS_COLLECTION}/${id}`);
+    return null;
+  }
+};
+
+export const getExercisesByIdsAsync = async (ids: string[]): Promise<Exercise[]> => {
+  if (!ids.length) return [];
+  try {
+    // Firestore where in is limited to 10 items, but we'll assume it's small or handle if needed
+    // For now let's just use documentId query
+    const exercises: Exercise[] = [];
+    
+    // We can't use documentId in where for more than 10, so let's just fetch individual docs
+    // Or if they are many, we might need chunks. Typically sessions have < 10 exercises.
+    const promises = ids.map(id => getDoc(doc(db, COLLECTION_NAME, id)));
+    const snaps = await Promise.all(promises);
+    
+    snaps.forEach(snap => {
+      if (snap.exists()) {
+        const data = snap.data();
+        exercises.push({ 
+          id: snap.id, 
+          ...data,
+          goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
+          principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
+        } as Exercise);
+      }
+    });
+    return exercises;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
+    return [];
+  }
+};
+
+export const getUserProfilesByIdsAsync = async (uids: string[]): Promise<UserProfile[]> => {
+  if (!uids.length) return [];
+  try {
+    const profiles: UserProfile[] = [];
+    const promises = uids.map(uid => getDoc(doc(db, 'users', uid)));
+    const snaps = await Promise.all(promises);
+    
+    snaps.forEach(snap => {
+      if (snap.exists()) {
+        profiles.push({ uid: snap.id, ...snap.data() } as UserProfile);
+      }
+    });
+    return profiles;
+  } catch (error) {
+    console.error("Error fetching user profiles:", error);
+    return [];
+  }
+};
+
+// Firestore Error Handling
 interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
@@ -52,10 +127,6 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
-
-const COLLECTION_NAME = 'exercises';
-const SESSIONS_COLLECTION = 'sessions';
-const TEAMS_COLLECTION = 'teams';
 
 export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
   try {

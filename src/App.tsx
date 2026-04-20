@@ -99,6 +99,10 @@ function AppContent() {
     }
   };
 
+  if (sharedSessionId) {
+    return <SharedSessionView sessionId={sharedSessionId} />;
+  }
+
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
@@ -185,10 +189,6 @@ function AppContent() {
         </Card>
       </div>
     );
-  }
-
-  if (sharedSessionId) {
-    return <SharedSessionView sessionId={sharedSessionId} />;
   }
 
   const handleTabChange = (val: string) => {
