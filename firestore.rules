@@ -58,7 +58,13 @@ service cloud.firestore {
 
     match /invitations/{invitationId} {
       allow read: if isAuthenticated();
-      allow write: if isSuperuser();
+      allow create, delete: if isSuperuser();
+      allow update: if isSuperuser() || (
+        isAuthenticated() && 
+        request.auth.token.email.lower() == resource.data.email.lower() && 
+        request.resource.data.status == 'accepted' && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+      );
     }
 
     match /exercises/{exerciseId} {
