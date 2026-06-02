@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
-import { drawField, drawGoal, drawPlayer, drawBall, drawCone, drawLine, drawText, getSnappedPosition, findElementIndex } from '@/lib/canvasUtils';
+import { drawField, drawGoal, drawPlayer, drawBall, drawCone, drawLine, drawText, getSnappedPosition, findElementIndex, applyAngleSnapping } from '@/lib/canvasUtils';
 import { RotateCw, AlertCircle } from 'lucide-react';
 
 interface DesignerCanvasProps {
@@ -306,7 +306,9 @@ export const DesignerCanvas = forwardRef(({
       if (el.type === 'line') {
         const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, draggedElementIndex);
         if (draggedPointIndex === 0 || draggedPointIndex === 1) {
-          el.points[draggedPointIndex] = snapped;
+          const fixedPoint = draggedPointIndex === 0 ? el.points[1] : el.points[0];
+          const angleSnapped = applyAngleSnapping(fixedPoint, snapped, elements, draggedElementIndex);
+          el.points[draggedPointIndex] = angleSnapped;
         } else if (draggedPointIndex === 2) {
           el.curvePoint = snapped;
         }
@@ -317,7 +319,9 @@ export const DesignerCanvas = forwardRef(({
       setElements(newEls);
     } else if (isDrawing && currentPath) {
       const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid);
-      setCurrentPath((prev: any) => ({ ...prev, points: [prev.points[0], snapped] }));
+      const startPoint = currentPath.points[0];
+      const angleSnapped = applyAngleSnapping(startPoint, snapped, elements);
+      setCurrentPath((prev: any) => ({ ...prev, points: [prev.points[0], angleSnapped] }));
     }
   };
 
@@ -346,22 +350,26 @@ export const DesignerCanvas = forwardRef(({
   }, [isDrawing, elements, currentPath, setElements]);
 
   return (
-    <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full max-w-[800px] aspect-[4/3] overflow-hidden`}>
+    <div className="w-full max-w-[800px] flex flex-col items-center">
       {selectedTool === 'eraser' && (
-        <div className="absolute top-2 sm:top-6 left-1/2 -translate-x-1/2 bg-red-500 text-white px-3 sm:px-5 py-1 sm:py-2 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-widest flex items-center gap-1 sm:gap-2 z-10 shadow-lg">
-          <AlertCircle size={14} /> Elemente anklicken zum Entfernen
+        <div className="mb-4 bg-red-500 text-white px-5 py-2.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-2 z-10 shadow-xl border-2 border-red-400 animate-in fade-in slide-in-from-top-4 duration-300">
+          <AlertCircle size={16} className="animate-pulse" /> 
+          <span>Elemente anklicken zum Entfernen</span>
+          <div className="ml-2 px-2 py-0.5 bg-white/20 rounded-md text-[9px]">Lösch-Modus aktiv</div>
         </div>
       )}
-      <canvas
-        ref={canvasRef}
-        width={800}
-        height={600}
-        className={`w-full h-full ${selectedTool === 'eraser' ? 'cursor-not-allowed' : 'cursor-crosshair'}`}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onContextMenu={handleContextMenu}
-      />
+      
+      <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full aspect-[4/3] overflow-hidden`}>
+        <canvas
+          ref={canvasRef}
+          width={800}
+          height={600}
+          className={`w-full h-full ${selectedTool === 'eraser' ? 'cursor-not-allowed' : 'cursor-crosshair'}`}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onContextMenu={handleContextMenu}
+        />
       {contextMenu && (
         <div
           className="fixed bg-white rounded-lg shadow-xl border border-slate-200 z-50 p-1 flex flex-col gap-1"
@@ -451,5 +459,6 @@ export const DesignerCanvas = forwardRef(({
         </div>
       )}
     </div>
+  </div>
   );
 });

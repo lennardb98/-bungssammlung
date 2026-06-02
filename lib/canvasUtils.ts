@@ -174,22 +174,62 @@ export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[],
     const { linesX, linesY } = getGridLines(fieldType, 400, 300);
     
     let snappedX = pos.x;
-    let minDiffX = Infinity;
-    for (const lx of linesX) {
-      const diff = Math.abs(pos.x - lx);
-      if (diff < minDiffX) {
-        minDiffX = diff;
-        snappedX = lx;
+    let snappedY = pos.y;
+    let foundX = false;
+    let foundY = false;
+
+    // 1. Prioritize snapping to existing element endpoints or center points
+    elements.forEach((el, idx) => {
+      if (idx === skipIndex) return;
+      if (el.type === 'line' && el.points) {
+        el.points.forEach((p: any) => {
+          const dist = Math.sqrt((pos.x - p.x)**2 + (pos.y - p.y)**2);
+          if (dist < SNAP_DISTANCE) {
+            snappedX = p.x;
+            snappedY = p.y;
+            foundX = true;
+            foundY = true;
+          }
+        });
+      } else if (el.type && el.type !== 'line') {
+        const dist = Math.sqrt((pos.x - el.x)**2 + (pos.y - el.y)**2);
+        if (dist < SNAP_DISTANCE) {
+          snappedX = el.x;
+          snappedY = el.y;
+          foundX = true;
+          foundY = true;
+        }
+      }
+    });
+
+    // 2. Snap to grid lines if we aren't already snapped to an element
+    if (!foundX) {
+      let minDiffX = Infinity;
+      let closestX = pos.x;
+      for (const lx of linesX) {
+        const diff = Math.abs(pos.x - lx);
+        if (diff < minDiffX) {
+          minDiffX = diff;
+          closestX = lx;
+        }
+      }
+      if (minDiffX < SNAP_DISTANCE) {
+        snappedX = closestX;
       }
     }
 
-    let snappedY = pos.y;
-    let minDiffY = Infinity;
-    for (const ly of linesY) {
-      const diff = Math.abs(pos.y - ly);
-      if (diff < minDiffY) {
-        minDiffY = diff;
-        snappedY = ly;
+    if (!foundY) {
+      let minDiffY = Infinity;
+      let closestY = pos.y;
+      for (const ly of linesY) {
+        const diff = Math.abs(pos.y - ly);
+        if (diff < minDiffY) {
+          minDiffY = diff;
+          closestY = ly;
+        }
+      }
+      if (minDiffY < SNAP_DISTANCE) {
+        snappedY = closestY;
       }
     }
 
@@ -795,4 +835,76 @@ export const generateFrameImages = (elements: any[], fieldType: string) => {
   }
 
   return { dataUrl, croppedDataUrl: dataUrl };
+};
+
+export const applyAngleSnapping = (
+  start: { x: number; y: number },
+  cur: { x: number; y: number },
+  elements: any[],
+  skipIndex: number | null = null
+): { x: number; y: number } => {
+  const dx = cur.x - start.x;
+  const dy = cur.y - start.y;
+  const R = Math.sqrt(dx * dx + dy * dy);
+  
+  if (R < 15) {
+    return cur;
+  }
+  
+  const theta = Math.atan2(dy, dx);
+  
+  // Find connected line endpoint to use as angle reference
+  let minEndpointDist = Infinity;
+  let closestLineAngle = 0;
+  let foundConnectedLine = false;
+  
+  elements.forEach((el, idx) => {
+    if (idx === skipIndex) return;
+    if (el.type === 'line' && el.points && el.points.length >= 2) {
+      const p1 = el.points[0];
+      const p2 = el.points[1];
+      const d1 = Math.sqrt((p1.x - start.x)**2 + (p1.y - start.y)**2);
+      const d2 = Math.sqrt((p2.x - start.x)**2 + (p2.y - start.y)**2);
+      
+      if (d1 < 15 && d1 < minEndpointDist) {
+        minEndpointDist = d1;
+        // Angle points along the existing line
+        closestLineAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        foundConnectedLine = true;
+      }
+      if (d2 < 15 && d2 < minEndpointDist) {
+        minEndpointDist = d2;
+        // Angle points along the existing line
+        closestLineAngle = Math.atan2(p1.y - p2.y, p1.x - p2.x);
+        foundConnectedLine = true;
+      }
+    }
+  });
+  
+  const referenceAngle = foundConnectedLine ? closestLineAngle : 0;
+  
+  // Helper to normalize angle to [-PI, PI]
+  const normalizeAngle = (angle: number) => {
+    let a = angle;
+    while (a < -Math.PI) a += 2 * Math.PI;
+    while (a > Math.PI) a -= 2 * Math.PI;
+    return a;
+  };
+  
+  const relAngle = normalizeAngle(theta - referenceAngle);
+  const snapIncrement = Math.PI / 4; // 45 degrees
+  const closestSnapMultiplier = Math.round(relAngle / snapIncrement);
+  const targetRelAngle = closestSnapMultiplier * snapIncrement;
+  const angleDiff = Math.abs(normalizeAngle(relAngle - targetRelAngle));
+  
+  // 12 degrees threshold for angle snapping (approx 0.21 radians)
+  if (angleDiff < 0.21) {
+    const finalAngle = referenceAngle + targetRelAngle;
+    return {
+      x: start.x + R * Math.cos(finalAngle),
+      y: start.y + R * Math.sin(finalAngle)
+    };
+  }
+  
+  return cur;
 };

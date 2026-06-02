@@ -411,11 +411,11 @@ export function SessionsTab() {
                     <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
                       <Plus size={14} /> Übung hinzufügen
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col">
-                      <DialogHeader>
+                    <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[90vh] max-h-[90vh] flex flex-col overflow-hidden">
+                      <DialogHeader className="shrink-0">
                         <DialogTitle>Übung auswählen</DialogTitle>
                       </DialogHeader>
-                    <div className="flex flex-col gap-3 mb-4">
+                    <div className="flex flex-col gap-3 mb-4 shrink-0">
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
                         <Input 
@@ -488,8 +488,8 @@ export function SessionsTab() {
                         </select>
                       </div>
                     </div>
-                    <ScrollArea className="flex-1 -mx-6 px-6">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
+                    <ScrollArea className="flex-1 -mx-6 px-6 overflow-y-auto">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
                         {filteredExercises.map(ex => {
                           const isSelected = splitTarget 
                             ? false 
@@ -1069,8 +1069,36 @@ export function SessionsTab() {
                             <div className="flex flex-col md:flex-row gap-6">
                               {item.map((splitId, splitIdx) => {
                                 if (typeof splitId !== 'string') return null;
-                                const ex = exercises.find(e => e.id === splitId);
                                 const specificNote = selectedSession.exerciseNotes?.[splitId];
+                                if (splitId.startsWith('text:')) {
+                                  const customText = splitId.substring(5);
+                                  return (
+                                    <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-blue-200 rounded-xl p-4 bg-blue-50/10">
+                                      <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
+                                      {specificNote && (
+                                        <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 shadow-sm">
+                                          <h3 className="font-bold text-blue-900 mb-1 flex items-center gap-2 text-xs">
+                                            <FileText className="w-3 h-3" /> Notizen
+                                          </h3>
+                                          <p className="text-blue-800 whitespace-pre-wrap text-xs leading-relaxed">{specificNote}</p>
+                                        </div>
+                                      )}
+                                      <div className="flex items-center justify-between">
+                                        <h3 className="text-lg font-bold text-slate-900">{customText}</h3>
+                                        <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-xs font-medium">Freitext</span>
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-4 text-sm font-mono mt-auto">
+                                        {selectedSession.exerciseDurations?.[splitId] ? (
+                                          <div>
+                                            <span className="text-slate-500 block text-xs font-semibold uppercase">Dauer</span>
+                                            <span className="font-medium">{selectedSession.exerciseDurations[splitId]} Min.</span>
+                                          </div>
+                                        ) : null}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                const ex = exercises.find(e => e.id === splitId);
                                 if (!ex) return (
                                   <div key={splitIdx} className="md:w-1/2 p-6 flex items-center justify-center text-slate-400 italic border rounded-xl border-dashed">
                                     Gruppe {splitIdx + 1}: Keine Übung zugewiesen
@@ -1137,11 +1165,48 @@ export function SessionsTab() {
                         );
                       }
 
-                      const exId = item as string;
-                      if (typeof exId !== 'string') return null;
-                      const ex = exercises.find(e => e.id === exId);
-                      const specificNote = selectedSession.exerciseNotes?.[exId];
-                      if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
+                       const exId = item as string;
+                       if (typeof exId !== 'string') return null;
+                       const specificNote = selectedSession.exerciseNotes?.[exId];
+                       if (exId.startsWith('text:')) {
+                         const customText = exId.substring(5);
+                         return (
+                           <div className="w-full mx-auto space-y-6">
+                             {specificNote && (
+                               <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm animate-in fade-in-50 duration-200">
+                                 <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                                   <FileText className="w-4 h-4 text-indigo-500" /> Notizen für diese Übung
+                                 </h3>
+                                 <p className="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
+                               </div>
+                             )}
+                             <div className="flex items-center justify-between">
+                               <h2 className="text-2xl font-bold text-slate-900">{currentExerciseIndex + 1}. {customText}</h2>
+                               <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-sm font-medium">Freitext-Übung</span>
+                             </div>
+                             <div className="space-y-8">
+                               <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
+                                 <div className="w-full">
+                                   <div className="grid grid-cols-2 gap-4">
+                                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                                       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><FileText className="w-4 h-4 text-slate-400" /> Übungsbeschreibung (Freitext)</span>
+                                       <span className="font-medium text-slate-900 text-sm whitespace-pre-wrap leading-relaxed">{customText}</span>
+                                     </div>
+                                     {selectedSession.exerciseDurations?.[exId] ? (
+                                       <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Clock className="w-4 h-4 text-slate-400" /> Dauer</span>
+                                         <span className="font-medium text-slate-900">{selectedSession.exerciseDurations[exId]} Min.</span>
+                                       </div>
+                                     ) : null}
+                                   </div>
+                                 </div>
+                               </div>
+                             </div>
+                           </div>
+                         );
+                       }
+                       const ex = exercises.find(e => e.id === exId);
+                       if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
                       return (
                         <div className="w-full mx-auto space-y-6">
                           {specificNote && (

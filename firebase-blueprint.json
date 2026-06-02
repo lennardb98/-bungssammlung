@@ -10,6 +10,8 @@
         "displayName": { "type": "string" },
         "role": { "type": "string", "enum": ["superuser", "admin", "trainer"] },
         "visibleTrainers": { "type": "array", "description": "List of user UIDs whose exercises this user can see" },
+        "canSeeAllExercises": { "type": "boolean" },
+        "canSeeAllSessions": { "type": "boolean" },
         "createdAt": { "type": "number" }
       },
       "required": ["uid", "email", "role"]
@@ -39,6 +41,34 @@
         "createdAt": { "type": "number" }
       },
       "required": ["name", "trainerId", "createdBy"]
+    },
+    "TrainingSession": {
+      "title": "TrainingSession",
+      "description": "A scheduled training session containing references to exercises",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "team": { "type": "string" },
+        "notes": { "type": "string" },
+        "exerciseIds": { "type": "string", "description": "JSON string representing list of exercises in this session" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["title", "date", "exerciseIds", "createdAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Training team",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "password": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "createdAt"]
     }
   },
   "firestore": {
@@ -53,6 +83,14 @@
     "/exercises/{exerciseId}": {
       "schema": "Exercise",
       "description": "Training exercises"
+    },
+    "/sessions/{sessionId}": {
+      "schema": "TrainingSession",
+      "description": "Training sessions"
+    },
+    "/teams/{teamId}": {
+      "schema": "Team",
+      "description": "Teams"
     }
   }
 }
