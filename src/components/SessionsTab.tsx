@@ -288,9 +288,10 @@ export function SessionsTab() {
   const filteredSessions = sessions.filter(session => {
     // Role-based visibility logic
     const isCreator = session.createdBy === user?.uid;
+    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(session.createdBy || "");
     const canSeeAll = profile?.canSeeAllSessions;
     
-    const canSee = isSuperuser || isAdmin || canSeeAll || isCreator;
+    const canSee = isSuperuser || isAdmin || canSeeAll || isCreator || isVisibleViaPermissions;
     
     if (!canSee) return false;
 

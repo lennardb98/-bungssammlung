@@ -1,6 +1,9 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Exercise, TrainingSession, Team, UserProfile, Invitation } from '../types';
+import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
+import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
+import firebaseConfig from '../firebase-applet-config.json';
 
 const COLLECTION_NAME = 'exercises';
 const SESSIONS_COLLECTION = 'sessions';
@@ -160,27 +163,59 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
 };
 
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) => {
-  try {
-    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, (snapshot) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return () => {};
+  }
+
+  const userProfileRef = doc(db, 'users', currentUser.uid);
+  let unsubCollection: (() => void) | null = null;
+
+  const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
+    if (unsubCollection) unsubCollection();
+
+    const profileData = docSnap.data();
+    const role = profileData?.role;
+    const canSeeAllExercises = profileData?.canSeeAllExercises;
+    const visibleTrainers = profileData?.visibleTrainers || [];
+
+    let q;
+    // Superuser, admin, or canSeeAll can list everything
+    if (role === 'superuser' || role === 'admin' || canSeeAllExercises) {
+      q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
+    } else {
+      // Must construct a targeted query matching our security rules
+      const allowedCreators = [currentUser.uid, ...visibleTrainers];
+      q = query(
+        collection(db, COLLECTION_NAME),
+        where('createdBy', 'in', allowedCreators),
+        orderBy('createdAt', 'desc')
+      );
+    }
+
+    unsubCollection = onSnapshot(q, (snapshot) => {
       const exercises: Exercise[] = [];
       snapshot.forEach((doc) => {
-        const data = doc.data();
-        exercises.push({ 
-          id: doc.id, 
-          ...data,
-          goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
-          principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
-        } as Exercise);
+         const data = doc.data();
+         exercises.push({ 
+           id: doc.id, 
+           ...data,
+           goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
+           principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
+         } as Exercise);
       });
       callback(exercises);
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
     });
-  } catch (error) {
-    console.error("Firebase error in subscribeToExercises:", error);
-    return () => {};
-  }
+  }, (error) => {
+    console.error("Error fetching user profile for exercises subscription:", error);
+  });
+
+  return () => {
+    unsubProfile();
+    if (unsubCollection) unsubCollection();
+  };
 };
 
 export const getExercisesAsync = async (): Promise<Exercise[]> => {
@@ -235,9 +270,35 @@ export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise
 };
 
 export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => void) => {
-  try {
-    const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, (snapshot) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return () => {};
+  }
+
+  const userProfileRef = doc(db, 'users', currentUser.uid);
+  let unsubCollection: (() => void) | null = null;
+
+  const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
+    if (unsubCollection) unsubCollection();
+
+    const profileData = docSnap.data();
+    const role = profileData?.role;
+    const canSeeAllSessions = profileData?.canSeeAllSessions;
+    const visibleTrainers = profileData?.visibleTrainers || [];
+
+    let q;
+    if (role === 'superuser' || role === 'admin' || canSeeAllSessions) {
+      q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
+    } else {
+      const allowedCreators = [currentUser.uid, ...visibleTrainers];
+      q = query(
+        collection(db, SESSIONS_COLLECTION),
+        where('createdBy', 'in', allowedCreators),
+        orderBy('createdAt', 'desc')
+      );
+    }
+
+    unsubCollection = onSnapshot(q, (snapshot) => {
       const sessions: TrainingSession[] = [];
       snapshot.forEach((doc) => {
         const data = doc.data();
@@ -267,10 +328,14 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
     });
-  } catch (error) {
-    console.error("Firebase error in subscribeToSessions:", error);
-    return () => {};
-  }
+  }, (error) => {
+    console.error("Error fetching user profile for sessions subscription:", error);
+  });
+
+  return () => {
+    unsubProfile();
+    if (unsubCollection) unsubCollection();
+  };
 };
 
 export const saveSession = async (session: Omit<TrainingSession, 'id' | 'createdAt'>): Promise<string> => {
@@ -397,5 +462,56 @@ export const deleteInvitation = async (id: string): Promise<void> => {
     await deleteDoc(doc(db, 'invitations', id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `invitations/${id}`);
+  }
+};
+
+export const createUserWithAuthAndProfile = async (
+  email: string,
+  pass: string,
+  role: 'admin' | 'trainer',
+  displayName: string
+): Promise<string> => {
+  const tempApp = initializeTempApp(firebaseConfig, "TempRegApp_" + Date.now());
+  const tempAuth = getTempAuth(tempApp);
+  
+  try {
+    // 1. Create user in Firebase Auth
+    const userCredential = await createTempUser(tempAuth, email, pass);
+    const newUid = userCredential.user.uid;
+    
+    // 2. Create the Firestore User Profile document
+    const userDocRef = doc(db, 'users', newUid);
+    const profile: UserProfile = {
+      uid: newUid,
+      email: email,
+      displayName: displayName || email.split('@')[0],
+      role: role,
+      createdAt: Date.now(),
+      visibleTrainers: [],
+      canSeeAllExercises: false,
+      canSeeAllSessions: false,
+    };
+    await setDoc(userDocRef, profile);
+    
+    // 3. Create a pre-accepted invitation document to complete the flow cleanly
+    const inviteDocRef = doc(db, 'invitations', newUid);
+    await setDoc(inviteDocRef, {
+      email: email.toLowerCase(),
+      role: role,
+      invitedBy: auth.currentUser?.uid || 'superuser',
+      status: 'accepted',
+      createdAt: Date.now()
+    });
+
+    // 4. Cleanup temp session
+    await tempSignOut(tempAuth);
+    await deleteTempApp(tempApp);
+    
+    return newUid;
+  } catch (error) {
+    try {
+      await deleteTempApp(tempApp);
+    } catch (e) {}
+    throw error;
   }
 };
