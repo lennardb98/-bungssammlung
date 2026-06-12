@@ -1,0 +1,255 @@
+import React, { useEffect, useState, Component, ErrorInfo } from 'react';
+import { getExerciseByIdAsync, getUserProfilesByIdsAsync } from '@/lib/db';
+import { Exercise, UserProfile } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer } from 'lucide-react';
+
+class ErrorBoundary extends React.Component<any, any> {
+  state = { hasError: false, error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("SharedExerciseView Error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center bg-red-50 p-8">
+          <h2 className="text-2xl font-bold text-red-700 mb-4">Ein Fehler ist aufgetreten</h2>
+          <p className="text-red-600 mb-4">Die Übungsdatei konnte nicht geladen werden.</p>
+          <pre className="bg-white p-4 rounded border border-red-200 text-sm text-red-800 max-w-2xl overflow-auto">
+            {this.state.error?.toString()}
+          </pre>
+        </div>
+      );
+    }
+    return (this as any).props.children;
+  }
+}
+
+function SharedExerciseContent({ exerciseId }: { exerciseId: string }) {
+  const [exercise, setExercise] = useState<Exercise | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadExerciseData = async () => {
+      setLoading(true);
+      try {
+        const foundEx = await getExerciseByIdAsync(exerciseId);
+        if (foundEx) {
+          setExercise(foundEx);
+          if (foundEx.trainerId) {
+            const profiles = await getUserProfilesByIdsAsync([foundEx.trainerId]);
+            if (profiles.length > 0) {
+              setProfile(profiles[0]);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error loading shared exercise data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadExerciseData();
+  }, [exerciseId]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const getTrainerName = () => {
+    if (!exercise) return "";
+    return profile ? (profile.displayName || profile.email) : (exercise.trainer || "Unbekannt");
+  };
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Lade Übung...</div>;
+  }
+
+  if (!exercise) {
+    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Übung wurde nicht gefunden.</div>;
+  }
+
+  return (
+    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8 print:bg-white print:p-0">
+      <div className="max-w-4xl mx-auto space-y-8 print:space-y-4">
+        {/* Top Header */}
+        <div className="flex items-center justify-between print:hidden">
+          <div className="flex items-center gap-4">
+            <img 
+              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+              alt="CoachCanvas Logo" 
+              className="h-14 w-auto object-contain rounded-xl"
+              referrerPolicy="no-referrer"
+            />
+            <div>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+              <p className="text-slate-500 font-medium">Geteilte Trainingsübung</p>
+            </div>
+          </div>
+          <Button onClick={handlePrint} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
+            <Printer className="w-4 h-4" />
+            Übung drucken / PDF
+          </Button>
+        </div>
+
+        {/* Print-Only Header */}
+        <div className="hidden print:flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+          <div className="flex items-center gap-2.5">
+            <img 
+              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+              alt="CoachCanvas Logo" 
+              className="h-10 w-auto object-contain rounded-xl"
+              referrerPolicy="no-referrer"
+            />
+            <div>
+              <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+              <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Digitales Trainingsarchiv</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
+            <p className="text-[10px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+          </div>
+        </div>
+
+        <Card className="border-slate-200 shadow-sm overflow-hidden bg-white print:border-none print:shadow-none">
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-6 print:border-b-2 print:border-slate-200 print:mb-4">
+            <CardTitle className="text-3xl text-slate-900 font-black tracking-tight print:text-2xl">{exercise.name}</CardTitle>
+            {getTrainerName() && (
+              <p className="text-sm flex items-center gap-1.5 mt-1.5 text-slate-500 font-medium">
+                <User className="w-4 h-4 text-slate-400" /> Trainer: {getTrainerName()}
+              </p>
+            )}
+          </CardHeader>
+          <CardContent className="pt-8 space-y-8 print:pt-4 print:space-y-6">
+            <div className="flex flex-col lg:flex-row gap-8 items-start print:grid print:grid-cols-2 print:gap-6">
+              {/* Image Section */}
+              {exercise.frames && exercise.frames.length > 0 ? (
+                <div className="lg:w-1/2 shrink-0 flex gap-3 overflow-x-auto pb-2 snap-x w-full print:grid print:grid-cols-1 print:gap-3 print:w-full print:overflow-visible print:pb-0">
+                  {exercise.frames.map((frame, fIdx) => (
+                    <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
+                      <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
+                        <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400 print:text-slate-500 font-mono">Bild {fIdx + 1}</span>
+                        <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : exercise.image ? (
+                <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start">
+                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex print:bg-white print:border-slate-300">
+                    <img src={exercise.imageCropped || exercise.image} alt={exercise.name} className="max-w-full max-h-[350px] object-contain print:max-h-[260px]" />
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Details Grid */}
+              <div className={(exercise.frames && exercise.frames.length > 0) || exercise.image ? "lg:w-1/2 w-full print:w-full" : "w-full print:col-span-2"}>
+                <div className="grid grid-cols-2 gap-4 print:gap-3">
+                  {exercise.goal && (
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4 text-emerald-605" /> Trainingsziel</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(Array.isArray(exercise.goal) ? exercise.goal : [exercise.goal]).map((g, i) => (
+                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm print:border-slate-300">{g}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {exercise.type && (
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Activity className="w-4 h-4 text-blue-500" /> Trainingstyp</span>
+                      <span className="font-medium text-slate-900">{exercise.type}</span>
+                    </div>
+                  )}
+
+                  {exercise.players && (
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Users className="w-4 h-4 text-indigo-500" /> Spieleranzahl</span>
+                      <span className="font-medium text-slate-900">{exercise.players}</span>
+                    </div>
+                  )}
+
+                  {exercise.phase && (
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4 text-amber-500" /> Trainingsphase</span>
+                      <span className="font-medium text-slate-900">{exercise.phase}</span>
+                    </div>
+                  )}
+
+                  {exercise.principle && (
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4 text-purple-500" /> Prinzip</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(Array.isArray(exercise.principle) ? exercise.principle : [exercise.principle]).map((p, i) => (
+                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm print:border-slate-300">{p}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Text Sections */}
+            <div className="space-y-6 pb-6 print:space-y-4 print:pb-0">
+              {exercise.procedure && (
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
+                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs print:bg-emerald-50"><ClipboardList className="w-4 h-4" /></div>
+                    Ablauf
+                  </h3>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.procedure}</p>
+                </div>
+              )}
+
+              {exercise.variations && (
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
+                    <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs print:bg-amber-50">🔄</div>
+                    Variationsmöglichkeiten
+                  </h3>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.variations}</p>
+                </div>
+              )}
+
+              {exercise.coaching && (
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
+                    <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs print:bg-purple-50"><Megaphone className="w-4 h-4" /></div>
+                    Coachingpunkte
+                  </h3>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.coaching}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Print-Only Brand Footer */}
+            <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">
+              <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
+              <div>https://coachcanvas.de</div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function SharedExerciseView({ exerciseId }: { exerciseId: string }) {
+  return (
+    <ErrorBoundary>
+      <SharedExerciseContent exerciseId={exerciseId} />
+    </ErrorBoundary>
+  );
+}

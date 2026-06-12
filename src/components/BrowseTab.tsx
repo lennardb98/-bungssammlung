@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -138,17 +138,16 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   };
 
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const handlePrint = () => {
+  const handleShare = (id: string) => {
     try {
-      window.focus();
-      window.print();
+      const url = `${window.location.origin}?sharedExerciseId=${id}`;
+      navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
     } catch (e) {
-      console.error("Print failed:", e);
-      alert(
-        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden.\n\n" +
-        "Bitte klicke oben rechts auf den Button 'In neuem Tab öffnen', um die Anwendung zu maximieren. Dort kannst du die Übung perfekt drucken oder als PDF abspeichern!"
-      );
+      console.error("Failed to copy link:", e);
     }
   };
 
@@ -572,9 +571,18 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     <DialogClose asChild>
                       <Button variant="outline">Schließen</Button>
                     </DialogClose>
-                    <Button onClick={handlePrint} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
-                      <Printer className="w-4 h-4" />
-                      Übung drucken
+                    <Button onClick={() => handleShare(ex.id!)} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
+                      {copiedId === ex.id ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          Link kopiert!
+                        </>
+                      ) : (
+                        <>
+                          <Share2 className="w-4 h-4" />
+                          Übung teilen
+                        </>
+                      )}
                     </Button>
                   </div>
                 </DialogContent>

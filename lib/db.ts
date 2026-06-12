@@ -70,6 +70,25 @@ export const getExercisesByIdsAsync = async (ids: string[]): Promise<Exercise[]>
   }
 };
 
+export const getExerciseByIdAsync = async (id: string): Promise<Exercise | null> => {
+  try {
+    const docSnap = await getDoc(doc(db, COLLECTION_NAME, id));
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return { 
+        id: docSnap.id, 
+        ...data,
+        goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
+        principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
+      } as Exercise;
+    }
+    return null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `${COLLECTION_NAME}/${id}`);
+    return null;
+  }
+};
+
 export const getUserProfilesByIdsAsync = async (uids: string[]): Promise<UserProfile[]> => {
   if (!uids.length) return [];
   try {

@@ -13,6 +13,7 @@ import { PeriodizationTab } from "./components/PeriodizationTab";
 import { SquadTab } from "./components/SquadTab";
 import { SharedSessionView } from "./components/SharedSessionView";
 import { SharedPeriodizationView } from "./components/SharedPeriodizationView";
+import { SharedExerciseView } from "./components/SharedExerciseView";
 import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
@@ -51,6 +52,13 @@ function AppContent() {
     }
     return null;
   });
+  const [sharedExerciseId, setSharedExerciseId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("sharedExerciseId");
+    }
+    return null;
+  });
   const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
   
   // Auth Form State
@@ -68,6 +76,7 @@ function AppContent() {
       const params = new URLSearchParams(window.location.search);
       setSharedSessionId(params.get("sharedSessionId"));
       setSharedPeriodizationId(params.get("sharedPeriodizationId"));
+      setSharedExerciseId(params.get("sharedExerciseId"));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -116,6 +125,10 @@ function AppContent() {
 
   if (sharedSessionId) {
     return <SharedSessionView sessionId={sharedSessionId} />;
+  }
+
+  if (sharedExerciseId) {
+    return <SharedExerciseView exerciseId={sharedExerciseId} />;
   }
 
   if (!user) {
@@ -242,7 +255,7 @@ function AppContent() {
       <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
       
       {/* Sidebar Desktop */}
-      <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative`}>
+      <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative print:hidden`}>
         <Button 
           variant="ghost" 
           size="icon" 
@@ -296,7 +309,7 @@ function AppContent() {
       </div>
 
       {/* Mobile Header */}
-      <div className="md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-50">
+      <div className="md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-50 print:hidden">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2" onClick={handleLogoClick}>
             <img 

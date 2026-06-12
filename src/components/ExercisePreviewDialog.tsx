@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Exercise } from '@/types';
-import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer } from 'lucide-react';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface ExercisePreviewDialogProps {
@@ -13,18 +13,16 @@ interface ExercisePreviewDialogProps {
 export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePreviewDialogProps) {
   if (!exercise) return null;
 
-  const isIframe = typeof window !== 'undefined' && window.self !== window.top;
+  const [copied, setCopied] = useState(false);
 
-  const handlePrint = () => {
+  const handleShare = () => {
     try {
-      window.focus();
-      window.print();
+      const url = `${window.location.origin}?sharedExerciseId=${exercise.id}`;
+      navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch (e) {
-      console.error("Print failed:", e);
-      alert(
-        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden.\n\n" +
-        "Bitte klicke oben rechts auf den Button 'In neuem Tab öffnen', um die Anwendung zu maximieren. Dort kannst du die Übung perfekt drucken oder als PDF abspeichern!"
-      );
+      console.error("Failed to copy link:", e);
     }
   };
 
@@ -58,23 +56,6 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
               {exercise.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {exercise.trainer}</p>}
             </DialogHeader>
 
-            {isIframe && (
-              <div className="mb-6 p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex items-start gap-3.5 print:hidden">
-                <div className="bg-amber-100 p-2 rounded-xl text-amber-800 shrink-0 mt-0.5">
-                  <Printer className="w-4 h-4" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="font-extrabold text-slate-900 text-sm leading-none flex items-center gap-1.5 label-text-color">
-                    Hinweis: Drucken im Vorschaufenster eingeschränkt
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed font-semibold">
-                    Da diese App im AI Studio Vorschaufenster (iframe) läuft, blockiert der Webbrowser standardmäßig den Druckbefehl.
-                    Um die Übung perfekt zu drucken oder als PDF zu speichern, klicke bitte oben rechts auf den Button <strong>"In neuem Tab öffnen"</strong> ↗️. 
-                    Dort kannst du anschließend ganz bequem auf "Übung drucken" klicken und das PDF erstellen!
-                  </p>
-                </div>
-              </div>
-            )}
             <div className="space-y-8 print:space-y-6">
               <div className="flex flex-col lg:flex-row gap-8 items-start print:flex-col print:gap-6">
                 {/* Image Section */}
@@ -184,10 +165,19 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
           </div>
         </div>
         <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end gap-3 print:hidden">
-          <Button onClick={onClose} variant="outline">Schließen</Button>
-          <Button onClick={handlePrint} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
-            <Printer className="w-4 h-4" />
-            Übung drucken
+          <Button onClick={onClose} variant="outline" className="rounded-xl font-semibold">Schließen</Button>
+          <Button onClick={handleShare} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
+            {copied ? (
+              <>
+                <Check className="w-4 h-4" />
+                Link kopiert!
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4" />
+                Übung teilen
+              </>
+            )}
           </Button>
         </div>
       </DialogContent>
