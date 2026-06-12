@@ -329,6 +329,22 @@ export function SessionsTab() {
     const session = sessions.find(s => s.id === deleteId);
     if (!session) return;
 
+    if (isSuperuser) {
+      if (deleteId) {
+        try {
+          await deleteSession(deleteId);
+          setDeleteId(null);
+          setDeletePassword("");
+          setDeleteError(false);
+          setDeleteErrorMsg("");
+        } catch (error: any) {
+          console.error("Error deleting session:", error);
+          setDeleteErrorMsg("Du musst der Ersteller dieser Einheit sein oder Administrator-Rechte besitzen.");
+        }
+      }
+      return;
+    }
+
     let expectedPassword = "1912";
     if (session.team) {
       const teamObj = teams.find(t => t.name === session.team);
@@ -1558,23 +1574,29 @@ export function SessionsTab() {
       <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Einheit löschen</DialogTitle>
+            <DialogTitle>{isSuperuser ? "Einheit löschen" : "Fehler: Keine Berechtigung"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <p className="text-sm text-slate-600">Bitte gib das Passwort ein, um diese Trainingseinheit endgültig zu löschen.</p>
-            <Input 
-              type="password" 
-              placeholder="Passwort" 
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && confirmDelete()}
-            />
-            {deleteError && <p className="text-sm text-red-500 font-bold">Falsches Passwort!</p>}
+            {isSuperuser ? (
+              <p className="text-sm text-slate-600">Bist du sicher, dass du diese Trainingseinheit endgültig löschen möchtest?</p>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-red-500 font-semibold bg-red-50 border border-red-100 p-3 rounded-xl leading-relaxed">
+                  Nur der Superuser ist berechtigt, Trainingseinheiten zu löschen.
+                </p>
+              </div>
+            )}
             {deleteErrorMsg && <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
-            <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+            {isSuperuser ? (
+              <>
+                <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
+                <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

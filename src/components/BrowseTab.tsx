@@ -92,7 +92,20 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   }, []);
 
   const confirmDelete = async () => {
-    if (deletePassword === "1912") {
+    if (isSuperuser) {
+      if (deleteId) {
+        try {
+          await deleteExercise(deleteId);
+          setDeleteId(null);
+          setDeletePassword("");
+          setDeleteError(false);
+          setDeleteErrorMsg("");
+        } catch (error: any) {
+          console.error("Error deleting:", error);
+          setDeleteErrorMsg("Du musst der Ersteller dieser Übung sein oder Administrator-Rechte besitzen.");
+        }
+      }
+    } else if (deletePassword === "1912") {
       if (deleteId) {
         try {
           await deleteExercise(deleteId);
@@ -568,8 +581,8 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     </div>
                   </div>
                   <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end gap-3 print:hidden">
-                    <DialogClose asChild>
-                      <Button variant="outline">Schließen</Button>
+                    <DialogClose render={<Button variant="outline" />}>
+                      Schließen
                     </DialogClose>
                     <Button onClick={() => handleShare(ex.id!)} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
                       {copiedId === ex.id ? (
@@ -638,23 +651,29 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
       <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Übung löschen</DialogTitle>
+            <DialogTitle>{isSuperuser ? "Übung löschen" : "Fehler: Keine Berechtigung"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <p className="text-sm text-slate-600">Bitte gib das Passwort ein, um diese Übung endgültig zu löschen.</p>
-            <Input 
-              type="password" 
-              placeholder="Passwort" 
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && confirmDelete()}
-            />
-            {deleteError && <p className="text-sm text-red-500 font-bold">Falsches Passwort!</p>}
+            {isSuperuser ? (
+              <p className="text-sm text-slate-600">Bist du sicher, dass du diese Übung endgültig löschen möchtest?</p>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-red-500 font-semibold bg-red-50 border border-red-100 p-3 rounded-xl leading-relaxed">
+                  Nur der Superuser ist berechtigt, Übungen zu löschen.
+                </p>
+              </div>
+            )}
             {deleteErrorMsg && <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
-            <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+            {isSuperuser ? (
+              <>
+                <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
+                <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

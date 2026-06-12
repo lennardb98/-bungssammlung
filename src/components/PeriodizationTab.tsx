@@ -382,7 +382,7 @@ const PLAN_PRESETS: PeriodizationPlan[] = [
 ];
 
 export function PeriodizationTab() {
-  const { user } = useAuth();
+  const { user, isSuperuser } = useAuth();
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   const [teams, setTeams] = useState<Team[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -1567,29 +1567,49 @@ export function PeriodizationTab() {
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
               <Trash2 className="text-red-500 w-5 h-5 shrink-0" />
-              Plan wirklich löschen?
+              {isSuperuser ? "Plan wirklich löschen?" : "Fehler: Keine Berechtigung"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Bist du sicher, dass du diesen Periodisierungsplan endgültig löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
-            </p>
+            {isSuperuser ? (
+              <>
+                <p className="text-xs text-slate-500 font-semibold leading-relaxed">
+                  Bist du sicher, dass du diesen Periodisierungsplan endgültig löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
+                </p>
 
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsDeletePlanModalOpen(false)}
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                onClick={confirmDeletePlan}
-                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                Endgültig löschen
-              </Button>
-            </DialogFooter>
+                <DialogFooter className="pt-2 gap-2 flex justify-end">
+                  <Button
+                    onClick={() => setIsDeletePlanModalOpen(false)}
+                    variant="outline"
+                    className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+                  >
+                    Abbrechen
+                  </Button>
+                  <Button
+                    onClick={confirmDeletePlan}
+                    className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
+                  >
+                    Endgültig löschen
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-red-500 font-semibold bg-red-50 border border-red-100 p-3 rounded-xl leading-relaxed">
+                  Nur der Superuser ist berechtigt, Periodisierungspläne zu löschen.
+                </p>
+
+                <DialogFooter className="pt-2 gap-2 flex justify-end">
+                  <Button
+                    onClick={() => setIsDeletePlanModalOpen(false)}
+                    variant="outline"
+                    className="border-slate-100 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+                  >
+                    Schließen
+                  </Button>
+                </DialogFooter>
+              </>
+            )}
           </div>
         </DialogContent>
       </Dialog>
