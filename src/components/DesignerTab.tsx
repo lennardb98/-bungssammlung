@@ -39,6 +39,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   }, [currentFrameIndex]);
 
   const [selectedTool, setSelectedTool] = useState('select');
+  const [markDashed, setMarkDashed] = useState(false);
   const [coneColor, setConeColor] = useState('#f97316');
   const [playerColor, setPlayerColor] = useState('#ef4444');
   const [lineColor, setLineColor] = useState('#000000');
@@ -381,6 +382,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             showPlayerPicker={showPlayerPicker} setShowPlayerPicker={setShowPlayerPicker}
             showGoalPicker={showGoalPicker} setShowGoalPicker={setShowGoalPicker}
             showLinePicker={showLinePicker} setShowLinePicker={setShowLinePicker}
+            markDashed={markDashed} setMarkDashed={setMarkDashed}
           />
           <DesignerCanvas
             ref={canvasRef}
@@ -392,6 +394,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             goalType={goalType}
             fieldType={fieldType}
             useGrid={useGrid}
+            markDashed={markDashed}
           />
 
           {/* Frames UI */}

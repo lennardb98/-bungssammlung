@@ -4,17 +4,14 @@ import { Exercise, UserProfile } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Download, X, Star, Edit, PenTool, Shield, Eye, EyeOff } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
-
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
 }
@@ -23,6 +20,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   const { user, profile, isSuperuser, isAdmin } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   
   const [filterPhase, setFilterPhase] = useState("all");
   const [filterGoal, setFilterGoal] = useState("all");
@@ -57,6 +55,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState(false);
+  const [deleteErrorMsg, setDeleteErrorMsg] = useState("");
 
   const [editId, setEditId] = useState<string | null>(null);
   const [editPassword, setEditPassword] = useState("");
@@ -95,13 +94,20 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   const confirmDelete = async () => {
     if (deletePassword === "1912") {
       if (deleteId) {
-        await deleteExercise(deleteId);
+        try {
+          await deleteExercise(deleteId);
+          setDeleteId(null);
+          setDeletePassword("");
+          setDeleteError(false);
+          setDeleteErrorMsg("");
+        } catch (error: any) {
+          console.error("Error deleting:", error);
+          setDeleteErrorMsg("Du musst der Ersteller dieser Übung sein oder Administrator-Rechte besitzen.");
+        }
       }
-      setDeleteId(null);
-      setDeletePassword("");
-      setDeleteError(false);
     } else {
       setDeleteError(true);
+      setDeleteErrorMsg("");
     }
   };
 
@@ -133,62 +139,17 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
 
   const [exportingId, setExportingId] = useState<string | null>(null);
 
-  const downloadPDF = (ex: Exercise) => {
-    const doc = new jsPDF();
-    
-    doc.setFontSize(20);
-    doc.text(ex.name || 'Ohne Titel', 20, 20);
-    
-    doc.setFontSize(12);
-    let yPos = 30;
-    
-    if (ex.phase) { doc.text(`Phase: ${ex.phase}`, 20, yPos); yPos += 10; }
-    if (ex.goal) { doc.text(`Ziel: ${ex.goal}`, 20, yPos); yPos += 10; }
-    if (ex.type) { doc.text(`Typ: ${ex.type}`, 20, yPos); yPos += 10; }
-    if (ex.players) { doc.text(`Spieler: ${ex.players}`, 20, yPos); yPos += 10; }
-    if (ex.principle) { doc.text(`Prinzip: ${ex.principle}`, 20, yPos); yPos += 10; }
-    
-    if (ex.frames && ex.frames.length > 0) {
-      ex.frames.forEach((frame, idx) => {
-        if (yPos > 200) {
-          doc.addPage();
-          yPos = 20;
-        }
-        try {
-          doc.text(`Bild ${idx + 1}`, 20, yPos);
-          yPos += 5;
-          doc.addImage(frame.image, 'PNG', 20, yPos, 170, 100);
-          yPos += 110;
-        } catch (e) {
-          console.error(`Fehler beim Einfügen von Bild ${idx + 1} in PDF`, e);
-        }
-      });
-    } else if (ex.image) {
-      try {
-        doc.addImage(ex.image, 'PNG', 20, yPos, 170, 100);
-        yPos += 110;
-      } catch (e) {
-        console.error("Fehler beim Einfügen des Bildes in PDF", e);
-      }
+  const handlePrint = () => {
+    try {
+      window.focus();
+      window.print();
+    } catch (e) {
+      console.error("Print failed:", e);
+      alert(
+        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden.\n\n" +
+        "Bitte klicke oben rechts auf den Button 'In neuem Tab öffnen', um die Anwendung zu maximieren. Dort kannst du die Übung perfekt drucken oder als PDF abspeichern!"
+      );
     }
-    
-    const addSection = (title: string, content: string) => {
-      if (!content) return;
-      if (yPos > 250) { doc.addPage(); yPos = 20; }
-      doc.setFontSize(14);
-      doc.text(title, 20, yPos);
-      yPos += 10;
-      doc.setFontSize(12);
-      const splitText = doc.splitTextToSize(content, 170);
-      doc.text(splitText, 20, yPos);
-      yPos += (splitText.length * 7) + 10;
-    };
-    
-    addSection('Ablauf', ex.procedure || '');
-    addSection('Variationen', ex.variations || '');
-    addSection('Coachingpunkte', ex.coaching || '');
-    
-    doc.save(`${ex.name ? ex.name.replace(/\s+/g, '_') : 'Uebung'}.pdf`);
   };
 
   const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean)));
@@ -210,7 +171,8 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
     // Role-based visibility logic
     const isCreator = ex.createdBy === user?.uid;
     const isAssignedTrainer = ex.trainerId === user?.uid;
-    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(ex.createdBy || "");
+    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(ex.createdBy || "") ||
+      profile?.visibleExerciseCreators?.includes(ex.createdBy || "");
     const canSeeAll = profile?.canSeeAllExercises;
     
     const canSee = isSuperuser || isAdmin || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
@@ -453,72 +415,110 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     </div>
                   </CardContent>
                 </Card>
-                <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col p-0 overflow-hidden">
-                  <div className="flex-1 overflow-y-auto">
-                    <div id={`pdf-content-${ex.id}`} className="flex flex-col bg-white text-slate-900 p-6">
-                      <DialogHeader className="pb-4 shrink-0 border-b border-slate-100 mb-6">
-                        <DialogTitle className="text-2xl text-slate-900">{ex.name}</DialogTitle>
+                 <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white">
+                  <div className="flex-1 overflow-y-auto print:overflow-visible print:h-auto">
+                    <div className="flex flex-col bg-white text-slate-900 p-6 print:p-0">
+                      {/* Print-Only Brand Header */}
+                      <div className="hidden print:flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+                        <div className="flex items-center gap-2.5">
+                          <img 
+                            src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+                            alt="CoachCanvas Logo" 
+                            className="h-10 w-auto object-contain rounded-xl"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div>
+                            <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+                            <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Digitales Trainingsarchiv</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
+                          <p className="text-[10px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+                        </div>
+                      </div>
+
+                      <DialogHeader className="pb-4 shrink-0 border-b border-slate-100 mb-6 print:border-b-2 print:border-slate-200 print:mb-4">
+                        <DialogTitle className="text-2xl text-slate-900 print:text-xl print:font-black">{ex.name}</DialogTitle>
                         {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {getTrainerName(ex)}</p>}
                       </DialogHeader>
-                      <div className="space-y-8">
-                        <div className="flex flex-col lg:flex-row gap-8 items-start">
-                          {/* Left Column: Image */}
+
+                      {isIframe && (
+                        <div className="mb-6 p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex items-start gap-3.5 print:hidden">
+                          <div className="bg-amber-100 p-2 rounded-xl text-amber-800 shrink-0 mt-0.5">
+                            <Printer className="w-4 h-4" />
+                          </div>
+                          <div className="space-y-1">
+                            <h4 className="font-extrabold text-slate-900 text-sm leading-none flex items-center gap-1.5 label-text-color">
+                              Hinweis: Drucken im Vorschaufenster eingeschränkt
+                            </h4>
+                            <p className="text-xs text-slate-600 leading-relaxed font-semibold">
+                              Da diese App im AI Studio Vorschaufenster (iframe) läuft, blockiert der Webbrowser standardmäßig den Druckbefehl.
+                              Um die Übung perfekt zu drucken oder als PDF zu speichern, klicke bitte oben rechts auf den Button <strong>"In neuem Tab öffnen"</strong> ↗️. 
+                              Dort kannst du anschließend ganz bequem auf "Übung drucken" klicken und das PDF erstellen!
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      <div className="space-y-8 print:space-y-6">
+                        <div className="flex flex-col lg:flex-row gap-8 items-start print:flex-col print:gap-6">
+                          {/* Image Section */}
                           {ex.frames && ex.frames.length > 0 ? (
-                            <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x">
+                            <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full print:grid print:grid-cols-2 print:gap-3 print:w-full print:overflow-visible print:pb-0">
                               {ex.frames.map((frame, fIdx) => (
-                                <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
-                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
-                                    <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
-                                    <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[200px] object-contain" />
+                                <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
+                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
+                                    <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400 print:text-slate-500">Bild {fIdx + 1}</span>
+                                    <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
                                   </div>
                                 </div>
                               ))}
                             </div>
                           ) : ex.image ? (
-                            <div className="lg:w-1/2 shrink-0 flex justify-center">
-                              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                                <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
+                            <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start">
+                              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex print:bg-white print:border-slate-300">
+                                <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[300px] object-contain print:max-h-[320px]" />
                               </div>
                             </div>
                           ) : null}
                           
-                          {/* Right Column: Details Grid */}
-                          <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2" : "w-full"}>
-                            <div className="grid grid-cols-2 gap-4">
+                          {/* Details Grid */}
+                          <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
+                            <div className="grid grid-cols-2 gap-4 print:gap-3">
                               {ex.goal && (
-                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4" /> Trainingsziel</span>
                                   <div className="flex flex-wrap gap-1.5">
                                     {(Array.isArray(ex.goal) ? ex.goal : [ex.goal]).map((g, i) => (
-                                      <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm">{g}</span>
+                                      <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm print:border-slate-300">{g}</span>
                                     ))}
                                   </div>
                                 </div>
                               )}
                               {ex.type && (
-                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Activity className="w-4 h-4" /> Trainingstyp</span>
                                   <span className="font-medium text-slate-900">{ex.type}</span>
                                 </div>
                               )}
                               {ex.players && (
-                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Users className="w-4 h-4" /> Spieleranzahl</span>
                                   <span className="font-medium text-slate-900">{ex.players}</span>
                                 </div>
                               )}
                               {ex.phase && (
-                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Trainingsphase</span>
                                   <span className="font-medium text-slate-900">{ex.phase}</span>
                                 </div>
                               )}
                               {ex.principle && (
-                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                                <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Prinzip</span>
                                   <div className="flex flex-wrap gap-1.5">
                                     {(Array.isArray(ex.principle) ? ex.principle : [ex.principle]).map((p, i) => (
-                                      <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm">{p}</span>
+                                      <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm print:border-slate-300">{p}</span>
                                     ))}
                                   </div>
                                 </div>
@@ -527,49 +527,54 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                           </div>
                         </div>
 
-                        {/* Full Width: Text Areas */}
-                        <div className="space-y-6 pb-6">
+                        {/* Text Sections */}
+                        <div className="space-y-6 pb-6 print:space-y-4 print:pb-0">
                           {ex.procedure && (
-                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs"><ClipboardList className="w-4 h-4" /></div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2 print:text-sm">
+                                <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs print:bg-emerald-50"><ClipboardList className="w-4 h-4" /></div>
                                 Ablauf
                               </h3>
-                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.procedure}</p>
+                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.procedure}</p>
                             </div>
                           )}
 
                           {ex.variations && (
-                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2 print:text-sm">
+                                <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs print:bg-amber-50">🔄</div>
                                 Variationsmöglichkeiten
                               </h3>
-                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.variations}</p>
+                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.variations}</p>
                             </div>
                           )}
 
                           {ex.coaching && (
-                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs"><Megaphone className="w-4 h-4" /></div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                              <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2 print:text-sm">
+                                <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs print:bg-purple-50"><Megaphone className="w-4 h-4" /></div>
                                 Coachingpunkte
                               </h3>
-                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.coaching}</p>
+                              <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.coaching}</p>
                             </div>
                           )}
+                        </div>
+
+                        {/* Print-Only Brand Footer */}
+                        <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">
+                          <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
+                          <div>https://coachcanvas.de</div>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end">
-                    <Button onClick={() => downloadPDF(ex)} variant="outline" className="flex items-center gap-2" disabled={exportingId === ex.id}>
-                      {exportingId === ex.id ? (
-                        <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <Download className="w-4 h-4" />
-                      )}
-                      Als PDF herunterladen
+                  <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end gap-3 print:hidden">
+                    <DialogClose asChild>
+                      <Button variant="outline">Schließen</Button>
+                    </DialogClose>
+                    <Button onClick={handlePrint} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
+                      <Printer className="w-4 h-4" />
+                      Übung drucken
                     </Button>
                   </div>
                 </DialogContent>
@@ -636,10 +641,11 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
               onChange={(e) => setDeletePassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && confirmDelete()}
             />
-            {deleteError && <p className="text-sm text-red-500">Falsches Passwort!</p>}
+            {deleteError && <p className="text-sm text-red-500 font-bold">Falsches Passwort!</p>}
+            {deleteErrorMsg && <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); }}>Abbrechen</Button>
+            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
             <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
           </DialogFooter>
         </DialogContent>

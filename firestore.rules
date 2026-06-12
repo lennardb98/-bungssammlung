@@ -23,18 +23,20 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && 
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' || 
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superuser') || 
-         request.auth.token.email == "24lennardb@gmail.com");
+      return isAuthenticated() && (
+        request.auth.token.email == "24lennardb@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
+          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' || 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superuser') : false)
+      );
     }
 
     function isSuperuser() {
-      return isAuthenticated() && 
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superuser' ||
-         request.auth.token.email == "24lennardb@gmail.com");
+      return isAuthenticated() && (
+        request.auth.token.email == "24lennardb@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superuser' : false)
+      );
     }
 
     function isOwner(userId) {
@@ -51,15 +53,15 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if true;
       allow list: if isAuthenticated();
-      allow create: if isAuthenticated() && (isSuperuser() || (isOwner(userId) && isValidUser(request.resource.data)));
-      allow update: if isSuperuser() || (isOwner(userId) && request.resource.data.role == resource.data.role);
-      allow delete: if isSuperuser();
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && isValidUser(request.resource.data)));
+      allow update: if isSuperuser() || (isAdmin() && resource.data.role != 'superuser' && request.resource.data.role != 'superuser') || (isOwner(userId) && request.resource.data.role == resource.data.role);
+      allow delete: if isSuperuser() || (isAdmin() && resource.data.role != 'superuser');
     }
 
     match /invitations/{invitationId} {
       allow read: if isAuthenticated();
-      allow create, delete: if isSuperuser();
-      allow update: if isSuperuser() || (
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
         isAuthenticated() && 
         request.auth.token.email.lower() == resource.data.email.lower() && 
         request.resource.data.status == 'accepted' && 
@@ -74,7 +76,9 @@ service cloud.firestore {
         isAdmin() || 
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllExercises == true ||
-          resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers)) ||
+          resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers ||
+          ('visibleExerciseCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleExerciseCreators))) ||
         resource.data.createdBy == request.auth.uid ||
         resource.data.trainerId == request.auth.uid
       );
@@ -93,7 +97,11 @@ service cloud.firestore {
         isAdmin() || 
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllSessions == true ||
-          resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers)) ||
+          resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers ||
+          ('visibleSessionCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionCreators) ||
+          ('visibleSessionTeams' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           resource.data.team in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionTeams))) ||
         resource.data.createdBy == request.auth.uid
       );
       allow create: if isAuthenticated();
@@ -107,6 +115,46 @@ service cloud.firestore {
     match /teams/{teamId} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
+    }
+
+    match /shared_plans/{planId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (
+        isSuperuser() || 
+        isAdmin() || 
+        resource.data.createdBy == request.auth.uid
+      );
+    }
+
+    match /periodization_plans/{planId} {
+      allow get: if isAuthenticated() && (
+        isSuperuser() || 
+        isAdmin() || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
+          ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+           'createdBy' in resource.data &&
+           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers) : false) ||
+        ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
+      );
+      allow list: if isAuthenticated() && (
+        isSuperuser() || 
+        isAdmin() || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
+          (('canSeeAllSessions' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllSessions == true) ||
+           ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+            'createdBy' in resource.data &&
+            resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers)) : false) ||
+        ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
+      );
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (
+        isSuperuser() || 
+        isAdmin() || 
+        ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
+      );
     }
   }
 }

@@ -12,10 +12,11 @@ interface DesignerCanvasProps {
   lineColor: string;
   fieldType: string;
   useGrid: boolean;
+  markDashed: boolean;
 }
 
 export const DesignerCanvas = forwardRef(({
-  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid
+  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid, markDashed
 }: DesignerCanvasProps, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -266,7 +267,7 @@ export const DesignerCanvas = forwardRef(({
         type: 'line',
         points: [snapped, snapped],
         color: lineColor,
-        dashed: selectedTool === 'line',
+        dashed: selectedTool === 'line' || (selectedTool === 'mark' && markDashed),
         hasArrow: selectedTool !== 'mark',
         variant: selectedTool === 'dribble' ? 'dribble' : 'normal'
       });

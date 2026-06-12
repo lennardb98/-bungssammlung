@@ -1,6 +1,6 @@
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc } from 'firebase/firestore';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -8,6 +8,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 const COLLECTION_NAME = 'exercises';
 const SESSIONS_COLLECTION = 'sessions';
 const TEAMS_COLLECTION = 'teams';
+const PLANS_COLLECTION = 'periodization_plans';
 
 enum OperationType {
   CREATE = 'create',
@@ -177,7 +178,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     const profileData = docSnap.data();
     const role = profileData?.role;
     const canSeeAllExercises = profileData?.canSeeAllExercises;
-    const visibleTrainers = profileData?.visibleTrainers || [];
+    const visibleExerciseCreators = profileData?.visibleExerciseCreators || profileData?.visibleTrainers || [];
 
     let q;
     // Superuser, admin, or canSeeAll can list everything
@@ -185,7 +186,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
       q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
     } else {
       // Must construct a targeted query matching our security rules
-      const allowedCreators = [currentUser.uid, ...visibleTrainers];
+      const allowedCreators = [currentUser.uid, ...visibleExerciseCreators];
       q = query(
         collection(db, COLLECTION_NAME),
         where('createdBy', 'in', allowedCreators),
@@ -276,65 +277,112 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
   }
 
   const userProfileRef = doc(db, 'users', currentUser.uid);
-  let unsubCollection: (() => void) | null = null;
+  let unsubProfile: (() => void) | null = null;
+  let unsubCreators: (() => void) | null = null;
+  let unsubTeams: (() => void) | null = null;
 
-  const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCollection) unsubCollection();
+  const parseDocToSession = (docSnap: any): TrainingSession => {
+    const data = docSnap.data();
+    let exerciseIds = data.exerciseIds || [];
+    if (typeof exerciseIds === 'string') {
+      try {
+        const parsed = JSON.parse(exerciseIds);
+        if (typeof parsed === 'string') {
+          try {
+            exerciseIds = JSON.parse(parsed);
+          } catch (e) {
+            exerciseIds = [];
+          }
+        } else {
+          exerciseIds = parsed;
+        }
+      } catch (e) {
+        exerciseIds = [];
+      }
+    }
+    if (!Array.isArray(exerciseIds)) {
+      exerciseIds = [];
+    }
+    return { id: docSnap.id, ...data, exerciseIds } as TrainingSession;
+  };
+
+  unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
+    if (unsubCreators) unsubCreators();
+    if (unsubTeams) unsubTeams();
 
     const profileData = docSnap.data();
     const role = profileData?.role;
     const canSeeAllSessions = profileData?.canSeeAllSessions;
-    const visibleTrainers = profileData?.visibleTrainers || [];
+    const visibleSessionCreators = profileData?.visibleSessionCreators || profileData?.visibleTrainers || [];
+    const visibleSessionTeams = profileData?.visibleSessionTeams || [];
 
-    let q;
     if (role === 'superuser' || role === 'admin' || canSeeAllSessions) {
-      q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
+      unsubCreators = onSnapshot(q, (snapshot) => {
+        const sessions: TrainingSession[] = [];
+        snapshot.forEach((doc) => {
+          sessions.push(parseDocToSession(doc));
+        });
+        callback(sessions);
+      }, (error) => {
+        handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
+      });
     } else {
-      const allowedCreators = [currentUser.uid, ...visibleTrainers];
-      q = query(
+      const allowedCreators = [currentUser.uid, ...visibleSessionCreators];
+      let creatorSessions: TrainingSession[] = [];
+      let teamSessions: TrainingSession[] = [];
+
+      const emitCombined = () => {
+        const map = new Map<string, TrainingSession>();
+        creatorSessions.forEach(s => map.set(s.id, s));
+        teamSessions.forEach(s => map.set(s.id, s));
+        const combined = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+        callback(combined);
+      };
+
+      const qCreators = query(
         collection(db, SESSIONS_COLLECTION),
         where('createdBy', 'in', allowedCreators),
         orderBy('createdAt', 'desc')
       );
-    }
 
-    unsubCollection = onSnapshot(q, (snapshot) => {
-      const sessions: TrainingSession[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        let exerciseIds = data.exerciseIds || [];
-        if (typeof exerciseIds === 'string') {
-          try {
-            const parsed = JSON.parse(exerciseIds);
-            if (typeof parsed === 'string') {
-              try {
-                exerciseIds = JSON.parse(parsed);
-              } catch (e) {
-                exerciseIds = [];
-              }
-            } else {
-              exerciseIds = parsed;
-            }
-          } catch (e) {
-            exerciseIds = [];
-          }
-        }
-        if (!Array.isArray(exerciseIds)) {
-          exerciseIds = [];
-        }
-        sessions.push({ id: doc.id, ...data, exerciseIds } as TrainingSession);
+      unsubCreators = onSnapshot(qCreators, (snapshot) => {
+        creatorSessions = [];
+        snapshot.forEach((doc) => {
+          creatorSessions.push(parseDocToSession(doc));
+        });
+        emitCombined();
+      }, (error) => {
+        handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
       });
-      callback(sessions);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
-    });
+
+      if (visibleSessionTeams.length > 0) {
+        const qTeams = query(
+          collection(db, SESSIONS_COLLECTION),
+          where('team', 'in', visibleSessionTeams)
+        );
+        unsubTeams = onSnapshot(qTeams, (snapshot) => {
+          teamSessions = [];
+          snapshot.forEach((doc) => {
+            teamSessions.push(parseDocToSession(doc));
+          });
+          emitCombined();
+        }, (error) => {
+          handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
+        });
+      } else {
+        teamSessions = [];
+        emitCombined();
+      }
+    }
   }, (error) => {
     console.error("Error fetching user profile for sessions subscription:", error);
   });
 
   return () => {
-    unsubProfile();
-    if (unsubCollection) unsubCollection();
+    if (unsubProfile) unsubProfile();
+    if (unsubCreators) unsubCreators();
+    if (unsubTeams) unsubTeams();
   };
 };
 
@@ -515,3 +563,107 @@ export const createUserWithAuthAndProfile = async (
     throw error;
   }
 };
+
+export const getPeriodizationPlanByIdAsync = async (id: string): Promise<any | null> => {
+  try {
+    const docSnap = await getDoc(doc(db, 'shared_plans', id));
+    if (docSnap.exists()) {
+      return { id: docSnap.id, ...docSnap.data() };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error getting shared plan:", error);
+    return null;
+  }
+};
+
+export const sharePeriodizationPlanAsync = async (plan: any, createdBy: string): Promise<string> => {
+  try {
+    const docRef = await addDoc(collection(db, 'shared_plans'), {
+      ...plan,
+      createdBy,
+      sharedAt: Date.now()
+    });
+    return docRef.id;
+  } catch (error) {
+    console.error("Error sharing periodization plan:", error);
+    throw error;
+  }
+};
+
+export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPlan[]) => void) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return () => {};
+  }
+
+  const userProfileRef = doc(db, 'users', currentUser.uid);
+  let unsubCollection: (() => void) | null = null;
+
+  const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
+    if (unsubCollection) unsubCollection();
+
+    const profileData = docSnap.data();
+    const role = profileData?.role;
+    const canSeeAllPlans = profileData?.canSeeAllSessions || profileData?.canSeeAllExercises || false;
+    const visibleTrainers = profileData?.visibleTrainers || [];
+
+    let q;
+    if (role === 'superuser' || role === 'admin' || canSeeAllPlans) {
+      q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+    } else {
+      const allowedCreators = [currentUser.uid, ...visibleTrainers];
+      q = query(
+        collection(db, PLANS_COLLECTION),
+        where('createdBy', 'in', allowedCreators),
+        orderBy('createdAt', 'desc')
+      );
+    }
+
+    unsubCollection = onSnapshot(q, (snapshot) => {
+      const plans: PeriodizationPlan[] = [];
+      snapshot.forEach((doc) => {
+        plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+      });
+      callback(plans);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+    });
+  }, (error) => {
+    console.error("Error fetching user profile for plans subscription:", error);
+  });
+
+  return () => {
+    unsubProfile();
+    if (unsubCollection) unsubCollection();
+  };
+};
+
+export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Promise<string> => {
+  try {
+    const creator = plan.createdBy || auth.currentUser?.uid || 'anonymous';
+    const planId = plan.id || `plan-${Date.now()}`;
+    const planData = {
+      ...plan,
+      id: planId,
+      createdBy: creator,
+      createdAt: plan.createdAt || Date.now(),
+      updatedAt: Date.now()
+    };
+    await setDoc(doc(db, PLANS_COLLECTION, planId), planData);
+    return planId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, PLANS_COLLECTION);
+    return '';
+  }
+};
+
+export const deletePeriodizationPlan = async (id: string): Promise<void> => {
+  try {
+    await deleteDoc(doc(db, PLANS_COLLECTION, id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${PLANS_COLLECTION}/${id}`);
+  }
+};
+
+

@@ -55,9 +55,16 @@ export interface UserProfile {
   displayName: string;
   role: UserRole;
   visibleTrainers?: string[];
+  visibleExerciseCreators?: string[];
+  visibleSessionCreators?: string[];
+  visibleSessionTeams?: string[];
   canSeeAllExercises?: boolean;
   canSeeAllSessions?: boolean;
   createdAt: number;
+  license?: string;
+  phone?: string;
+  specialization?: string;
+  notes?: string;
 }
 
 export interface Invitation {
@@ -68,3 +75,50 @@ export interface Invitation {
   createdAt: number;
   status: 'pending' | 'accepted';
 }
+
+export interface MacroPhase {
+  id: string;
+  name: string;
+  tacticalTheme: string;
+  startWeek: number; // 1-based index
+  endWeek: number; // 1-based index
+  goals: string;
+  color: string;
+}
+
+export interface WeeklyTrainingDay {
+  id: string;
+  dayName: string;
+  type: "training" | "match" | "rest" | "other";
+  focus: string;
+  intensity: "Low" | "Medium" | "High" | "Recovery";
+  notes?: string;
+}
+
+export interface MesoWeek {
+  id: string;
+  weekNumber: number;
+  phaseId: string;
+  tacticalFocus: string;
+  technicalFocus: string;
+  physicalLoad: "Low" | "Medium" | "High";
+  notes: string;
+  exerciseIds: string[];
+  sessionIds: string[];
+  trainingDays?: WeeklyTrainingDay[];
+}
+
+export interface PeriodizationPlan {
+  id: string;
+  title: string;
+  team: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+  phases: MacroPhase[];
+  weeks: MesoWeek[];
+  createdAt: number;
+  createdBy?: string;
+  updatedAt?: number;
+}
+

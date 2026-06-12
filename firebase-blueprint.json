@@ -9,10 +9,17 @@
         "email": { "type": "string" },
         "displayName": { "type": "string" },
         "role": { "type": "string", "enum": ["superuser", "admin", "trainer"] },
-        "visibleTrainers": { "type": "array", "description": "List of user UIDs whose exercises this user can see" },
+        "visibleTrainers": { "type": "array", "description": "List of user UIDs whose exercises/sessions this user can see" },
+        "visibleExerciseCreators": { "type": "array", "description": "List of user UIDs whose exercises this user can see" },
+        "visibleSessionCreators": { "type": "array", "description": "List of user UIDs whose sessions this user can see" },
+        "visibleSessionTeams": { "type": "array", "description": "List of team names whose sessions this user can see" },
         "canSeeAllExercises": { "type": "boolean" },
         "canSeeAllSessions": { "type": "boolean" },
-        "createdAt": { "type": "number" }
+        "createdAt": { "type": "number" },
+        "license": { "type": "string" },
+        "phone": { "type": "string" },
+        "specialization": { "type": "string" },
+        "notes": { "type": "string" }
       },
       "required": ["uid", "email", "role"]
     },
@@ -69,6 +76,25 @@
         "createdAt": { "type": "number" }
       },
       "required": ["name", "createdAt"]
+    },
+    "PeriodizationPlan": {
+      "title": "PeriodizationPlan",
+      "description": "A long-term training planning block divided into macro phases and meso weeks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "team": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "description": { "type": "string" },
+        "phases": { "type": "array" },
+        "weeks": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["title", "team", "startDate", "endDate", "phases", "weeks", "createdAt"]
     }
   },
   "firestore": {
@@ -91,6 +117,14 @@
     "/teams/{teamId}": {
       "schema": "Team",
       "description": "Teams"
+    },
+    "/periodization_plans/{planId}": {
+      "schema": "PeriodizationPlan",
+      "description": "Periodization planning sheets"
+    },
+    "/shared_plans/{planId}": {
+      "schema": "PeriodizationPlan",
+      "description": "Anonymously shared/public read-only periodization plans"
     }
   }
 }

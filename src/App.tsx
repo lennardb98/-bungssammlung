@@ -9,12 +9,15 @@ import { UploadTab } from "./components/UploadTab";
 import { BrowseTab } from "./components/BrowseTab";
 import { DesignerTab } from "./components/DesignerTab";
 import { SessionsTab } from "./components/SessionsTab";
+import { PeriodizationTab } from "./components/PeriodizationTab";
+import { SquadTab } from "./components/SquadTab";
 import { SharedSessionView } from "./components/SharedSessionView";
+import { SharedPeriodizationView } from "./components/SharedPeriodizationView";
 import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
-import { Search, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,7 +32,7 @@ export default function App() {
 }
 
 function AppContent() {
-  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser } = useAuth();
+  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser, isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState("browse");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -38,6 +41,13 @@ function AppContent() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       return params.get("sharedSessionId");
+    }
+    return null;
+  });
+  const [sharedPeriodizationId, setSharedPeriodizationId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("sharedPeriodizationId");
     }
     return null;
   });
@@ -57,6 +67,7 @@ function AppContent() {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       setSharedSessionId(params.get("sharedSessionId"));
+      setSharedPeriodizationId(params.get("sharedPeriodizationId"));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -98,6 +109,10 @@ function AppContent() {
       }
     }
   };
+
+  if (sharedPeriodizationId) {
+    return <SharedPeriodizationView planId={sharedPeriodizationId} />;
+  }
 
   if (sharedSessionId) {
     return <SharedSessionView sessionId={sharedSessionId} />;
@@ -252,6 +267,8 @@ function AppContent() {
         <nav className="flex-1 space-y-2">
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Search size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
+          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
+          <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={20} />} label="Kader" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
           {isSuperuser && (
@@ -301,8 +318,10 @@ function AppContent() {
         <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Search size={24} />} label="Sammlung" large />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
+          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
+          <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={24} />} label="Kader" large />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
-          {isSuperuser && (
+          {isAdmin && (
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
           )}
           <div className="mt-auto pt-6 border-t border-slate-100 flex items-center justify-between">
@@ -327,13 +346,15 @@ function AppContent() {
         <div className="max-w-5xl mx-auto">
           {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} />}
           {activeTab === "sessions" && <SessionsTab />}
+          {activeTab === "periodization" && <PeriodizationTab />}
+          {activeTab === "squad" && <SquadTab />}
           {activeTab === "designer" && (
             <div className="hidden md:block">
               <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
             </div>
           )}
           {activeTab === "upload" && <UploadTab />}
-          {activeTab === "users" && isSuperuser && <UserManagement />}
+          {activeTab === "users" && isAdmin && <UserManagement />}
         </div>
       </main>
     </div>

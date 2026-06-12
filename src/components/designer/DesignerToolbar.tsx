@@ -10,9 +10,11 @@ const GoalIcon = ({ size = 18, color = "currentColor" }) => (
   </svg>
 );
 
-const Tool = ({ active, onClick, icon, label, color = "hover:text-slate-600" }: any) => (
+const Tool = ({ active, onClick, onContextMenu, icon, label, title, color = "hover:text-slate-600" }: any) => (
   <button
     onClick={onClick}
+    onContextMenu={onContextMenu}
+    title={title}
     className={`p-2 px-3 flex flex-col items-center gap-1.5 rounded-2xl transition-all duration-200 ${
       active ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/20 scale-105' : `text-slate-400 hover:bg-slate-50 ${color}`
     }`}
@@ -47,6 +49,8 @@ interface DesignerToolbarProps {
   setShowGoalPicker: (s: boolean) => void;
   showLinePicker: boolean;
   setShowLinePicker: (s: boolean) => void;
+  markDashed: boolean;
+  setMarkDashed: (d: boolean) => void;
 }
 
 export function DesignerToolbar({
@@ -60,7 +64,8 @@ export function DesignerToolbar({
   showConePicker, setShowConePicker,
   showPlayerPicker, setShowPlayerPicker,
   showGoalPicker, setShowGoalPicker,
-  showLinePicker, setShowLinePicker
+  showLinePicker, setShowLinePicker,
+  markDashed, setMarkDashed
 }: DesignerToolbarProps) {
   return (
     <div className="bg-white p-2 rounded-3xl shadow-xl mb-6 flex flex-wrap justify-center gap-2 border border-slate-200 items-center w-full max-w-[800px]">
@@ -130,7 +135,17 @@ export function DesignerToolbar({
       <Divider />
 
       <div className="relative group flex gap-1 bg-slate-50 p-1 rounded-2xl border border-slate-200">
-        <Tool active={selectedTool === 'mark'} onClick={() => setSelectedTool('mark')} icon={<PenTool size={18} color={selectedTool === 'mark' ? 'white' : lineColor}/>} label="Feld" />
+        <Tool 
+          active={selectedTool === 'mark'} 
+          onClick={() => setSelectedTool('mark')} 
+          onContextMenu={(e: React.MouseEvent) => {
+            e.preventDefault();
+            setMarkDashed(!markDashed);
+          }}
+          icon={<PenTool style={markDashed ? { strokeDasharray: '4 2' } : undefined} size={18} color={selectedTool === 'mark' ? 'white' : lineColor}/>} 
+          label={markDashed ? "Feld (Gestr.)" : "Feld"}
+          title="Feldmarkierung (Rechtsklick für gestrichelte Linie)"
+        />
         <Tool active={selectedTool === 'line'} onClick={() => setSelectedTool('line')} icon={<ArrowUpRight style={{strokeDasharray: '4 2'}} size={18} color={selectedTool === 'line' ? 'white' : lineColor}/>} label="Lauf" />
         <Tool active={selectedTool === 'pass'} onClick={() => setSelectedTool('pass')} icon={<ArrowUpRight size={18} color={selectedTool === 'pass' ? 'white' : lineColor}/>} label="Pass" />
         <Tool active={selectedTool === 'dribble'} onClick={() => setSelectedTool('dribble')} icon={<Activity size={18} color={selectedTool === 'dribble' ? 'white' : lineColor}/>} label="Dribbling" />

@@ -48,14 +48,112 @@ export function SessionsTab() {
   const [editPassword, setEditPassword] = useState("");
   const [editError, setEditError] = useState(false);
   const [isEditPasswordModalOpen, setIsEditPasswordModalOpen] = useState(false);
+  const [tempSessionId, setTempSessionId] = useState("");
   
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState(false);
+  const [deleteErrorMsg, setDeleteErrorMsg] = useState("");
 
   // Detail Modal State
   const [selectedSession, setSelectedSession] = useState<TrainingSession | null>(null);
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
+  const [sessionDetailTab, setSessionDetailTab] = useState<"exercises" | "attendance">("exercises");
+  const [squadMembers, setSquadMembers] = useState<any[]>([]);
+  const [attendanceData, setAttendanceData] = useState<Record<string, Record<string, { status: 'present'|'absent'|'injured'|'excused', note?: string }>>>({});
+
+  // Ensure tempSessionId is populated when creating
+  useEffect(() => {
+    if (isCreating && !editId) {
+      setTempSessionId("temp_s_" + Date.now().toString());
+    }
+  }, [isCreating, editId]);
+
+  // Reload squad & attendance when selectedSession triggers, or when entering isCreating or mount
+  useEffect(() => {
+    const savedMembers = localStorage.getItem("squad_members");
+    if (savedMembers) {
+      try {
+        setSquadMembers(JSON.parse(savedMembers));
+      } catch (err) {
+        console.error("Fehler beim Laden der Kaderdaten in Einheiten", err);
+      }
+    } else {
+      // Fallback draft squad if storage empty
+      const defaultMembers = [
+        { id: "s1", name: "Marc-André ter Stegen", role: "player", number: "1", position: "Torwart", status: "active", teamId: "allgemein", createdAt: Date.now() },
+        { id: "s2", name: "David Alaba", role: "player", number: "4", position: "Abwehr", status: "injured", teamId: "allgemein", createdAt: Date.now() },
+        { id: "s3", name: "Toni Kroos", role: "player", number: "8", position: "Mittelfeld", status: "active", teamId: "allgemein", createdAt: Date.now() },
+        { id: "s4", name: "Robert Lewandowski", role: "player", number: "9", position: "Sturm", status: "active", teamId: "allgemein", createdAt: Date.now() },
+        { id: "s5", name: "Carlo Ancelotti", role: "coach", position: "Cheftrainer", status: "active", teamId: "allgemein", createdAt: Date.now() },
+        { id: "s6", name: "Hansi Flick", role: "coach", position: "Co-Trainer", status: "active", teamId: "allgemein", createdAt: Date.now() }
+      ];
+      setSquadMembers(defaultMembers);
+    }
+
+    const savedAttendance = localStorage.getItem("squad_session_attendance");
+    if (savedAttendance) {
+      try {
+        setAttendanceData(JSON.parse(savedAttendance));
+      } catch (err) {
+        console.error("Fehler beim Laden der Anwesenheitsdaten", err);
+      }
+    }
+  }, [selectedSession, isCreating]);
+
+  const handleUpdateAttendanceForSession = (sessionId: string, memberId: string, status: 'present' | 'absent' | 'injured' | 'excused', note?: string) => {
+    if (!sessionId) return;
+    const sessionAttendance = attendanceData[sessionId] || {};
+    const currentDetails = sessionAttendance[memberId] || { status: 'present', note: '' };
+    
+    const updatedSessionIdAttendance = {
+      ...sessionAttendance,
+      [memberId]: {
+        status,
+        note: note !== undefined ? note : currentDetails.note || ""
+      }
+    };
+    
+    const newAttendanceData = {
+      ...attendanceData,
+      [sessionId]: updatedSessionIdAttendance
+    };
+    
+    setAttendanceData(newAttendanceData);
+    localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
+  };
+
+  const handleUpdateAttendance = (memberId: string, status: 'present' | 'absent' | 'injured' | 'excused', note?: string) => {
+    if (!selectedSession) return;
+    handleUpdateAttendanceForSession(selectedSession.id, memberId, status, note);
+  };
+
+  const handleMarkAllAttendanceForSession = (sessionId: string, status: 'present' | 'absent', applicableMembers: any[]) => {
+    if (!sessionId) return;
+    const sessionAttendance = attendanceData[sessionId] || {};
+    const updatedSessionIdAttendance = { ...sessionAttendance };
+    
+    applicableMembers.forEach((member) => {
+      const currentDetails = updatedSessionIdAttendance[member.id] || { status: 'present', note: '' };
+      updatedSessionIdAttendance[member.id] = {
+        status: member.status === 'injured' ? 'injured' : status,
+        note: currentDetails.note || ""
+      };
+    });
+    
+    const newAttendanceData = {
+      ...attendanceData,
+      [sessionId]: updatedSessionIdAttendance
+    };
+    
+    setAttendanceData(newAttendanceData);
+    localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
+  };
+
+  const handleMarkAllAttendance = (status: 'present' | 'absent', applicableMembers: any[]) => {
+    if (!selectedSession) return;
+    handleMarkAllAttendanceForSession(selectedSession.id, status, applicableMembers);
+  };
 
   const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
     isOpen: false, title: '', message: '', type: 'info'
@@ -134,7 +232,7 @@ export function SessionsTab() {
           type: 'success'
         });
       } else {
-        await saveSession({
+        const newSessionId = await saveSession({
           title,
           date,
           team,
@@ -143,6 +241,16 @@ export function SessionsTab() {
           exerciseNotes,
           exerciseDurations
         });
+
+        // Copy temporary attendance to the new permanent session id
+        if (newSessionId && tempSessionId && attendanceData[tempSessionId]) {
+          const newAttendanceData = { ...attendanceData };
+          newAttendanceData[newSessionId] = newAttendanceData[tempSessionId];
+          delete newAttendanceData[tempSessionId];
+          setAttendanceData(newAttendanceData);
+          localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
+        }
+
         setPopupConfig({
           isOpen: true,
           title: "Erfolg!",
@@ -160,6 +268,7 @@ export function SessionsTab() {
       setExerciseDurations({});
       setIsCreating(false);
       setEditId(null);
+      setTempSessionId("");
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
       setPopupConfig({
@@ -191,6 +300,26 @@ export function SessionsTab() {
     await performSave();
   };
 
+  const handleCancel = () => {
+    // Clean up temporary attendance draft to prevent localStorage pollution
+    if (tempSessionId && attendanceData[tempSessionId]) {
+      const newAttendanceData = { ...attendanceData };
+      delete newAttendanceData[tempSessionId];
+      setAttendanceData(newAttendanceData);
+      localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
+    }
+    setTitle("");
+    setDate("");
+    setTeam("");
+    setNotes("");
+    setSelectedExerciseIds([]);
+    setExerciseNotes({});
+    setExerciseDurations({});
+    setIsCreating(false);
+    setEditId(null);
+    setTempSessionId("");
+  };
+
   const confirmNewTeamPassword = async () => {
     setIsNewTeamPasswordModalOpen(false);
     await performSave(newTeamPassword);
@@ -210,13 +339,20 @@ export function SessionsTab() {
 
     if (deletePassword === expectedPassword) {
       if (deleteId) {
-        await deleteSession(deleteId);
+        try {
+          await deleteSession(deleteId);
+          setDeleteId(null);
+          setDeletePassword("");
+          setDeleteError(false);
+          setDeleteErrorMsg("");
+        } catch (error: any) {
+          console.error("Error deleting session:", error);
+          setDeleteErrorMsg("Du musst der Ersteller dieser Einheit sein oder Administrator-Rechte besitzen.");
+        }
       }
-      setDeleteId(null);
-      setDeletePassword("");
-      setDeleteError(false);
     } else {
       setDeleteError(true);
+      setDeleteErrorMsg("");
     }
   };
 
@@ -288,7 +424,9 @@ export function SessionsTab() {
   const filteredSessions = sessions.filter(session => {
     // Role-based visibility logic
     const isCreator = session.createdBy === user?.uid;
-    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(session.createdBy || "");
+    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(session.createdBy || "") ||
+      profile?.visibleSessionCreators?.includes(session.createdBy || "") ||
+      (!!session.team && !!profile?.visibleSessionTeams?.includes(session.team));
     const canSeeAll = profile?.canSeeAllSessions;
     
     const canSee = isSuperuser || isAdmin || canSeeAll || isCreator || isVisibleViaPermissions;
@@ -300,6 +438,275 @@ export function SessionsTab() {
     if (filterEndDate && session.date > filterEndDate) return false;
     return true;
   });
+
+  const renderSingleExerciseContent = (item: string | string[], idx: number, totalCount: number) => {
+    if (!item) {
+      return <div className="text-center text-slate-500 py-8 font-bold italic">Übung nicht gefunden.</div>;
+    }
+
+    if (Array.isArray(item)) {
+      return (
+        <div className="w-full mx-auto space-y-6">
+          <div className="flex items-center justify-between border-b pb-2">
+            <h2 className="text-lg md:text-xl font-bold text-emerald-900 flex items-center gap-2">
+              <Users className="w-5 h-5" /> {idx + 1}. Gruppen-Split
+            </h2>
+          </div>
+          <div className="flex flex-col md:flex-row gap-6">
+            {item.map((splitId, splitIdx) => {
+              if (typeof splitId !== 'string') return null;
+              const specificNote = selectedSession?.exerciseNotes?.[splitId];
+              if (splitId.startsWith('text:')) {
+                const customText = splitId.substring(5);
+                return (
+                  <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-blue-200 rounded-xl p-4 bg-blue-50/10">
+                    <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
+                    {specificNote && (
+                      <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 shadow-sm">
+                        <h3 className="font-bold text-blue-900 mb-1 flex items-center gap-2 text-xs">
+                          <FileText className="w-3 h-3" /> Notizen
+                        </h3>
+                        <p className="text-blue-800 whitespace-pre-wrap text-xs leading-relaxed">{specificNote}</p>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-bold text-slate-900">{customText}</h3>
+                      <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-[10px] font-medium">Freitext</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 text-xs font-mono mt-auto">
+                      {selectedSession?.exerciseDurations?.[splitId] ? (
+                        <div>
+                          <span className="text-slate-500 block text-[10px] font-semibold uppercase">Dauer</span>
+                          <span className="font-medium">{selectedSession.exerciseDurations[splitId]} Min.</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              }
+              const ex = exercises.find(e => e.id === splitId);
+              if (!ex) return (
+                <div key={splitIdx} className="md:w-1/2 p-6 flex items-center justify-center text-slate-400 italic border rounded-xl border-dashed">
+                  Gruppe {splitIdx + 1}: Keine Übung zugewiesen
+                </div>
+              );
+              return (
+                <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-slate-200 rounded-xl p-4 bg-white">
+                  <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Gruppe {splitIdx + 1}</div>
+                  {specificNote && (
+                    <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-100 shadow-sm">
+                      <h3 className="font-bold text-emerald-900 mb-1 flex items-center gap-2 text-xs">
+                        <FileText className="w-3 h-3" /> Notizen
+                      </h3>
+                      <p className="text-emerald-800 whitespace-pre-wrap text-xs leading-relaxed">{specificNote}</p>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-bold text-slate-900">{ex.name}</h3>
+                    <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-[10px] font-medium">{ex.phase}</span>
+                  </div>
+                  {ex.frames && ex.frames.length > 0 ? (
+                    <div className="flex gap-2 overflow-x-auto pb-2 snap-x">
+                      {ex.frames.map((frame, fIdx) => (
+                        <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                          <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
+                            <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                            <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[150px] object-contain" referrerPolicy="no-referrer" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : ex.image ? (
+                    <div className="flex justify-center">
+                      <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
+                        <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[150px] object-contain" referrerPolicy="no-referrer" />
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="grid grid-cols-2 gap-4 text-xs">
+                    {ex.players && (
+                      <div>
+                        <span className="text-slate-500 block text-[10px] font-semibold uppercase">Spieler</span>
+                        <span className="font-medium">{ex.players}</span>
+                      </div>
+                    )}
+                    {ex.type && (
+                      <div>
+                        <span className="text-slate-500 block text-[10px] font-semibold uppercase">Typ</span>
+                        <span className="font-medium">{ex.type}</span>
+                      </div>
+                    )}
+                  </div>
+                  {ex.procedure && (
+                    <div>
+                      <span className="text-slate-500 block text-[10px] font-semibold uppercase mb-1">Ablauf</span>
+                      <p className="whitespace-pre-wrap text-slate-700 text-slate-705 text-xs leading-relaxed">{ex.procedure}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    const exId = item as string;
+    if (typeof exId !== 'string') return null;
+    const specificNote = selectedSession?.exerciseNotes?.[exId];
+    if (exId.startsWith('text:')) {
+      const customText = exId.substring(5);
+      return (
+        <div className="w-full mx-auto space-y-4">
+          {specificNote && (
+            <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm animate-in fade-in-50 duration-200">
+              <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-indigo-500" /> Notizen für diese Übung
+              </h3>
+              <p className="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
+            </div>
+          )}
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-slate-900">{idx + 1}. {customText}</h2>
+            <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-medium">Freitext-Übung</span>
+          </div>
+          <div className="space-y-4">
+            <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
+              <div className="w-full">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><FileText className="w-4 h-4 text-slate-400" /> Übungsbeschreibung (Freitext)</span>
+                    <span className="font-medium text-slate-900 text-sm whitespace-pre-wrap leading-relaxed">{customText}</span>
+                  </div>
+                  {selectedSession?.exerciseDurations?.[exId] ? (
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Clock className="w-4 h-4 text-slate-400" /> Dauer</span>
+                      <span className="font-medium text-slate-900">{selectedSession.exerciseDurations[exId]} Min.</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const ex = exercises.find(e => e.id === exId);
+    if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
+    return (
+      <div className="w-full mx-auto space-y-4">
+        {specificNote && (
+          <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 shadow-sm">
+            <h3 className="font-bold text-emerald-900 mb-2 flex items-center gap-2">
+              <FileText className="w-4 h-4" /> Notizen für diese Übung
+            </h3>
+            <p className="text-emerald-800 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-slate-900">{idx + 1}. {ex.name}</h2>
+          <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">{ex.phase}</span>
+        </div>
+        <div className="space-y-6">
+          <div className="flex flex-col lg:flex-row gap-6 items-start">
+            {/* Left Column: Image */}
+            {ex.frames && ex.frames.length > 0 ? (
+              <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full">
+                {ex.frames.map((frame, fIdx) => (
+                  <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                    <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
+                      <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
+                      <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[180px] object-contain" referrerPolicy="no-referrer" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : ex.image ? (
+              <div className="lg:w-1/2 shrink-0 flex justify-center w-full">
+                <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
+                  <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[180px] object-contain" referrerPolicy="no-referrer" />
+                </div>
+              </div>
+            ) : null}
+
+            {/* Right Column: Details Grid */}
+            <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2 w-full" : "w-full"}>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                {ex.goal && (
+                  <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1"><Target className="w-3.5 h-3.5" /> Trainingsziel</span>
+                    <span className="font-medium text-slate-900">{ex.goal}</span>
+                  </div>
+                )}
+                {ex.type && (
+                  <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1"><Activity className="w-3.5 h-3.5" /> Trainingstyp</span>
+                    <span className="font-medium text-slate-900">{ex.type}</span>
+                  </div>
+                )}
+                {ex.players && (
+                  <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Spieleranzahl</span>
+                    <span className="font-medium text-slate-900">{ex.players}</span>
+                  </div>
+                )}
+                {ex.phase && (
+                  <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1"><RefreshCcw className="w-3.5 h-3.5" /> Trainingsphase</span>
+                    <span className="font-medium text-slate-900">{ex.phase}</span>
+                  </div>
+                )}
+                {selectedSession?.exerciseDurations?.[exId] ? (
+                  <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> Dauer</span>
+                    <span className="font-medium text-slate-900">{selectedSession.exerciseDurations[exId]} Min.</span>
+                  </div>
+                ) : null}
+                {ex.principle && (
+                  <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" /> Prinzip</span>
+                    <span className="font-medium text-slate-900">{ex.principle}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Full Width: Text Areas */}
+          <div className="space-y-4">
+            {ex.procedure && (
+              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
+                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><ClipboardList className="w-3 h-3" /></div>
+                  Ablauf
+                </h3>
+                <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.procedure}</p>
+              </div>
+            )}
+            {ex.variations && (
+              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
+                  <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">🔄</div>
+                  Variationsmöglichkeiten
+                </h3>
+                <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.variations}</p>
+              </div>
+            )}
+            {ex.coaching && (
+              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
+                  <div className="w-5 h-5 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center"><Megaphone className="w-3 h-3" /></div>
+                  Coachingpunkte
+                </h3>
+                <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.coaching}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const uniqueTeams = Array.from(new Set(sessions.map(s => s.team).filter(Boolean))) as string[];
 
@@ -362,7 +769,7 @@ export function SessionsTab() {
                 <CardTitle className="text-xl text-emerald-900">Neue Trainingseinheit</CardTitle>
                 <CardDescription>Erstelle einen neuen Trainingsplan.</CardDescription>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setIsCreating(false)}>
+              <Button variant="ghost" size="icon" onClick={handleCancel}>
                 <X className="w-5 h-5 text-slate-500" />
               </Button>
             </div>
@@ -802,8 +1209,247 @@ export function SessionsTab() {
               )}
             </div>
 
+            {/* Squad Attendance Section in Creation/Edit Form */}
+            <div className="border border-slate-200 bg-slate-50 p-4 rounded-xl space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">📋 Kader-Anwesenheit</h3>
+                  <p className="text-xs text-slate-500 font-medium">Anwesenheit für dieses Training erfassen (optional)</p>
+                </div>
+                {/* Statistics and Quick Actions */}
+                {(() => {
+                  const targetId = editId || tempSessionId;
+                  const sessionMembers = squadMembers.filter(
+                    (m) => m.teamId === team || m.teamId === "allgemein" || !m.teamId || team === "allgemein" || !team
+                  );
+                  const currentSessionAttendance = attendanceData[targetId] || {};
+
+                  const getStatusCount = (status: string) => {
+                    const list = sessionMembers.filter(m => {
+                      const mStatus = currentSessionAttendance[m.id]?.status || (m.status === 'injured' ? 'injured' : 'present');
+                      return mStatus === status;
+                    });
+                    const feld = list.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
+                    const tw = list.filter(m => m.role === 'player' && m.position === 'Torwart').length;
+                    const coaches = list.filter(m => m.role === 'coach').length;
+                    return { total: list.length, feld, tw, coaches };
+                  };
+
+                  const totalFeld = sessionMembers.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
+                  const totalTW = sessionMembers.filter(m => m.role === 'player' && m.position === 'Torwart').length;
+                  const totalCoaches = sessionMembers.filter(m => m.role === 'coach').length;
+
+                  const present = getStatusCount('present');
+                  const absent = getStatusCount('absent');
+                  const injured = getStatusCount('injured');
+                  const excused = getStatusCount('excused');
+
+                  if (sessionMembers.length === 0) return null;
+
+                  return (
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold text-slate-705">
+                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
+                        <span className="w-2 h-2 rounded-full bg-slate-400" /> Insgesamt: <span className="text-slate-900">{totalFeld} Feld + {totalTW} TW{totalCoaches > 0 ? ` (+ ${totalCoaches} Tr.)` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" /> Anwesend: <span className="text-emerald-700">{present.feld} Feld + {present.tw} TW{present.coaches > 0 ? ` (+ ${present.coaches} Tr.)` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
+                        <span className="w-2 h-2 rounded-full bg-rose-500" /> Abwesend: <span className="text-rose-700">{absent.feld} Feld + {absent.tw} TW{absent.coaches > 0 ? ` (+ ${absent.coaches} Tr.)` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
+                        <span className="w-2 h-2 rounded-full bg-amber-500" /> Ausfall: <span className="text-amber-700">{injured.feld} Feld + {injured.tw} TW{injured.coaches > 0 ? ` (+ ${injured.coaches} Tr.)` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
+                        <span className="w-2 h-2 rounded-full bg-blue-500" /> Entschuldigt: <span className="text-blue-700">{excused.feld} Feld + {excused.tw} TW{excused.coaches > 0 ? ` (+ ${excused.coaches} Tr.)` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 ml-2">
+                        <Button 
+                          type="button"
+                          size="sm" 
+                          variant="outline" 
+                          className="text-[10px] h-7 font-black uppercase text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 border-emerald-250 cursor-pointer bg-white"
+                          onClick={() => handleMarkAllAttendanceForSession(targetId, 'present', sessionMembers)}
+                        >
+                          Alle anw.
+                        </Button>
+                        <Button 
+                          type="button"
+                          size="sm" 
+                          variant="outline" 
+                          className="text-[10px] h-7 font-black uppercase text-rose-700 hover:bg-rose-50 hover:text-rose-800 border-rose-250 cursor-pointer bg-white"
+                          onClick={() => handleMarkAllAttendanceForSession(targetId, 'absent', sessionMembers)}
+                        >
+                          Alle abw.
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {(() => {
+                const targetId = editId || tempSessionId;
+                const sessionMembers = squadMembers.filter(
+                  (m) => m.teamId === team || m.teamId === "allgemein" || !m.teamId || team === "allgemein" || !team
+                );
+                const playersInSession = sessionMembers.filter(m => m.role === 'player');
+                const coachesInSession = sessionMembers.filter(m => m.role === 'coach');
+                const currentSessionAttendance = attendanceData[targetId] || {};
+
+                if (sessionMembers.length === 0) {
+                  return (
+                    <div className="text-center py-8 bg-white rounded-xl border border-slate-200">
+                      <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                      <p className="text-xs text-slate-500 font-bold italic">Keine Spieler/Trainer für Mannschaft "{team || "Allgemein"}" hinterlegt.</p>
+                      <p className="text-[10px] text-slate-400">Lege diese im Reiter "Kader" an, um die Anwesenden zu tracken.</p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Players Grid Column */}
+                    <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-200/65">
+                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">🏃‍♂️ Spieler ({playersInSession.length})</h4>
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        {playersInSession.map((m) => {
+                          const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
+                          return (
+                            <div key={m.id} className="border border-slate-100 bg-slate-50/50 p-2 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:border-slate-250 transition-all">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="relative shrink-0">
+                                  <div className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-800 font-black text-[10px] flex items-center justify-center border border-emerald-150 shadow-inner">
+                                    {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
+                                  </div>
+                                  {m.number && (
+                                    <span className="absolute -bottom-1 -right-1 bg-slate-900 text-white rounded-full text-[6px] font-black w-3 h-3 flex items-center justify-center border border-white">
+                                      {m.number}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="min-w-0 leading-tight">
+                                  <p className="text-[10px] font-bold text-slate-900 truncate" title={m.name}>{m.name}</p>
+                                  <p className="text-[8px] text-slate-400 font-semibold">{m.position || "Spieler"}</p>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col gap-1 sm:items-end shrink-0">
+                                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[8px] font-black">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'present')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Anw.
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'absent')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Abw.
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'injured')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Verl.
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'excused')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Entsch.
+                                  </button>
+                                </div>
+
+                                <input
+                                  type="text"
+                                  placeholder="Grund..."
+                                  value={att.note || ""}
+                                  onChange={(e) => handleUpdateAttendanceForSession(targetId, m.id, att.status, e.target.value)}
+                                  className="border-none bg-slate-50 hover:bg-slate-100 focus:bg-white text-[8px] px-1.5 py-0.5 h-5 rounded w-full sm:w-28 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Coaches Grid Column */}
+                    <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-200/65">
+                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">👔 Trainerteam ({coachesInSession.length})</h4>
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        {coachesInSession.map((m) => {
+                          const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
+                          return (
+                            <div key={m.id} className="border border-slate-100 bg-slate-50/50 p-2 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:border-slate-250 transition-all">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-7 h-7 rounded-full bg-indigo-50 text-indigo-800 font-black text-[10px] flex items-center justify-center border border-indigo-150 shadow-inner shrink-0">
+                                  {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
+                                </div>
+                                <div className="min-w-0 leading-tight">
+                                  <p className="text-[10px] font-bold text-slate-900 truncate" title={m.name}>{m.name}</p>
+                                  <p className="text-[8px] text-slate-400 font-semibold">{m.position || "Staff"}</p>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col gap-1 sm:items-end shrink-0">
+                                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[8px] font-black">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'present')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Anw.
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'absent')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Abw.
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'injured')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Ausf.
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'excused')}
+                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                  >
+                                    Entsch.
+                                  </button>
+                                </div>
+
+                                <input
+                                  type="text"
+                                  placeholder="Grund..."
+                                  value={att.note || ""}
+                                  onChange={(e) => handleUpdateAttendanceForSession(targetId, m.id, att.status, e.target.value)}
+                                  className="border-none bg-slate-50 hover:bg-slate-100 focus:bg-white text-[8px] px-1.5 py-0.5 h-5 rounded w-full sm:w-28 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
             <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setIsCreating(false)}>Abbrechen</Button>
+              <Button variant="outline" onClick={handleCancel}>Abbrechen</Button>
               <Button onClick={handleSave} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                 Einheit speichern
               </Button>
@@ -821,7 +1467,7 @@ export function SessionsTab() {
             </div>
           ) : (
             filteredSessions.map(session => (
-              <Card key={session.id} className="overflow-hidden flex flex-col cursor-pointer hover:border-emerald-300 transition-colors" onClick={() => { setSelectedSession(session); setCurrentExerciseIndex(0); }}>
+              <Card key={session.id} className="overflow-hidden flex flex-col cursor-pointer hover:border-emerald-300 transition-colors" onClick={() => { setSelectedSession(session); setCurrentExerciseIndex(0); setSessionDetailTab("exercises"); }}>
                 <CardHeader className="bg-slate-50 border-b border-slate-100 pb-4">
                   <div className="flex justify-between items-start">
                     <div>
@@ -923,10 +1569,11 @@ export function SessionsTab() {
               onChange={(e) => setDeletePassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && confirmDelete()}
             />
-            {deleteError && <p className="text-sm text-red-500">Falsches Passwort!</p>}
+            {deleteError && <p className="text-sm text-red-500 font-bold">Falsches Passwort!</p>}
+            {deleteErrorMsg && <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); }}>Abbrechen</Button>
+            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
             <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
           </DialogFooter>
         </DialogContent>
@@ -988,345 +1635,351 @@ export function SessionsTab() {
                     <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">{selectedSession.title}</DialogTitle>
                     <div className="flex items-center gap-3 mt-2 text-sm text-slate-500">
                       <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(selectedSession.date).toLocaleDateString('de-DE')}</span>
-                      {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
+                      {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-55 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
                     </div>
                   </div>
                 </div>
+
+                {/* Session Detail Tabs */}
+                <div className="flex gap-4 mt-4 border-t border-slate-50 pt-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSessionDetailTab("exercises")}
+                    className={`flex items-center gap-1.5 pb-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${sessionDetailTab === "exercises" ? "border-emerald-600 text-emerald-800" : "border-transparent text-slate-400 hover:text-slate-700"}`}
+                  >
+                    ⚽ Ablauf & Übungen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSessionDetailTab("attendance")}
+                    className={`flex items-center gap-1.5 pb-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${sessionDetailTab === "attendance" ? "border-emerald-600 text-emerald-800" : "border-transparent text-slate-400 hover:text-slate-700"}`}
+                  >
+                    📋 Kader-Anwesenheiten ({
+                      squadMembers.filter(m => 
+                        m.teamId === selectedSession.team || 
+                        m.teamId === "allgemein" || 
+                        !m.teamId || 
+                        selectedSession.team === "allgemein" || 
+                        !selectedSession.team
+                      ).length
+                    })
+                  </button>
+                </div>
               </DialogHeader>
-              
               <div className="flex-1 overflow-hidden flex flex-col relative">
-                {/* Main Content Area */}
-                <div 
-                  className="flex-1 overflow-y-auto p-4 md:p-6 relative"
-                  onTouchStart={(e) => {
-                    const touch = e.touches[0];
-                    (window as any).touchStartX = touch.clientX;
-                  }}
-                  onTouchEnd={(e) => {
-                    const touch = e.changedTouches[0];
-                    const touchEndX = touch.clientX;
-                    const touchStartX = (window as any).touchStartX;
-                    if (touchStartX - touchEndX > 50) {
-                      // Swipe left
-                      if (currentExerciseIndex < (selectedSession.exerciseIds?.length || 0) - 1) {
-                        setCurrentExerciseIndex(prev => prev + 1);
-                      }
-                    } else if (touchEndX - touchStartX > 50) {
-                      // Swipe right
-                      if (currentExerciseIndex > 0) {
-                        setCurrentExerciseIndex(prev => prev - 1);
-                      }
-                    }
-                  }}
-                >
-                  {/* Navigation Arrows */}
-                  <div className="flex justify-between items-center mb-4 sticky top-0 bg-slate-50 z-10 py-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => setCurrentExerciseIndex(prev => Math.max(0, prev - 1))}
-                      disabled={currentExerciseIndex === 0}
+                {sessionDetailTab === "exercises" ? (
+                  <>
+                    {/* MOBILE/TABLET: PAGINATED PROGRESSIVE VIEW (WITH BACK/NEXT NAVIGATION) */}
+                    <div 
+                      className="flex-1 overflow-y-auto p-4 relative md:hidden flex flex-col"
+                      onTouchStart={(e) => {
+                        const touch = e.touches[0];
+                        (window as any).touchStartX = touch.clientX;
+                      }}
+                      onTouchEnd={(e) => {
+                        const touch = e.changedTouches[0];
+                        const touchEndX = touch.clientX;
+                        const touchStartX = (window as any).touchStartX;
+                        if (touchStartX - touchEndX > 50) {
+                          if (currentExerciseIndex < (selectedSession.exerciseIds?.length || 0) - 1) {
+                            setCurrentExerciseIndex(prev => prev + 1);
+                          }
+                        } else if (touchEndX - touchStartX > 50) {
+                          if (currentExerciseIndex > 0) {
+                            setCurrentExerciseIndex(prev => prev - 1);
+                          }
+                        }
+                      }}
                     >
-                      Zurück
-                    </Button>
-                    <span className="text-sm font-medium text-slate-600">
-                      {currentExerciseIndex + 1} / {selectedSession.exerciseIds?.length || 0}
-                    </span>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => setCurrentExerciseIndex(prev => Math.min((selectedSession.exerciseIds?.length || 1) - 1, prev + 1))}
-                      disabled={currentExerciseIndex === (selectedSession.exerciseIds?.length || 1) - 1}
-                    >
-                      Weiter
-                    </Button>
-                  </div>
+                      {/* Navigation banner */}
+                      <div className="flex justify-between items-center mb-4 sticky top-0 bg-slate-50 z-10 py-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => setCurrentExerciseIndex(prev => Math.max(0, prev - 1))}
+                          disabled={currentExerciseIndex === 0}
+                        >
+                          Zurück
+                        </Button>
+                        <span className="text-sm font-medium text-slate-600">
+                          {currentExerciseIndex + 1} / {selectedSession.exerciseIds?.length || 0}
+                        </span>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => setCurrentExerciseIndex(prev => Math.min((selectedSession.exerciseIds?.length || 1) - 1, prev + 1))}
+                          disabled={currentExerciseIndex === (selectedSession.exerciseIds?.length || 1) - 1}
+                        >
+                          Weiter
+                        </Button>
+                      </div>
 
-                  {selectedSession.notes && (
-                    <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm">
-                      <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
-                        <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
-                      </h3>
-                      <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                      {selectedSession.notes && (
+                        <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm font-sans">
+                          <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                            <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
+                          </h3>
+                          <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                        </div>
+                      )}
+
+                      {((selectedSession.exerciseIds || []).length) > 0 ? (
+                        renderSingleExerciseContent(
+                          (selectedSession.exerciseIds || [])[currentExerciseIndex],
+                          currentExerciseIndex,
+                          selectedSession.exerciseIds?.length || 0
+                        )
+                      ) : (
+                        <div className="text-center text-slate-500 mt-10">Keine Übungen in dieser Einheit.</div>
+                      )}
                     </div>
-                  )}
 
-                  {((selectedSession.exerciseIds || []).length) > 0 ? (
-                    (() => {
-                      const item = (selectedSession.exerciseIds || [])[currentExerciseIndex];
-                      
-                      if (!item) {
-                        return <div className="text-center text-slate-500 py-8">Übung nicht gefunden.</div>;
-                      }
+                    {/* DESKTOP/LARGE DEVICES: NORMAL SCROLLABLE DOWNWARD FLOW VIEW */}
+                    <div className="flex-1 overflow-y-auto p-4 md:p-6 relative hidden md:block select-text bg-slate-50">
+                      {selectedSession.notes && (
+                        <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm max-w-4xl mx-auto font-sans">
+                          <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                            <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
+                          </h3>
+                          <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                        </div>
+                      )}
 
-                      if (Array.isArray(item)) {
-                        return (
-                          <div className="w-full mx-auto space-y-6">
-                            <div className="flex items-center justify-between border-b pb-2">
-                              <h2 className="text-2xl font-bold text-emerald-900 flex items-center gap-2">
-                                <Users className="w-6 h-6" /> {currentExerciseIndex + 1}. Gruppen-Split
-                              </h2>
+                      {((selectedSession.exerciseIds || []).length) > 0 ? (
+                        <div className="space-y-10 max-w-4xl mx-auto pb-16">
+                          {(selectedSession.exerciseIds || []).map((item, index) => (
+                            <div key={index} className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative hover:shadow-md hover:border-slate-300 transition-all">
+                              {/* Sequence Badge */}
+                              <div className="absolute top-4 right-4 bg-slate-105 text-slate-500 text-xs font-black font-mono px-2.5 py-1 rounded-md">
+                                ÜBUNG #{(index + 1).toString().padStart(2, '0')}
+                              </div>
+                              
+                              <div className="pt-2">
+                                {renderSingleExerciseContent(
+                                  item,
+                                  index,
+                                  (selectedSession.exerciseIds || []).length
+                                )}
+                              </div>
                             </div>
-                            <div className="flex flex-col md:flex-row gap-6">
-                              {item.map((splitId, splitIdx) => {
-                                if (typeof splitId !== 'string') return null;
-                                const specificNote = selectedSession.exerciseNotes?.[splitId];
-                                if (splitId.startsWith('text:')) {
-                                  const customText = splitId.substring(5);
-                                  return (
-                                    <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-blue-200 rounded-xl p-4 bg-blue-50/10">
-                                      <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
-                                      {specificNote && (
-                                        <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 shadow-sm">
-                                          <h3 className="font-bold text-blue-900 mb-1 flex items-center gap-2 text-xs">
-                                            <FileText className="w-3 h-3" /> Notizen
-                                          </h3>
-                                          <p className="text-blue-800 whitespace-pre-wrap text-xs leading-relaxed">{specificNote}</p>
-                                        </div>
-                                      )}
-                                      <div className="flex items-center justify-between">
-                                        <h3 className="text-lg font-bold text-slate-900">{customText}</h3>
-                                        <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-xs font-medium">Freitext</span>
-                                      </div>
-                                      <div className="grid grid-cols-2 gap-4 text-sm font-mono mt-auto">
-                                        {selectedSession.exerciseDurations?.[splitId] ? (
-                                          <div>
-                                            <span className="text-slate-500 block text-xs font-semibold uppercase">Dauer</span>
-                                            <span className="font-medium">{selectedSession.exerciseDurations[splitId]} Min.</span>
-                                          </div>
-                                        ) : null}
-                                      </div>
-                                    </div>
-                                  );
-                                }
-                                const ex = exercises.find(e => e.id === splitId);
-                                if (!ex) return (
-                                  <div key={splitIdx} className="md:w-1/2 p-6 flex items-center justify-center text-slate-400 italic border rounded-xl border-dashed">
-                                    Gruppe {splitIdx + 1}: Keine Übung zugewiesen
-                                  </div>
-                                );
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center text-slate-500 mt-10">Keine Übungen in dieser Einheit.</div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                (() => {
+                  const sessionMembers = squadMembers.filter(
+                    (m) => m.teamId === selectedSession.team || m.teamId === "allgemein" || !m.teamId || selectedSession.team === "allgemein" || !selectedSession.team
+                  );
+                  const playersInSession = sessionMembers.filter(m => m.role === 'player');
+                  const coachesInSession = sessionMembers.filter(m => m.role === 'coach');
+
+                  const currentSessionAttendance = attendanceData[selectedSession.id] || {};
+
+                  const getStatusCount = (status: string) => {
+                    const list = sessionMembers.filter(m => {
+                      const mStatus = currentSessionAttendance[m.id]?.status || (m.status === 'injured' ? 'injured' : 'present');
+                      return mStatus === status;
+                    });
+                    const feld = list.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
+                    const tw = list.filter(m => m.role === 'player' && m.position === 'Torwart').length;
+                    const coaches = list.filter(m => m.role === 'coach').length;
+                    return { total: list.length, feld, tw, coaches };
+                  };
+
+                  const totalFeld = sessionMembers.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
+                  const totalTW = sessionMembers.filter(m => m.role === 'player' && m.position === 'Torwart').length;
+                  const totalCoaches = sessionMembers.filter(m => m.role === 'coach').length;
+
+                  const present = getStatusCount('present');
+                  const absent = getStatusCount('absent');
+                  const injured = getStatusCount('injured');
+                  const excused = getStatusCount('excused');
+
+                  return (
+                    <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 space-y-6">
+                      {/* Stat Bar and Quick Actions */}
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm shrink-0">
+                        <div className="flex items-center gap-4 flex-wrap text-xs font-bold text-slate-705">
+                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" /> Insgesamt: <span className="text-slate-900 font-extrabold">{totalFeld} Feld + {totalTW} TW{totalCoaches > 0 ? ` (+ ${totalCoaches} Tr.)` : ''}</span></div>
+                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Anwesend: <span className="text-emerald-700 font-extrabold">{present.feld} Feld + {present.tw} TW{present.coaches > 0 ? ` (+ ${present.coaches} Tr.)` : ''}</span></div>
+                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> Abwesend: <span className="text-rose-700 font-extrabold">{absent.feld} Feld + {absent.tw} TW{absent.coaches > 0 ? ` (+ ${absent.coaches} Tr.)` : ''}</span></div>
+                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" /> Ausfall/Verletzt: <span className="text-amber-700 font-extrabold">{injured.feld} Feld + {injured.tw} TW{injured.coaches > 0 ? ` (+ ${injured.coaches} Tr.)` : ''}</span></div>
+                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> Entschuldigt: <span className="text-blue-700 font-extrabold">{excused.feld} Feld + {excused.tw} TW{excused.coaches > 0 ? ` (+ ${excused.coaches} Tr.)` : ''}</span></div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="text-[10px] h-7 font-black uppercase text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 border-emerald-200 cursor-pointer"
+                            onClick={() => handleMarkAllAttendance('present', sessionMembers)}
+                          >
+                            Alle anwesend
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="text-[10px] h-7 font-black uppercase text-rose-700 hover:bg-rose-50 hover:text-rose-800 border-rose-200 cursor-pointer"
+                            onClick={() => handleMarkAllAttendance('absent', sessionMembers)}
+                          >
+                            Alle abwesend
+                          </Button>
+                        </div>
+                      </div>
+
+                      {sessionMembers.length === 0 ? (
+                        <div className="text-center py-12 bg-white rounded-xl border border-slate-100 space-y-2">
+                          <Users className="w-8 h-8 text-slate-300 mx-auto" />
+                          <p className="text-xs text-slate-500 font-bold italic">Keine Spieler/Trainer für dieses Team im Kader hinterlegt.</p>
+                          <p className="text-[10px] text-slate-400">Lege diese im Reiter "Kader" an, um die Anwesenden zu tracken.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          {/* Players Column */}
+                          <div className="space-y-3">
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">🏃‍♂️ Spieler ({playersInSession.length})</h4>
+                            <div className="space-y-2.5">
+                              {playersInSession.map((m) => {
+                                const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
                                 return (
-                                  <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-slate-200 rounded-xl p-4 bg-white">
-                                    <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Gruppe {splitIdx + 1}</div>
-                                    {specificNote && (
-                                      <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-100 shadow-sm">
-                                        <h3 className="font-bold text-emerald-900 mb-1 flex items-center gap-2 text-xs">
-                                          <FileText className="w-3 h-3" /> Notizen
-                                        </h3>
-                                        <p className="text-emerald-800 whitespace-pre-wrap text-xs leading-relaxed">{specificNote}</p>
+                                  <div key={m.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300 transition-all">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="relative shrink-0">
+                                        <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-800 font-black text-xs flex items-center justify-center border border-emerald-150 shadow-inner">
+                                          {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
+                                        </div>
+                                        {m.number && (
+                                          <span className="absolute -bottom-1 -right-1 bg-slate-900 text-white rounded-full text-[7px] font-black w-3.5 h-3.5 flex items-center justify-center border border-white">
+                                            {m.number}
+                                          </span>
+                                        )}
                                       </div>
-                                    )}
-                                    <div className="flex items-center justify-between">
-                                      <h3 className="text-lg font-bold text-slate-900">{ex.name}</h3>
-                                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">{ex.phase}</span>
+                                      <div className="min-w-0 leading-tight">
+                                        <p className="text-[11px] font-bold text-slate-900 truncate shadow-none" title={m.name}>{m.name}</p>
+                                        <p className="text-[9px] text-slate-400 font-semibold">{m.position || "Spieler"}</p>
+                                      </div>
                                     </div>
-                                    {ex.frames && ex.frames.length > 0 ? (
-                                      <div className="flex gap-2 overflow-x-auto pb-2 snap-x">
-                                        {ex.frames.map((frame, fIdx) => (
-                                          <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
-                                            <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
-                                              <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
-                                              <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[150px] object-contain" />
-                                            </div>
-                                          </div>
-                                        ))}
+
+                                    <div className="flex flex-col gap-1.5 sm:items-end shrink-0">
+                                      <div className="flex bg-slate-100 p-0.5 rounded-lg text-[9px] font-black">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'present')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Anw.
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'absent')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Abw.
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'injured')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Verl.
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'excused')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Entsch.
+                                        </button>
                                       </div>
-                                    ) : ex.image ? (
-                                      <div className="flex justify-center">
-                                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                                          <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[150px] object-contain" />
-                                        </div>
-                                      </div>
-                                    ) : null}
-                                    <div className="grid grid-cols-2 gap-4 text-sm">
-                                      {ex.players && (
-                                        <div>
-                                          <span className="text-slate-500 block text-xs font-semibold uppercase">Spieler</span>
-                                          <span className="font-medium">{ex.players}</span>
-                                        </div>
-                                      )}
-                                      {ex.type && (
-                                        <div>
-                                          <span className="text-slate-500 block text-xs font-semibold uppercase">Typ</span>
-                                          <span className="font-medium">{ex.type}</span>
-                                        </div>
-                                      )}
+
+                                      <input
+                                        type="text"
+                                        placeholder="Grund (z.B. Arbeit, Krank)"
+                                        value={att.note || ""}
+                                        onChange={(e) => handleUpdateAttendance(m.id, att.status, e.target.value)}
+                                        className="border-none bg-slate-50 hover:bg-slate-110 focus:bg-white text-[9px] px-2 py-0.5 h-6 rounded-md w-full sm:w-36 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
+                                      />
                                     </div>
-                                    {ex.procedure && (
-                                      <div>
-                                        <span className="text-slate-500 block text-xs font-semibold uppercase mb-1">Ablauf</span>
-                                        <p className="whitespace-pre-wrap text-slate-700 text-sm">{ex.procedure}</p>
-                                      </div>
-                                    )}
                                   </div>
                                 );
                               })}
                             </div>
                           </div>
-                        );
-                      }
 
-                       const exId = item as string;
-                       if (typeof exId !== 'string') return null;
-                       const specificNote = selectedSession.exerciseNotes?.[exId];
-                       if (exId.startsWith('text:')) {
-                         const customText = exId.substring(5);
-                         return (
-                           <div className="w-full mx-auto space-y-6">
-                             {specificNote && (
-                               <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm animate-in fade-in-50 duration-200">
-                                 <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
-                                   <FileText className="w-4 h-4 text-indigo-500" /> Notizen für diese Übung
-                                 </h3>
-                                 <p className="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
-                               </div>
-                             )}
-                             <div className="flex items-center justify-between">
-                               <h2 className="text-2xl font-bold text-slate-900">{currentExerciseIndex + 1}. {customText}</h2>
-                               <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-sm font-medium">Freitext-Übung</span>
-                             </div>
-                             <div className="space-y-8">
-                               <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
-                                 <div className="w-full">
-                                   <div className="grid grid-cols-2 gap-4">
-                                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
-                                       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><FileText className="w-4 h-4 text-slate-400" /> Übungsbeschreibung (Freitext)</span>
-                                       <span className="font-medium text-slate-900 text-sm whitespace-pre-wrap leading-relaxed">{customText}</span>
-                                     </div>
-                                     {selectedSession.exerciseDurations?.[exId] ? (
-                                       <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Clock className="w-4 h-4 text-slate-400" /> Dauer</span>
-                                         <span className="font-medium text-slate-900">{selectedSession.exerciseDurations[exId]} Min.</span>
-                                       </div>
-                                     ) : null}
-                                   </div>
-                                 </div>
-                               </div>
-                             </div>
-                           </div>
-                         );
-                       }
-                       const ex = exercises.find(e => e.id === exId);
-                       if (!ex) return <div className="text-center text-slate-500 mt-10">Übung nicht gefunden</div>;
-                      return (
-                        <div className="w-full mx-auto space-y-6">
-                          {specificNote && (
-                            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 shadow-sm">
-                              <h3 className="font-bold text-emerald-900 mb-2 flex items-center gap-2">
-                                <FileText className="w-4 h-4" /> Notizen für diese Übung
-                              </h3>
-                              <p className="text-emerald-800 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
-                            </div>
-                          )}
-                          <div className="flex items-center justify-between">
-                            <h2 className="text-2xl font-bold text-slate-900">{currentExerciseIndex + 1}. {ex.name}</h2>
-                            <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm font-medium">{ex.phase}</span>
-                          </div>
-                          <div className="space-y-8">
-                            <div className="flex flex-col lg:flex-row gap-8 items-start">
-                              {/* Left Column: Image */}
-                              {ex.frames && ex.frames.length > 0 ? (
-                                <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x">
-                                  {ex.frames.map((frame, fIdx) => (
-                                    <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
-                                      <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
-                                        <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400">Bild {fIdx + 1}</span>
-                                        <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[200px] object-contain" />
+                          {/* Staff Column */}
+                          <div className="space-y-3">
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">👔 Trainerteam ({coachesInSession.length})</h4>
+                            <div className="space-y-2.5">
+                              {coachesInSession.map((m) => {
+                                const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
+                                return (
+                                  <div key={m.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300 transition-all bg-indigo-50/5">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-800 font-black text-xs flex items-center justify-center border border-indigo-150 shadow-inner shrink-0">
+                                        {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
+                                      </div>
+                                      <div className="min-w-0 leading-tight">
+                                        <p className="text-[11px] font-bold text-slate-900 truncate shadow-none" title={m.name}>{m.name}</p>
+                                        <p className="text-[9px] text-slate-400 font-semibold">{m.position || "Staff"}</p>
                                       </div>
                                     </div>
-                                  ))}
-                                </div>
-                              ) : ex.image ? (
-                                <div className="lg:w-1/2 shrink-0 flex justify-center">
-                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                                    <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[200px] object-contain" />
+
+                                    <div className="flex flex-col gap-1.5 sm:items-end shrink-0">
+                                      <div className="flex bg-slate-100 p-0.5 rounded-lg text-[9px] font-black">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'present')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Anw.
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'absent')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Abw.
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'injured')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Ausf.
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateAttendance(m.id, 'excused')}
+                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                                        >
+                                          Entsch.
+                                        </button>
+                                      </div>
+
+                                      <input
+                                        type="text"
+                                        placeholder="Grund (z.B. Urlaub)"
+                                        value={att.note || ""}
+                                        onChange={(e) => handleUpdateAttendance(m.id, att.status, e.target.value)}
+                                        className="border-none bg-slate-50 hover:bg-slate-110 focus:bg-white text-[9px] px-2 py-0.5 h-6 rounded-md w-full sm:w-36 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
+                                      />
+                                    </div>
                                   </div>
-                                </div>
-                              ) : null}
-
-                              {/* Right Column: Details Grid */}
-                              <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2" : "w-full"}>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {ex.goal && (
-                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4" /> Trainingsziel</span>
-                                      <span className="font-medium text-slate-900">{ex.goal}</span>
-                                    </div>
-                                  )}
-                                  {ex.type && (
-                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Activity className="w-4 h-4" /> Trainingstyp</span>
-                                      <span className="font-medium text-slate-900">{ex.type}</span>
-                                    </div>
-                                  )}
-                                  {ex.players && (
-                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Users className="w-4 h-4" /> Spieleranzahl</span>
-                                      <span className="font-medium text-slate-900">{ex.players}</span>
-                                    </div>
-                                  )}
-                                  {ex.phase && (
-                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Trainingsphase</span>
-                                      <span className="font-medium text-slate-900">{ex.phase}</span>
-                                    </div>
-                                  )}
-                                  {selectedSession.exerciseDurations?.[exId] ? (
-                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Clock className="w-4 h-4" /> Dauer</span>
-                                      <span className="font-medium text-slate-900">{selectedSession.exerciseDurations[exId]} Min.</span>
-                                    </div>
-                                  ) : null}
-                                  {ex.principle && (
-                                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
-                                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Prinzip</span>
-                                      <span className="font-medium text-slate-900">{ex.principle}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Full Width: Text Areas */}
-                            <div className="space-y-6 pb-6">
-                              {ex.procedure && (
-                                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                  <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs"><ClipboardList className="w-4 h-4" /></div>
-                                    Ablauf
-                                  </h3>
-                                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.procedure}</p>
-                                </div>
-                              )}
-                              {ex.variations && (
-                                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                  <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
-                                    Variationsmöglichkeiten
-                                  </h3>
-                                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.variations}</p>
-                                </div>
-                              )}
-                              {ex.coaching && (
-                                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-                                  <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs"><Megaphone className="w-4 h-4" /></div>
-                                    Coachingpunkte
-                                  </h3>
-                                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{ex.coaching}</p>
-                                </div>
-                              )}
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
-                      );
-                    })()
-                  ) : (
-                    <div className="text-center text-slate-500 mt-10">Keine Übungen in dieser Einheit.</div>
-                  )}
-                </div>
-              </div>
-            </>
+                      )}
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+          </>
           )}
         </DialogContent>
       </Dialog>
