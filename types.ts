@@ -93,6 +93,8 @@ export interface WeeklyTrainingDay {
   focus: string;
   intensity: "Low" | "Medium" | "High" | "Recovery";
   notes?: string;
+  date?: string;
+  sessionIds?: string[];
 }
 
 export interface MesoWeek {

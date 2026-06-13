@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useAuth } from './AuthProvider';
 import { 
   Calendar, 
   Users, 
@@ -19,7 +20,9 @@ import {
   ArrowLeft,
   BookOpen,
   Info,
-  ExternalLink
+  ExternalLink,
+  Share2,
+  Check
 } from 'lucide-react';
 
 // MacroPhase layout type
@@ -86,21 +89,45 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
   }
 }
 
-function SharedPeriodizationContent({ planId }: { planId: string }) {
-  const [plan, setPlan] = useState<PeriodizationPlan | null>(null);
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [sessions, setSessions] = useState<TrainingSession[]>([]);
+function SharedPeriodizationContent({ planId, planData }: { planId?: string; planData?: PeriodizationPlan & { exercises?: Exercise[]; sessions?: TrainingSession[] } }) {
+  const { user } = useAuth();
+  const [plan, setPlan] = useState<PeriodizationPlan | null>(planData || null);
+  const [exercises, setExercises] = useState<Exercise[]>(planData?.exercises || []);
+  const [sessions, setSessions] = useState<TrainingSession[]>(planData?.sessions || []);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>({});
+  const [loading, setLoading] = useState(!planData);
+  const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>(() => {
+    if (planData?.weeks && planData.weeks.length > 0) {
+      return { [planData.weeks[0].id]: true };
+    }
+    return {};
+  });
+  const [copied, setCopied] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
 
   // Dialog inspection states
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
   const [selectedSession, setSelectedSession] = useState<TrainingSession | null>(null);
 
+  const handleShareClick = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   useEffect(() => {
+    if (planData) {
+      setPlan(planData);
+      setExercises(planData.exercises || []);
+      setSessions(planData.sessions || []);
+      setLoading(false);
+      return;
+    }
+    if (!planId) return;
+
     const loadPlanData = async () => {
       setLoading(true);
+      setErrorDetails(null);
       try {
         const foundPlan = await getPeriodizationPlanByIdAsync(planId);
         if (foundPlan) {
@@ -117,14 +144,19 @@ function SharedPeriodizationContent({ planId }: { planId: string }) {
 
           // Fetch exercises in parallel
           if (allExIds.length > 0) {
-            const foundExercises = await getExercisesByIdsAsync(allExIds);
-            setExercises(foundExercises);
+            try {
+              const foundExercises = await getExercisesByIdsAsync(allExIds);
+              setExercises(foundExercises);
 
-            // Fetch trainer profiles for exercises
-            const trainerIds = Array.from(new Set(foundExercises.map(ex => ex.trainerId).filter(Boolean))) as string[];
-            if (trainerIds.length > 0) {
-              const profiles = await getUserProfilesByIdsAsync(trainerIds);
-              setAllUsers(profiles);
+              // Fetch trainer profiles for exercises
+              const trainerIds = Array.from(new Set(foundExercises.map(ex => ex.trainerId).filter(Boolean))) as string[];
+              if (trainerIds.length > 0) {
+                const profiles = await getUserProfilesByIdsAsync(trainerIds);
+                setAllUsers(profiles);
+              }
+            } catch (exErr: any) {
+              console.error("Error loading exercises for periodization plan:", exErr);
+              setErrorDetails(prev => (prev ? prev + "\n" : "") + "Fehler beim Laden von Übungen: " + (exErr.message || String(exErr)));
             }
           }
 
@@ -141,9 +173,12 @@ function SharedPeriodizationContent({ planId }: { planId: string }) {
             const fetchedSessions = await Promise.all(sessionsPromises);
             setSessions(fetchedSessions.filter(Boolean) as TrainingSession[]);
           }
+        } else {
+          setErrorDetails("Der angeforderte Periodisierungsplan existiert nicht in der Datenbank (oder wurde gelöscht).");
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Error loading shared periodization plan:", err);
+        setErrorDetails(err?.message || String(err));
       } finally {
         setLoading(false);
       }
@@ -233,6 +268,14 @@ function SharedPeriodizationContent({ planId }: { planId: string }) {
         <Layers className="w-16 h-16 text-slate-300" />
         <h2 className="text-xl font-bold text-slate-800">Periodisierungsplan nicht gefunden</h2>
         <p className="text-slate-500 max-w-md">Der angeforderte Link ist ungültig oder der Plan wurde gelöscht.</p>
+        
+        {errorDetails && (
+          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+            <span className="font-bold block mb-1">Fehlerdetails:</span>
+            {errorDetails}
+          </div>
+        )}
+
         <Button onClick={() => window.location.search = ''} className="bg-emerald-600 hover:bg-emerald-700 rounded-xl text-xs font-bold shadow-md">
           Zurück zur App
         </Button>
@@ -261,21 +304,32 @@ function SharedPeriodizationContent({ planId }: { planId: string }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button 
-            onClick={handlePrint}
+            onClick={handleShareClick}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-2 shadow-md transition-all cursor-pointer h-11"
           >
-            <Printer className="w-4 h-4" /> Plan drucken / PDF exportieren
+            {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+            {copied ? "Link kopiert!" : "Plan-Link teilen"}
+          </Button>
+
+          <Button 
+            onClick={handlePrint}
+            variant="outline"
+            className="border-slate-200 hover:bg-slate-50 text-slate-755 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-2 shadow-md transition-all cursor-pointer h-11"
+          >
+            <Printer className="w-4 h-4 text-slate-500" /> Plan drucken / PDF exportieren
           </Button>
           
-          <Button 
-            variant="outline"
-            onClick={() => window.location.search = ''}
-            className="border-slate-200 hover:bg-slate-50 text-slate-750 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-1.5 h-11 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Zurück zum Login
-          </Button>
+          {user && (
+            <Button 
+              variant="outline"
+              onClick={() => window.location.search = ''}
+              className="border-slate-200 hover:bg-slate-50 text-slate-755 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-1.5 h-11 transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Zurück zur App
+            </Button>
+          )}
         </div>
       </div>
 
@@ -821,10 +875,10 @@ function SharedPeriodizationContent({ planId }: { planId: string }) {
   );
 }
 
-export function SharedPeriodizationView({ planId }: { planId: string }) {
+export function SharedPeriodizationView({ planId, planData }: { planId?: string; planData?: PeriodizationPlan & { exercises?: Exercise[]; sessions?: TrainingSession[] } }) {
   return (
     <ErrorBoundary>
-      <SharedPeriodizationContent planId={planId} />
+      <SharedPeriodizationContent planId={planId} planData={planData} />
     </ErrorBoundary>
   );
 }

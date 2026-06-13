@@ -10,6 +10,13 @@ const SESSIONS_COLLECTION = 'sessions';
 const TEAMS_COLLECTION = 'teams';
 const PLANS_COLLECTION = 'periodization_plans';
 
+const checkGuestRestricted = () => {
+  if (auth.currentUser?.email === 'gast@coachcanvas.de') {
+    alert("Diese Aktion ist im Gast-Modus nicht erlaubt. Bitte erstelle ein eigenes Konto, um eigene Inhalte zu erstellen, zu bearbeiten oder zu löschen.");
+    throw new Error("Guest write operation blocked");
+  }
+};
+
 enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -170,6 +177,7 @@ export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
 };
 
 export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<string> => {
+  checkGuestRestricted();
   try {
     const docRef = await addDoc(collection(db, TEAMS_COLLECTION), {
       ...team,
@@ -260,6 +268,7 @@ export const getExercisesAsync = async (): Promise<Exercise[]> => {
 };
 
 export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>): Promise<string> => {
+  checkGuestRestricted();
   try {
     const docRef = await addDoc(collection(db, COLLECTION_NAME), {
       ...exercise,
@@ -274,6 +283,7 @@ export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>)
 };
 
 export const deleteExercise = async (id: string): Promise<void> => {
+  checkGuestRestricted();
   try {
     await deleteDoc(doc(db, COLLECTION_NAME, id));
   } catch (error) {
@@ -282,6 +292,7 @@ export const deleteExercise = async (id: string): Promise<void> => {
 };
 
 export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise, 'id' | 'createdAt'>>): Promise<void> => {
+  checkGuestRestricted();
   try {
     await updateDoc(doc(db, COLLECTION_NAME, id), exercise);
   } catch (error) {
@@ -406,6 +417,7 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
 };
 
 export const saveSession = async (session: Omit<TrainingSession, 'id' | 'createdAt'>): Promise<string> => {
+  checkGuestRestricted();
   try {
     const dataToSave = {
       ...session,
@@ -422,6 +434,7 @@ export const saveSession = async (session: Omit<TrainingSession, 'id' | 'created
 };
 
 export const updateSession = async (id: string, session: Partial<Omit<TrainingSession, 'id' | 'createdAt'>>): Promise<void> => {
+  checkGuestRestricted();
   try {
     const dataToUpdate: any = { ...session };
     if (session.exerciseIds) {
@@ -434,6 +447,7 @@ export const updateSession = async (id: string, session: Partial<Omit<TrainingSe
 };
 
 export const deleteSession = async (id: string): Promise<void> => {
+  checkGuestRestricted();
   try {
     await deleteDoc(doc(db, SESSIONS_COLLECTION, id));
   } catch (error) {
@@ -659,6 +673,7 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
 };
 
 export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Promise<string> => {
+  checkGuestRestricted();
   try {
     const creator = plan.createdBy || auth.currentUser?.uid || 'anonymous';
     const planId = plan.id || `plan-${Date.now()}`;
@@ -678,6 +693,7 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
 };
 
 export const deletePeriodizationPlan = async (id: string): Promise<void> => {
+  checkGuestRestricted();
   try {
     await deleteDoc(doc(db, PLANS_COLLECTION, id));
   } catch (error) {

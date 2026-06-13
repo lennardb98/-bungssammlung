@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay } from "@/types";
+import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,57 @@ import {
   FolderOpen,
   Clock
 } from "lucide-react";
+
+const GERMAN_WEEKDAYS: Record<string, number> = {
+  "montag": 0, "mo": 0,
+  "dienstag": 1, "di": 1,
+  "mittwoch": 2, "mi": 2,
+  "donnerstag": 3, "do": 3,
+  "freitag": 4, "fr": 4,
+  "samstag": 5, "sa": 5,
+  "sonntag": 6, "so": 6
+};
+
+export function getCalculatedDateForDay(planStartDate: string, weekNumber: number, dayName: string): string {
+  if (!planStartDate) return "";
+  try {
+    const baseDate = new Date(planStartDate);
+    if (isNaN(baseDate.getTime())) return "";
+    
+    // Find the Monday of the start week of the plan
+    // In JS, getDay() returns 0 for Sunday, 1 for Monday, etc.
+    const dayOfWeek = baseDate.getDay();
+    const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // days since Monday
+    
+    const startMonday = new Date(baseDate);
+    startMonday.setDate(baseDate.getDate() - daysToSubtract);
+    
+    // Add (weekNumber - 1) weeks
+    const weekMonday = new Date(startMonday);
+    weekMonday.setDate(startMonday.getDate() + (weekNumber - 1) * 7);
+    
+    // Find weekday offset
+    const normalizedDayName = dayName.trim().toLowerCase();
+    let offset = 0;
+    for (const [key, val] of Object.entries(GERMAN_WEEKDAYS)) {
+      if (normalizedDayName.startsWith(key)) {
+        offset = val;
+        break;
+      }
+    }
+    
+    const finalDate = new Date(weekMonday);
+    finalDate.setDate(weekMonday.getDate() + offset);
+    
+    const yyyy = finalDate.getFullYear();
+    const mm = String(finalDate.getMonth() + 1).padStart(2, "0");
+    const dd = String(finalDate.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  } catch (e) {
+    console.error("Error calculating date for day:", e);
+    return "";
+  }
+}
 
 // 3 High-Quality Prototypical Presets in German (Technical-Tactical)
 const PLAN_PRESETS: PeriodizationPlan[] = [
@@ -423,9 +475,14 @@ export function PeriodizationTab() {
     if (!activePlan) return;
     setSharing(true);
     try {
-      const { sharePeriodizationPlanAsync } = await import("@/lib/db");
-      const sharedId = await sharePeriodizationPlanAsync(activePlan, user?.uid || 'anonymous');
-      const link = `${window.location.origin}${window.location.pathname}?sharedPeriodizationId=${sharedId}`;
+      // Gather referenced exercises and sessions
+      const refExIds = Array.from(new Set(activePlan.weeks?.flatMap((w: any) => w.exerciseIds || []) || [])) as string[];
+      const refSessionIds = Array.from(new Set(activePlan.weeks?.flatMap((w: any) => w.sessionIds || []) || [])) as string[];
+
+      const planExs = exercises.filter(ex => refExIds.includes(ex.id || ''));
+      const planSess = sessions.filter(s => refSessionIds.includes(s.id || ''));
+
+      const link = getPeriodizationShareLink(activePlan, planExs, planSess);
       setSharedLink(link);
       setIsShareModalOpen(true);
     } catch (err: any) {
@@ -443,8 +500,11 @@ export function PeriodizationTab() {
 
   // Session Link Modal
   const [linkingSessionWeekId, setLinkingSessionWeekId] = useState<string | null>(null);
+  const [linkingSessionDay, setLinkingSessionDay] = useState<{ weekId: string; dayId: string } | null>(null);
   const [searchSessionTerm, setSearchSessionTerm] = useState("");
   const [isSessionLinkOpen, setIsSessionLinkOpen] = useState(false);
+  
+  const [viewingSession, setViewingSession] = useState<TrainingSession | null>(null);
 
   // Subscriptions to existing data
   useEffect(() => {
@@ -1248,64 +1308,7 @@ export function PeriodizationTab() {
                               </div>
                             </div>
 
-                            {/* Linked training sessions */}
-                            <div className="space-y-3 pt-2 border-t border-slate-100">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                                  <Calendar className="w-3.5 h-3.5 text-purple-500" />
-                                  Verknüpfte Trainingseinheiten ({week.sessionIds?.length || 0})
-                                </span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    setLinkingSessionWeekId(week.id);
-                                    setIsSessionLinkOpen(true);
-                                  }}
-                                  className="text-[10px] text-purple-600 font-extrabold hover:underline p-0 h-auto flex items-center gap-1 cursor-pointer print:hidden"
-                                >
-                                  <Plus className="w-3 h-3 text-purple-500" /> Verknüpfen
-                                </Button>
-                              </div>
 
-                              <div className="space-y-1.5">
-                                {week.sessionIds && week.sessionIds.length > 0 ? (
-                                  week.sessionIds.map(sId => {
-                                    const sess = sessions.find(s => s.id === sId);
-                                    if (!sess) return null;
-                                    return (
-                                      <div key={sId} className="bg-white px-3 py-2 rounded-xl border border-slate-150 flex items-center justify-between gap-2 shadow-sm">
-                                        <div className="min-w-0 flex items-center gap-2">
-                                          <div className="w-5 h-5 rounded-md bg-purple-100 flex items-center justify-center shrink-0">
-                                            <Calendar className="w-3 h-3 text-purple-600" />
-                                          </div>
-                                          <span className="text-xs font-bold text-slate-700 truncate">{sess.title}</span>
-                                          {sess.team && (
-                                            <span className="text-[10px] text-purple-600 font-semibold truncate bg-purple-50 px-1.5 py-0.5 rounded-full">{sess.team}</span>
-                                          )}
-                                        </div>
-                                        <div className="flex items-center gap-1 shrink-0">
-                                          <button
-                                            onClick={() => {
-                                              const updated = week.sessionIds.filter(id => id !== sId);
-                                              handleUpdateWeek(week.id, { sessionIds: updated });
-                                            }}
-                                            className="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-all cursor-pointer print:hidden"
-                                            title="Verknüpfung entfernen"
-                                          >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                          </button>
-                                        </div>
-                                      </div>
-                                    );
-                                  })
-                                ) : (
-                                  <div className="text-center py-4 bg-white rounded-xl border border-dashed border-slate-150 text-[11px] text-slate-400 italic">
-                                    Noch keine geplanten Trainingseinheiten verknüpft.
-                                  </div>
-                                )}
-                              </div>
-                            </div>
 
                           </div>
 
@@ -1369,6 +1372,26 @@ export function PeriodizationTab() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             {week.trainingDays && week.trainingDays.length > 0 ? (
                               week.trainingDays.map((day) => {
+                                const calculatedOrManualDate = day.date || getCalculatedDateForDay(activePlan?.startDate || "", week.weekNumber, day.dayName);
+
+                                // Auto-matched sessions based on date and activePlan team
+                                const autoMatchedSessions = sessions.filter(session => {
+                                  if (!calculatedOrManualDate) return false;
+                                  const matchesDate = session.date === calculatedOrManualDate;
+                                  const matchesTeam = !activePlan?.team || activePlan.team === "all" || (session.team && session.team === activePlan.team);
+                                  return matchesDate && matchesTeam;
+                                });
+
+                                // Manually linked sessions
+                                const manualSessions = sessions.filter(session => {
+                                  return day.sessionIds?.includes(session.id);
+                                });
+
+                                const allDaySessions = [
+                                  ...autoMatchedSessions,
+                                  ...manualSessions.filter(ms => !autoMatchedSessions.some(as => as.id === ms.id))
+                                ];
+
                                 let intensityColor = "bg-emerald-50 text-emerald-700 border-emerald-150 hover:bg-emerald-50";
                                 if (day.intensity === "Medium") intensityColor = "bg-amber-50 text-amber-700 border-amber-150 hover:bg-amber-50";
                                 else if (day.intensity === "High") intensityColor = "bg-rose-50 text-rose-700 border-rose-150 hover:bg-rose-50";
@@ -1383,7 +1406,7 @@ export function PeriodizationTab() {
                                 return (
                                   <div 
                                     key={day.id} 
-                                    className="bg-slate-50/20 rounded-2xl p-4 border border-slate-150 flex flex-col justify-between space-y-3.5 relative group transition-all duration-300 hover:border-slate-300 hover:shadow-sm"
+                                    className="bg-slate-50/20 rounded-2xl p-4 border border-slate-150 flex flex-col justify-between space-y-3.5 relative group transition-all duration-300 hover:border-slate-300 hover:shadow-sm min-h-[380px]"
                                   >
                                     {/* Day Name Info & Delete */}
                                     <div className="flex items-center justify-between gap-1.5">
@@ -1452,6 +1475,23 @@ export function PeriodizationTab() {
                                       </Badge>
                                     </div>
 
+                                    {/* Datum field */}
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Datum & Zuordnung</span>
+                                      <input
+                                        type="date"
+                                        value={calculatedOrManualDate}
+                                        onChange={(e) => {
+                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, date: e.target.value } : d);
+                                          handleUpdateWeek(week.id, { trainingDays: updated });
+                                        }}
+                                        className="w-full text-xs rounded-xl font-medium px-2 py-1 border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 print:hidden h-8"
+                                      />
+                                      <div className="hidden print:block text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-150 px-2.5 py-1 rounded-xl">
+                                        📅 {calculatedOrManualDate}
+                                      </div>
+                                    </div>
+
                                     {/* Focus field */}
                                     <div className="space-y-1">
                                       <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Tages-Fokus</span>
@@ -1485,6 +1525,85 @@ export function PeriodizationTab() {
                                         {day.notes || "Keine Inhalte definiert"}
                                       </div>
                                     </div>
+
+                                    {/* Connected sessions for this Day */}
+                                    <div className="space-y-2 pt-2 border-t border-slate-100 mt-auto">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                          <Calendar className="w-3 h-3 text-emerald-600" />
+                                          Einheiten ({allDaySessions.length})
+                                        </span>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          onClick={() => {
+                                            setLinkingSessionDay({ weekId: week.id, dayId: day.id });
+                                            setIsSessionLinkOpen(true);
+                                          }}
+                                          className="text-[9px] text-emerald-600 font-extrabold hover:underline p-0 h-auto flex items-center gap-0.5 cursor-pointer print:hidden"
+                                        >
+                                          <Plus className="w-2.5 h-2.5 text-emerald-500" /> Verknüpfen
+                                        </Button>
+                                      </div>
+
+                                      <div className="space-y-1 max-h-24 overflow-y-auto">
+                                        {/* Auto-matched sessions */}
+                                        {autoMatchedSessions.map(sess => (
+                                          <button
+                                            type="button"
+                                            key={`auto-${sess.id}`}
+                                            onClick={() => setViewingSession(sess)}
+                                            className="w-full text-left bg-emerald-50/60 hover:bg-emerald-100/60 hover:border-emerald-300 transition-all px-2 py-1 border border-emerald-150 rounded-xl flex items-center justify-between gap-1.5 shadow-sm cursor-pointer"
+                                            title="Trainingseinheit ansehen (Automatische Zuordnung)"
+                                          >
+                                            <div className="min-w-0 flex items-center gap-1">
+                                              <div className="w-4 h-4 rounded-md bg-emerald-100 flex items-center justify-center shrink-0">
+                                                <RefreshCw className="w-2.5 h-2.5 text-emerald-650 animate-spin" style={{ animationDuration: '4s' }} />
+                                              </div>
+                                              <span className="text-[10px] font-bold text-emerald-900 truncate">{sess.title}</span>
+                                            </div>
+                                            <span className="text-[8px] bg-emerald-250 text-emerald-900 px-1 py-0.2 rounded font-extrabold shrink-0 border border-emerald-305">Auto</span>
+                                          </button>
+                                        ))}
+
+                                        {/* Manually linked sessions */}
+                                        {manualSessions.filter(ms => !autoMatchedSessions.some(as => as.id === ms.id)).map(sess => (
+                                          <div key={`manual-${sess.id}`} className="bg-purple-100/40 px-2 py-1 border border-purple-150 rounded-xl flex items-center justify-between gap-1.5 shadow-sm hover:bg-purple-100/60 hover:border-purple-300 transition-all">
+                                            <button
+                                              type="button"
+                                              onClick={() => setViewingSession(sess)}
+                                              className="min-w-0 flex items-center gap-1 flex-1 text-left cursor-pointer"
+                                              title="Trainingseinheit ansehen"
+                                            >
+                                              <div className="w-4 h-4 rounded-md bg-purple-100 flex items-center justify-center shrink-0">
+                                                <Calendar className="w-2.5 h-2.5 text-purple-600" />
+                                              </div>
+                                              <span className="text-[10px] font-bold text-slate-700 truncate">{sess.title}</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                const updatedSessionIds = (day.sessionIds || []).filter(id => id !== sess.id);
+                                                const updatedDays = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, sessionIds: updatedSessionIds } : d);
+                                                handleUpdateWeek(week.id, { trainingDays: updatedDays });
+                                              }}
+                                              className="text-slate-400 hover:text-red-500 p-0.5 rounded transition-all cursor-pointer print:hidden shrink-0"
+                                              title="Verknüpfung entfernen"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        ))}
+
+                                        {allDaySessions.length === 0 && (
+                                          <div className="text-[9px] text-slate-400 italic py-1 text-center border border-dashed border-slate-100 rounded-lg">
+                                            Keine Einheiten verknüpft.
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+
                                   </div>
                                 );
                               })
@@ -1669,12 +1788,35 @@ export function PeriodizationTab() {
                 onClick={() => {
                   if (sharedLink) {
                     navigator.clipboard.writeText(sharedLink);
-                    alert("Link wurde in die Zwischenablage kopiert!");
+                    alert("Direkt-Link wurde kopiert!");
                   }
                 }}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold h-8 px-3.5 rounded-xl shrink-0 transition-colors"
               >
                 Kopieren
+              </Button>
+            </div>
+
+            <div className="p-4 bg-emerald-50/40 rounded-2xl border border-emerald-100 flex flex-col gap-2">
+              <div className="text-xs font-bold text-emerald-800">Alternative: Standalone HTML Archiv</div>
+              <p className="text-[11px] text-slate-500 leading-normal">
+                Herunterladen als eigenständige HTML-Webseite. Perfekt zum Teilen per E-Mail/WhatsApp oder zur fully-offline Archivierung auf deinem Rechner oder Tablet.
+              </p>
+              <Button
+                onClick={() => {
+                  if (!activePlan) return;
+                  const refExIds = Array.from(new Set(activePlan.weeks?.flatMap((w: any) => w.exerciseIds || []) || [])) as string[];
+                  const refSessionIds = Array.from(new Set(activePlan.weeks?.flatMap((w: any) => w.sessionIds || []) || [])) as string[];
+
+                  const planExs = exercises.filter(ex => refExIds.includes(ex.id || ''));
+                  const planSess = sessions.filter(s => refSessionIds.includes(s.id || ''));
+
+                  const html = generatePeriodizationHtml(activePlan, planExs, planSess);
+                  downloadStandaloneHtml(`${activePlan.title.replace(/\s+/g, "_")}.html`, html);
+                }}
+                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs h-9.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm mt-1"
+              >
+                <span>📥</span> Standalone HTML herunterladen
               </Button>
             </div>
 
@@ -2031,6 +2173,7 @@ export function PeriodizationTab() {
                 onClick={() => {
                   setIsSessionLinkOpen(false);
                   setLinkingSessionWeekId(null);
+                  setLinkingSessionDay(null);
                   setSearchSessionTerm("");
                 }}
               >
@@ -2038,6 +2181,137 @@ export function PeriodizationTab() {
               </Button>
             </DialogFooter>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* SESSION DETAIL HIGHLIGHT DIALOG */}
+      <Dialog open={!!viewingSession} onOpenChange={(open) => !open && setViewingSession(null)}>
+        <DialogContent className="max-w-xl w-[95vw] rounded-3xl bg-white border max-h-[85vh] overflow-y-auto">
+          {viewingSession && (
+            <div className="space-y-5">
+              <DialogHeader>
+                <div>
+                  <span className="text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
+                    Trainingseinheit-Details
+                  </span>
+                  <DialogTitle className="text-xl font-black text-slate-900 tracking-tight mt-2 flex items-center gap-2">
+                    <Calendar className="w-5 h-5 text-emerald-600" />
+                    {viewingSession.title}
+                  </DialogTitle>
+                </div>
+              </DialogHeader>
+
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl text-left border border-slate-100">
+                <div>
+                  <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider">Mannschaft / Gruppe</span>
+                  <p className="text-xs font-bold text-slate-800">{viewingSession.team || "Allgemein"}</p>
+                </div>
+                <div>
+                  <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider">Geplantes Datum</span>
+                  <p className="text-xs font-bold text-slate-800">{viewingSession.date ? new Date(viewingSession.date).toLocaleDateString('de-DE') : "Unbekannt"}</p>
+                </div>
+              </div>
+
+              {viewingSession.notes && (
+                <div className="space-y-1.5 text-left text-xs bg-emerald-50/20 border border-emerald-100 p-4 rounded-2xl">
+                  <span className="text-[9px] uppercase font-black text-emerald-700 block tracking-wider">Notizen des Trainers</span>
+                  <p className="whitespace-pre-line text-slate-700 leading-relaxed italic">
+                    {viewingSession.notes}
+                  </p>
+                </div>
+              )}
+
+              {/* Exercises in this Session */}
+              <div className="space-y-3 text-left">
+                <span className="text-[10px] uppercase font-black text-slate-400 block tracking-wider">
+                  Übungen in dieser Einheit
+                </span>
+                
+                <div className="space-y-2">
+                  {(() => {
+                    // Flatten exerciseIds in case any are array of array or strings
+                    const flatIds: string[] = [];
+                    if (viewingSession.exerciseIds) {
+                      viewingSession.exerciseIds.forEach(item => {
+                        if (Array.isArray(item)) {
+                          item.forEach(sub => {
+                            if (typeof sub === "string") flatIds.push(sub);
+                          });
+                        } else if (typeof item === "string") {
+                          flatIds.push(item);
+                        }
+                      });
+                    }
+
+                    const sessionExercises = exercises.filter(ex => flatIds.includes(ex.id));
+
+                    if (sessionExercises.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 italic py-4 text-center border border-dashed rounded-2xl border-slate-200">
+                          Keine Übungs-Details für diese Einheit verfügbar.
+                        </p>
+                      );
+                    }
+
+                    return sessionExercises.map((ex, index) => {
+                      const specNote = viewingSession.exerciseNotes?.[ex.id];
+                      const duration = viewingSession.exerciseDurations?.[ex.id];
+                      return (
+                        <div key={ex.id} className="bg-slate-50/50 hover:bg-slate-50 border border-slate-150 rounded-2xl p-4 transition-all space-y-2.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded">
+                                  Übung {index + 1}
+                                </span>
+                                <span className="text-[9px] bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded font-extrabold uppercase">
+                                  {ex.type}
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-black text-slate-800 mt-1">{ex.name}</h4>
+                            </div>
+                            {duration && (
+                              <span className="text-[11px] font-bold text-slate-600 bg-white border px-2 py-0.5 rounded-full shrink-0">
+                                ⏱️ {duration} Min.
+                              </span>
+                            )}
+                          </div>
+
+                          {specNote && (
+                            <p className="text-[11px] text-slate-500 bg-white p-2 rounded-xl border border-slate-100 leading-tight italic">
+                              <strong className="text-slate-600 font-bold not-italic">Spezifischer Ablauf: </strong>{specNote}
+                            </p>
+                          )}
+
+                          <div className="grid grid-cols-2 gap-2 text-[10px]">
+                            <div>
+                              <span className="text-slate-400 font-bold block">Spieleranzahl:</span>
+                              <span className="font-extrabold text-slate-700">{ex.players || "k.A."}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-bold block">Prinzipien:</span>
+                              <span className="font-extrabold text-slate-700 truncate block">
+                                {Array.isArray(ex.principle) ? ex.principle.join(", ") : ex.principle || "k.A."}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
+                <Button
+                  onClick={() => setViewingSession(null)}
+                  className="bg-slate-900 hover:bg-slate-800 font-black text-white text-xs py-2 px-5 rounded-2xl cursor-pointer font-sans"
+                >
+                  Schließen
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -2080,9 +2354,12 @@ export function PeriodizationTab() {
   }
 
   function isSessionAlreadyLinked(sId: string) {
-    if (!activePlan || !linkingSessionWeekId) return false;
-    const week = activePlan.weeks.find(w => w.id === linkingSessionWeekId);
-    return !!week?.sessionIds?.includes(sId);
+    if (!activePlan || !linkingSessionDay) return false;
+    const { weekId, dayId } = linkingSessionDay;
+    const week = activePlan.weeks.find(w => w.id === weekId);
+    if (!week) return false;
+    const day = week.trainingDays?.find(d => d.id === dayId);
+    return !!day?.sessionIds?.includes(sId);
   }
 
   function handleToggleExerciseLink(exId: string) {
@@ -2101,17 +2378,29 @@ export function PeriodizationTab() {
   }
 
   function handleToggleSessionLink(sId: string) {
-    if (!activePlan || !linkingSessionWeekId) return;
-    const week = activePlan.weeks.find(w => w.id === linkingSessionWeekId);
-    if (!week) return;
+    if (!activePlan || !linkingSessionDay) return;
+    const { weekId, dayId } = linkingSessionDay;
 
-    let updatedIds = week.sessionIds || [];
-    if (updatedIds.includes(sId)) {
-      updatedIds = updatedIds.filter(id => id !== sId);
+    const weekIndex = activePlan.weeks.findIndex(w => w.id === weekId);
+    if (weekIndex === -1) return;
+
+    const week = activePlan.weeks[weekIndex];
+    const dayIndex = week.trainingDays?.findIndex(d => d.id === dayId);
+    if (dayIndex === undefined || dayIndex === -1) return;
+
+    const currentDays = [...(week.trainingDays || [])];
+    const currentDay = { ...currentDays[dayIndex] };
+
+    let updatedSessionIds = currentDay.sessionIds || [];
+    if (updatedSessionIds.includes(sId)) {
+      updatedSessionIds = updatedSessionIds.filter(id => id !== sId);
     } else {
-      updatedIds = [...updatedIds, sId];
+      updatedSessionIds = [...updatedSessionIds, sId];
     }
 
-    handleUpdateWeek(linkingSessionWeekId, { sessionIds: updatedIds });
+    currentDay.sessionIds = updatedSessionIds;
+    currentDays[dayIndex] = currentDay;
+
+    handleUpdateWeek(weekId, { trainingDays: currentDays });
   }
 }

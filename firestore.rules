@@ -74,13 +74,16 @@ service cloud.firestore {
       allow list: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllExercises == true ||
-          resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers ||
-          ('visibleExerciseCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleExerciseCreators))) ||
         resource.data.createdBy == request.auth.uid ||
-        resource.data.trainerId == request.auth.uid
+        resource.data.trainerId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          ('canSeeAllExercises' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllExercises == true) ||
+          ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers) ||
+          ('visibleExerciseCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleExerciseCreators)
+        ))
       );
       allow create: if isAuthenticated();
       allow update, delete: if isAuthenticated() && (
@@ -95,14 +98,17 @@ service cloud.firestore {
       allow list: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllSessions == true ||
-          resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers ||
+        resource.data.createdBy == request.auth.uid ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          ('canSeeAllSessions' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllSessions == true) ||
+          ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
+           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers) ||
           ('visibleSessionCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
            resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionCreators) ||
           ('visibleSessionTeams' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.team in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionTeams))) ||
-        resource.data.createdBy == request.auth.uid
+           resource.data.team in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionTeams)
+        ))
       );
       allow create: if isAuthenticated();
       allow update, delete: if isAuthenticated() && (

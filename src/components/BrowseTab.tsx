@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { subscribeToExercises, deleteExercise, updateExercise, subscribeToUsers } from "@/lib/db";
 import { Exercise, UserProfile } from "@/types";
+import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,6 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
   const [editPassword, setEditPassword] = useState("");
   const [editError, setEditError] = useState(false);
   const [editData, setEditData] = useState<Partial<Exercise> | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -133,31 +133,28 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
 
   const confirmEditPassword = () => {
     if (editPassword === "1912") {
-      setIsEditModalOpen(true);
       setEditError(false);
-    } else {
-      setEditError(true);
-    }
-  };
-
-  const saveEdit = async () => {
-    if (editId && editData) {
-      const { id, createdAt, ...updateData } = editData as Exercise;
-      await updateExercise(editId, updateData);
-      setIsEditModalOpen(false);
+      const ex = editData;
       setEditId(null);
       setEditData(null);
+      setEditPassword("");
+      if (onEditGraphic && ex) {
+        onEditGraphic(ex as Exercise);
+      }
+    } else {
+      setEditError(true);
     }
   };
 
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const handleShare = (id: string) => {
+  const handleShare = (ex: Exercise) => {
     try {
-      const url = `${window.location.origin}?sharedExerciseId=${id}`;
+      if (!ex.id) return;
+      const url = getExerciseShareLink(ex);
       navigator.clipboard.writeText(url);
-      setCopiedId(id);
+      setCopiedId(ex.id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch (e) {
       console.error("Failed to copy link:", e);
@@ -584,7 +581,18 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     <DialogClose render={<Button variant="outline" />}>
                       Schließen
                     </DialogClose>
-                    <Button onClick={() => handleShare(ex.id!)} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
+                    <Button 
+                      onClick={() => {
+                        const html = generateExerciseHtml(ex);
+                        downloadStandaloneHtml(`${ex.name.replace(/\s+/g, "_")}.html`, html);
+                      }} 
+                      variant="outline" 
+                      className="flex items-center gap-2 border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-xl transition-all h-10 px-4"
+                      title="Als eigenständige, offline-fähige HTML-Datei herunterladen"
+                    >
+                      <span className="text-sm">📥</span> HTML exportieren
+                    </Button>
+                    <Button onClick={() => handleShare(ex)} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4">
                       {copiedId === ex.id ? (
                         <>
                           <Check className="w-4 h-4" />
@@ -679,7 +687,7 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
       </Dialog>
 
       {/* Edit Password Dialog */}
-      <Dialog open={!!editId && !isEditModalOpen} onOpenChange={(open) => !open && setEditId(null)}>
+      <Dialog open={!!editId} onOpenChange={(open) => !open && setEditId(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Passwort erforderlich</DialogTitle>
@@ -702,74 +710,6 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Exercise Dialog */}
-      <Dialog open={isEditModalOpen} onOpenChange={(open) => !open && setIsEditModalOpen(false)}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Übung bearbeiten</DialogTitle>
-          </DialogHeader>
-          {editData && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
-              <div className="space-y-2">
-                <Label>Name der Übung</Label>
-                <Input value={editData.name || ""} onChange={(e) => setEditData({...editData, name: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Trainer</Label>
-                <Input value={editData.trainer || ""} onChange={(e) => setEditData({...editData, trainer: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Trainingsziel</Label>
-                <Input value={editData.goal || ""} onChange={(e) => setEditData({...editData, goal: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Trainingstyp</Label>
-                <Input value={editData.type || ""} onChange={(e) => setEditData({...editData, type: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Spieleranzahl</Label>
-                <Input value={editData.players || ""} onChange={(e) => setEditData({...editData, players: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Trainingsphase</Label>
-                <Input value={editData.phase || ""} onChange={(e) => setEditData({...editData, phase: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Prinzip</Label>
-                <Input value={editData.principle || ""} onChange={(e) => setEditData({...editData, principle: e.target.value})} />
-              </div>
-              <div className="space-y-2">
-                <Label>Methoden</Label>
-                <Input value={editData.methods || ""} onChange={(e) => setEditData({...editData, methods: e.target.value})} />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label>Ablauf</Label>
-                <Textarea rows={5} value={editData.procedure || ""} onChange={(e) => setEditData({...editData, procedure: e.target.value})} />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label>Coaching-Punkte</Label>
-                <Textarea rows={5} value={editData.coaching || ""} onChange={(e) => setEditData({...editData, coaching: e.target.value})} />
-              </div>
-            </div>
-          )}
-          <DialogFooter className="flex justify-between w-full sm:justify-between">
-            <div className="flex gap-2">
-              {onEditGraphic && editData?.canvasState && (
-                <Button variant="outline" className="gap-2" onClick={() => {
-                  setIsEditModalOpen(false);
-                  onEditGraphic(editData as Exercise);
-                }}>
-                  <PenTool size={16} /> Grafik bearbeiten
-                </Button>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>Abbrechen</Button>
-              <Button onClick={saveEdit}>Speichern</Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

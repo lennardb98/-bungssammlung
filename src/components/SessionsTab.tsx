@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile } from "@/types";
+import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -19,6 +20,8 @@ export function SessionsTab() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [isCreating, setIsCreating] = useState(false);
+  const [viewType, setViewType] = useState<"grid" | "calendar">("calendar");
+  const [currentMonth, setCurrentMonth] = useState(new Date());
   
   // Form state
   const [title, setTitle] = useState("");
@@ -433,9 +436,37 @@ export function SessionsTab() {
   const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean))) as string[];
   const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[];
 
-  const [filterTeam, setFilterTeam] = useState<string>("");
+  const [filterTeams, setFilterTeams] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("sessions_filter_teams");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [filterStartDate, setFilterStartDate] = useState<string>("");
   const [filterEndDate, setFilterEndDate] = useState<string>("");
+
+  const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
+  const teamDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("sessions_filter_teams", JSON.stringify(filterTeams));
+    } catch (e) {
+      console.error("Error saving teams filter:", e);
+    }
+  }, [filterTeams]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (teamDropdownRef.current && !teamDropdownRef.current.contains(event.target as Node)) {
+        setIsTeamDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const filteredSessions = sessions.filter(session => {
     // Role-based visibility logic
@@ -449,7 +480,7 @@ export function SessionsTab() {
     
     if (!canSee) return false;
 
-    if (filterTeam && session.team !== filterTeam) return false;
+    if (filterTeams.length > 0 && (!session.team || !filterTeams.includes(session.team))) return false;
     if (filterStartDate && session.date < filterStartDate) return false;
     if (filterEndDate && session.date > filterEndDate) return false;
     return true;
@@ -742,17 +773,85 @@ export function SessionsTab() {
           <p className="text-muted-foreground">Plane deine Trainings und kombiniere Übungen.</p>
         </div>
         {!isCreating && (
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto flex-wrap">
-            <select
-              className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              value={filterTeam}
-              onChange={(e) => setFilterTeam(e.target.value)}
-            >
-              <option value="">Alle Mannschaften</option>
-              {uniqueTeams.map(team => (
-                <option key={team} value={team}>{team}</option>
-              ))}
-            </select>
+          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto flex-wrap items-center">
+            <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewType("grid")}
+                className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "grid" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                <Grid size={14} /> Liste
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewType("calendar")}
+                className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "calendar" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                <Calendar size={14} /> Kalender
+              </Button>
+            </div>
+
+            <div className="relative" ref={teamDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
+                className="flex items-center justify-between gap-2 px-3 py-2 border border-slate-200 rounded-md text-sm bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700 w-full sm:w-[180px] md:w-[200px] select-none cursor-pointer h-[38px]"
+              >
+                <span className="truncate">
+                  {filterTeams.length === 0
+                    ? "Alle Mannschaften"
+                    : filterTeams.length === 1
+                    ? filterTeams[0]
+                    : `${filterTeams.length} Mannschaften`}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-slate-450 transition-transform shrink-0 ${isTeamDropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {isTeamDropdownOpen && (
+                <div id="team-filter-dropdown" className="absolute left-0 mt-1 z-50 w-64 bg-white border border-slate-200 rounded-lg shadow-lg py-1.5 max-h-60 overflow-y-auto">
+                  <div className="px-3 py-1.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Mannschaften</span>
+                    <button
+                      type="button"
+                      onClick={() => setFilterTeams([])}
+                      className="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 transition"
+                    >
+                      Alle abwählen
+                    </button>
+                  </div>
+                  <div className="px-1 py-1 space-y-0.5">
+                    {uniqueTeams.map((teamName) => {
+                      const isChecked = filterTeams.includes(teamName);
+                      return (
+                        <label
+                          key={teamName}
+                          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-sm font-medium cursor-pointer select-none transition-colors w-full"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {
+                              if (isChecked) {
+                                setFilterTeams(filterTeams.filter((t) => t !== teamName));
+                              } else {
+                                setFilterTeams([...filterTeams, teamName]);
+                              }
+                            }}
+                            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                          <span className="truncate text-slate-700">{teamName}</span>
+                        </label>
+                      );
+                    })}
+                    {uniqueTeams.length === 0 && (
+                      <div className="text-center py-4 text-xs text-slate-400 italic">Keine Mannschaften vorhanden</div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <Input
                 type="date"
@@ -1472,6 +1571,173 @@ export function SessionsTab() {
             </div>
           </CardContent>
         </Card>
+      ) : viewType === "calendar" ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
+                className="h-9 w-9 cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <h3 className="text-xl font-bold text-slate-800 min-w-[150px] text-center capitalize">
+                {currentMonth.toLocaleString('de-DE', { month: 'long', year: 'numeric' })}
+              </h3>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
+                className="h-9 w-9 cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCurrentMonth(new Date())}
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold cursor-pointer"
+              >
+                Heute
+              </Button>
+            </div>
+
+            <div className="text-xs text-slate-500 font-medium">
+              Tipp: Klicke auf ein Datum, um direkt eine Einheit für diesen Tag zu planen.
+            </div>
+          </div>
+
+          {/* Weekday headers */}
+          <div className="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold text-slate-500">
+            {["MO", "DI", "MI", "DO", "FR", "SA", "SO"].map((day) => (
+              <div key={day} className="py-2 bg-slate-50 rounded-lg">
+                {day}
+              </div>
+            ))}
+          </div>
+
+          {/* Calendar days grid */}
+          <div className="grid grid-cols-7 gap-2">
+            {(() => {
+              const formatDateLocal = (d: Date) => {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+              };
+
+              const isToday = (d: Date) => {
+                const today = new Date();
+                return d.getDate() === today.getDate() &&
+                       d.getMonth() === today.getMonth() &&
+                       d.getFullYear() === today.getFullYear();
+              };
+
+              const year = currentMonth.getFullYear();
+              const month = currentMonth.getMonth();
+
+              const firstDayOfMonth = new Date(year, month, 1);
+              let startDayOfWeek = firstDayOfMonth.getDay();
+              startDayOfWeek = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
+
+              const numDaysInMonth = new Date(year, month + 1, 0).getDate();
+              const prevMonthNumDays = new Date(year, month, 0).getDate();
+
+              const prevMonthDays = [];
+              for (let i = startDayOfWeek - 1; i >= 0; i--) {
+                prevMonthDays.push({
+                  date: new Date(year, month - 1, prevMonthNumDays - i),
+                  isCurrentMonth: false,
+                });
+              }
+
+              const currentDays = [];
+              for (let i = 1; i <= numDaysInMonth; i++) {
+                currentDays.push({
+                  date: new Date(year, month, i),
+                  isCurrentMonth: true,
+                });
+              }
+
+              const totalCells = 42;
+              const remainingCells = totalCells - (prevMonthDays.length + currentDays.length);
+              const nextMonthDays = [];
+              for (let i = 1; i <= remainingCells; i++) {
+                nextMonthDays.push({
+                  date: new Date(year, month + 1, i),
+                  isCurrentMonth: false,
+                });
+              }
+
+              const allDays = [...prevMonthDays, ...currentDays, ...nextMonthDays];
+
+              return allDays.map(({ date: dayDate, isCurrentMonth }, index) => {
+                const dayDateStr = formatDateLocal(dayDate);
+                const daySessions = filteredSessions.filter(s => s.date === dayDateStr);
+                const cellIsToday = isToday(dayDate);
+
+                return (
+                  <div
+                    key={index}
+                    onClick={() => {
+                      setDate(dayDateStr);
+                      if (filterTeams.length === 1) setTeam(filterTeams[0]);
+                      setIsCreating(true);
+                    }}
+                    className={`min-h-[110px] md:min-h-[130px] p-2 rounded-xl border transition-all flex flex-col justify-between group cursor-pointer ${
+                      isCurrentMonth
+                        ? cellIsToday
+                          ? "bg-slate-50 border-emerald-500 ring-1 ring-emerald-500/20"
+                          : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm"
+                        : "bg-slate-50/40 border-slate-100 text-slate-400 pointer-events-none opacity-50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`text-xs font-bold leading-none w-6 h-6 flex items-center justify-center rounded-full ${
+                          cellIsToday
+                            ? "bg-emerald-600 text-white"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        {dayDate.getDate()}
+                      </span>
+
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-600">
+                        <Plus className="w-3.5 h-3.5 pointer-events-none" />
+                      </span>
+                    </div>
+
+                    <div className="flex-1 mt-2 space-y-1 overflow-y-auto max-h-[75px] md:max-h-[95px] custom-scrollbar">
+                      {daySessions.map((session) => (
+                        <div
+                          key={session.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSession(session);
+                            setCurrentExerciseIndex(0);
+                            setSessionDetailTab("exercises");
+                          }}
+                          className="px-1.5 py-1 text-[10px] leading-tight font-semibold rounded bg-emerald-50 border border-emerald-100 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-250 transition-colors flex flex-col select-none shadow-[0_0.5px_1px_rgba(0,0,0,0.05)] cursor-pointer"
+                          title={`${session.title}${session.team ? ` (${session.team})` : ""}`}
+                        >
+                          <span className="truncate">{session.title}</span>
+                          {session.team && (
+                            <span className="text-[8px] text-emerald-600 font-bold truncate">
+                              {session.team}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredSessions.length === 0 ? (
@@ -1506,16 +1772,48 @@ export function SessionsTab() {
                       </div>
                     </div>
                     <div className="flex gap-1 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-600" onClick={() => {
-                        const url = `${window.location.origin}?sharedSessionId=${session.id}`;
-                        navigator.clipboard.writeText(url);
-                        setPopupConfig({
-                          isOpen: true,
-                          title: "Link kopiert!",
-                          message: "Der Link zur Trainingseinheit wurde in die Zwischenablage kopiert.",
-                          type: 'success'
-                        });
-                      }}>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-slate-400 hover:text-cyan-600" 
+                        title="Als eigenständige, offline-fähige HTML herunterladen" 
+                        onClick={() => {
+                          const sessionExs = (session.exerciseIds || []).flatMap(id => {
+                            if (Array.isArray(id)) {
+                              return id.map(subId => exercises.find(ex => ex.id === subId)).filter(Boolean);
+                            }
+                            return exercises.find(ex => ex.id === id);
+                          }).filter(Boolean) as Exercise[];
+
+                          const html = generateSessionHtml(session, sessionExs);
+                          downloadStandaloneHtml(`${session.title.replace(/\s+/g, "_")}.html`, html);
+                        }}
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-slate-400 hover:text-emerald-600" 
+                        title="Datenbankfreien Direkt-Link kopieren"
+                        onClick={() => {
+                          const sessionExs = (session.exerciseIds || []).flatMap(id => {
+                            if (Array.isArray(id)) {
+                              return id.map(subId => exercises.find(ex => ex.id === subId)).filter(Boolean);
+                            }
+                            return exercises.find(ex => ex.id === id);
+                          }).filter(Boolean) as Exercise[];
+
+                          const url = getSessionShareLink(session, sessionExs);
+                          navigator.clipboard.writeText(url);
+                          setPopupConfig({
+                            isOpen: true,
+                            title: "Direkt-Link kopiert!",
+                            message: "Der datenbankfreie Freigabelink wurde in die Zwischenablage kopiert. Er benötigt kein Login und keine Datenbankberechtigungen.",
+                            type: 'success'
+                          });
+                        }}
+                      >
                         <Share2 className="w-4 h-4" />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600" onClick={() => handleEditClick(session)}>

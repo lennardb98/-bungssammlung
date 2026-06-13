@@ -11,6 +11,7 @@ import { DesignerTab } from "./components/DesignerTab";
 import { SessionsTab } from "./components/SessionsTab";
 import { PeriodizationTab } from "./components/PeriodizationTab";
 import { SquadTab } from "./components/SquadTab";
+import { ChangingTeamsTab } from "./components/ChangingTeamsTab";
 import { SharedSessionView } from "./components/SharedSessionView";
 import { SharedPeriodizationView } from "./components/SharedPeriodizationView";
 import { SharedExerciseView } from "./components/SharedExerciseView";
@@ -18,11 +19,12 @@ import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Exercise } from "@/types";
+import { deserializeData } from "./lib/shareUtils";
 
 export default function App() {
   return (
@@ -59,6 +61,45 @@ function AppContent() {
     }
     return null;
   });
+
+  // Client-side, database-free hash sharing states
+  const [sharedExerciseData, setSharedExerciseData] = useState<any | null>(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      try {
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const d = hashParams.get("sharedExerciseData") || hashParams.get("exercise");
+        if (d) return deserializeData(d);
+      } catch (e) {
+        console.error("Error decoding exercise data from initial URL hash", e);
+      }
+    }
+    return null;
+  });
+  const [sharedSessionData, setSharedSessionData] = useState<any | null>(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      try {
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const d = hashParams.get("sharedSessionData") || hashParams.get("session");
+        if (d) return deserializeData(d);
+      } catch (e) {
+        console.error("Error decoding session data from initial URL hash", e);
+      }
+    }
+    return null;
+  });
+  const [sharedPeriodizationData, setSharedPeriodizationData] = useState<any | null>(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      try {
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const d = hashParams.get("sharedPeriodizationData") || hashParams.get("plan");
+        if (d) return deserializeData(d);
+      } catch (e) {
+        console.error("Error decoding plan data from initial URL hash", e);
+      }
+    }
+    return null;
+  });
+
   const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
   
   // Auth Form State
@@ -72,14 +113,43 @@ function AppContent() {
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    const handlePopState = () => {
+    const handleUrlState = () => {
       const params = new URLSearchParams(window.location.search);
       setSharedSessionId(params.get("sharedSessionId"));
       setSharedPeriodizationId(params.get("sharedPeriodizationId"));
       setSharedExerciseId(params.get("sharedExerciseId"));
+
+      // Hash parsing
+      const hash = window.location.hash;
+      if (hash) {
+        try {
+          const hashParams = new URLSearchParams(hash.substring(1));
+          const exData = hashParams.get("sharedExerciseData") || hashParams.get("exercise");
+          const sData = hashParams.get("sharedSessionData") || hashParams.get("session");
+          const pData = hashParams.get("sharedPeriodizationData") || hashParams.get("plan");
+
+          setSharedExerciseData(exData ? deserializeData(exData) : null);
+          setSharedSessionData(sData ? deserializeData(sData) : null);
+          setSharedPeriodizationData(pData ? deserializeData(pData) : null);
+        } catch (e) {
+          console.error("Error parsing URL hashchange or popstate", e);
+        }
+      } else {
+        setSharedExerciseData(null);
+        setSharedSessionData(null);
+        setSharedPeriodizationData(null);
+      }
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    
+    window.addEventListener('popstate', handleUrlState);
+    window.addEventListener('hashchange', handleUrlState);
+    // Bind initial query hash load
+    handleUrlState();
+
+    return () => {
+      window.removeEventListener('popstate', handleUrlState);
+      window.removeEventListener('hashchange', handleUrlState);
+    };
   }, []);
 
   if (loading) {
@@ -119,12 +189,45 @@ function AppContent() {
     }
   };
 
+  const handleGuestLogin = async () => {
+    setAuthError("");
+    try {
+      const guestEmail = "gast@coachcanvas.de";
+      const guestPassword = "gastcoachcanvas";
+      
+      try {
+        await signInWithEmail(guestEmail, guestPassword);
+      } catch (signInErr: any) {
+        if (signInErr.code === 'auth/user-not-found' || signInErr.code === 'auth/invalid-credential') {
+          await signUpWithEmail(guestEmail, guestPassword, "Gast-Trainer");
+        } else {
+          throw signInErr;
+        }
+      }
+    } catch (err: any) {
+      console.error("Guest login failed:", err);
+      setAuthError("Fehler beim Erstellen des Gast-Zugangs: " + err.message);
+    }
+  };
+
+  if (sharedPeriodizationData) {
+    return <SharedPeriodizationView planData={sharedPeriodizationData} />;
+  }
+
   if (sharedPeriodizationId) {
     return <SharedPeriodizationView planId={sharedPeriodizationId} />;
   }
 
+  if (sharedSessionData) {
+    return <SharedSessionView sessionData={sharedSessionData} />;
+  }
+
   if (sharedSessionId) {
     return <SharedSessionView sessionId={sharedSessionId} />;
+  }
+
+  if (sharedExerciseData) {
+    return <SharedExerciseView exerciseData={sharedExerciseData} />;
   }
 
   if (sharedExerciseId) {
@@ -197,10 +300,17 @@ function AppContent() {
             <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
           </div>
 
-          <Button onClick={signIn} variant="outline" className="w-full h-12 rounded-xl font-bold gap-3 border-slate-200 hover:bg-slate-50 transition-all">
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
-            Mit Google anmelden
-          </Button>
+          <div className="space-y-3">
+            <Button onClick={signIn} variant="outline" className="w-full h-12 rounded-xl font-bold gap-3 border-slate-200 hover:bg-slate-50 transition-all">
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
+              Mit Google anmelden
+            </Button>
+
+            <Button onClick={handleGuestLogin} variant="secondary" className="w-full h-12 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl font-extrabold gap-2 transition-all shadow-sm">
+              <Shuffle className="w-4 h-4 text-emerald-550" />
+              Ohne Anmeldung fortfahren (Gast-Modus)
+            </Button>
+          </div>
 
           <p className="text-center text-sm text-slate-500">
             {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits ein Konto?'}
@@ -287,6 +397,7 @@ function AppContent() {
           {isSuperuser && (
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
           )}
+          <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
         </nav>
 
         <div className="pt-6 mt-6 border-t border-slate-100">
@@ -337,6 +448,7 @@ function AppContent() {
           {isSuperuser && (
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
           )}
+          <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
           <div className="mt-auto pt-6 border-t border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
@@ -361,6 +473,7 @@ function AppContent() {
           {activeTab === "sessions" && <SessionsTab />}
           {activeTab === "periodization" && <PeriodizationTab />}
           {activeTab === "squad" && <SquadTab />}
+          {activeTab === "changing-teams" && <ChangingTeamsTab />}
           {activeTab === "designer" && (
             <div className="hidden md:block">
               <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />

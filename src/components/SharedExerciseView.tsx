@@ -3,7 +3,8 @@ import { getExerciseByIdAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer } from 'lucide-react';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer, Share2, Check, ArrowLeft } from 'lucide-react';
+import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
   state = { hasError: false, error: null as Error | null };
@@ -32,34 +33,58 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
-function SharedExerciseContent({ exerciseId }: { exerciseId: string }) {
-  const [exercise, setExercise] = useState<Exercise | null>(null);
+function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: string; exerciseData?: Exercise }) {
+  const { user } = useAuth();
+  const [exercise, setExercise] = useState<Exercise | null>(exerciseData || null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!exerciseData);
+  const [copied, setCopied] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
 
   useEffect(() => {
+    if (exerciseData) {
+      setExercise(exerciseData);
+      setLoading(false);
+      return;
+    }
+    if (!exerciseId) return;
+
     const loadExerciseData = async () => {
       setLoading(true);
+      setErrorDetails(null);
       try {
         const foundEx = await getExerciseByIdAsync(exerciseId);
         if (foundEx) {
           setExercise(foundEx);
           if (foundEx.trainerId) {
-            const profiles = await getUserProfilesByIdsAsync([foundEx.trainerId]);
-            if (profiles.length > 0) {
-              setProfile(profiles[0]);
+            try {
+              const profiles = await getUserProfilesByIdsAsync([foundEx.trainerId]);
+              if (profiles.length > 0) {
+                setProfile(profiles[0]);
+              }
+            } catch (pErr) {
+              console.error("Error loading profile for exercise:", pErr);
             }
           }
+        } else {
+          setErrorDetails("Die angeforderte Übung existiert nicht in der Datenbank.");
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Error loading shared exercise data:", err);
+        setErrorDetails(err?.message || String(err));
       } finally {
         setLoading(false);
       }
     };
 
     loadExerciseData();
-  }, [exerciseId]);
+  }, [exerciseId, exerciseData]);
+
+  const handleShareClick = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handlePrint = () => {
     window.print();
@@ -75,14 +100,37 @@ function SharedExerciseContent({ exerciseId }: { exerciseId: string }) {
   }
 
   if (!exercise) {
-    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Übung wurde nicht gefunden.</div>;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-8 text-center space-y-4">
+        <div className="w-16 h-16 text-slate-300 flex items-center justify-center bg-slate-100 rounded-full">
+          <Target className="w-8 h-8 text-slate-400" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-800">Übung wurde nicht gefunden</h2>
+        <p className="text-slate-500 max-w-md">Die Übung konnte nicht geladen werden oder existiert nicht.</p>
+
+        {errorDetails && (
+          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+            <span className="font-bold block mb-1">Fehlerdetails:</span>
+            {errorDetails}
+          </div>
+        )}
+
+        <Button 
+          variant="outline" 
+          onClick={() => window.location.search = ''} 
+          className="border-slate-200 mt-4 rounded-xl"
+        >
+          Zurück zur Startseite
+        </Button>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8 print:bg-white print:p-0">
       <div className="max-w-4xl mx-auto space-y-8 print:space-y-4">
         {/* Top Header */}
-        <div className="flex items-center justify-between print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
           <div className="flex items-center gap-4">
             <img 
               src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
@@ -95,10 +143,37 @@ function SharedExerciseContent({ exerciseId }: { exerciseId: string }) {
               <p className="text-slate-500 font-medium">Geteilte Trainingsübung</p>
             </div>
           </div>
-          <Button onClick={handlePrint} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
-            <Printer className="w-4 h-4" />
-            Übung drucken / PDF
-          </Button>
+          
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button 
+              onClick={handleShareClick}
+              variant="default"
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4"
+            >
+              {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+              {copied ? "Link kopiert!" : "Übung teilen"}
+            </Button>
+
+            <Button 
+              onClick={handlePrint} 
+              variant="outline" 
+              className="flex items-center gap-2 border-slate-250 hover:bg-slate-50 text-slate-705 font-bold rounded-xl h-10 px-4 transition-all"
+            >
+              <Printer className="w-4 h-4 text-slate-500" />
+              Drucken
+            </Button>
+
+            {user && (
+              <Button 
+                variant="outline"
+                onClick={() => window.location.search = ''}
+                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+                Zurück zur App
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Print-Only Header */}
@@ -246,10 +321,10 @@ function SharedExerciseContent({ exerciseId }: { exerciseId: string }) {
   );
 }
 
-export function SharedExerciseView({ exerciseId }: { exerciseId: string }) {
+export function SharedExerciseView({ exerciseId, exerciseData }: { exerciseId?: string; exerciseData?: Exercise }) {
   return (
     <ErrorBoundary>
-      <SharedExerciseContent exerciseId={exerciseId} />
+      <SharedExerciseContent exerciseId={exerciseId} exerciseData={exerciseData} />
     </ErrorBoundary>
   );
 }

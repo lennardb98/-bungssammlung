@@ -2,7 +2,9 @@ import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'rea
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, Users, FileText, Activity, Target, RefreshCcw, Lightbulb, Clock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Calendar, Users, FileText, Activity, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft } from 'lucide-react';
+import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
   state = { hasError: false, error: null as Error | null };
@@ -31,15 +33,27 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
-function SharedSessionContent({ sessionId }: { sessionId: string }) {
-  const [session, setSession] = useState<TrainingSession | null>(null);
-  const [exercises, setExercises] = useState<Exercise[]>([]);
+function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] } }) {
+  const { user } = useAuth();
+  const [session, setSession] = useState<TrainingSession | null>(sessionData || null);
+  const [exercises, setExercises] = useState<Exercise[]>(sessionData?.exercises || []);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!sessionData);
+  const [copied, setCopied] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
 
   useEffect(() => {
+    if (sessionData) {
+      setSession(sessionData);
+      setExercises(sessionData.exercises || []);
+      setLoading(false);
+      return;
+    }
+    if (!sessionId) return;
+
     const loadSessionData = async () => {
       setLoading(true);
+      setErrorDetails(null);
       try {
         const foundSession = await getSessionByIdAsync(sessionId);
         if (foundSession) {
@@ -51,30 +65,49 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
           ).filter(id => typeof id === 'string' && !id.startsWith('text:')) as string[];
           
           if (allExIds.length > 0) {
-            const foundExercises = await getExercisesByIdsAsync(allExIds);
-            setExercises(foundExercises);
-            
-            // Get unique trainer IDs
-            const trainerIds = Array.from(new Set(foundExercises.map(ex => ex.trainerId).filter(Boolean))) as string[];
-            if (trainerIds.length > 0) {
-              const profiles = await getUserProfilesByIdsAsync(trainerIds);
-              setAllUsers(profiles);
+            try {
+              const foundExercises = await getExercisesByIdsAsync(allExIds);
+              setExercises(foundExercises);
+              
+              // Get unique trainer IDs
+              const trainerIds = Array.from(new Set(foundExercises.map(ex => ex.trainerId).filter(Boolean))) as string[];
+              if (trainerIds.length > 0) {
+                const profiles = await getUserProfilesByIdsAsync(trainerIds);
+                setAllUsers(profiles);
+              }
+            } catch (exErr: any) {
+              console.error("Error loading exercises for session:", exErr);
+              // Store exercise error info, but don't fail session load completely
+              setErrorDetails(prev => (prev ? prev + "\n" : "") + "Fehler beim Laden der Übungen: " + (exErr.message || String(exErr)));
             }
           }
+        } else {
+          setErrorDetails("Die angeforderte Trainingseinheit existiert nicht in der Datenbank.");
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Error loading shared session data:", err);
+        setErrorDetails(err?.message || String(err));
       } finally {
         setLoading(false);
       }
     };
 
     loadSessionData();
-  }, [sessionId]);
+  }, [sessionId, sessionData]);
 
   const getTrainerName = (ex: Exercise) => {
     const user = allUsers.find(u => u.uid === ex.trainerId);
     return user ? (user.displayName || user.email) : (ex.trainer || "Unbekannt");
+  };
+
+  const handleShareClick = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   if (loading) {
@@ -82,7 +115,30 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
   }
 
   if (!session) {
-    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Trainingseinheit nicht gefunden.</div>;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-8 text-center space-y-4">
+        <div className="w-16 h-16 text-slate-300 flex items-center justify-center bg-slate-100 rounded-full">
+          <FileText className="w-8 h-8 text-slate-400" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-800">Trainingseinheit nicht gefunden</h2>
+        <p className="text-slate-500 max-w-md">Die Trainingseinheit konnte nicht geladen werden oder existiert nicht.</p>
+        
+        {errorDetails && (
+          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+            <span className="font-bold block mb-1">Fehlerdetails:</span>
+            {errorDetails}
+          </div>
+        )}
+
+        <Button 
+          variant="outline" 
+          onClick={() => window.location.search = ''} 
+          className="border-slate-200 mt-4 rounded-xl"
+        >
+          Zurück zur Startseite
+        </Button>
+      </div>
+    );
   }
 
   const totalDuration = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
@@ -90,16 +146,51 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
   return (
     <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="flex items-center gap-4 mb-8">
-          <img 
-            src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-            alt="CoachCanvas Logo" 
-            className="h-14 w-auto object-contain rounded-xl"
-            referrerPolicy="no-referrer"
-          />
-          <div>
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-            <p className="text-slate-500 font-medium hidden sm:block">Geteilte Trainingseinheit</p>
+        
+        {/* Top Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 print:hidden">
+          <div className="flex items-center gap-4">
+            <img 
+              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+              alt="CoachCanvas Logo" 
+              className="h-14 w-auto object-contain rounded-xl"
+              referrerPolicy="no-referrer"
+            />
+            <div>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+              <p className="text-slate-500 font-medium hidden sm:block">Geteilte Trainingseinheit</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button 
+              onClick={handleShareClick}
+              variant="default"
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4"
+            >
+              {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+              {copied ? "Link kopiert!" : "Einheit teilen"}
+            </Button>
+
+            <Button 
+              onClick={handlePrint} 
+              variant="outline" 
+              className="flex items-center gap-2 border-slate-250 hover:bg-slate-50 text-slate-705 font-bold rounded-xl h-10 px-4 transition-all"
+            >
+              <Printer className="w-4 h-4 text-slate-500" />
+              Drucken
+            </Button>
+
+            {user && (
+              <Button 
+                variant="outline"
+                onClick={() => window.location.search = ''}
+                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+                Zurück zur App
+              </Button>
+            )}
           </div>
         </div>
 
@@ -373,10 +464,10 @@ function SharedSessionContent({ sessionId }: { sessionId: string }) {
   );
 }
 
-export function SharedSessionView({ sessionId }: { sessionId: string }) {
+export function SharedSessionView({ sessionId, sessionData }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] } }) {
   return (
     <ErrorBoundary>
-      <SharedSessionContent sessionId={sessionId} />
+      <SharedSessionContent sessionId={sessionId} sessionData={sessionData} />
     </ErrorBoundary>
   );
 }

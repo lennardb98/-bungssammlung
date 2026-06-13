@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Exercise } from '@/types';
+import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from '../lib/shareUtils';
 import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -17,7 +18,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
 
   const handleShare = () => {
     try {
-      const url = `${window.location.origin}?sharedExerciseId=${exercise.id}`;
+      const url = getExerciseShareLink(exercise);
       navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -166,6 +167,17 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
         </div>
         <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end gap-3 print:hidden">
           <Button onClick={onClose} variant="outline" className="rounded-xl font-semibold">Schließen</Button>
+          <Button 
+            onClick={() => {
+              const html = generateExerciseHtml(exercise);
+              downloadStandaloneHtml(`${exercise.name.replace(/\s+/g, "_")}.html`, html);
+            }} 
+            variant="outline" 
+            className="flex items-center gap-2 border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-xl transition-all h-10 px-4"
+            title="Als eigenständige, offline-fähige HTML-Datei herunterladen"
+          >
+            <span className="text-sm">📥</span> HTML exportieren
+          </Button>
           <Button onClick={handleShare} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
             {copied ? (
               <>

@@ -15,6 +15,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   isSuperuser: boolean;
   isAdmin: boolean;
+  isGuest: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,18 +41,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(firebaseUser);
       
       if (firebaseUser) {
+        const isSuperuserEmail = firebaseUser.email === '24lennardb@gmail.com';
+        const isGuestEmail = firebaseUser.email === 'gast@coachcanvas.de';
+
         // Subscribe to user profile
         const userDocRef = doc(db, 'users', firebaseUser.uid);
         const unsubProfile = onSnapshot(userDocRef, async (docSnap) => {
           if (docSnap.exists()) {
-            setProfile(docSnap.data() as UserProfile);
+            let profileData = docSnap.data() as UserProfile;
+            if (isGuestEmail) {
+              profileData = {
+                ...profileData,
+                role: 'trainer',
+                displayName: 'Gast-Trainer',
+                canSeeAllExercises: true,
+                canSeeAllSessions: true
+              };
+            }
+            setProfile(profileData);
           } else {
             // Check for invitation
             const invitation = await checkInvitation(firebaseUser.email || '');
-            const isSuperuserEmail = firebaseUser.email === '24lennardb@gmail.com';
 
-            if (!invitation && !isSuperuserEmail) {
-              // No invitation and not superuser -> sign out and throw error
+            if (!invitation && !isSuperuserEmail && !isGuestEmail) {
+              // No invitation and not superuser and not guest -> sign out and throw error
               await signOut(auth);
               setLoading(false);
               return;
@@ -61,10 +74,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const newProfile: UserProfile = {
               uid: firebaseUser.uid,
               email: firebaseUser.email || '',
-              displayName: firebaseUser.displayName || '',
-              role: isSuperuserEmail ? 'superuser' : (invitation?.role || 'trainer'),
+              displayName: isGuestEmail ? 'Gast-Trainer' : (firebaseUser.displayName || ''),
+              role: isSuperuserEmail ? 'superuser' : (isGuestEmail ? 'trainer' : (invitation?.role || 'trainer')),
               createdAt: Date.now(),
-              visibleTrainers: []
+              visibleTrainers: [],
+              canSeeAllExercises: isGuestEmail ? true : undefined,
+              canSeeAllSessions: isGuestEmail ? true : undefined,
             };
             await setDoc(userDocRef, newProfile);
             setProfile(newProfile);
@@ -105,9 +120,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isSuperuser = profile?.role === 'superuser' || user?.email === '24lennardb@gmail.com';
   const isAdmin = isSuperuser || profile?.role === 'admin';
+  const isGuest = user?.email === 'gast@coachcanvas.de';
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser, isAdmin }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser, isAdmin, isGuest }}>
       {children}
     </AuthContext.Provider>
   );
