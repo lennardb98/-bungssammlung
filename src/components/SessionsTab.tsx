@@ -927,7 +927,7 @@ export function SessionsTab() {
                   <Button variant="outline" size="sm" className="gap-2" onClick={() => setSelectedExerciseIds(prev => [...prev, ["", ""]])}>
                     <Users size={14} /> Gruppen-Split
                   </Button>
-                  <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => setSelectedExerciseIds(prev => [...prev, `text:Abschluss: Freies Spiel` ])}>
+                  <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => setSelectedExerciseIds(prev => [...prev, `text:` ])}>
                     <FileText size={14} /> Freitext hinzufügen
                   </Button>
                   <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
@@ -1110,24 +1110,45 @@ export function SessionsTab() {
                                 const customText = splitId.substring(5);
                                 return (
                                   <div key={splitIdx} className="flex-1 border border-blue-200 bg-blue-50/30 rounded-md p-2 flex flex-col gap-2">
-                                    <div className="text-xs font-medium text-blue-500 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
+                                    <div className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
                                     <div className="flex items-start gap-2">
-                                      <div className="w-10 h-10 rounded bg-blue-100 flex items-center justify-center shrink-0">
-                                        <FileText className="w-5 h-5 text-blue-500" />
+                                      <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center shrink-0">
+                                        <FileText className="w-4 h-4 text-blue-500" />
                                       </div>
                                       <div className="flex-1">
                                         <Input 
                                           value={customText} 
                                           onChange={(e) => {
+                                            const oldId = splitId;
+                                            const newId = `text:${e.target.value}`;
                                             setSelectedExerciseIds(prev => {
                                               const newIds = [...prev];
                                               const split = [...(newIds[index] as string[])];
-                                              split[splitIdx] = `text:${e.target.value}`;
+                                              split[splitIdx] = newId;
                                               newIds[index] = split;
                                               return newIds;
                                             });
+                                            
+                                            // Migrate notes & durations
+                                            if (exerciseNotes[oldId]) {
+                                              setExerciseNotes(prev => {
+                                                const updated = { ...prev };
+                                                updated[newId] = updated[oldId];
+                                                delete updated[oldId];
+                                                return updated;
+                                              });
+                                            }
+                                            if (exerciseDurations[oldId]) {
+                                              setExerciseDurations(prev => {
+                                                const updated = { ...prev };
+                                                updated[newId] = updated[oldId];
+                                                delete updated[oldId];
+                                                return updated;
+                                              });
+                                            }
                                           }}
                                           className="h-7 text-xs bg-white border-blue-100"
+                                          placeholder="Freitext Übung beschreiben..."
                                         />
                                       </div>
                                       <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" onClick={() => {
@@ -1141,6 +1162,22 @@ export function SessionsTab() {
                                       }}>
                                         <X className="w-3 h-3" />
                                       </Button>
+                                    </div>
+                                    <div className="flex flex-col gap-1 mt-1">
+                                      <Input 
+                                        placeholder="Notizen zum Freitext..." 
+                                        value={exerciseNotes[splitId] || ""}
+                                        onChange={(e) => setExerciseNotes(prev => ({ ...prev, [splitId]: e.target.value }))}
+                                        className="h-6 text-[10px] bg-white border-blue-100"
+                                      />
+                                      <Input 
+                                        type="number"
+                                        min="1"
+                                        placeholder="Dauer (Min.)" 
+                                        value={exerciseDurations[splitId] || ""}
+                                        onChange={(e) => setExerciseDurations(prev => ({ ...prev, [splitId]: e.target.value ? Number(e.target.value) : 0 }))}
+                                        className="h-6 text-[10px] bg-white border-blue-100"
+                                      />
                                     </div>
                                   </div>
                                 );
@@ -1171,17 +1208,43 @@ export function SessionsTab() {
                                       </Button>
                                     </div>
                                   ) : (
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
-                                      className="w-full h-10 text-xs border-dashed"
-                                      onClick={() => {
-                                        setSplitTarget({ index, splitIdx });
-                                        setIsExerciseModalOpen(true);
-                                      }}
-                                    >
-                                      <Plus className="w-3 h-3 mr-1" /> Übung wählen
-                                    </Button>
+                                    <div className="flex flex-col gap-1.5 w-full">
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        className="w-full h-8 text-xs border-dashed"
+                                        onClick={() => {
+                                          setSplitTarget({ index, splitIdx });
+                                          setIsExerciseModalOpen(true);
+                                        }}
+                                      >
+                                        <Plus className="w-2.5 h-2.5 mr-1" /> Übung wählen
+                                      </Button>
+                                      
+                                      <div className="relative flex items-center">
+                                        <div className="absolute inset-0 flex items-center">
+                                          <span className="w-full border-t border-slate-200" />
+                                        </div>
+                                        <span className="relative flex-shrink-0 mx-auto px-2 text-[9px] font-bold text-slate-400 bg-white uppercase">Oder</span>
+                                      </div>
+
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        className="w-full h-8 text-xs border-dashed text-blue-600 border-blue-200 hover:bg-blue-50/50"
+                                        onClick={() => {
+                                          setSelectedExerciseIds(prev => {
+                                            const newIds = [...prev];
+                                            const split = [...(newIds[index] as string[])];
+                                            split[splitIdx] = `text:`;
+                                            newIds[index] = split;
+                                            return newIds;
+                                          });
+                                        }}
+                                      >
+                                        <FileText className="w-2.5 h-2.5 mr-1 text-blue-500" /> Freitext hinzufügen
+                                      </Button>
+                                    </div>
                                   )}
                                   {ex && (
                                     <div className="flex flex-col gap-1 mt-1">
@@ -1234,14 +1297,34 @@ export function SessionsTab() {
                                 <Input 
                                   value={customText} 
                                   onChange={(e) => {
+                                    const oldId = id;
+                                    const newId = `text:${e.target.value}`;
                                     setSelectedExerciseIds(prev => {
                                       const newIds = [...prev];
-                                      newIds[index] = `text:${e.target.value}`;
+                                      newIds[index] = newId;
                                       return newIds;
                                     });
+                                    
+                                    // Migrate notes & durations
+                                    if (exerciseNotes[oldId]) {
+                                      setExerciseNotes(prev => {
+                                        const updated = { ...prev };
+                                        updated[newId] = updated[oldId];
+                                        delete updated[oldId];
+                                        return updated;
+                                      });
+                                    }
+                                    if (exerciseDurations[oldId]) {
+                                      setExerciseDurations(prev => {
+                                        const updated = { ...prev };
+                                        updated[newId] = updated[oldId];
+                                        delete updated[oldId];
+                                        return updated;
+                                      });
+                                    }
                                   }}
                                   className="h-9 font-semibold text-slate-900 bg-white border-blue-100"
-                                  placeholder="z.B. 6vs6 freies Spiel zum Abschluss..."
+                                  placeholder="Freitext Übung beschreiben..."
                                 />
                               </div>
                             </div>

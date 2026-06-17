@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
-import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan } from "@/lib/db";
+import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay } from "@/types";
 import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -475,14 +475,9 @@ export function PeriodizationTab() {
     if (!activePlan) return;
     setSharing(true);
     try {
-      // Gather referenced exercises and sessions
-      const refExIds = Array.from(new Set(activePlan.weeks?.flatMap((w: any) => w.exerciseIds || []) || [])) as string[];
-      const refSessionIds = Array.from(new Set(activePlan.weeks?.flatMap((w: any) => w.sessionIds || []) || [])) as string[];
-
-      const planExs = exercises.filter(ex => refExIds.includes(ex.id || ''));
-      const planSess = sessions.filter(s => refSessionIds.includes(s.id || ''));
-
-      const link = getPeriodizationShareLink(activePlan, planExs, planSess);
+      // Save the plan to the public read-only shared_plans collection
+      const sharedId = await sharePeriodizationPlanAsync(activePlan, user?.uid || 'anonymous');
+      const link = `${window.location.origin}/?sharedPeriodizationId=${sharedId}`;
       setSharedLink(link);
       setIsShareModalOpen(true);
     } catch (err: any) {

@@ -38,13 +38,20 @@ export function deserializeData(str: string): any {
 
 // Generate URL hashes for offline/direct access
 export function getExerciseShareLink(exercise: Exercise): string {
-  // We clean up large unneeded properties if any to keep url size down, but keep image/frames
+  if (exercise.id) {
+    return `${window.location.origin}/?sharedExerciseId=${exercise.id}`;
+  }
+  // Fallback to long format if no database ID exists
   const cleanExercise = { ...exercise };
   const payload = serializeData(cleanExercise);
   return `${window.location.origin}/#sharedExerciseData=${payload}`;
 }
 
 export function getSessionShareLink(session: TrainingSession, exercises: Exercise[]): string {
+  if (session.id) {
+    return `${window.location.origin}/?sharedSessionId=${session.id}`;
+  }
+  // Fallback to long format if no database ID exists
   const payloadData = {
     ...session,
     exercises // embed full exercises for complete database-free rendering
@@ -54,6 +61,10 @@ export function getSessionShareLink(session: TrainingSession, exercises: Exercis
 }
 
 export function getPeriodizationShareLink(plan: any, exercises: Exercise[], sessions: TrainingSession[]): string {
+  if (plan.id) {
+    return `${window.location.origin}/?sharedPeriodizationId=${plan.id}`;
+  }
+  // Fallback to long format if no database ID exists
   const payloadData = {
     ...plan,
     exercises, // embed full referenced exercises

@@ -101,6 +101,7 @@ function AppContent() {
   });
 
   const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
+  const [isGuestLoggingIn, setIsGuestLoggingIn] = useState(false);
   
   // Auth Form State
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -152,10 +153,57 @@ function AppContent() {
     };
   }, []);
 
-  if (loading) {
+  const handleGuestLogin = async () => {
+    setAuthError("");
+    try {
+      const guestEmail = "gast@coachcanvas.de";
+      const guestPassword = "gastcoachcanvas";
+      
+      try {
+        await signInWithEmail(guestEmail, guestPassword);
+      } catch (signInErr: any) {
+        if (signInErr.code === 'auth/user-not-found' || signInErr.code === 'auth/invalid-credential') {
+          await signUpWithEmail(guestEmail, guestPassword, "Gast-Trainer");
+        } else {
+          throw signInErr;
+        }
+      }
+    } catch (err: any) {
+      console.error("Guest login failed:", err);
+      setAuthError("Fehler beim Erstellen des Gast-Zugangs: " + err.message);
+    }
+  };
+
+  useEffect(() => {
+    if (!loading && !user) {
+      const hasSharedId = sharedSessionId || sharedPeriodizationId || sharedExerciseId;
+      if (hasSharedId) {
+        const autoLogin = async () => {
+          setIsGuestLoggingIn(true);
+          try {
+            await handleGuestLogin();
+          } catch (e) {
+            console.error("Auto guest login error:", e);
+          } finally {
+            setIsGuestLoggingIn(false);
+          }
+        };
+        autoLogin();
+      }
+    }
+  }, [loading, user, sharedSessionId, sharedPeriodizationId, sharedExerciseId]);
+
+  if (loading || isGuestLoggingIn) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">
-        <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 font-sans">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+          {isGuestLoggingIn && (
+            <p className="text-sm font-semibold text-emerald-600 animate-pulse">
+              Gastzugang wird verbunden...
+            </p>
+          )}
+        </div>
       </div>
     );
   }
@@ -186,27 +234,6 @@ function AppContent() {
       } else {
         setAuthError(err.message);
       }
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    setAuthError("");
-    try {
-      const guestEmail = "gast@coachcanvas.de";
-      const guestPassword = "gastcoachcanvas";
-      
-      try {
-        await signInWithEmail(guestEmail, guestPassword);
-      } catch (signInErr: any) {
-        if (signInErr.code === 'auth/user-not-found' || signInErr.code === 'auth/invalid-credential') {
-          await signUpWithEmail(guestEmail, guestPassword, "Gast-Trainer");
-        } else {
-          throw signInErr;
-        }
-      }
-    } catch (err: any) {
-      console.error("Guest login failed:", err);
-      setAuthError("Fehler beim Erstellen des Gast-Zugangs: " + err.message);
     }
   };
 
