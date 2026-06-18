@@ -332,6 +332,8 @@ export function ChangingTeamsTab() {
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showResetStatsConfirm, setShowResetStatsConfirm] = useState(false);
+  const [showResetFullConfirm, setShowResetFullConfirm] = useState(false);
 
   const clearAllPlayers = () => {
     if (showClearConfirm) {
@@ -341,6 +343,52 @@ export function ChangingTeamsTab() {
     } else {
       setShowClearConfirm(true);
       setTimeout(() => setShowClearConfirm(false), 3000);
+    }
+  };
+
+  const resetTournamentStatsOnly = () => {
+    if (showResetStatsConfirm) {
+      setPlayers(prev => prev.map(p => ({
+        ...p,
+        gamesPlayed: 0,
+        pauseCount: 0,
+        lastPausedRound: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        goals: 0,
+        individualGoals: 0,
+        points: 0,
+        lastFieldIndex: null,
+        consecutiveFieldCount: 0,
+        fieldStats: {},
+        partners: {},
+      })));
+      setRound(1);
+      setActiveMatches([]);
+      setPausedPlayers([]);
+      setView('setup');
+      addToast("Turnier-Tabelle und Statistiken wurden auf 0 zurückgesetzt. Spieler wurden behalten.", "success");
+      setShowResetStatsConfirm(false);
+    } else {
+      setShowResetStatsConfirm(true);
+      setTimeout(() => setShowResetStatsConfirm(false), 3000);
+    }
+  };
+
+  const resetTournamentFull = () => {
+    if (showResetFullConfirm) {
+      setPlayers([]);
+      setRound(1);
+      setActiveMatches([]);
+      setPausedPlayers([]);
+      setView('setup');
+      localStorage.removeItem('monster_turnier_data');
+      addToast("Turnier komplett zurückgesetzt und Kader geleert.", "info");
+      setShowResetFullConfirm(false);
+    } else {
+      setShowResetFullConfirm(true);
+      setTimeout(() => setShowResetFullConfirm(false), 3000);
     }
   };
 
@@ -1045,6 +1093,48 @@ export function ChangingTeamsTab() {
                   >
                     <Play className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
                     {round === 1 ? 'Turnier Starten' : 'Nächste Runde mischen'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Tournament Reset Options Card */}
+              <div className="bg-white rounded-3xl p-6 border border-slate-150 shadow-sm relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-red-500" />
+                <h3 className="text-md font-bold flex items-center gap-2 mb-3 text-slate-900 uppercase tracking-tight">
+                  <RotateCcw className="w-5 h-5 text-red-500 animate-spin-slow" />
+                  Turnier & Tabelle zurücksetzen
+                </h3>
+                <p className="text-xs text-slate-500 mb-6 leading-relaxed font-medium">
+                  Hier kannst du den Spielstand zurücksetzen. Wähle, ob du nur die Tabelle/Statistik löschen und die Spieler behalten oder alles komplett zurücksetzen möchtest.
+                </p>
+                
+                <div className="flex flex-col gap-3">
+                  <button 
+                    type="button"
+                    id="btn-reset-stats"
+                    onClick={resetTournamentStatsOnly}
+                    className={`w-full py-3 rounded-2xl text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 ${
+                      showResetStatsConfirm 
+                        ? 'bg-amber-500 text-white border-amber-550 shadow-md shadow-amber-500/15 animate-pulse' 
+                        : 'bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 border-emerald-100 hover:border-emerald-250'
+                    }`}
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    {showResetStatsConfirm ? 'Wirklich alle Statistiken auf 0 setzen?' : 'Tabelle & Statistik auf 0 (Kader behalten)'}
+                  </button>
+                  
+                  <button 
+                    type="button"
+                    id="btn-reset-full"
+                    onClick={resetTournamentFull}
+                    className={`w-full py-3 rounded-2xl text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 ${
+                      showResetFullConfirm 
+                        ? 'bg-red-650 text-white border-red-700 shadow-md shadow-red-650/15 animate-pulse' 
+                        : 'bg-red-50/55 hover:bg-red-50 text-red-600 border-red-100 hover:border-red-250'
+                    }`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    {showResetFullConfirm ? 'Wirklich ALLES löschen und zurücksetzen?' : 'Alles zurücksetzen (Kader leeren)'}
                   </button>
                 </div>
               </div>

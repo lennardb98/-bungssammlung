@@ -1844,7 +1844,15 @@ export function SessionsTab() {
                           {new Date(session.date).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
                         </CardDescription>
                         {(() => {
-                          const totalDuration = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
+                          const totalDuration = (session.exerciseIds || []).reduce((sum, item) => {
+                            if (Array.isArray(item)) {
+                              const maxGroup = item.reduce((max, splitId) => {
+                                return Math.max(max, Number(session.exerciseDurations?.[splitId] || 0));
+                              }, 0);
+                              return sum + maxGroup;
+                            }
+                            return sum + Number(session.exerciseDurations?.[item || ''] || 0);
+                          }, 0);
                           return (totalDuration as number) > 0 ? (
                             <CardDescription className="flex items-center gap-1">
                               <Clock className="w-3 h-3" />

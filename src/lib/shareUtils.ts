@@ -447,7 +447,15 @@ export function generateExerciseHtml(exercise: Exercise): string {
 
 // Generates Standalone HTML for a TrainingSession
 export function generateSessionHtml(session: TrainingSession, sessionExercises: Exercise[]): string {
-  const totalMin = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
+  const totalMin = (session.exerciseIds || []).reduce((sum, item) => {
+    if (Array.isArray(item)) {
+      const maxGroup = item.reduce((max, splitId) => {
+        return Math.max(max, Number(session.exerciseDurations?.[splitId] || 0));
+      }, 0);
+      return sum + maxGroup;
+    }
+    return sum + Number(session.exerciseDurations?.[item || ''] || 0);
+  }, 0);
 
   let exercisesCardsHtml = '';
   

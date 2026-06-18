@@ -141,7 +141,15 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
     );
   }
 
-  const totalDuration = Object.values(session.exerciseDurations || {}).reduce((a, b) => Number(a || 0) + Number(b || 0), 0);
+  const totalDuration = (session.exerciseIds || []).reduce((sum, item) => {
+    if (Array.isArray(item)) {
+      const maxGroup = item.reduce((max, splitId) => {
+        return Math.max(max, Number(session.exerciseDurations?.[splitId] || 0));
+      }, 0);
+      return sum + maxGroup;
+    }
+    return sum + Number(session.exerciseDurations?.[item || ''] || 0);
+  }, 0);
 
   return (
     <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8">
