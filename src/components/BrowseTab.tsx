@@ -8,16 +8,17 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
+  onCopyGraphic?: (exercise: Exercise) => void;
 }
 
-export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
+export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {}) {
   const { user, profile, isSuperuser, isAdmin } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -583,6 +584,16 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     </DialogClose>
                     <Button 
                       onClick={() => {
+                        if (onCopyGraphic) onCopyGraphic(ex);
+                      }} 
+                      variant="outline" 
+                      className="flex items-center gap-2 border-slate-200 hover:bg-slate-50 text-slate-800 font-bold rounded-xl transition-all h-10 px-4"
+                      title="Auf Basis dieser Übung eine neue erstellen"
+                    >
+                      <Copy className="w-4 h-4 text-slate-500" /> Kopieren
+                    </Button>
+                    <Button 
+                      onClick={() => {
                         const html = generateExerciseHtml(ex);
                         downloadStandaloneHtml(`${ex.name.replace(/\s+/g, "_")}.html`, html);
                       }} 
@@ -625,6 +636,19 @@ export function BrowseTab({ onEditGraphic }: BrowseTabProps = {}) {
                     {ex.isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
                   </Button>
                 )}
+                <Button 
+                  variant="secondary" 
+                  size="icon" 
+                  className="shadow-sm"
+                  title="Übung kopieren"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (onCopyGraphic) onCopyGraphic(ex);
+                  }}
+                >
+                  <Copy className="w-4 h-4" />
+                </Button>
                 <Button 
                   variant="secondary" 
                   size="icon" 

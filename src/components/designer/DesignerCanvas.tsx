@@ -13,12 +13,15 @@ interface DesignerCanvasProps {
   fieldType: string;
   useGrid: boolean;
   markDashed: boolean;
+  markShape?: string;
+  onSaveHistory?: () => void;
 }
 
 export const DesignerCanvas = forwardRef(({
-  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid, markDashed
+  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid, markDashed, markShape = 'line', onSaveHistory
 }: DesignerCanvasProps, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lastMousePosRef = useRef<{ x: number, y: number } | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [draggedElementIndex, setDraggedElementIndex] = useState<number | null>(null);
   const [draggedPointIndex, setDraggedPointIndex] = useState<number | null>(null);
@@ -150,7 +153,7 @@ export const DesignerCanvas = forwardRef(({
 
   useEffect(() => {
     render();
-  }, [elements, currentPath, draggedElementIndex, fieldType, selectedTool, useGrid]);
+  }, [elements, currentPath, draggedElementIndex, fieldType, selectedTool, useGrid, markShape]);
 
   const getMousePos = (e: React.MouseEvent) => {
     if (!canvasRef.current) return { x: 0, y: 0 };
@@ -185,7 +188,8 @@ export const DesignerCanvas = forwardRef(({
           value: elements[index].label || ''
         });
         setContextMenu(null);
-      } else if (elements[index].type === 'line') {
+            } else if (elements[index].type === 'line') {
+        onSaveHistory?.();
         const newElements = [...elements];
         const el = { ...newElements[index] };
         
@@ -212,6 +216,7 @@ export const DesignerCanvas = forwardRef(({
 
   const handleRotateGoal = () => {
     if (contextMenu && contextMenu.elementIndex !== null) {
+      onSaveHistory?.();
       const newElements = [...elements];
       const el = newElements[contextMenu.elementIndex];
       el.rotation = ((el.rotation || 0) + 45) % 360;
@@ -225,19 +230,24 @@ export const DesignerCanvas = forwardRef(({
 
     if (!canvasRef.current) return;
     const rawPos = getMousePos(e);
+    lastMousePosRef.current = rawPos;
     
     const snappedPos = getSnappedPosition(rawPos, elements, fieldType, useGrid);
     const placePos = useGrid ? snappedPos : rawPos;
 
     if (selectedTool === 'eraser') {
       const index = findElementIndex(elements, rawPos);
-      if (index !== -1) setElements(elements.filter((_, i) => i !== index));
+      if (index !== -1) {
+        onSaveHistory?.();
+        setElements(elements.filter((_, i) => i !== index));
+      }
       return;
     }
 
     if (selectedTool === 'select') {
       const index = findElementIndex(elements, rawPos);
       if (index !== -1) {
+        onSaveHistory?.();
         setDraggedElementIndex(index);
         const el = elements[index];
         if (el.type === 'line') {
@@ -249,10 +259,26 @@ export const DesignerCanvas = forwardRef(({
             dCurve = Math.sqrt((el.curvePoint.x - rawPos.x)**2 + (el.curvePoint.y - rawPos.y)**2);
           }
 
-          if (dCurve < 25 && dCurve < dStart && dCurve < dEnd) {
+          let dCornerC = Infinity;
+          let dCornerD = Infinity;
+          const isShape = el.shapeType && el.shapeType !== 'line';
+          if (isShape) {
+            dCornerC = Math.sqrt((el.points[1].x - rawPos.x)**2 + (el.points[0].y - rawPos.y)**2);
+            dCornerD = Math.sqrt((el.points[0].x - rawPos.x)**2 + (el.points[1].y - rawPos.y)**2);
+          }
+
+          if (dCurve < 25 && dCurve < dStart && dCurve < dEnd && dCurve < dCornerC && dCurve < dCornerD) {
             setDraggedPointIndex(2);
-          } else {
+          } else if (isShape && (dStart < 25 || dEnd < 25 || dCornerC < 25 || dCornerD < 25)) {
+            const minDist = Math.min(dStart, dEnd, dCornerC, dCornerD);
+            if (minDist === dStart) setDraggedPointIndex(0);
+            else if (minDist === dEnd) setDraggedPointIndex(1);
+            else if (minDist === dCornerC) setDraggedPointIndex(4); // Drag (x2, y1)
+            else setDraggedPointIndex(5); // Drag (x1, y2)
+          } else if (dStart < 25 || dEnd < 25) {
             setDraggedPointIndex(dStart < dEnd ? 0 : 1);
+          } else {
+            setDraggedPointIndex(3); // drag entire line (parallel shift)
           }
         } else {
           setDraggedPointIndex(null);
@@ -261,6 +287,7 @@ export const DesignerCanvas = forwardRef(({
         setDraggedElementIndex(null);
       }
     } else if (['line', 'pass', 'mark', 'dribble'].includes(selectedTool)) {
+      onSaveHistory?.();
       setIsDrawing(true);
       const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid);
       setCurrentPath({
@@ -269,13 +296,15 @@ export const DesignerCanvas = forwardRef(({
         color: lineColor,
         dashed: selectedTool === 'line' || (selectedTool === 'mark' && markDashed),
         hasArrow: selectedTool !== 'mark',
-        variant: selectedTool === 'dribble' ? 'dribble' : 'normal'
+        variant: selectedTool === 'dribble' ? 'dribble' : 'normal',
+        shapeType: selectedTool === 'mark' ? markShape : 'line'
       });
     } else if (selectedTool === 'text') {
       setTextInputPos(placePos);
       setTextInputValue("");
       return;
     } else {
+      onSaveHistory?.();
       let newEl: any = { ...placePos };
       if (selectedTool === 'player') {
         newEl = {
@@ -306,12 +335,39 @@ export const DesignerCanvas = forwardRef(({
 
       if (el.type === 'line') {
         const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, draggedElementIndex);
+        const isShape = el.shapeType && el.shapeType !== 'line';
+
         if (draggedPointIndex === 0 || draggedPointIndex === 1) {
           const fixedPoint = draggedPointIndex === 0 ? el.points[1] : el.points[0];
-          const angleSnapped = applyAngleSnapping(fixedPoint, snapped, elements, draggedElementIndex);
+          const angleSnapped = isShape
+            ? snapped
+            : applyAngleSnapping(fixedPoint, snapped, elements, draggedElementIndex);
           el.points[draggedPointIndex] = angleSnapped;
+        } else if (draggedPointIndex === 4) {
+          // Dragging Corner C (x2, y1): el.points[1].x (x2) and el.points[0].y (y1)
+          el.points[1].x = snapped.x;
+          el.points[0].y = snapped.y;
+        } else if (draggedPointIndex === 5) {
+          // Dragging Corner D (x1, y2): el.points[0].x (x1) and el.points[1].y (y2)
+          el.points[0].x = snapped.x;
+          el.points[1].y = snapped.y;
         } else if (draggedPointIndex === 2) {
           el.curvePoint = snapped;
+        } else if (draggedPointIndex === 3) {
+          if (lastMousePosRef.current) {
+            const dx = rawPos.x - lastMousePosRef.current.x;
+            const dy = rawPos.y - lastMousePosRef.current.y;
+            el.points = el.points.map((p: any) => ({
+              x: p.x + dx,
+              y: p.y + dy
+            }));
+            if (el.curvePoint) {
+              el.curvePoint = {
+                x: el.curvePoint.x + dx,
+                y: el.curvePoint.y + dy
+              };
+            }
+          }
         }
       } else {
         el.x = movePos.x;
@@ -324,6 +380,8 @@ export const DesignerCanvas = forwardRef(({
       const angleSnapped = applyAngleSnapping(startPoint, snapped, elements);
       setCurrentPath((prev: any) => ({ ...prev, points: [prev.points[0], angleSnapped] }));
     }
+
+    lastMousePosRef.current = rawPos;
   };
 
   const handleMouseUp = () => {
@@ -334,6 +392,7 @@ export const DesignerCanvas = forwardRef(({
     }
     setDraggedElementIndex(null);
     setDraggedPointIndex(null);
+    lastMousePosRef.current = null;
   };
 
   useEffect(() => {
@@ -398,6 +457,7 @@ export const DesignerCanvas = forwardRef(({
             onChange={e => setPlayerLabelInput({...playerLabelInput, value: e.target.value})}
             onKeyDown={e => {
               if (e.key === 'Enter') {
+                onSaveHistory?.();
                 const newElements = [...elements];
                 newElements[playerLabelInput.index].label = playerLabelInput.value.trim();
                 setElements(newElements);
@@ -411,6 +471,7 @@ export const DesignerCanvas = forwardRef(({
           <button
             className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
             onClick={() => {
+              onSaveHistory?.();
               const newElements = [...elements];
               newElements[playerLabelInput.index].label = playerLabelInput.value.trim();
               setElements(newElements);
@@ -438,6 +499,7 @@ export const DesignerCanvas = forwardRef(({
             onChange={e => setTextInputValue(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && textInputValue.trim()) {
+                onSaveHistory?.();
                 setElements([...elements, { type: 'text', x: textInputPos.x, y: textInputPos.y, text: textInputValue.trim(), color: lineColor }]);
                 setTextInputPos(null);
               } else if (e.key === 'Escape') {
@@ -450,6 +512,7 @@ export const DesignerCanvas = forwardRef(({
             className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
             onClick={() => {
               if (textInputValue.trim()) {
+                onSaveHistory?.();
                 setElements([...elements, { type: 'text', x: textInputPos.x, y: textInputPos.y, text: textInputValue.trim(), color: lineColor }]);
               }
               setTextInputPos(null);

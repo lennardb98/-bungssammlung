@@ -14,13 +14,96 @@ import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
 
+export const getTeamColors = (teamName?: string) => {
+  if (!teamName) {
+    return {
+      bg: "bg-emerald-50 hover:bg-emerald-100",
+      border: "border-emerald-200 hover:border-emerald-300",
+      text: "text-emerald-800",
+      dot: "bg-emerald-500",
+      badge: "bg-emerald-100 text-emerald-800"
+    };
+  }
+
+  let hash = 0;
+  for (let i = 0; i < teamName.length; i++) {
+    hash = teamName.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % 7;
+
+  const tailwindColors = [
+    { bg: "bg-blue-50 hover:bg-blue-100", border: "border-blue-200 hover:border-blue-305", text: "text-blue-800", dot: "bg-blue-500", badge: "bg-blue-100 text-blue-800" },
+    { bg: "bg-purple-50 hover:bg-purple-100", border: "border-purple-200 hover:border-purple-305", text: "text-purple-800", dot: "bg-purple-500", badge: "bg-purple-100 text-purple-800" },
+    { bg: "bg-amber-50 hover:bg-amber-100", border: "border-amber-200 hover:border-amber-305", text: "text-amber-800", dot: "bg-amber-500", badge: "bg-amber-100 text-amber-800" },
+    { bg: "bg-rose-50 hover:bg-rose-100", border: "border-rose-200 hover:border-rose-305", text: "text-rose-800", dot: "bg-rose-500", badge: "bg-rose-100 text-rose-800" },
+    { bg: "bg-cyan-50 hover:bg-cyan-100", border: "border-cyan-200 hover:border-cyan-305", text: "text-cyan-800", dot: "bg-cyan-500", badge: "bg-cyan-100 text-cyan-800" },
+    { bg: "bg-emerald-50 hover:bg-emerald-100", border: "border-emerald-200 hover:border-emerald-305", text: "text-emerald-800", dot: "bg-emerald-500", badge: "bg-emerald-100 text-emerald-800" },
+    { bg: "bg-orange-50 hover:bg-orange-100", border: "border-orange-200 hover:border-orange-305", text: "text-orange-800", dot: "bg-orange-500", badge: "bg-orange-100 text-orange-800" },
+  ];
+
+  return tailwindColors[index];
+};
+
+export const getTeamQuestions = (teamName?: string): string[] => {
+  const name = (teamName || "").toLowerCase();
+  
+  if (name.includes("sieg") || name.includes("herren") || name.includes("damen") || name.includes("1.") || name.includes("senioren") || name.includes("profi") || name.includes("akademie")) {
+    return [
+      "Wie hoch war die physische Belastung (RPE) der Einheit von 1 bis 10?",
+      "Wurden die taktischen Vorgaben erfolgreich umgesetzt und verstanden?",
+      "Wie bewertest du das Spieltempo, die Zweikampfhärte und die Dynamik?",
+      "Welche strategischen oder mannschaftstaktischen Erkenntnisse wurden gewonnen?",
+      "Welche verletzten oder angeschlagenen Spieler gab es?"
+    ];
+  } else if (name.includes("jugend") || name.includes("u1") || name.includes("u2") || name.includes("u9") || name.includes("bambini") || name.includes("youth") || name.includes("kinder")) {
+    return [
+      "Hatten die Spieler Spaß und hochmotivierten Einsatz?",
+      "Wurde die Lern- und Ausbildungsstufe der heutigen Übungen erreicht?",
+      "Wie schätzt du das Sozialverhalten, die Disziplin und den Teamgeist heute ein?",
+      "Welche individuellen Talente oder Fortschritte sind besonders aufgefallen?",
+      "Gibt es pädagogische oder organisatorische Herausforderungen für das nächste Mal?"
+    ];
+  } else if (name.includes("torwart") || name.includes("tw") || name.includes("keeper")) {
+    return [
+      "Fokusbereich: Wie war das Stellungsspiel und die Strafraumbeherrschung?",
+      "Wie bewertest du die Reaktionsschnelligkeit und 1-gegen-1 Situationen?",
+      "Wie sicher war der Spielaufbau und die fußballerische Einbindung?",
+      "Physischer Zustand der Torhüter nach intensiven Sprung-/Hechtserien?",
+      "Anmerkungen zur Kommunikation und Dirigieren der Abwehrkette?"
+    ];
+  } else {
+    return [
+      "Wie beurteilst du die Gesamtleistung und den Fokus der Mannschaft heute?",
+      "Welche Übung oder welcher Spielform-Schwerpunkt hat heute am besten funktioniert?",
+      "Was lief heute weniger gut und erfordert im nächsten Training Korrekturen?",
+      "Gab es nennenswerte Vorkommnisse, Verletzungen oder Abwesenheiten?",
+      "Was ist die Hauptaufgabe für die Trainer bis zur nächsten Einheit?"
+    ];
+  }
+};
+
+export const getWeekDays = (focusDate: Date) => {
+  const startOfWeek = new Date(focusDate);
+  const day = startOfWeek.getDay();
+  const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1);
+  startOfWeek.setDate(diff);
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    days.push(d);
+  }
+  return days;
+};
+
 export function SessionsTab() {
   const { user, profile, isSuperuser, isAdmin } = useAuth();
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [isCreating, setIsCreating] = useState(false);
-  const [viewType, setViewType] = useState<"grid" | "calendar">("calendar");
+  const [viewType, setViewType] = useState<"grid" | "calendar" | "week">("calendar");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   
   // Form state
@@ -61,9 +144,32 @@ export function SessionsTab() {
   // Detail Modal State
   const [selectedSession, setSelectedSession] = useState<TrainingSession | null>(null);
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
-  const [sessionDetailTab, setSessionDetailTab] = useState<"exercises" | "attendance">("exercises");
+  const [sessionDetailTab, setSessionDetailTab] = useState<"exercises" | "attendance" | "questions">("exercises");
   const [squadMembers, setSquadMembers] = useState<any[]>([]);
   const [attendanceData, setAttendanceData] = useState<Record<string, Record<string, { status: 'present'|'absent'|'injured'|'excused', note?: string }>>>({});
+
+  // Team Questions States
+  const [customQuestions, setCustomQuestions] = useState<string[]>([]);
+  const [isEditingQs, setIsEditingQs] = useState(false);
+  const [tempQs, setTempQs] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (selectedSession) {
+      const teamName = selectedSession.team || "Allgemein";
+      const defaultQs = getTeamQuestions(teamName);
+      const storageKey = `team_questions_${teamName}`;
+      try {
+        const saved = localStorage.getItem(storageKey);
+        const qs = saved ? JSON.parse(saved) : defaultQs;
+        setCustomQuestions(qs);
+        setTempQs(qs);
+      } catch {
+        setCustomQuestions(defaultQs);
+        setTempQs(defaultQs);
+      }
+      setIsEditingQs(false);
+    }
+  }, [selectedSession]);
 
   // Ensure tempSessionId is populated when creating
   useEffect(() => {
@@ -786,10 +892,18 @@ export function SessionsTab() {
               <Button
                 variant="ghost"
                 size="sm"
+                onClick={() => setViewType("week")}
+                className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "week" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                <Calendar size={14} /> Woche
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setViewType("calendar")}
                 className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "calendar" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
               >
-                <Calendar size={14} /> Kalender
+                <Calendar size={14} /> Monat
               </Button>
             </div>
 
@@ -1654,6 +1768,165 @@ export function SessionsTab() {
             </div>
           </CardContent>
         </Card>
+      ) : viewType === "week" ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+            <div className="flex items-center gap-2 font-sans select-none">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => {
+                  const prev = new Date(currentMonth);
+                  prev.setDate(prev.getDate() - 7);
+                  setCurrentMonth(prev);
+                }}
+                className="h-9 w-9 cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <h3 className="text-xl font-bold text-slate-800 min-w-[200px] text-center font-sans tracking-tight">
+                {(() => {
+                  const days = getWeekDays(currentMonth);
+                  const first = days[0];
+                  const last = days[6];
+                  const sameMonth = first.getMonth() === last.getMonth();
+                  const sameYear = first.getFullYear() === last.getFullYear();
+                  
+                  if (sameMonth && sameYear) {
+                    return `${first.getDate()}. - ${last.getDate()}. ${first.toLocaleString('de-DE', { month: 'long', year: 'numeric' })}`;
+                  } else if (sameYear) {
+                    return `${first.getDate()}. ${first.toLocaleString('de-DE', { month: 'short' })} - ${last.getDate()}. ${last.toLocaleString('de-DE', { month: 'short', year: 'numeric' })}`;
+                  } else {
+                    return `${first.getDate()}. ${first.toLocaleString('de-DE', { month: 'short', year: 'numeric' })} - ${last.getDate()}. ${last.toLocaleString('de-DE', { month: 'short', year: 'numeric' })}`;
+                  }
+                })()}
+              </h3>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => {
+                  const next = new Date(currentMonth);
+                  next.setDate(next.getDate() + 7);
+                  setCurrentMonth(next);
+                }}
+                className="h-9 w-9 cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCurrentMonth(new Date())}
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold cursor-pointer"
+              >
+                Diese Woche
+              </Button>
+            </div>
+            
+            <div className="text-xs text-slate-500 font-semibold">
+              Wochenansicht der Einheiten. Farblich nach Mannschaften sortiert.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
+            {(() => {
+              const days = getWeekDays(currentMonth);
+              const dayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+              const today = new Date();
+              const isSameDayFormat = (d1: Date, d2: Date) => {
+                return d1.getDate() === d2.getDate() &&
+                       d1.getMonth() === d2.getMonth() &&
+                       d1.getFullYear() === d2.getFullYear();
+              };
+
+              const formatDateLocal = (d: Date) => {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+              };
+
+              return days.map((dayDate, index) => {
+                const isToday = isSameDayFormat(dayDate, today);
+                const dayStr = formatDateLocal(dayDate);
+                const daySessions = filteredSessions.filter(s => s.date === dayStr);
+
+                return (
+                  <div 
+                    key={index}
+                    className={`rounded-xl border p-3 flex flex-col justify-between min-h-[200px] transition-all hover:shadow-sm ${
+                      isToday 
+                        ? "bg-slate-50 border-emerald-500 ring-1 ring-emerald-500/20" 
+                        : "bg-white border-slate-250 hover:border-slate-300"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 mb-2 select-none">
+                        <div>
+                          <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
+                            {dayNames[index]}
+                          </p>
+                          <p className="text-xs font-black text-slate-800">
+                            {dayDate.getDate()}. {dayDate.toLocaleString('de-DE', { month: 'short' })}
+                          </p>
+                        </div>
+                        {isToday && (
+                          <span className="text-[9px] font-bold bg-emerald-600 text-white rounded px-1.5 py-0.5">
+                            Heute
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 overflow-y-auto max-h-[130px] custom-scrollbar">
+                        {daySessions.map(session => {
+                          const tc = getTeamColors(session.team);
+                          return (
+                            <div
+                              key={session.id}
+                              onClick={() => {
+                                setSelectedSession(session);
+                                setCurrentExerciseIndex(0);
+                                setSessionDetailTab("exercises");
+                              }}
+                              className={`px-2 py-1.5 text-[10px] font-semibold rounded-lg ${tc.bg} border ${tc.border} ${tc.text} transition-all flex flex-col gap-0.5 cursor-pointer shadow-sm`}
+                              title={`${session.title}${session.team ? ` (${session.team})` : ""}`}
+                            >
+                              <span className="truncate font-extrabold">{session.title}</span>
+                              {session.team && (
+                                <span className="text-[8px] font-bold truncate opacity-85 flex items-center gap-1">
+                                  <span className={`w-1 h-1 rounded-full ${tc.dot}`} />
+                                  {session.team}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {daySessions.length === 0 && (
+                          <p className="text-[9px] text-slate-400 italic font-medium py-3 text-center select-none">
+                            Keine Einheiten
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setDate(dayStr);
+                        if (filterTeams.length === 1) setTeam(filterTeams[0]);
+                        setIsCreating(true);
+                      }}
+                      className="w-full text-[9px] h-6 mt-2 text-emerald-600 border border-dashed border-emerald-250 hover:bg-emerald-50 hover:border-emerald-300 gap-1 font-bold cursor-pointer"
+                    >
+                      <Plus className="w-2.5 h-2.5" /> Planen
+                    </Button>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        </div>
       ) : viewType === "calendar" ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
@@ -1794,26 +2067,29 @@ export function SessionsTab() {
                     </div>
 
                     <div className="flex-1 mt-2 space-y-1 overflow-y-auto max-h-[75px] md:max-h-[95px] custom-scrollbar">
-                      {daySessions.map((session) => (
-                        <div
-                          key={session.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedSession(session);
-                            setCurrentExerciseIndex(0);
-                            setSessionDetailTab("exercises");
-                          }}
-                          className="px-1.5 py-1 text-[10px] leading-tight font-semibold rounded bg-emerald-50 border border-emerald-100 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-250 transition-colors flex flex-col select-none shadow-[0_0.5px_1px_rgba(0,0,0,0.05)] cursor-pointer"
-                          title={`${session.title}${session.team ? ` (${session.team})` : ""}`}
-                        >
-                          <span className="truncate">{session.title}</span>
-                          {session.team && (
-                            <span className="text-[8px] text-emerald-600 font-bold truncate">
-                              {session.team}
-                            </span>
-                          )}
-                        </div>
-                      ))}
+                      {daySessions.map((session) => {
+                        const tc = getTeamColors(session.team);
+                        return (
+                          <div
+                            key={session.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedSession(session);
+                              setCurrentExerciseIndex(0);
+                              setSessionDetailTab("exercises");
+                            }}
+                            className={`px-1.5 py-1 text-[10px] leading-tight font-semibold rounded ${tc.bg} border ${tc.border} ${tc.text} transition-colors flex flex-col select-none shadow-[0_0.5px_1px_rgba(0,0,0,0.05)] cursor-pointer`}
+                            title={`${session.title}${session.team ? ` (${session.team})` : ""}`}
+                          >
+                            <span className="truncate">{session.title}</span>
+                            {session.team && (
+                              <span className="text-[8px] font-bold truncate opacity-85">
+                                {session.team}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -2041,13 +2317,88 @@ export function SessionsTab() {
           {selectedSession && (
             <>
               <DialogHeader className="p-4 md:p-6 bg-white border-b border-slate-100 shrink-0">
-                <div className="flex justify-between items-start pr-8">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pr-8 gap-4">
                   <div>
                     <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">{selectedSession.title}</DialogTitle>
                     <div className="flex items-center gap-3 mt-2 text-sm text-slate-500">
                       <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(selectedSession.date).toLocaleDateString('de-DE')}</span>
                       {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-55 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
                     </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0 bg-slate-50 p-1 rounded-xl border border-slate-150">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                      title="Als eigenständige, offline-fähige HTML herunterladen" 
+                      onClick={() => {
+                        const sessionExs = (selectedSession.exerciseIds || []).flatMap(id => {
+                          if (Array.isArray(id)) {
+                            return id.map(subId => exercises.find(ex => ex.id === subId)).filter(Boolean);
+                          }
+                          return exercises.find(ex => ex.id === id);
+                        }).filter(Boolean) as Exercise[];
+
+                        const html = generateSessionHtml(selectedSession, sessionExs);
+                        downloadStandaloneHtml(`${selectedSession.title.replace(/\s+/g, "_")}.html`, html);
+                      }}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Offline HTML</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-emerald-605 hover:bg-emerald-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                      title="Datenbankfreien Direkt-Link kopieren"
+                      onClick={() => {
+                        const sessionExs = (selectedSession.exerciseIds || []).flatMap(id => {
+                          if (Array.isArray(id)) {
+                            return id.map(subId => exercises.find(ex => ex.id === subId)).filter(Boolean);
+                          }
+                          return exercises.find(ex => ex.id === id);
+                        }).filter(Boolean) as Exercise[];
+
+                        const url = getSessionShareLink(selectedSession, sessionExs);
+                        navigator.clipboard.writeText(url);
+                        setPopupConfig({
+                          isOpen: true,
+                          title: "Direkt-Link kopiert!",
+                          message: "Der datenbankfreie Freigabelink wurde in die Zwischenablage kopiert. Er benötigt kein Login und keine Datenbankberechtigungen.",
+                          type: 'success'
+                        });
+                      }}
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Teilen</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-blue-600 hover:bg-blue-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                      title="Einheit bearbeiten"
+                      onClick={() => {
+                        handleEditClick(selectedSession);
+                        setSelectedSession(null);
+                      }}
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Bearbeiten</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                      title="Einheit löschen"
+                      onClick={() => {
+                        setDeleteId(selectedSession.id);
+                        setSelectedSession(null);
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Löschen</span>
+                    </Button>
                   </div>
                 </div>
 
@@ -2075,10 +2426,17 @@ export function SessionsTab() {
                       ).length
                     })
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSessionDetailTab("questions")}
+                    className={`flex items-center gap-1.5 pb-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${sessionDetailTab === "questions" ? "border-emerald-600 text-emerald-800" : "border-transparent text-slate-400 hover:text-slate-700"}`}
+                  >
+                    ❓ Team-Fragen & Feedback
+                  </button>
                 </div>
               </DialogHeader>
               <div className="flex-1 overflow-hidden flex flex-col relative">
-                {sessionDetailTab === "exercises" ? (
+                {sessionDetailTab === "exercises" && (
                   <>
                     {/* MOBILE/TABLET: PAGINATED PROGRESSIVE VIEW (WITH BACK/NEXT NAVIGATION) */}
                     <div 
@@ -2180,8 +2538,8 @@ export function SessionsTab() {
                       )}
                     </div>
                   </>
-                ) : (
-                (() => {
+                )}
+                {sessionDetailTab === "attendance" && (() => {
                   const sessionMembers = squadMembers.filter(
                     (m) => m.teamId === selectedSession.team || m.teamId === "allgemein" || !m.teamId || selectedSession.team === "allgemein" || !selectedSession.team
                   );
@@ -2387,8 +2745,147 @@ export function SessionsTab() {
                       )}
                     </div>
                   );
-                })()
-              )}
+                })()}
+
+                {sessionDetailTab === "questions" && (
+                  <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 space-y-6">
+                    <div className="max-w-3xl mx-auto space-y-6">
+                      
+                      {/* Header card with toggle to edit */}
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                            📋 Fragenkatalog für {selectedSession.team || "Allgemein"}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-1">Hier kannst du team-spezifische Feedbackfragen und Antworten zu dieser Trainingseinheit verwalten.</p>
+                        </div>
+                        <div className="flex gap-2 shrink-0">
+                          {!isEditingQs ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs h-8 cursor-pointer"
+                              onClick={() => {
+                                setTempQs(customQuestions);
+                                setIsEditingQs(true);
+                              }}
+                            >
+                              Fragen anpassen
+                            </Button>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-xs h-8 cursor-pointer"
+                                onClick={() => setIsEditingQs(false)}
+                              >
+                                Abbrechen
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-xs h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                onClick={() => {
+                                  const defaultQs = getTeamQuestions(selectedSession.team);
+                                  localStorage.removeItem(`team_questions_${selectedSession.team || "Allgemein"}`);
+                                  setCustomQuestions(defaultQs);
+                                  setTempQs(defaultQs);
+                                  setIsEditingQs(false);
+                                }}
+                              >
+                                Zurücksetzen
+                              </Button>
+                              <Button
+                                size="sm"
+                                className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                onClick={() => {
+                                  localStorage.setItem(`team_questions_${selectedSession.team || "Allgemein"}`, JSON.stringify(tempQs));
+                                  setCustomQuestions(tempQs);
+                                  setIsEditingQs(false);
+                                }}
+                              >
+                                Speichern
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {isEditingQs ? (
+                        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Fragen definieren:</h4>
+                          {tempQs.map((q, idx) => (
+                            <div key={idx} className="flex gap-3 items-center">
+                              <span className="text-xs font-bold text-slate-400 w-5">#{idx + 1}</span>
+                              <input
+                                type="text"
+                                value={q}
+                                onChange={(e) => {
+                                  const next = [...tempQs];
+                                  next[idx] = e.target.value;
+                                  setTempQs(next);
+                                }}
+                                placeholder={`Frage ${idx + 1}`}
+                                className="flex-1 text-sm border border-slate-250 p-2 rounded-xl focus:border-emerald-500 hover:border-slate-355 outline-none transition-all"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {customQuestions.map((q, idx) => {
+                            if (!q || !q.trim()) return null;
+                            const currentAnswers = (selectedSession as any).teamAnswers || {};
+                            return (
+                              <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 hover:border-slate-300 transition-all font-sans">
+                                <label className="block text-sm font-bold text-slate-800 leading-snug">
+                                  <span className="text-emerald-605 mr-1.5 font-mono">Q{idx + 1}.</span>
+                                  {q}
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  placeholder="Deine Antwort, Erkenntreize oder Notiz hier eintragen... (wird beim Klicken außerhalb automatisch gespeichert)"
+                                  defaultValue={currentAnswers[q] || ""}
+                                  onBlur={async (e) => {
+                                    const nextAnswers = {
+                                      ...currentAnswers,
+                                      [q]: e.target.value
+                                    };
+                                    
+                                    // SNAPPY LOCAL STATE UPDATE
+                                    const nextSession = {
+                                      ...selectedSession,
+                                      teamAnswers: nextAnswers
+                                    };
+                                    setSelectedSession(nextSession);
+                                    
+                                    // PERSIST TO FIRESTORE
+                                    try {
+                                      await updateSession(selectedSession.id, {
+                                        teamAnswers: nextAnswers
+                                      } as any);
+                                    } catch (err) {
+                                      console.error("Antwort konnte nicht gespeichert werden:", err);
+                                    }
+                                  }}
+                                  className="w-full text-slate-700 bg-slate-50 border border-slate-200 hover:border-slate-350 focus:border-emerald-500 focus:bg-white text-sm p-3 rounded-xl outline-none transition-all resize-none font-medium leading-relaxed shadow-inner"
+                                />
+                              </div>
+                            );
+                          })}
+
+                          {customQuestions.filter(q => q && q.trim()).length === 0 && (
+                            <div className="text-center py-12 bg-white rounded-xl border border-slate-200 italic text-slate-400 select-none">
+                              Keine Fragen definiert. Klicke oben auf "Fragen anpassen", um welche hinzufügen.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                    </div>
+                  </div>
+                )}
             </div>
           </>
           )}

@@ -369,6 +369,17 @@ function AppContent() {
     setActiveTab("designer");
   };
 
+  const handleCopyGraphic = (exercise: Exercise) => {
+    const copiedExercise: Exercise = {
+      ...exercise,
+      id: "", // clear ID so it registers as new
+      name: `${exercise.name} (Kopie)`,
+      createdBy: user?.uid || "",
+    };
+    setEditExercise(copiedExercise);
+    setActiveTab("designer");
+  };
+
   const handleLogoClick = () => {
     clickCountRef.current += 1;
     
@@ -420,7 +431,9 @@ function AppContent() {
           <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={20} />} label="Kader" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
+          {isSuperuser && (
+            <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
+          )}
           {isSuperuser && (
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
           )}
@@ -471,7 +484,9 @@ function AppContent() {
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
           <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
           <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={24} />} label="Kader" large />
-          <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
+          {isSuperuser && (
+            <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
+          )}
           {isSuperuser && (
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
           )}
@@ -496,7 +511,7 @@ function AppContent() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-4 md:p-10">
         <div className="max-w-5xl mx-auto">
-          {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} />}
+          {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} onCopyGraphic={handleCopyGraphic} />}
           {activeTab === "sessions" && <SessionsTab />}
           {activeTab === "periodization" && <PeriodizationTab />}
           {activeTab === "squad" && <SquadTab />}
@@ -506,7 +521,7 @@ function AppContent() {
               <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
             </div>
           )}
-          {activeTab === "upload" && <UploadTab />}
+          {activeTab === "upload" && isSuperuser && <UploadTab />}
           {activeTab === "users" && isSuperuser && <UserManagement />}
         </div>
       </main>

@@ -139,6 +139,16 @@ export const findElementIndex = (elements: any[], pos: {x: number, y: number}) =
       const distEnd = Math.sqrt((pos.x - x2)**2 + (pos.y - y2)**2);
       if (distStart < 25 || distEnd < 25) return i;
       
+      if (el.shapeType && el.shapeType !== 'line') {
+        const minX = Math.min(x1, x2);
+        const minY = Math.min(y1, y2);
+        const maxX = Math.max(x1, x2);
+        const maxY = Math.max(y1, y2);
+        if (pos.x >= minX - 10 && pos.x <= maxX + 10 && pos.y >= minY - 10 && pos.y <= maxY + 10) {
+          return i;
+        }
+      }
+
       if (el.curvePoint) {
         const distCurvePoint = Math.sqrt((pos.x - el.curvePoint.x)**2 + (pos.y - el.curvePoint.y)**2);
         if (distCurvePoint < 25) return i;
@@ -700,7 +710,7 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
     y: start.y + Math.sin(angle) * Math.max(0.1, dist - arrowOffset)
   };
 
-  const isCurve = l.curvePoint && l.variant !== 'dribble';
+  const isCurve = l.curvePoint && l.variant !== 'dribble' && (!l.shapeType || l.shapeType === 'line');
 
   if (isCurve) {
     const tempCpX = 2 * l.curvePoint.x - 0.5 * start.x - 0.5 * end.x;
@@ -722,33 +732,77 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
     ctx.shadowColor = "rgba(255,255,255,0.8)";
   }
 
-  if (l.variant === 'dribble') {
-    const actualDist = Math.sqrt((visualEnd.x - start.x)**2 + (visualEnd.y - start.y)**2);
-    const waveAmplitude = 4;
-    let k = Math.round((actualDist * 0.25) / Math.PI);
-    if (k === 0) k = 1;
-    const waveFrequency = (Math.PI * k) / actualDist;
-    
-    ctx.moveTo(start.x, start.y);
-    for (let i = 0; i <= actualDist; i += 2) {
-      const px = start.x + Math.cos(angle) * i - Math.sin(angle) * Math.sin(i * waveFrequency) * waveAmplitude;
-      const py = start.y + Math.sin(angle) * i + Math.cos(angle) * Math.sin(i * waveFrequency) * waveAmplitude;
-      ctx.lineTo(px, py);
-    }
-    ctx.lineTo(visualEnd.x, visualEnd.y);
-  } else if (isCurve) {
-    const cpX = 2 * l.curvePoint.x - 0.5 * start.x - 0.5 * visualEnd.x;
-    const cpY = 2 * l.curvePoint.y - 0.5 * start.y - 0.5 * visualEnd.y;
-    ctx.moveTo(start.x, start.y);
-    ctx.quadraticCurveTo(cpX, cpY, visualEnd.x, visualEnd.y);
-  } else {
-    ctx.moveTo(start.x, start.y);
-    ctx.lineTo(visualEnd.x, visualEnd.y);
-  }
-  
-  ctx.stroke();
+  if (l.shapeType && l.shapeType !== 'line') {
+    const minX = Math.min(start.x, end.x);
+    const minY = Math.min(start.y, end.y);
+    const maxX = Math.max(start.x, end.x);
+    const maxY = Math.max(start.y, end.y);
+    const w = maxX - minX;
+    const h = maxY - minY;
 
-  if (l.hasArrow) {
+    // Premium light fill matching styling
+    const fillColor = l.color === '#000000' ? 'rgba(0,0,0,0.06)' : 
+                      l.color === 'white' || l.color === '#ffffff' ? 'rgba(255,255,255,0.08)' : 
+                      l.color ? `${l.color}15` : 'rgba(255,255,255,0.08)';
+    ctx.fillStyle = fillColor;
+
+    if (l.shapeType === 'rect') {
+      ctx.rect(minX, minY, w, h);
+    } else if (l.shapeType === 'circle') {
+      const cx = minX + w / 2;
+      const cy = minY + h / 2;
+      const rx = w / 2;
+      const ry = h / 2;
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+    } else if (l.shapeType === 'hexagon') {
+      ctx.moveTo(minX + w * 0.25, minY);
+      ctx.lineTo(maxX - w * 0.25, minY);
+      ctx.lineTo(maxX, minY + h * 0.5);
+      ctx.lineTo(maxX - w * 0.25, maxY);
+      ctx.lineTo(minX + w * 0.25, maxY);
+      ctx.lineTo(minX, minY + h * 0.5);
+      ctx.closePath();
+    } else if (l.shapeType === 'octagon') {
+      ctx.moveTo(minX + w * 0.3, minY);
+      ctx.lineTo(maxX - w * 0.3, minY);
+      ctx.lineTo(maxX, minY + h * 0.3);
+      ctx.lineTo(maxX, maxY - h * 0.3);
+      ctx.lineTo(maxX - w * 0.3, maxY);
+      ctx.lineTo(minX + w * 0.3, maxY);
+      ctx.lineTo(minX, maxY - h * 0.3);
+      ctx.lineTo(minX, minY + h * 0.3);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    if (l.variant === 'dribble') {
+      const actualDist = Math.sqrt((visualEnd.x - start.x)**2 + (visualEnd.y - start.y)**2);
+      const waveAmplitude = 4;
+      let k = Math.round((actualDist * 0.25) / Math.PI);
+      if (k === 0) k = 1;
+      const waveFrequency = (Math.PI * k) / actualDist;
+      
+      ctx.moveTo(start.x, start.y);
+      for (let i = 0; i <= actualDist; i += 2) {
+        const px = start.x + Math.cos(angle) * i - Math.sin(angle) * Math.sin(i * waveFrequency) * waveAmplitude;
+        const py = start.y + Math.sin(angle) * i + Math.cos(angle) * Math.sin(i * waveFrequency) * waveAmplitude;
+        ctx.lineTo(px, py);
+      }
+      ctx.lineTo(visualEnd.x, visualEnd.y);
+    } else if (isCurve) {
+      const cpX = 2 * l.curvePoint.x - 0.5 * start.x - 0.5 * visualEnd.x;
+      const cpY = 2 * l.curvePoint.y - 0.5 * start.y - 0.5 * visualEnd.y;
+      ctx.moveTo(start.x, start.y);
+      ctx.quadraticCurveTo(cpX, cpY, visualEnd.x, visualEnd.y);
+    } else {
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(visualEnd.x, visualEnd.y);
+    }
+    ctx.stroke();
+  }
+
+  if (l.hasArrow && (!l.shapeType || l.shapeType === 'line')) {
     ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(end.x, end.y);
@@ -768,6 +822,42 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
     ctx.strokeStyle = 'white';
     ctx.lineWidth = 1;
     ctx.stroke();
+  }
+
+  if (isSelected && l.shapeType && l.shapeType !== 'line') {
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    
+    const minX = Math.min(start.x, end.x);
+    const minY = Math.min(start.y, end.y);
+    const w = Math.abs(end.x - start.x);
+    const h = Math.abs(end.y - start.y);
+    
+    ctx.strokeRect(minX, minY, w, h);
+    
+    const corners = [
+      { x: start.x, y: start.y },
+      { x: end.x, y: end.y },
+      { x: end.x, y: start.y },
+      { x: start.x, y: end.y }
+    ];
+    
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1.5;
+    
+    corners.forEach(c => {
+      ctx.beginPath();
+      ctx.rect(c.x - 4, c.y - 4, 8, 8);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
   }
 
   ctx.restore();

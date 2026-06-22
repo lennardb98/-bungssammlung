@@ -28,6 +28,40 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const [frames, setFrames] = useState<{id: string, elements: any[]}[]>([{ id: 'frame-1', elements: [] }]);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
   const elements = frames[currentFrameIndex]?.elements || [];
+  
+  // History Undo State
+  const [history, setHistory] = useState<{id: string, elements: any[]}[][]>([]);
+  const framesRef = useRef(frames);
+  useEffect(() => {
+    framesRef.current = frames;
+  }, [frames]);
+
+  const saveHistory = React.useCallback(() => {
+    setHistory(prev => {
+      const stateToSave = JSON.parse(JSON.stringify(framesRef.current));
+      const nextHistory = [...prev, stateToSave];
+      if (nextHistory.length > 50) {
+        nextHistory.shift();
+      }
+      return nextHistory;
+    });
+  }, []);
+
+  const undo = React.useCallback(() => {
+    if (history.length === 0) return;
+    setHistory(prev => {
+      const newHistory = [...prev];
+      const previousState = newHistory.pop();
+      if (previousState) {
+        setFrames(previousState);
+        if (currentFrameIndex >= previousState.length) {
+          setCurrentFrameIndex(previousState.length - 1);
+        }
+      }
+      return newHistory;
+    });
+  }, [history, currentFrameIndex]);
+
   const setElements = React.useCallback((newElements: any[] | ((prev: any[]) => any[])) => {
     setFrames(prevFrames => {
       const newFrames = [...prevFrames];
@@ -50,6 +84,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const [showLinePicker, setShowLinePicker] = useState(false);
   const [fieldType, setFieldType] = useState('full');
   const [useGrid, setUseGrid] = useState(false);
+  const [markShape, setMarkShape] = useState('line');
 
   // Form State
   const [name, setName] = useState("");
@@ -160,6 +195,23 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     }
   }, [allUsers, trainerId]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        const target = e.target as HTMLElement;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+          return;
+        }
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [undo]);
+
   const handleSaveToDatabase = async () => {
     if (!name || !trainer || goals.length === 0 || !type || !players || !phase || principles.length === 0 || !procedure || !coaching) {
       setPopupConfig({
@@ -196,7 +248,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     const canvasState = firstFrame.canvasState;
 
     try {
-      if (editExercise) {
+      if (editExercise && editExercise.id) {
         await updateExercise(editExercise.id, {
           name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
           isHidden
@@ -234,6 +286,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
           message: "Übung erfolgreich zur Sammlung hinzugefügt.",
           type: 'success'
         });
+        if (onSaveComplete) onSaveComplete();
       }
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
@@ -383,6 +436,9 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             showGoalPicker={showGoalPicker} setShowGoalPicker={setShowGoalPicker}
             showLinePicker={showLinePicker} setShowLinePicker={setShowLinePicker}
             markDashed={markDashed} setMarkDashed={setMarkDashed}
+            markShape={markShape} setMarkShape={setMarkShape}
+            undo={undo}
+            canUndo={history.length > 0}
           />
           <DesignerCanvas
             ref={canvasRef}
@@ -395,6 +451,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             fieldType={fieldType}
             useGrid={useGrid}
             markDashed={markDashed}
+            markShape={markShape}
+            onSaveHistory={saveHistory}
           />
 
           {/* Frames UI */}
@@ -413,6 +471,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                     className="absolute top-1 right-1 bg-white/80 hover:bg-red-100 text-red-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
                     onClick={(e) => {
                       e.stopPropagation();
+                      saveHistory();
                       const newFrames = frames.filter((_, i) => i !== idx);
                       setFrames(newFrames);
                       if (currentFrameIndex >= newFrames.length) {
@@ -431,6 +490,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             <button 
               className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-500 hover:text-emerald-600 transition-all"
               onClick={() => {
+                saveHistory();
                 const newFrame = { id: `frame-${Date.now()}`, elements: JSON.parse(JSON.stringify(elements)) };
                 setFrames([...frames, newFrame]);
                 setCurrentFrameIndex(frames.length);
@@ -443,6 +503,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             <button 
               className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-500 hover:text-emerald-600 transition-all"
               onClick={() => {
+                saveHistory();
                 const newFrame = { id: `frame-${Date.now()}`, elements: [] };
                 setFrames([...frames, newFrame]);
                 setCurrentFrameIndex(frames.length);
