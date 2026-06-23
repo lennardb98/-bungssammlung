@@ -11,10 +11,7 @@ const TEAMS_COLLECTION = 'teams';
 const PLANS_COLLECTION = 'periodization_plans';
 
 const checkGuestRestricted = () => {
-  if (auth.currentUser?.email === 'gast@coachcanvas.de') {
-    alert("Diese Aktion ist im Gast-Modus nicht erlaubt. Bitte erstelle ein eigenes Konto, um eigene Inhalte zu erstellen, zu bearbeiten oder zu löschen.");
-    throw new Error("Guest write operation blocked");
-  }
+  // Guest write operations are now allowed
 };
 
 enum OperationType {

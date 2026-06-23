@@ -160,23 +160,26 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         const loadedFrames = editExercise.frames.map((f, i) => {
           let els = [];
           try { 
-            const parsed = JSON.parse(f.canvasState);
+            const parsed = typeof f.canvasState === 'string' ? JSON.parse(f.canvasState) : f.canvasState;
             els = parsed.elements || parsed;
-          } catch (e) {}
+          } catch (e) {
+            console.error("Error parsing frame canvasState", e);
+          }
           return { id: `frame-${i}`, elements: els };
         });
         setFrames(loadedFrames);
         setCurrentFrameIndex(0);
         try {
-          const firstParsed = JSON.parse(editExercise.frames[0].canvasState);
-          if (firstParsed.fieldType) setFieldType(firstParsed.fieldType);
+          const firstState = editExercise.frames[0].canvasState;
+          const firstParsed = typeof firstState === 'string' ? JSON.parse(firstState) : firstState;
+          if (firstParsed && firstParsed.fieldType) setFieldType(firstParsed.fieldType);
         } catch (e) {}
       } else if (editExercise.canvasState) {
         try {
-          const parsed = JSON.parse(editExercise.canvasState);
+          const parsed = typeof editExercise.canvasState === 'string' ? JSON.parse(editExercise.canvasState) : editExercise.canvasState;
           const els = parsed.elements || parsed;
           setFrames([{ id: 'frame-1', elements: els }]);
-          if (parsed.fieldType) setFieldType(parsed.fieldType);
+          if (parsed && parsed.fieldType) setFieldType(parsed.fieldType);
         } catch (e) {
           console.error("Failed to parse canvas state", e);
         }
