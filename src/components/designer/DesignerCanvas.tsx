@@ -30,6 +30,22 @@ export const DesignerCanvas = forwardRef(({
   const [playerLabelInput, setPlayerLabelInput] = useState<{index: number, x: number, y: number, value: string} | null>(null);
   const [textInputPos, setTextInputPos] = useState<{x: number, y: number} | null>(null);
   const [textInputValue, setTextInputValue] = useState("");
+  const [selectedElementIndex, setSelectedElementIndex] = useState<number | null>(null);
+  const [copiedElement, setCopiedElement] = useState<any | null>(null);
+
+  // Clear selection when selected tool changes from select
+  useEffect(() => {
+    if (selectedTool !== 'select') {
+      setSelectedElementIndex(null);
+    }
+  }, [selectedTool]);
+
+  // Adjust or reset selected element index if elements list updates
+  useEffect(() => {
+    if (selectedElementIndex !== null && selectedElementIndex >= elements.length) {
+      setSelectedElementIndex(null);
+    }
+  }, [elements, selectedElementIndex]);
 
   useImperativeHandle(ref, () => ({
     toDataURL: () => {
@@ -139,7 +155,7 @@ export const DesignerCanvas = forwardRef(({
     drawField(ctx, fieldType, useGrid);
 
     elements.forEach((el, index) => {
-      const isSelected = index === draggedElementIndex;
+      const isSelected = index === draggedElementIndex || index === selectedElementIndex;
       if (el.type === 'player') drawPlayer(ctx, el, isSelected);
       else if (el.type === 'ball') drawBall(ctx, el, isSelected);
       else if (el.type === 'cone') drawCone(ctx, el, isSelected, coneColor);
@@ -153,7 +169,7 @@ export const DesignerCanvas = forwardRef(({
 
   useEffect(() => {
     render();
-  }, [elements, currentPath, draggedElementIndex, fieldType, selectedTool, useGrid, markShape]);
+  }, [elements, currentPath, draggedElementIndex, selectedElementIndex, fieldType, selectedTool, useGrid, markShape]);
 
   const getMousePos = (e: React.MouseEvent) => {
     if (!canvasRef.current) return { x: 0, y: 0 };
@@ -188,7 +204,7 @@ export const DesignerCanvas = forwardRef(({
           value: elements[index].label || ''
         });
         setContextMenu(null);
-            } else if (elements[index].type === 'line') {
+      } else if (elements[index].type === 'line') {
         onSaveHistory?.();
         const newElements = [...elements];
         const el = { ...newElements[index] };
@@ -218,8 +234,9 @@ export const DesignerCanvas = forwardRef(({
     if (contextMenu && contextMenu.elementIndex !== null) {
       onSaveHistory?.();
       const newElements = [...elements];
-      const el = newElements[contextMenu.elementIndex];
+      const el = { ...newElements[contextMenu.elementIndex] };
       el.rotation = ((el.rotation || 0) + 45) % 360;
+      newElements[contextMenu.elementIndex] = el;
       setElements(newElements);
     }
   };
@@ -249,6 +266,7 @@ export const DesignerCanvas = forwardRef(({
       if (index !== -1) {
         onSaveHistory?.();
         setDraggedElementIndex(index);
+        setSelectedElementIndex(index);
         const el = elements[index];
         if (el.type === 'line') {
           const dStart = Math.sqrt((el.points[0].x - rawPos.x)**2 + (el.points[0].y - rawPos.y)**2);
@@ -285,6 +303,7 @@ export const DesignerCanvas = forwardRef(({
         }
       } else {
         setDraggedElementIndex(null);
+        setSelectedElementIndex(null);
       }
     } else if (['line', 'pass', 'mark', 'dribble'].includes(selectedTool)) {
       onSaveHistory?.();
@@ -409,6 +428,108 @@ export const DesignerCanvas = forwardRef(({
     };
   }, [isDrawing, elements, currentPath, setElements]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      if (selectedElementIndex !== null) {
+        const el = elements[selectedElementIndex];
+
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          onSaveHistory?.();
+          setElements(elements.filter((_, i) => i !== selectedElementIndex));
+          setSelectedElementIndex(null);
+          return;
+        }
+
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+          e.preventDefault();
+          setCopiedElement(JSON.parse(JSON.stringify(el)));
+          return;
+        }
+
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          onSaveHistory?.();
+          const newEls = [...elements];
+          const scale = newEls[selectedElementIndex].scale || 1;
+          newEls[selectedElementIndex] = {
+            ...newEls[selectedElementIndex],
+            scale: Math.min(3, scale + 0.1)
+          };
+          setElements(newEls);
+          return;
+        }
+
+        if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          onSaveHistory?.();
+          const newEls = [...elements];
+          const scale = newEls[selectedElementIndex].scale || 1;
+          newEls[selectedElementIndex] = {
+            ...newEls[selectedElementIndex],
+            scale: Math.max(0.2, scale - 0.1)
+          };
+          setElements(newEls);
+          return;
+        }
+
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          onSaveHistory?.();
+          const speed = e.shiftKey ? 10 : 2;
+          const newEls = [...elements];
+          const currentEl = { ...newEls[selectedElementIndex] };
+          if (currentEl.type === 'line') {
+            currentEl.points = currentEl.points.map((p: any) => ({
+              x: p.x + (e.key === 'ArrowRight' ? speed : e.key === 'ArrowLeft' ? -speed : 0),
+              y: p.y + (e.key === 'ArrowDown' ? speed : e.key === 'ArrowUp' ? -speed : 0)
+            }));
+            if (currentEl.curvePoint) {
+              currentEl.curvePoint = {
+                x: currentEl.curvePoint.x + (e.key === 'ArrowRight' ? speed : e.key === 'ArrowLeft' ? -speed : 0),
+                y: currentEl.curvePoint.y + (e.key === 'ArrowDown' ? speed : e.key === 'ArrowUp' ? -speed : 0)
+              };
+            }
+          } else {
+            currentEl.x += (e.key === 'ArrowRight' ? speed : e.key === 'ArrowLeft' ? -speed : 0);
+            currentEl.y += (e.key === 'ArrowDown' ? speed : e.key === 'ArrowUp' ? -speed : 0);
+          }
+          newEls[selectedElementIndex] = currentEl;
+          setElements(newEls);
+          return;
+        }
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v') {
+        if (copiedElement) {
+          e.preventDefault();
+          onSaveHistory?.();
+          const pastedEl = JSON.parse(JSON.stringify(copiedElement));
+          if (pastedEl.type === 'line') {
+            pastedEl.points = pastedEl.points.map((p: any) => ({ x: p.x + 20, y: p.y + 20 }));
+            if (pastedEl.curvePoint) {
+              pastedEl.curvePoint = { x: pastedEl.curvePoint.x + 20, y: pastedEl.curvePoint.y + 20 };
+            }
+          } else {
+            pastedEl.x += 20;
+            pastedEl.y += 20;
+          }
+          setElements([...elements, pastedEl]);
+          setSelectedElementIndex(elements.length);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedElementIndex, elements, copiedElement, setElements, onSaveHistory]);
+
   return (
     <div className="w-full max-w-[800px] flex flex-col items-center">
       {selectedTool === 'eraser' && (
@@ -452,28 +573,38 @@ export const DesignerCanvas = forwardRef(({
         >
           <input
             autoFocus
-            className="border-none outline-none bg-slate-50 px-3 py-1.5 rounded-lg text-sm w-24 focus:ring-2 focus:ring-emerald-500"
+            className="border-none outline-none bg-slate-50 px-3 py-1.5 rounded-lg text-sm w-36 focus:ring-2 focus:ring-emerald-500"
             value={playerLabelInput.value}
             onChange={e => setPlayerLabelInput({...playerLabelInput, value: e.target.value})}
             onKeyDown={e => {
               if (e.key === 'Enter') {
                 onSaveHistory?.();
                 const newElements = [...elements];
-                newElements[playerLabelInput.index].label = playerLabelInput.value.trim();
+                const el = newElements[playerLabelInput.index];
+                if (el.type === 'player') {
+                  el.label = playerLabelInput.value.trim();
+                } else if (el.type === 'text') {
+                  el.text = playerLabelInput.value.trim();
+                }
                 setElements(newElements);
                 setPlayerLabelInput(null);
               } else if (e.key === 'Escape') {
                 setPlayerLabelInput(null);
               }
             }}
-            placeholder="Nr/Name"
+            placeholder={elements[playerLabelInput.index]?.type === 'player' ? "Nr/Name" : "Text..."}
           />
           <button
             className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
             onClick={() => {
               onSaveHistory?.();
               const newElements = [...elements];
-              newElements[playerLabelInput.index].label = playerLabelInput.value.trim();
+              const el = newElements[playerLabelInput.index];
+              if (el.type === 'player') {
+                el.label = playerLabelInput.value.trim();
+              } else if (el.type === 'text') {
+                el.text = playerLabelInput.value.trim();
+              }
               setElements(newElements);
               setPlayerLabelInput(null);
             }}
@@ -522,7 +653,125 @@ export const DesignerCanvas = forwardRef(({
           </button>
         </div>
       )}
+      </div>
+
+      {/* Visual Controls and Action Overlay for Selected Elements */}
+      {selectedElementIndex !== null && elements[selectedElementIndex] && (
+        <div className="mt-4 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl border border-slate-200 flex flex-wrap items-center justify-center gap-4 z-30 transition-all animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            {(() => {
+              const el = elements[selectedElementIndex];
+              if (el.type === 'player') return `Spieler ${el.label || ''}`;
+              if (el.type === 'ball') return 'Ball';
+              if (el.type === 'cone') return 'Hütchen';
+              if (el.type === 'goal') return 'Tor';
+              if (el.type === 'text') return `Text: "${el.text || ''}"`;
+              return 'Linie';
+            })()}
+          </span>
+          <div className="h-4 w-[1px] bg-slate-200" />
+          
+          {/* Scaling Controls */}
+          {['player', 'ball', 'cone', 'goal', 'text'].includes(elements[selectedElementIndex].type) && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500 font-medium">Größe:</span>
+              <button 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSaveHistory?.();
+                  const newEls = [...elements];
+                  const scale = newEls[selectedElementIndex].scale || 1;
+                  newEls[selectedElementIndex] = {
+                    ...newEls[selectedElementIndex],
+                    scale: Math.max(0.2, scale - 0.1)
+                  };
+                  setElements(newEls);
+                }}
+                className="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm transition-colors active:scale-95"
+                title="Verkleinern (-)"
+              >
+                -
+              </button>
+              <input 
+                type="range"
+                min="0.2"
+                max="3"
+                step="0.05"
+                value={elements[selectedElementIndex].scale || 1}
+                onChange={(e) => {
+                  onSaveHistory?.();
+                  const newEls = [...elements];
+                  newEls[selectedElementIndex] = {
+                    ...newEls[selectedElementIndex],
+                    scale: parseFloat(e.target.value)
+                  };
+                  setElements(newEls);
+                }}
+                className="w-24 accent-emerald-500 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+              />
+              <button 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSaveHistory?.();
+                  const newEls = [...elements];
+                  const scale = newEls[selectedElementIndex].scale || 1;
+                  newEls[selectedElementIndex] = {
+                    ...newEls[selectedElementIndex],
+                    scale: Math.min(3, scale + 0.1)
+                  };
+                  setElements(newEls);
+                }}
+                className="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm transition-colors active:scale-95"
+                title="Vergrößern (+)"
+              >
+                +
+              </button>
+              <span className="text-xs font-mono text-slate-500 w-10 text-right">
+                {Math.round((elements[selectedElementIndex].scale || 1) * 100)}%
+              </span>
+            </div>
+          )}
+
+          <div className="h-4 w-[1px] bg-slate-200" />
+          
+          {/* Action Buttons */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onSaveHistory?.();
+                const currentEl = elements[selectedElementIndex];
+                const pastedEl = JSON.parse(JSON.stringify(currentEl));
+                if (pastedEl.type === 'line') {
+                  pastedEl.points = pastedEl.points.map((p: any) => ({ x: p.x + 20, y: p.y + 20 }));
+                  if (pastedEl.curvePoint) pastedEl.curvePoint = { x: pastedEl.curvePoint.x + 20, y: pastedEl.curvePoint.y + 20 };
+                } else {
+                  pastedEl.x += 20;
+                  pastedEl.y += 20;
+                }
+                setElements([...elements, pastedEl]);
+                setSelectedElementIndex(elements.length);
+              }}
+              className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium text-xs rounded-lg transition-all active:scale-95"
+              title="Duplizieren (cmd+c / cmd+v)"
+            >
+              Kopieren
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onSaveHistory?.();
+                setElements(elements.filter((_, i) => i !== selectedElementIndex));
+                setSelectedElementIndex(null);
+              }}
+              className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-medium text-xs rounded-lg transition-all active:scale-95"
+              title="Löschen (Entf)"
+            >
+              Löschen
+            </button>
+          </div>
+        </div>
+      )}
     </div>
-  </div>
   );
 });

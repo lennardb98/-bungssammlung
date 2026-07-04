@@ -473,7 +473,9 @@ function AppContent() {
         <nav className="flex-1 space-y-2">
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
+          {(isAdmin || isSuperuser) && (
+            <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
+          )}
           <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={20} />} label="Kader" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
@@ -525,7 +527,9 @@ function AppContent() {
         <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
-          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
+          {(isAdmin || isSuperuser) && (
+            <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
+          )}
           <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={24} />} label="Kader" large />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
           {isSuperuser && (
@@ -554,7 +558,7 @@ function AppContent() {
         <div className="max-w-5xl mx-auto">
           {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} onCopyGraphic={handleCopyGraphic} />}
           {activeTab === "sessions" && <SessionsTab />}
-          {activeTab === "periodization" && <PeriodizationTab />}
+          {activeTab === "periodization" && (isAdmin || isSuperuser) && <PeriodizationTab />}
           {activeTab === "squad" && <SquadTab />}
           {activeTab === "changing-teams" && <ChangingTeamsTab />}
           {activeTab === "designer" && (

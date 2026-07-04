@@ -15,7 +15,7 @@ import { Save, Layout, ClipboardList, FolderOpen, Users, Target, User as UserIco
 import { Popup } from "@/components/ui/Popup";
 import { Exercise, UserProfile } from "@/types";
 import { generateFrameImages } from "@/lib/canvasUtils";
-import { checkTextQuality } from "../services/geminiService";
+import { checkTextQuality, optimizeExerciseDescription } from "../services/geminiService";
 
 interface DesignerTabProps {
   editExercise?: Exercise | null;
@@ -104,6 +104,11 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   // AI State
   const [aiLoading, setAiLoading] = useState<Record<string, boolean>>({});
   const [aiSuggestions, setAiSuggestions] = useState<Record<string, string>>({});
+
+  // Full Coherence Optimization States
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [showOptimizationModal, setShowOptimizationModal] = useState(false);
+  const [optimizedData, setOptimizedData] = useState<{ procedure: string, variations: string, coaching: string } | null>(null);
 
   const [existingTypes, setExistingTypes] = useState<string[]>([]);
   const [existingPrinciples, setExistingPrinciples] = useState<string[]>([]);
@@ -339,6 +344,24 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         delete next[field];
         return next;
       });
+    }
+  };
+
+  const handleOptimizeAll = async () => {
+    setIsOptimizing(true);
+    try {
+      const result = await optimizeExerciseDescription(procedure, variations, coaching);
+      setOptimizedData(result);
+      setShowOptimizationModal(true);
+    } catch (err: any) {
+      setPopupConfig({
+        isOpen: true,
+        title: "KI-Fehler",
+        message: err.message || "Es gab einen Fehler bei der KI-Optimierung.",
+        type: 'error'
+      });
+    } finally {
+      setIsOptimizing(false);
     }
   };
 
@@ -607,6 +630,20 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                 </div>
               </div>
 
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <Label className="text-sm font-semibold text-slate-800">Beschreibungstexte</Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-2.5 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200 hover:border-indigo-300 gap-1.5 shadow-sm rounded-lg transition-all"
+                  onClick={handleOptimizeAll}
+                  disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim())}
+                >
+                  {isOptimizing ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
+                  Texte harmonisieren (KI)
+                </Button>
+              </div>
+
               <div className="space-y-2">
                 <Label>Ablauf</Label>
                 <Textarea value={procedure} onChange={e => setProcedure(e.target.value)} placeholder="Wie läuft die Übung ab?" rows={4} />
@@ -628,6 +665,130 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
           </Card>
         </div>
       </div>
+
+      {showOptimizationModal && optimizedData && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="bg-indigo-600 text-white px-6 py-4 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-2">
+                <Wand2 className="w-5 h-5 animate-pulse" />
+                <div>
+                  <h3 className="font-bold text-lg leading-tight">Beschreibung harmonisieren & prüfen</h3>
+                  <p className="text-xs text-indigo-100">Die KI hat deine Entwürfe auf Kohärenz, verständliche Sprache und einheitliche Fußball-Fachbegriffe optimiert.</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setShowOptimizationModal(false)}
+                className="text-indigo-200 hover:text-white transition-colors"
+              >
+                <CloseIcon size={20} />
+              </button>
+            </div>
+
+            {/* Content (Scrollable comparison) */}
+            <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50">
+              <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-xl text-xs text-indigo-800 leading-relaxed flex items-start gap-2.5">
+                <ClipboardList className="w-4 h-4 shrink-0 text-indigo-600 mt-0.5" />
+                <span>
+                  Prüfe hier die Änderungen. Du kannst die optimierten Texte für alle drei Bereiche übernehmen oder selektiv einzelne Abschnitte anwenden. Formatierungen wie Aufzählungslisten wurden einheitlich aufbereitet.
+                </span>
+              </div>
+
+              {/* Ablauf comparison */}
+              <div className="bg-white border border-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                  <span className="font-semibold text-xs uppercase tracking-wider text-slate-700">Ablauf</span>
+                  {procedure.trim() !== optimizedData.procedure.trim() && (
+                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">Optimiert</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                  <div className="p-4 bg-slate-50/50">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dein Original:</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                  <div className="p-4 bg-indigo-50/20">
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Variationsmöglichkeiten comparison */}
+              <div className="bg-white border border-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                  <span className="font-semibold text-xs uppercase tracking-wider text-slate-700">Variationsmöglichkeiten</span>
+                  {variations.trim() !== optimizedData.variations.trim() && (
+                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">Optimiert</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                  <div className="p-4 bg-slate-50/50">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dein Original:</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                  <div className="p-4 bg-indigo-50/20">
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Coachingpunkte comparison */}
+              <div className="bg-white border border-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                  <span className="font-semibold text-xs uppercase tracking-wider text-slate-700">Coachingpunkte</span>
+                  {coaching.trim() !== optimizedData.coaching.trim() && (
+                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">Optimiert</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                  <div className="p-4 bg-slate-50/50">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dein Original:</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                  <div className="p-4 bg-indigo-50/20">
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions Footer */}
+            <div className="bg-slate-100 px-6 py-4 flex flex-col sm:flex-row gap-2 sm:justify-between items-center shrink-0 border-t border-slate-200">
+              <Button 
+                variant="ghost" 
+                onClick={() => setShowOptimizationModal(false)}
+                className="w-full sm:w-auto text-slate-600 hover:text-slate-800"
+              >
+                Verwerfen
+              </Button>
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    if (optimizedData.procedure) setProcedure(optimizedData.procedure);
+                    if (optimizedData.variations) setVariations(optimizedData.variations);
+                    if (optimizedData.coaching) setCoaching(optimizedData.coaching);
+                    setShowOptimizationModal(false);
+                    setPopupConfig({
+                      isOpen: true,
+                      title: "Übernommen!",
+                      message: "Die Texte wurden erfolgreich aktualisiert.",
+                      type: 'success'
+                    });
+                  }}
+                  className="w-full sm:w-auto border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                >
+                  Alle übernehmen
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

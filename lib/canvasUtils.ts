@@ -545,13 +545,15 @@ export const drawGoal = (ctx: CanvasRenderingContext2D, g: any, isSelected: bool
     ctx.shadowColor = "white";
   }
 
+  const scale = g.scale || 1;
+
   if (g.variant === 'flag') {
     ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.arc(-15, 0, 4, 0, Math.PI*2);
+    ctx.arc(-15 * scale, 0, 4 * scale, 0, Math.PI*2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(15, 0, 4, 0, Math.PI*2);
+    ctx.arc(15 * scale, 0, 4 * scale, 0, Math.PI*2);
     ctx.fill();
     ctx.restore();
     return;
@@ -568,6 +570,9 @@ export const drawGoal = (ctx: CanvasRenderingContext2D, g: any, isSelected: bool
     width = 24; depth = 12;
   }
 
+  width *= scale;
+  depth *= scale;
+
   const hw = width / 2;
   const hd = depth / 2;
 
@@ -580,12 +585,12 @@ export const drawGoal = (ctx: CanvasRenderingContext2D, g: any, isSelected: bool
   ctx.lineWidth = 1;
   ctx.beginPath();
   // Vertical net lines
-  for (let i = -hw + 4; i < hw; i += 4) {
+  for (let i = -hw + 4 * scale; i < hw; i += 4 * scale) {
     ctx.moveTo(i, -hd);
     ctx.lineTo(i, hd);
   }
   // Horizontal net lines
-  for (let i = -hd + 4; i < hd; i += 4) {
+  for (let i = -hd + 4 * scale; i < hd; i += 4 * scale) {
     ctx.moveTo(-hw, i);
     ctx.lineTo(hw, i);
   }
@@ -613,10 +618,10 @@ export const drawGoal = (ctx: CanvasRenderingContext2D, g: any, isSelected: bool
   // Draw posts (circles at ends)
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(-hw, hd, 2.5, 0, Math.PI*2);
+  ctx.arc(-hw, hd, 2.5 * scale, 0, Math.PI*2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(hw, hd, 2.5, 0, Math.PI*2);
+  ctx.arc(hw, hd, 2.5 * scale, 0, Math.PI*2);
   ctx.fill();
 
   ctx.restore();
@@ -624,7 +629,8 @@ export const drawGoal = (ctx: CanvasRenderingContext2D, g: any, isSelected: bool
 
 export const drawText = (ctx: CanvasRenderingContext2D, t: any, isSelected: boolean) => {
   ctx.save();
-  ctx.font = 'bold 18px sans-serif';
+  const scale = t.scale || 1;
+  ctx.font = `bold ${Math.round(18 * scale)}px sans-serif`;
   ctx.fillStyle = t.color || '#000';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -638,25 +644,27 @@ export const drawText = (ctx: CanvasRenderingContext2D, t: any, isSelected: bool
 
 export const drawPlayer = (ctx: CanvasRenderingContext2D, p: any, isSelected: boolean) => {
   ctx.save();
+  const scale = p.scale || 1;
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, 14 * scale, 0, Math.PI * 2);
   ctx.fillStyle = p.color;
   ctx.fill();
   ctx.strokeStyle = isSelected ? '#fff' : 'rgba(255,255,255,0.8)';
   ctx.lineWidth = isSelected ? 3 : 2;
   ctx.stroke();
   ctx.fillStyle = p.color === '#facc15' ? 'black' : 'white';
-  ctx.font = 'bold 12px sans-serif';
+  ctx.font = `bold ${Math.round(12 * scale)}px sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText(p.label || '', p.x, p.y + 4);
+  ctx.fillText(p.label || '', p.x, p.y + 4 * scale);
   ctx.restore();
 };
 
 export const drawBall = (ctx: CanvasRenderingContext2D, b: any, isSelected: boolean) => {
   ctx.save();
+  const scale = b.scale || 1;
   if (isSelected) {
     ctx.beginPath();
-    ctx.arc(b.x, b.y, 10, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, 10 * scale, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.fill();
     ctx.shadowBlur = 10;
@@ -665,7 +673,7 @@ export const drawBall = (ctx: CanvasRenderingContext2D, b: any, isSelected: bool
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  ctx.font = '16px sans-serif';
+  ctx.font = `${Math.round(16 * scale)}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('⚽', b.x, b.y + 1); // +1 for slight vertical alignment adjustment
@@ -674,11 +682,12 @@ export const drawBall = (ctx: CanvasRenderingContext2D, b: any, isSelected: bool
 
 export const drawCone = (ctx: CanvasRenderingContext2D, c: any, isSelected: boolean, defaultColor: string) => {
   ctx.save();
+  const scale = c.scale || 1;
   ctx.fillStyle = c.color || defaultColor;
   ctx.beginPath();
-  ctx.moveTo(c.x, c.y - 12);
-  ctx.lineTo(c.x - 10, c.y + 10);
-  ctx.lineTo(c.x + 10, c.y + 10);
+  ctx.moveTo(c.x, c.y - 12 * scale);
+  ctx.lineTo(c.x - 10 * scale, c.y + 10 * scale);
+  ctx.lineTo(c.x + 10 * scale, c.y + 10 * scale);
   ctx.closePath();
   ctx.fill();
   if (isSelected) {

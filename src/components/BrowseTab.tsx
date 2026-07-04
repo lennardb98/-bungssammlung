@@ -149,22 +149,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
     }
   };
 
-  const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean)));
-  const uniqueGoals = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])).map(g => g?.trim()).filter(Boolean)));
-  const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean)));
-  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean)));
-  const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).map(p => p?.trim()).filter(Boolean)));
-  const uniqueTrainers = Array.from(new Set(exercises.map(ex => {
-    const user = allUsers.find(u => u.uid === ex.trainerId);
-    return user ? (user.displayName || user.email) : ex.trainer;
-  }).filter(Boolean)));
-
   const getTrainerName = (ex: Exercise) => {
     const user = allUsers.find(u => u.uid === ex.trainerId);
     return user ? (user.displayName || user.email) : (ex.trainer || "Unbekannt");
   };
 
-  const filteredExercises = exercises.filter(ex => {
+  const visibleExercises = exercises.filter(ex => {
     // Role-based visibility logic
     const isCreator = ex.createdBy === user?.uid;
     const isAssignedTrainer = ex.trainerId === user?.uid;
@@ -179,6 +169,17 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
     // Filter out hidden exercises unless superuser
     if (ex.isHidden && !isSuperuser) return false;
 
+    return true;
+  });
+
+  const uniquePhases = Array.from(new Set(visibleExercises.map(e => e.phase?.trim()).filter(Boolean)));
+  const uniqueGoals = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])).map(g => g?.trim()).filter(Boolean)));
+  const uniqueTypes = Array.from(new Set(visibleExercises.map(e => e.type?.trim()).filter(Boolean)));
+  const uniquePlayers = Array.from(new Set(visibleExercises.map(e => e.players?.trim()).filter(Boolean)));
+  const uniquePrinciples = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).map(p => p?.trim()).filter(Boolean)));
+  const uniqueTrainers = Array.from(new Set(visibleExercises.map(ex => getTrainerName(ex)).filter(Boolean)));
+
+  const filteredExercises = visibleExercises.filter(ex => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = (
       (ex.name || "").toLowerCase().includes(searchLower) ||
