@@ -11,6 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { UserPlus, Users, Mail, Shield, CheckCircle, Clock, Trash2, ChevronDown, Check, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
+const ROLE_LABELS: Record<string, string> = {
+  superuser: "Superuser",
+  admin: "Admin",
+  cheftrainer: "Cheftrainer",
+  trainer: "Trainer",
+  neuanmeldung: "Neuanmeldung"
+};
+
 interface MultiSelectDropdownProps {
   label: string;
   options: { value: string; label: string }[];
@@ -405,7 +413,9 @@ export function UserManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     {isSuperuser && <SelectItem value="admin">Admin (Vollzugriff)</SelectItem>}
+                    <SelectItem value="cheftrainer">Cheftrainer (Vollzugriff)</SelectItem>
                     <SelectItem value="trainer">Trainer (Eingeschränkt)</SelectItem>
+                    <SelectItem value="neuanmeldung">Neuanmeldung (Ausstehend)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -465,6 +475,11 @@ export function UserManagement() {
                       <div className="flex flex-col gap-0.5">
                         <span className="font-semibold text-slate-900">{u.displayName || "Unbekannt"}</span>
                         <span className="text-xs text-slate-500 truncate max-w-[170px]">{u.email}</span>
+                        {u.verein && (
+                          <span className="text-[10px] text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100/80">
+                            Verein: {u.verein}
+                          </span>
+                        )}
                         {u.license && (
                           <span className="text-[10px] text-emerald-805 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100">
                             {u.license}
@@ -485,7 +500,7 @@ export function UserManagement() {
                     <TableCell className="align-top py-4">
                       {!isSuperuser || u.role === 'superuser' || u.uid === currentUser?.uid ? (
                         <Badge variant="default" className="bg-slate-200 text-slate-700 hover:bg-slate-200">
-                          {u.role}
+                          {ROLE_LABELS[u.role] || u.role}
                         </Badge>
                       ) : (
                         <Select
@@ -497,21 +512,25 @@ export function UserManagement() {
                             });
                           }}
                         >
-                          <SelectTrigger className="w-[100px] h-8 text-xs font-semibold">
+                          <SelectTrigger className="w-[125px] h-8 text-xs font-semibold">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="admin">admin</SelectItem>
-                            <SelectItem value="trainer">trainer</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="cheftrainer">Cheftrainer</SelectItem>
+                            <SelectItem value="trainer">Trainer</SelectItem>
+                            <SelectItem value="neuanmeldung">Neuanmeldung</SelectItem>
                           </SelectContent>
                         </Select>
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' ? (
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'cheftrainer' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Vollzugriff
                         </Badge>
+                      ) : u.role === 'neuanmeldung' ? (
+                        <span className="text-xs text-slate-400 italic">Ausstehend</span>
                       ) : (
                         <div className="space-y-2 max-w-[180px]">
                           <div>
@@ -539,10 +558,12 @@ export function UserManagement() {
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' ? (
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'cheftrainer' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Vollzugriff
                         </Badge>
+                      ) : u.role === 'neuanmeldung' ? (
+                        <span className="text-xs text-slate-400 italic">Ausstehend</span>
                       ) : (
                         <div className="space-y-3 max-w-[280px]">
                           <div>
@@ -725,7 +746,9 @@ export function UserManagement() {
                       <SelectContent>
                         <SelectItem value="superuser">Superuser (Vollzugriff + Systemadmin)</SelectItem>
                         <SelectItem value="admin">Admin (Vollzugriff)</SelectItem>
+                        <SelectItem value="cheftrainer">Cheftrainer (Vollzugriff auf Übungen & Einheiten)</SelectItem>
                         <SelectItem value="trainer">Trainer (Eingeschränkte Sichtbarkeit)</SelectItem>
+                        <SelectItem value="neuanmeldung">Neuanmeldung (Ausstehende Freischaltung)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

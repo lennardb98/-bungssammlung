@@ -47,7 +47,7 @@ export interface Team {
   createdAt: number;
 }
 
-export type UserRole = 'superuser' | 'admin' | 'trainer';
+export type UserRole = 'superuser' | 'admin' | 'cheftrainer' | 'trainer' | 'neuanmeldung';
 
 export interface UserProfile {
   uid: string;
@@ -65,6 +65,7 @@ export interface UserProfile {
   phone?: string;
   specialization?: string;
   notes?: string;
+  verein?: string;
 }
 
 export interface Invitation {

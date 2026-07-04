@@ -14,7 +14,7 @@ const checkGuestRestricted = () => {
   // Guest write operations are now allowed
 };
 
-enum OperationType {
+export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
   DELETE = 'delete',
@@ -132,7 +132,7 @@ interface FirestoreErrorInfo {
   }
 }
 
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -201,20 +201,25 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
 
     const profileData = docSnap.data();
     const role = profileData?.role;
+    
+    if (role === 'neuanmeldung') {
+      callback([]);
+      return;
+    }
+
     const canSeeAllExercises = profileData?.canSeeAllExercises;
     const visibleExerciseCreators = profileData?.visibleExerciseCreators || profileData?.visibleTrainers || [];
 
     let q;
-    // Superuser, admin, or canSeeAll can list everything
-    if (role === 'superuser' || role === 'admin' || canSeeAllExercises) {
+    // Superuser, admin, cheftrainer, or canSeeAll can list everything
+    if (role === 'superuser' || role === 'admin' || role === 'cheftrainer' || canSeeAllExercises) {
       q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
     } else {
       // Must construct a targeted query matching our security rules
       const allowedCreators = [currentUser.uid, ...visibleExerciseCreators];
       q = query(
         collection(db, COLLECTION_NAME),
-        where('createdBy', 'in', allowedCreators),
-        orderBy('createdAt', 'desc')
+        where('createdBy', 'in', allowedCreators)
       );
     }
 
@@ -229,6 +234,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
            principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
          } as Exercise);
       });
+      exercises.sort((a, b) => b.createdAt - a.createdAt);
       callback(exercises);
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
@@ -339,11 +345,17 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
 
     const profileData = docSnap.data();
     const role = profileData?.role;
+
+    if (role === 'neuanmeldung') {
+      callback([]);
+      return;
+    }
+
     const canSeeAllSessions = profileData?.canSeeAllSessions;
     const visibleSessionCreators = profileData?.visibleSessionCreators || profileData?.visibleTrainers || [];
     const visibleSessionTeams = profileData?.visibleSessionTeams || [];
 
-    if (role === 'superuser' || role === 'admin' || canSeeAllSessions) {
+    if (role === 'superuser' || role === 'admin' || role === 'cheftrainer' || canSeeAllSessions) {
       const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
       unsubCreators = onSnapshot(q, (snapshot) => {
         const sessions: TrainingSession[] = [];
@@ -369,8 +381,7 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
 
       const qCreators = query(
         collection(db, SESSIONS_COLLECTION),
-        where('createdBy', 'in', allowedCreators),
-        orderBy('createdAt', 'desc')
+        where('createdBy', 'in', allowedCreators)
       );
 
       unsubCreators = onSnapshot(qCreators, (snapshot) => {
@@ -472,14 +483,19 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 };
 
 export const saveUserProfile = async (profile: UserProfile): Promise<void> => {
-  await updateDoc(doc(db, 'users', profile.uid), profile as any).catch(async (err) => {
-    // If doc doesn't exist, create it
+  try {
+    await updateDoc(doc(db, 'users', profile.uid), profile as any);
+  } catch (err: any) {
     if (err.code === 'not-found') {
-      await addDoc(collection(db, 'users'), profile);
+      try {
+        await setDoc(doc(db, 'users', profile.uid), profile);
+      } catch (createErr) {
+        handleFirestoreError(createErr, OperationType.CREATE, `users/${profile.uid}`);
+      }
     } else {
-      throw err;
+      handleFirestoreError(err, OperationType.UPDATE, `users/${profile.uid}`);
     }
-  });
+  }
 };
 
 export const subscribeToUsers = (callback: (users: UserProfile[]) => void) => {
@@ -489,6 +505,8 @@ export const subscribeToUsers = (callback: (users: UserProfile[]) => void) => {
       users.push({ uid: doc.id, ...doc.data() } as UserProfile);
     });
     callback(users);
+  }, (error) => {
+    handleFirestoreError(error, OperationType.LIST, 'users');
   });
 };
 
@@ -508,6 +526,8 @@ export const subscribeToInvitations = (callback: (invitations: Invitation[]) => 
       invitations.push({ id: doc.id, ...doc.data() } as Invitation);
     });
     callback(invitations);
+  }, (error) => {
+    handleFirestoreError(error, OperationType.LIST, 'invitations');
   });
 };
 
@@ -635,18 +655,23 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
 
     const profileData = docSnap.data();
     const role = profileData?.role;
+
+    if (role === 'neuanmeldung') {
+      callback([]);
+      return;
+    }
+
     const canSeeAllPlans = profileData?.canSeeAllSessions || profileData?.canSeeAllExercises || false;
     const visibleTrainers = profileData?.visibleTrainers || [];
 
     let q;
-    if (role === 'superuser' || role === 'admin' || canSeeAllPlans) {
+    if (role === 'superuser' || role === 'admin' || role === 'cheftrainer' || canSeeAllPlans) {
       q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
     } else {
       const allowedCreators = [currentUser.uid, ...visibleTrainers];
       q = query(
         collection(db, PLANS_COLLECTION),
-        where('createdBy', 'in', allowedCreators),
-        orderBy('createdAt', 'desc')
+        where('createdBy', 'in', allowedCreators)
       );
     }
 
@@ -655,6 +680,7 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
       snapshot.forEach((doc) => {
         plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
       });
+      plans.sort((a, b) => b.createdAt - a.createdAt);
       callback(plans);
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);

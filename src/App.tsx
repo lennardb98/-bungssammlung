@@ -35,7 +35,7 @@ export default function App() {
 }
 
 function AppContent() {
-  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser, isAdmin } = useAuth();
+  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState("browse");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -108,6 +108,7 @@ function AppContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [verein, setVerein] = useState("");
   const [authError, setAuthError] = useState("");
 
   const clickCountRef = useRef(0);
@@ -213,14 +214,9 @@ function AppContent() {
     setAuthError("");
     try {
       if (authMode === 'signup') {
-        if (!name) throw new Error("Bitte gib deinen Namen an.");
-        // Check invitation before creating account to give immediate feedback
-        const { checkInvitation } = await import('@/lib/db');
-        const invitation = await checkInvitation(email);
-        if (!invitation && email !== '24lennardb@gmail.com') {
-          throw new Error("Diese E-Mail Adresse wurde noch nicht freigegeben. Bitte wende dich an den Administrator.");
-        }
-        await signUpWithEmail(email, password, name);
+        if (!name.trim()) throw new Error("Bitte gib deinen Namen an.");
+        if (!verein.trim()) throw new Error("Bitte gib deinen Verein an.");
+        await signUpWithEmail(email, password, name.trim(), verein.trim());
       } else {
         await signInWithEmail(email, password);
       }
@@ -284,15 +280,26 @@ function AppContent() {
 
           <form onSubmit={handleEmailAuth} className="space-y-4">
             {authMode === 'signup' && (
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
-                <Input 
-                  placeholder="Dein Name" 
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  className="h-12 rounded-xl"
-                />
-              </div>
+              <>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+                  <Input 
+                    placeholder="Dein Name" 
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    className="h-12 rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Verein</label>
+                  <Input 
+                    placeholder="Dein Verein / Klub" 
+                    value={verein}
+                    onChange={e => setVerein(e.target.value)}
+                    className="h-12 rounded-xl"
+                  />
+                </div>
+              </>
             )}
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
@@ -332,11 +339,6 @@ function AppContent() {
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
               Mit Google anmelden
             </Button>
-
-            <Button onClick={handleGuestLogin} variant="secondary" className="w-full h-12 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl font-extrabold gap-2 transition-all shadow-sm">
-              <Shuffle className="w-4 h-4 text-emerald-550" />
-              Ohne Anmeldung fortfahren (Gast-Modus)
-            </Button>
           </div>
 
           <p className="text-center text-sm text-slate-500">
@@ -351,6 +353,48 @@ function AppContent() {
               {authMode === 'login' ? 'Jetzt registrieren' : 'Hier anmelden'}
             </button>
           </p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (user && !profile) {
+    return (
+      <CompleteRegistrationView 
+        user={user} 
+        registerUserProfile={registerUserProfile} 
+        logout={logout} 
+      />
+    );
+  }
+
+  if (user && profile?.role === 'neuanmeldung') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
+        <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none text-center">
+          <div className="space-y-4">
+            <div className="flex justify-center">
+              <UserCheck className="h-16 w-16 text-emerald-500 animate-pulse" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight">Registrierung erfolgreich!</h1>
+              <p className="text-slate-500 font-medium mt-2">
+                Dein Account (<strong className="text-slate-700 font-bold">{user.email}</strong>) wurde als <span className="text-emerald-600 font-bold">Neuanmeldung</span> registriert.
+              </p>
+              <p className="text-xs text-slate-400 mt-4 leading-relaxed">
+                Der Superuser muss dein Profil erst freischalten und dir eine passende Rolle (z.B. Trainer oder Cheftrainer) zuweisen, bevor du auf die Plattform zugreifen kannst.
+              </p>
+            </div>
+          </div>
+          
+          <Button 
+            onClick={logout} 
+            variant="outline" 
+            className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-red-600 hover:border-red-100 transition-all cursor-pointer"
+          >
+            <LogOut size={16} />
+            Abmelden
+          </Button>
         </Card>
       </div>
     );
@@ -540,5 +584,125 @@ function NavButton({ active, onClick, icon, label, large, collapsed }: { active:
       <span className={`${active ? 'text-white' : 'text-emerald-500'} shrink-0`}>{icon}</span>
       {!collapsed && <span className="truncate animate-in fade-in duration-300">{label}</span>}
     </button>
+  );
+}
+
+function CompleteRegistrationView({ 
+  user, 
+  registerUserProfile, 
+  logout 
+}: { 
+  user: any, 
+  registerUserProfile: (name: string, verein: string) => Promise<void>, 
+  logout: () => Promise<void> 
+}) {
+  const [name, setName] = useState(user?.displayName || "");
+  const [verein, setVerein] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!name.trim()) {
+      setError("Bitte gib deinen Namen an.");
+      return;
+    }
+    if (!verein.trim()) {
+      setError("Bitte gib deinen Verein an.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await registerUserProfile(name.trim(), verein.trim());
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Fehler bei der Registrierung.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
+      <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
+        <div className="text-center space-y-4">
+          <div className="flex justify-center">
+            <img 
+              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+              alt="CoachCanvas Logo" 
+              className="h-20 w-auto object-contain rounded-2xl"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Registrierung abschließen</h1>
+            <p className="text-slate-500 font-medium mt-1">
+              Ergänze bitte deine Angaben, um fortzufahren.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
+            <Input 
+              type="email"
+              value={user?.email || ""} 
+              disabled
+              className="h-12 rounded-xl bg-slate-50 text-slate-500 border-slate-200 cursor-not-allowed"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+            <Input 
+              placeholder="Dein Name" 
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="h-12 rounded-xl"
+              required
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Verein</label>
+            <Input 
+              placeholder="Dein Verein / Klub" 
+              value={verein}
+              onChange={e => setVerein(e.target.value)}
+              className="h-12 rounded-xl"
+              required
+            />
+          </div>
+
+          {error && <p className="text-xs text-red-500 font-medium px-1">{error}</p>}
+
+          <Button 
+            type="submit" 
+            disabled={submitting}
+            className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {submitting ? (
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : "Registrierung abschließen"}
+          </Button>
+        </form>
+
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
+          <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+        </div>
+
+        <Button 
+          onClick={logout} 
+          variant="outline" 
+          className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-red-600 hover:border-red-100 transition-all cursor-pointer"
+        >
+          <LogOut size={16} />
+          Abmelden / Anderes Konto wählen
+        </Button>
+      </Card>
+    </div>
   );
 }

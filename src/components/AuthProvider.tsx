@@ -2,8 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, getDocFromServer } from 'firebase/firestore';
-import { checkInvitation, updateInvitationStatus } from '@/lib/db';
-import { UserProfile, Invitation } from '@/types';
+import { checkInvitation, updateInvitationStatus, handleFirestoreError, OperationType } from '@/lib/db';
+import { UserProfile, Invitation, UserRole } from '@/types';
 
 interface AuthContextType {
   user: User | null;
@@ -11,7 +11,8 @@ interface AuthContextType {
   loading: boolean;
   signIn: () => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
-  signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
+  signUpWithEmail: (email: string, pass: string, name: string, verein: string) => Promise<void>;
+  registerUserProfile: (name: string, verein: string) => Promise<void>;
   logout: () => Promise<void>;
   isSuperuser: boolean;
   isAdmin: boolean;
@@ -37,67 +38,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     testConnection();
 
+    let unsubProfile: (() => void) | null = null;
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       
+      if (unsubProfile) {
+        unsubProfile();
+        unsubProfile = null;
+      }
+
       if (firebaseUser) {
-        const isSuperuserEmail = firebaseUser.email === '24lennardb@gmail.com';
         const isGuestEmail = firebaseUser.email === 'gast@coachcanvas.de';
 
         // Subscribe to user profile
         const userDocRef = doc(db, 'users', firebaseUser.uid);
-        const unsubProfile = onSnapshot(userDocRef, async (docSnap) => {
-          if (docSnap.exists()) {
-            let profileData = docSnap.data() as UserProfile;
-            if (isGuestEmail) {
-              profileData = {
-                ...profileData,
-                role: 'trainer',
-                displayName: 'Gast-Trainer',
-                canSeeAllExercises: true,
-                canSeeAllSessions: true
-              };
+        unsubProfile = onSnapshot(userDocRef, async (docSnap) => {
+          try {
+            if (docSnap.exists()) {
+              let profileData = docSnap.data() as UserProfile;
+              if (isGuestEmail) {
+                profileData = {
+                  ...profileData,
+                  role: 'trainer',
+                  displayName: 'Gast-Trainer',
+                  canSeeAllExercises: true,
+                  canSeeAllSessions: true
+                };
+              }
+              setProfile(profileData);
+            } else {
+              // Set profile to null to indicate they must register/complete registration
+              setProfile(null);
             }
-            setProfile(profileData);
-          } else {
-            // Check for invitation
-            const invitation = await checkInvitation(firebaseUser.email || '');
-
-            if (!invitation && !isSuperuserEmail && !isGuestEmail) {
-              // No invitation and not superuser and not guest -> sign out and throw error
-              await signOut(auth);
-              setLoading(false);
-              return;
-            }
-
-            // Create initial profile if it doesn't exist
-            const newProfile: UserProfile = {
-              uid: firebaseUser.uid,
-              email: firebaseUser.email || '',
-              displayName: isGuestEmail ? 'Gast-Trainer' : (firebaseUser.displayName || ''),
-              role: isSuperuserEmail ? 'superuser' : (isGuestEmail ? 'trainer' : (invitation?.role || 'trainer')),
-              createdAt: Date.now(),
-              visibleTrainers: [],
-              canSeeAllExercises: isGuestEmail ? true : undefined,
-              canSeeAllSessions: isGuestEmail ? true : undefined,
-            };
-            await setDoc(userDocRef, newProfile);
-            setProfile(newProfile);
-
-            if (invitation) {
-              await updateInvitationStatus(invitation.id, 'accepted');
-            }
+          } catch (err) {
+            console.error("Error handling user profile snapshot:", err);
+          } finally {
+            setLoading(false);
           }
+        }, (error) => {
+          console.error("User profile subscription error:", error);
           setLoading(false);
         });
-        return () => unsubProfile();
       } else {
         setProfile(null);
         setLoading(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      if (unsubProfile) {
+        unsubProfile();
+      }
+    };
   }, []);
 
   const signIn = async () => {
@@ -109,9 +103,82 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const signUpWithEmail = async (email: string, pass: string, name: string) => {
+  const signUpWithEmail = async (email: string, pass: string, name: string, verein: string) => {
     const { user: newUser } = await createUserWithEmailAndPassword(auth, email, pass);
     await updateProfile(newUser, { displayName: name });
+
+    const isSuperuserEmail = email === '24lennardb@gmail.com';
+    const isGuestEmail = email === 'gast@coachcanvas.de';
+    
+    const invitation = await checkInvitation(email);
+
+    const assignedRole: UserRole = isSuperuserEmail
+      ? 'superuser'
+      : isGuestEmail
+        ? 'trainer'
+        : (invitation?.role || 'neuanmeldung');
+
+    const newProfile: UserProfile = {
+      uid: newUser.uid,
+      email: email,
+      displayName: name,
+      role: assignedRole,
+      createdAt: Date.now(),
+      visibleTrainers: [],
+      canSeeAllExercises: isGuestEmail ? true : false,
+      canSeeAllSessions: isGuestEmail ? true : false,
+      verein: verein,
+    };
+
+    const userDocRef = doc(db, 'users', newUser.uid);
+    try {
+      await setDoc(userDocRef, newProfile);
+      setProfile(newProfile);
+
+      if (invitation) {
+        await updateInvitationStatus(invitation.id, 'accepted');
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `users/${newUser.uid}`);
+    }
+  };
+
+  const registerUserProfile = async (name: string, verein: string) => {
+    if (!auth.currentUser) throw new Error("Kein angemeldeter Benutzer gefunden.");
+    const isSuperuserEmail = auth.currentUser.email === '24lennardb@gmail.com';
+    const isGuestEmail = auth.currentUser.email === 'gast@coachcanvas.de';
+    
+    const invitation = await checkInvitation(auth.currentUser.email || '');
+
+    const assignedRole: UserRole = isSuperuserEmail
+      ? 'superuser'
+      : isGuestEmail
+        ? 'trainer'
+        : (invitation?.role || 'neuanmeldung');
+
+    const newProfile: UserProfile = {
+      uid: auth.currentUser.uid,
+      email: auth.currentUser.email || '',
+      displayName: name,
+      role: assignedRole,
+      createdAt: Date.now(),
+      visibleTrainers: [],
+      canSeeAllExercises: isGuestEmail ? true : false,
+      canSeeAllSessions: isGuestEmail ? true : false,
+      verein: verein,
+    };
+
+    const userDocRef = doc(db, 'users', auth.currentUser.uid);
+    try {
+      await setDoc(userDocRef, newProfile);
+      setProfile(newProfile);
+
+      if (invitation) {
+        await updateInvitationStatus(invitation.id, 'accepted');
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `users/${auth.currentUser.uid}`);
+    }
   };
 
   const logout = async () => {
@@ -123,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isGuest = user?.email === 'gast@coachcanvas.de';
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, logout, isSuperuser, isAdmin, isGuest }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isGuest }}>
       {children}
     </AuthContext.Provider>
   );
