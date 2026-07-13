@@ -19,7 +19,8 @@
         "license": { "type": "string" },
         "phone": { "type": "string" },
         "specialization": { "type": "string" },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "lastLogin": { "type": "number", "description": "Timestamp of the user's last login" }
       },
       "required": ["uid", "email", "role"]
     },
@@ -45,7 +46,23 @@
         "name": { "type": "string" },
         "trainerId": { "type": "string", "description": "UID of the trainer assigned to this exercise" },
         "createdBy": { "type": "string", "description": "UID of the user who created the exercise" },
-        "createdAt": { "type": "number" }
+        "createdAt": { "type": "number" },
+        "ratings": {
+          "type": "array",
+          "description": "Ratings and comments left by users on this exercise",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "userId": { "type": "string" },
+              "userName": { "type": "string" },
+              "rating": { "type": "number" },
+              "text": { "type": "string" },
+              "createdAt": { "type": "number" }
+            },
+            "required": ["id", "userId", "userName", "rating", "createdAt"]
+          }
+        }
       },
       "required": ["name", "trainerId", "createdBy"]
     },

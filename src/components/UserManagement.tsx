@@ -463,8 +463,9 @@ export function UserManagement() {
                 <TableRow>
                   <TableHead className="w-[180px]">Nutzer</TableHead>
                   <TableHead className="w-[110px]">Rolle</TableHead>
-                  <TableHead className="w-[200px]">Übungen (Sichtbarkeit)</TableHead>
-                  <TableHead className="w-[300px]">Einheiten (Sichtbarkeit)</TableHead>
+                  <TableHead className="w-[150px]">Zuletzt angemeldet</TableHead>
+                  <TableHead className="w-[180px]">Übungen (Sichtbarkeit)</TableHead>
+                  <TableHead className="w-[240px]">Einheiten (Sichtbarkeit)</TableHead>
                   <TableHead className="text-right w-[80px]">Aktionen</TableHead>
                 </TableRow>
               </TableHeader>
@@ -522,6 +523,46 @@ export function UserManagement() {
                             <SelectItem value="neuanmeldung">Neuanmeldung</SelectItem>
                           </SelectContent>
                         </Select>
+                      )}
+                    </TableCell>
+                    <TableCell className="align-top py-4">
+                      {u.lastLogin ? (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-slate-700 font-semibold text-xs">
+                            {new Date(u.lastLogin).toLocaleDateString('de-DE', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric'
+                            })}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {new Date(u.lastLogin).toLocaleTimeString('de-DE', {
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })} Uhr
+                          </span>
+                        </div>
+                      ) : u.createdAt ? (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-slate-500 font-medium text-xs">
+                            {new Date(u.createdAt).toLocaleDateString('de-DE', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric'
+                            })}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {new Date(u.createdAt).toLocaleTimeString('de-DE', {
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })} Uhr
+                          </span>
+                          <span className="text-[9px] text-amber-600 bg-amber-50 px-1 py-0.5 rounded max-w-fit font-bold border border-amber-100">
+                            Registriert
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 italic text-xs">Nie</span>
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">

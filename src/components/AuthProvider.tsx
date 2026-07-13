@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, getDoc, setDoc, onSnapshot, getDocFromServer } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot, getDocFromServer, updateDoc } from 'firebase/firestore';
 import { checkInvitation, updateInvitationStatus, handleFirestoreError, OperationType } from '@/lib/db';
 import { UserProfile, Invitation, UserRole } from '@/types';
 
@@ -16,6 +16,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   isSuperuser: boolean;
   isAdmin: boolean;
+  isCheftrainer: boolean;
   isGuest: boolean;
 }
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const lastLoginUpdated = useRef<string | null>(null);
 
   useEffect(() => {
     async function testConnection() {
@@ -50,6 +52,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (firebaseUser) {
         const isGuestEmail = firebaseUser.email === 'gast@coachcanvas.de';
+
+        if (lastLoginUpdated.current !== firebaseUser.uid && !isGuestEmail) {
+          lastLoginUpdated.current = firebaseUser.uid;
+          updateDoc(doc(db, 'users', firebaseUser.uid), {
+            lastLogin: Date.now()
+          }).catch((err) => {
+            console.error("Error updating lastLogin for user:", err);
+          });
+        }
 
         // Subscribe to user profile
         const userDocRef = doc(db, 'users', firebaseUser.uid);
@@ -124,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       displayName: name,
       role: assignedRole,
       createdAt: Date.now(),
+      lastLogin: Date.now(),
       visibleTrainers: [],
       canSeeAllExercises: isGuestEmail ? true : false,
       canSeeAllSessions: isGuestEmail ? true : false,
@@ -162,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       displayName: name,
       role: assignedRole,
       createdAt: Date.now(),
+      lastLogin: Date.now(),
       visibleTrainers: [],
       canSeeAllExercises: isGuestEmail ? true : false,
       canSeeAllSessions: isGuestEmail ? true : false,
@@ -187,10 +200,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isSuperuser = profile?.role === 'superuser' || user?.email === '24lennardb@gmail.com';
   const isAdmin = isSuperuser || profile?.role === 'admin';
+  const isCheftrainer = profile?.role === 'cheftrainer';
   const isGuest = user?.email === 'gast@coachcanvas.de';
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isGuest }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isCheftrainer, isGuest }}>
       {children}
     </AuthContext.Provider>
   );

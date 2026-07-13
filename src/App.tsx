@@ -19,6 +19,8 @@ import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
+import { LegalOverlay } from "./components/LegalOverlay";
+import { CookieBanner } from "./components/CookieBanner";
 import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -39,6 +41,7 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState("browse");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [showLegalModal, setShowLegalModal] = useState<"impressum" | "datenschutz" | null>(null);
   const [editExercise, setEditExercise] = useState<Exercise | null>(null);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -354,6 +357,13 @@ function AppContent() {
             </button>
           </p>
         </Card>
+
+        {/* Footer legal links on Login screen */}
+        <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mt-4">
+          <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
+          <span>•</span>
+          <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+        </div>
       </div>
     );
   }
@@ -446,6 +456,8 @@ function AppContent() {
     <div className="min-h-screen bg-emerald-50/30 flex flex-col md:flex-row overflow-hidden">
       <TutorialOverlay />
       <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
+      <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
+      <CookieBanner onOpenLegal={(t) => setShowLegalModal(t)} />
       
       {/* Sidebar Desktop */}
       <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative print:hidden`}>
@@ -501,6 +513,14 @@ function AppContent() {
             <LogOut size={20} />
             {!isSidebarCollapsed && <span className="font-semibold animate-in fade-in duration-300">Abmelden</span>}
           </Button>
+
+          {!isSidebarCollapsed && (
+            <div className="mt-4 flex items-center justify-center gap-3 text-[10px] text-slate-400 font-bold border-t border-slate-100 pt-3">
+              <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
+              <span>•</span>
+              <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -536,19 +556,26 @@ function AppContent() {
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
           )}
           <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
-          <div className="mt-auto pt-6 border-t border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
-                {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
-              </div>
-              <div className="flex flex-col">
-                <span className="font-bold text-slate-900">{profile?.displayName || user.displayName}</span>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{profile?.role}</span>
-              </div>
+          <div className="mt-auto pt-6 border-t border-slate-100">
+            <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mb-4">
+              <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
+              <span>•</span>
+              <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
             </div>
-            <Button variant="ghost" size="icon" onClick={logout} className="text-red-500">
-              <LogOut size={24} />
-            </Button>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
+                  {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-bold text-slate-900">{profile?.displayName || user.displayName}</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{profile?.role}</span>
+                </div>
+              </div>
+              <Button variant="ghost" size="icon" onClick={logout} className="text-red-500">
+                <LogOut size={24} />
+              </Button>
+            </div>
           </div>
         </div>
       )}

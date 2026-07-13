@@ -98,7 +98,7 @@ export const getWeekDays = (focusDate: Date) => {
 };
 
 export function SessionsTab() {
-  const { user, profile, isSuperuser, isAdmin } = useAuth();
+  const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -582,7 +582,7 @@ export function SessionsTab() {
       (!!session.team && !!profile?.visibleSessionTeams?.includes(session.team));
     const canSeeAll = profile?.canSeeAllSessions;
     
-    const canSee = isSuperuser || isAdmin || canSeeAll || isCreator || isVisibleViaPermissions;
+    const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isVisibleViaPermissions;
     
     if (!canSee) return false;
 

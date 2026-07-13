@@ -101,7 +101,13 @@ service cloud.firestore {
         ))
       );
       allow create: if isApprovedUser();
-      allow update, delete: if isAuthenticated() && (
+      allow update: if isAuthenticated() && (
+        isSuperuser() || 
+        isAdmin() || 
+        resource.data.createdBy == request.auth.uid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratings'])
+      );
+      allow delete: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 
         resource.data.createdBy == request.auth.uid

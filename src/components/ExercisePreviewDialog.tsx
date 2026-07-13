@@ -4,6 +4,7 @@ import { Exercise } from '@/types';
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from '../lib/shareUtils';
 import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ExerciseRatings } from './ExerciseRatings';
 
 interface ExercisePreviewDialogProps {
   exercise: Exercise | null;
@@ -156,6 +157,9 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
                   </div>
                 )}
               </div>
+
+              {/* Ratings and comments section */}
+              <ExerciseRatings exercise={exercise} />
 
               {/* Print-Only Brand Footer */}
               <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">

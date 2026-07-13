@@ -25,6 +25,16 @@ export interface Exercise {
   frames?: ExerciseFrame[];
   createdAt: number;
   isHidden?: boolean;
+  ratings?: ExerciseRating[];
+}
+
+export interface ExerciseRating {
+  id: string;
+  userId: string;
+  userName: string;
+  rating: number; // 1 to 5
+  text?: string;
+  createdAt: number;
 }
 
 export interface TrainingSession {
@@ -66,6 +76,7 @@ export interface UserProfile {
   specialization?: string;
   notes?: string;
   verein?: string;
+  lastLogin?: number;
 }
 
 export interface Invitation {

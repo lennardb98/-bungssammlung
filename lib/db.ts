@@ -1,6 +1,6 @@
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc } from 'firebase/firestore';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -300,6 +300,39 @@ export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise
     await updateDoc(doc(db, COLLECTION_NAME, id), exercise);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `${COLLECTION_NAME}/${id}`);
+  }
+};
+
+export const addExerciseRatingAsync = async (exerciseId: string, rating: ExerciseRating): Promise<void> => {
+  try {
+    const docRef = doc(db, COLLECTION_NAME, exerciseId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const currentRatings: ExerciseRating[] = docSnap.data().ratings || [];
+      const updatedRatings = [
+        ...currentRatings.filter((r) => r.userId !== rating.userId),
+        rating
+      ];
+      await updateDoc(docRef, { ratings: updatedRatings });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `${COLLECTION_NAME}/${exerciseId}/ratings`);
+    throw error;
+  }
+};
+
+export const deleteExerciseRatingAsync = async (exerciseId: string, ratingId: string): Promise<void> => {
+  try {
+    const docRef = doc(db, COLLECTION_NAME, exerciseId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const currentRatings: ExerciseRating[] = docSnap.data().ratings || [];
+      const updatedRatings = currentRatings.filter((r) => r.id !== ratingId);
+      await updateDoc(docRef, { ratings: updatedRatings });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `${COLLECTION_NAME}/${exerciseId}/ratings`);
+    throw error;
   }
 };
 

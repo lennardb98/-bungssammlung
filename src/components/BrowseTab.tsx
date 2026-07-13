@@ -13,13 +13,14 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { ExerciseRatings } from "./ExerciseRatings";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
 }
 
 export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {}) {
-  const { user, profile, isSuperuser, isAdmin } = useAuth();
+  const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
@@ -162,7 +163,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
       profile?.visibleExerciseCreators?.includes(ex.createdBy || "");
     const canSeeAll = profile?.canSeeAllExercises;
     
-    const canSee = isSuperuser || isAdmin || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
+    const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
     
     if (!canSee) return false;
 
@@ -405,6 +406,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
                   </CardHeader>
                   <CardContent className="pb-4 flex-1">
                     <div className="flex flex-wrap gap-2">
+                      {ex.ratings && ex.ratings.length > 0 && (
+                        <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-250 flex items-center gap-1 font-bold">
+                          <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                          {(ex.ratings.reduce((acc, r) => acc + r.rating, 0) / ex.ratings.length).toFixed(1)}
+                        </Badge>
+                      )}
                       {ex.goal && (Array.isArray(ex.goal) ? ex.goal : [ex.goal]).map((g, i) => (
                         <Badge key={i} variant="secondary" className="flex items-center gap-1"><Target className="w-3 h-3"/> {g}</Badge>
                       ))}
@@ -557,6 +564,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
                             </div>
                           )}
                         </div>
+
+                        {/* Ratings and comments section */}
+                        <ExerciseRatings exercise={ex} />
 
                         {/* Print-Only Brand Footer */}
                         <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">
