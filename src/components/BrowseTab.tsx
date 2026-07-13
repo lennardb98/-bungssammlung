@@ -659,21 +659,23 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
                 >
                   <Edit className="w-4 h-4" />
                 </Button>
-                <Button 
-                  variant="destructive" 
-                  size="icon" 
-                  className="shadow-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    setDeleteId(ex.id!);
-                    setDeletePassword("");
-                    setDeleteError(false);
-                    setDeleteErrorMsg("");
-                  }}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                {(isSuperuser || isAdmin) && (
+                  <Button 
+                    variant="destructive" 
+                    size="icon" 
+                    className="shadow-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setDeleteId(ex.id!);
+                      setDeletePassword("");
+                      setDeleteError(false);
+                      setDeleteErrorMsg("");
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </div>
           ))}

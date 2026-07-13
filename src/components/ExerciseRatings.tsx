@@ -200,7 +200,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                 .sort((a, b) => b.createdAt - a.createdAt)
                 .map((r) => {
                   const isOwnComment = r.userId === user?.uid;
-                  const canDelete = isOwnComment || isSuperuser || isAdmin || isCheftrainer;
+                  const canDelete = isOwnComment || isSuperuser || isAdmin;
 
                   return (
                     <div
