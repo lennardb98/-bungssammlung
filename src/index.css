@@ -182,14 +182,14 @@
   }
 
   .overflow-y-auto,
-  .overflow-x-auto,
-  .overflow-hidden,
-  .flex-1 {
+  .overflow-x-auto {
     overflow: visible !important;
     max-height: none !important;
     height: auto !important;
-    display: block !important;
-    flex: none !important;
+  }
+
+  .overflow-hidden {
+    overflow: visible !important;
   }
 
   /* Keep grid functional for the details layout */
