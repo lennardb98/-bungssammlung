@@ -102,18 +102,82 @@ export function SessionsTab() {
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isCreating, setIsCreating] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).isCreating || false;
+      }
+    } catch (e) {}
+    return false;
+  });
   const [viewType, setViewType] = useState<"grid" | "calendar" | "week">("calendar");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   
   // Form state
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [team, setTeam] = useState("");
-  const [notes, setNotes] = useState("");
-  const [selectedExerciseIds, setSelectedExerciseIds] = useState<(string | string[])[]>([]);
-  const [exerciseNotes, setExerciseNotes] = useState<Record<string, string>>({});
-  const [exerciseDurations, setExerciseDurations] = useState<Record<string, number>>({});
+  const [title, setTitle] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).title || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [date, setDate] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).date || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [team, setTeam] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).team || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [notes, setNotes] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).notes || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [selectedExerciseIds, setSelectedExerciseIds] = useState<(string | string[])[]>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).selectedExerciseIds || [];
+      }
+    } catch (e) {}
+    return [];
+  });
+  const [exerciseNotes, setExerciseNotes] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseNotes || {};
+      }
+    } catch (e) {}
+    return {};
+  });
+  const [exerciseDurations, setExerciseDurations] = useState<Record<string, number>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseDurations || {};
+      }
+    } catch (e) {}
+    return {};
+  });
   
   // New Team Password Modal State
   const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
@@ -130,11 +194,48 @@ export function SessionsTab() {
   const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<string>("all");
   const [exerciseFilterPrinciple, setExerciseFilterPrinciple] = useState<string>("all");
 
-  const [editId, setEditId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).editId || null;
+      }
+    } catch (e) {}
+    return null;
+  });
   const [editPassword, setEditPassword] = useState("");
   const [editError, setEditError] = useState(false);
   const [isEditPasswordModalOpen, setIsEditPasswordModalOpen] = useState(false);
-  const [tempSessionId, setTempSessionId] = useState("");
+  const [tempSessionId, setTempSessionId] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).tempSessionId || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+
+  // Save changes to draft on change
+  useEffect(() => {
+    if (isCreating) {
+      const draft = {
+        isCreating,
+        editId,
+        title,
+        date,
+        team,
+        notes,
+        selectedExerciseIds,
+        exerciseNotes,
+        exerciseDurations,
+        tempSessionId
+      };
+      localStorage.setItem("training_unit_draft", JSON.stringify(draft));
+    } else {
+      localStorage.removeItem("training_unit_draft");
+    }
+  }, [isCreating, editId, title, date, team, notes, selectedExerciseIds, exerciseNotes, exerciseDurations, tempSessionId]);
   
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");

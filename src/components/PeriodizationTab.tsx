@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay } from "@/types";
@@ -448,6 +449,14 @@ export function PeriodizationTab() {
   // Accordion expanded weeks
   const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>({});
 
+  // Local Save & Edit state (no lag, no real-time keystroke network noise)
+  const [isDirty, setIsDirty] = useState(false);
+  const isDirtyRef = useRef(false);
+  useEffect(() => {
+    isDirtyRef.current = isDirty;
+  }, [isDirty]);
+  const [savingPlan, setSavingPlan] = useState(false);
+
   // CRUD & Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newPlanTitle, setNewPlanTitle] = useState("");
@@ -510,6 +519,9 @@ export function PeriodizationTab() {
     const unsubPlans = subscribeToPeriodizationPlans((loadedPlans) => {
       setPlans(loadedPlans);
       setActivePlan((currentActive) => {
+        if (isDirtyRef.current) {
+          return currentActive; // Don't overwrite if we have unsaved local edits
+        }
         if (!currentActive) {
           return loadedPlans.length > 0 ? loadedPlans[0] : null;
         }
@@ -530,7 +542,13 @@ export function PeriodizationTab() {
 
   // Set active plan & expand its weeks
   const handleSelectPlan = (plan: PeriodizationPlan) => {
+    if (isDirty) {
+      if (!window.confirm("Du hast ungespeicherte Änderungen. Möchtest du diese wirklich verwerfen und den Plan wechseln?")) {
+        return;
+      }
+    }
     setActivePlan(plan);
+    setIsDirty(false);
     const initialExp: Record<string, boolean> = {};
     if (plan.weeks.length > 0) {
       initialExp[plan.weeks[0].id] = true; // Open first week by default
@@ -614,6 +632,7 @@ export function PeriodizationTab() {
     try {
       await savePeriodizationPlan(newPlan);
       setActivePlan(newPlan);
+      setIsDirty(false);
       setIsCreateModalOpen(false);
 
       // Reset fields
@@ -668,14 +687,15 @@ export function PeriodizationTab() {
           createdAt: Date.now()
         });
       }
+      setIsDirty(false);
       setIsResetPresetsModalOpen(false);
     } catch (e) {
       console.error("Error resetting periodization plans:", e);
     }
   };
 
-  // Update a single week fields
-  const handleUpdateWeek = async (weekId: string, updates: Partial<MesoWeek>) => {
+  // Update a single week fields (Local only, marks as dirty)
+  const handleUpdateWeek = (weekId: string, updates: Partial<MesoWeek>) => {
     if (!activePlan) return;
 
     const updatedWeeks = activePlan.weeks.map(w => {
@@ -686,16 +706,12 @@ export function PeriodizationTab() {
     });
 
     const updatedPlan = { ...activePlan, weeks: updatedWeeks };
-    try {
-      await savePeriodizationPlan(updatedPlan);
-      setActivePlan(updatedPlan);
-    } catch (e) {
-      console.error("Error updating week:", e);
-    }
+    setActivePlan(updatedPlan);
+    setIsDirty(true);
   };
 
-  // Save modified phase
-  const handleSavePhaseEdit = async (e: React.FormEvent) => {
+  // Save modified phase locally (marks as dirty)
+  const handleSavePhaseEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePlan || !editingPhase) return;
 
@@ -717,14 +733,35 @@ export function PeriodizationTab() {
     });
 
     const updatedPlan = { ...activePlan, phases: updatedPhases, weeks: updatedWeeks };
+    setActivePlan(updatedPlan);
+    setIsDirty(true);
+    setIsPhaseModalOpen(false);
+    setEditingPhase(null);
+  };
+
+  // Save active plan changes to the database
+  const handleSaveActivePlan = async () => {
+    if (!activePlan) return;
+    setSavingPlan(true);
     try {
-      await savePeriodizationPlan(updatedPlan);
-      setActivePlan(updatedPlan);
-      setIsPhaseModalOpen(false);
-      setEditingPhase(null);
-    } catch (err) {
-      console.error("Error saving phase edit:", err);
+      await savePeriodizationPlan(activePlan);
+      setIsDirty(false);
+    } catch (err: any) {
+      console.error("Error saving plan:", err);
+      alert("Fehler beim Speichern des Plans: " + err.message);
+    } finally {
+      setSavingPlan(false);
     }
+  };
+
+  // Discard local edits and reload last saved database version of current active plan
+  const handleDiscardChanges = () => {
+    if (!activePlan) return;
+    const dbVersion = plans.find(p => p.id === activePlan.id);
+    if (dbVersion) {
+      setActivePlan(dbVersion);
+    }
+    setIsDirty(false);
   };
 
   // Toggle single week accordion
@@ -894,10 +931,10 @@ export function PeriodizationTab() {
         <div className="space-y-1">
           <h3 className="font-extrabold text-slate-800 text-sm tracking-tight flex items-center gap-2">
             Technisch-Taktischer Periodisierungs-Planer
-            <Badge className="bg-emerald-600 hover:bg-emerald-600 font-extrabold uppercase text-[9px] px-1.5 tracking-wider text-white">Live-Synchronisiert</Badge>
+            <Badge className="bg-emerald-600 hover:bg-emerald-600 font-extrabold uppercase text-[9px] px-1.5 tracking-wider text-white">Manueller Export</Badge>
           </h3>
           <p className="text-xs text-slate-500 font-medium leading-relaxed">
-            Dein langfristiger Ausbildungsplan ist sicher in der Firebase Online-Datenbank hinterlegt. Er wird automatisch synchronisiert und steht allen berechtigten Trainern zur Einsicht und Bearbeitung bereit. Du kannst Phasen steuern, Belastungen anpassen und direkt strukturierte Trainingseinheiten verknüpfen.
+            Passe deine Wochen- und Phasenplanung ruckelfrei und flüssig an. Deine Änderungen werden lokal zwischengespeichert und fließen erst beim Klick auf den schwebenden <strong>Speichern</strong>-Button in die Online-Datenbank.
           </p>
         </div>
       </div>
@@ -2309,6 +2346,58 @@ export function PeriodizationTab() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Floating Save Button */}
+      <AnimatePresence>
+        {isDirty && activePlan && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 50, scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white rounded-2xl p-4 shadow-2xl shadow-emerald-950/20 border border-slate-800 flex items-center justify-between gap-6 max-w-lg w-[calc(100%-2rem)] print:hidden"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white shrink-0 animate-pulse">
+                <RefreshCw className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold tracking-tight">Ungespeicherte Änderungen</p>
+                <p className="text-[10px] text-slate-400 font-medium truncate">"{activePlan.title}" hat ungespeicherte Änderungen</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleDiscardChanges}
+                className="text-slate-300 hover:text-white hover:bg-slate-800 font-bold rounded-xl text-xs h-9 px-3 cursor-pointer"
+              >
+                Verwerfen
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSaveActivePlan}
+                disabled={savingPlan}
+                className="bg-emerald-500 hover:bg-emerald-600 font-black text-white rounded-xl text-xs h-9 px-4 flex items-center gap-1.5 shadow-md shadow-emerald-500/10 cursor-pointer"
+              >
+                {savingPlan ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    Speichern...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    Speichern
+                  </>
+                )}
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
     </div>
   );
