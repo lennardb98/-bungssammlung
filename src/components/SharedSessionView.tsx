@@ -41,6 +41,7 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
   const [loading, setLoading] = useState(!sessionData);
   const [copied, setCopied] = useState(false);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [selectedFrames, setSelectedFrames] = useState<Record<string, number | 'all'>>({});
 
   useEffect(() => {
     if (sessionData) {
@@ -291,13 +292,22 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
                                 ) : null}
                               </div>
                               {ex.frames && ex.frames.length > 0 ? (
-                                <div className="mb-4 flex gap-2 overflow-x-auto pb-2 snap-x print:mb-2 print:pb-0">
-                                  {ex.frames.map((frame, fIdx) => (
-                                    <div key={fIdx} className="flex-shrink-0 w-full flex justify-center bg-white border border-slate-100 rounded-lg p-2 snap-center relative print:p-1 print:border-slate-200">
-                                      <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400 print:text-[8px]">Bild {fIdx + 1}</span>
-                                      <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-h-[150px] object-contain print:max-h-[90px]" />
-                                    </div>
-                                  ))}
+                                <div className="mb-4 space-y-3 print:mb-2">
+                                  <div className="flex flex-col gap-2.5">
+                                    {ex.frames.map((frame, fIdx) => {
+                                      const selectedFrameValue = session.exerciseSelectedFrames?.[splitId] !== undefined 
+                                        ? session.exerciseSelectedFrames[splitId] 
+                                        : 'all';
+                                      const isHidden = selectedFrameValue !== 'all' && selectedFrameValue !== fIdx;
+                                      if (isHidden) return null;
+                                      return (
+                                        <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
+                                          <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
+                                          <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-h-[140px] object-contain print:max-h-[90px] mx-auto rounded" />
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
                               ) : (ex.imageCropped || ex.image) ? (
                                 <div className="mb-4 flex justify-center bg-white border border-slate-100 rounded-lg p-2 print:mb-2 print:p-1 print:border-slate-200">
@@ -381,16 +391,25 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
                   <Card key={`${id}-${index}`} className="overflow-hidden border-slate-200 shadow-sm print:break-inside-avoid print:border-slate-200">
                     <div className="flex flex-col lg:flex-row print:flex-row">
                       {ex.frames && ex.frames.length > 0 ? (
-                        <div className="lg:w-1/3 bg-slate-50 p-4 flex gap-2 overflow-x-auto border-b lg:border-b-0 lg:border-r border-slate-200 snap-x print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
-                          {ex.frames.map((frame, fIdx) => (
-                            <div key={fIdx} className="flex-shrink-0 w-full flex items-center justify-center snap-center relative">
-                              <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400 print:text-[8px]">Bild {fIdx + 1}</span>
-                              <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[250px] object-contain print:max-h-[140px]" />
-                            </div>
-                          ))}
+                        <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex flex-col gap-3.5 border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
+                          <div className="flex flex-col gap-3.5">
+                            {ex.frames.map((frame, fIdx) => {
+                              const selectedFrameValue = session.exerciseSelectedFrames?.[id] !== undefined 
+                                ? session.exerciseSelectedFrames[id] 
+                                : 'all';
+                              const isHidden = selectedFrameValue !== 'all' && selectedFrameValue !== fIdx;
+                              if (isHidden) return null;
+                              return (
+                                <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
+                                  <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
+                                  <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild {fIdx + 1}`} className="max-w-full max-h-[180px] object-contain print:max-h-[110px] mx-auto rounded" />
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       ) : (ex.imageCropped || ex.image) ? (
-                        <div className="lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
+                        <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
                           <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[250px] object-contain print:max-h-[140px]" />
                         </div>
                       ) : null}

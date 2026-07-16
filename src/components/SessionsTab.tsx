@@ -178,6 +178,15 @@ export function SessionsTab() {
     } catch (e) {}
     return {};
   });
+  const [exerciseSelectedFrames, setExerciseSelectedFrames] = useState<Record<string, number | 'all'>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseSelectedFrames || {};
+      }
+    } catch (e) {}
+    return {};
+  });
   
   // New Team Password Modal State
   const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
@@ -229,13 +238,14 @@ export function SessionsTab() {
         selectedExerciseIds,
         exerciseNotes,
         exerciseDurations,
+        exerciseSelectedFrames,
         tempSessionId
       };
       localStorage.setItem("training_unit_draft", JSON.stringify(draft));
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, notes, selectedExerciseIds, exerciseNotes, exerciseDurations, tempSessionId]);
+  }, [isCreating, editId, title, date, team, notes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, tempSessionId]);
   
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
@@ -433,7 +443,8 @@ export function SessionsTab() {
           notes,
           exerciseIds: selectedExerciseIds,
           exerciseNotes,
-          exerciseDurations
+          exerciseDurations,
+          exerciseSelectedFrames
         });
         setPopupConfig({
           isOpen: true,
@@ -449,7 +460,8 @@ export function SessionsTab() {
           notes,
           exerciseIds: selectedExerciseIds,
           exerciseNotes,
-          exerciseDurations
+          exerciseDurations,
+          exerciseSelectedFrames
         });
 
         // Copy temporary attendance to the new permanent session id
@@ -476,6 +488,7 @@ export function SessionsTab() {
       setSelectedExerciseIds([]);
       setExerciseNotes({});
       setExerciseDurations({});
+      setExerciseSelectedFrames({});
       setIsCreating(false);
       setEditId(null);
       setTempSessionId("");
@@ -525,6 +538,7 @@ export function SessionsTab() {
     setSelectedExerciseIds([]);
     setExerciseNotes({});
     setExerciseDurations({});
+    setExerciseSelectedFrames({});
     setIsCreating(false);
     setEditId(null);
     setTempSessionId("");
@@ -609,6 +623,7 @@ export function SessionsTab() {
       setSelectedExerciseIds(session.exerciseIds || []);
       setExerciseNotes(session.exerciseNotes || {});
       setExerciseDurations(session.exerciseDurations || {});
+      setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
       setIsCreating(true);
       setIsEditPasswordModalOpen(false);
     } else {
@@ -1477,6 +1492,38 @@ export function SessionsTab() {
                                         onChange={(e) => setExerciseDurations(prev => ({ ...prev, [ex.id]: e.target.value ? Number(e.target.value) : 0 }))}
                                         className="h-7 text-xs bg-slate-50"
                                       />
+                                      {ex.frames && ex.frames.length > 1 && (
+                                        <div className="mt-1">
+                                          <div className="text-[10px] font-bold text-slate-500 mb-0.5 block">Anzuzeigendes Bild in geteilter Ansicht:</div>
+                                          <div className="flex flex-wrap gap-0.5 bg-slate-100 p-0.5 rounded-lg">
+                                            <button
+                                              type="button"
+                                              onClick={() => setExerciseSelectedFrames(prev => ({ ...prev, [ex.id]: 'all' }))}
+                                              className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                                                (exerciseSelectedFrames[ex.id] === undefined || exerciseSelectedFrames[ex.id] === 'all')
+                                                  ? 'bg-white text-slate-800 shadow-sm'
+                                                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/30'
+                                              }`}
+                                            >
+                                              Alle Bilder
+                                            </button>
+                                            {ex.frames.map((_, fIdx) => (
+                                              <button
+                                                key={fIdx}
+                                                type="button"
+                                                onClick={() => setExerciseSelectedFrames(prev => ({ ...prev, [ex.id]: fIdx }))}
+                                                className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                                                  exerciseSelectedFrames[ex.id] === fIdx
+                                                    ? 'bg-emerald-500 text-white shadow-sm'
+                                                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/30'
+                                                }`}
+                                              >
+                                                Bild {fIdx + 1}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   )}
                                 </div>
@@ -1615,6 +1662,38 @@ export function SessionsTab() {
                             />
                           </div>
                         </div>
+                        {ex.frames && ex.frames.length > 1 && (
+                          <div className="mt-2 pl-12 flex flex-col gap-1">
+                            <div className="text-xs font-bold text-slate-500">Anzuzeigendes Bild in geteilter Ansicht:</div>
+                            <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+                              <button
+                                type="button"
+                                onClick={() => setExerciseSelectedFrames(prev => ({ ...prev, [id]: 'all' }))}
+                                className={`text-[11px] font-extrabold px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                                  (exerciseSelectedFrames[id] === undefined || exerciseSelectedFrames[id] === 'all')
+                                    ? 'bg-white text-slate-800 shadow-sm'
+                                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/50'
+                                }`}
+                              >
+                                Alle Bilder
+                              </button>
+                              {ex.frames.map((_, fIdx) => (
+                                <button
+                                  key={fIdx}
+                                  type="button"
+                                  onClick={() => setExerciseSelectedFrames(prev => ({ ...prev, [id]: fIdx }))}
+                                  className={`text-[11px] font-extrabold px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                                    exerciseSelectedFrames[id] === fIdx
+                                      ? 'bg-emerald-500 text-white shadow-sm'
+                                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/50'
+                                  }`}
+                                >
+                                  Bild {fIdx + 1}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}

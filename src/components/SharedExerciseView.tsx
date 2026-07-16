@@ -209,15 +209,17 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
             <div className="flex flex-col lg:flex-row gap-8 items-start print:grid print:grid-cols-2 print:gap-6 shared-exercise-top-section">
               {/* Image Section */}
               {exercise.frames && exercise.frames.length > 0 ? (
-                <div className="lg:w-1/2 shrink-0 flex gap-3 overflow-x-auto pb-2 snap-x w-full print:grid print:grid-cols-1 print:gap-3 print:w-full print:overflow-visible print:pb-0 shared-exercise-frames-container">
-                  {exercise.frames.map((frame, fIdx) => (
-                    <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
-                      <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                        <span className="absolute top-1 left-2 text-[10px] font-bold text-slate-400 print:text-slate-500 font-mono">Bild {fIdx + 1}</span>
-                        <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] shared-exercise-img" />
+                <div className="lg:w-1/2 shrink-0 w-full flex flex-col gap-3 shared-exercise-frames-container">
+                  <div className="flex flex-col gap-3">
+                    {exercise.frames.map((frame, fIdx) => (
+                      <div key={fIdx} className="w-full flex justify-center relative print:break-inside-avoid">
+                        <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 flex flex-col relative print:bg-white print:border-slate-300">
+                          <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-slate-500 font-mono">Bild {fIdx + 1}</span>
+                          <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] mx-auto rounded-lg shared-exercise-img" />
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               ) : exercise.image ? (
                 <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start shared-exercise-image-container">
