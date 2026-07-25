@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers } from "@/lib/db";
-import { Exercise, TrainingSession, Team, UserProfile } from "@/types";
+import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
+import { calculateCategoryDurationsFromExercises, getCategoryDurations } from "../lib/sessionUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -151,6 +152,24 @@ export function SessionsTab() {
     } catch (e) {}
     return "";
   });
+  const [athleticNotes, setAthleticNotes] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).athleticNotes || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [goalkeeperNotes, setGoalkeeperNotes] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).goalkeeperNotes || "";
+      }
+    } catch (e) {}
+    return "";
+  });
   const [selectedExerciseIds, setSelectedExerciseIds] = useState<(string | string[])[]>(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -186,6 +205,24 @@ export function SessionsTab() {
       }
     } catch (e) {}
     return {};
+  });
+  const [categoryDurations, setCategoryDurations] = useState<CategoryDurations>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved && JSON.parse(saved).categoryDurations) {
+        return JSON.parse(saved).categoryDurations;
+      }
+    } catch (e) {}
+    return {};
+  });
+  const [isManualCategoryTimes, setIsManualCategoryTimes] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved && JSON.parse(saved).isManualCategoryTimes !== undefined) {
+        return JSON.parse(saved).isManualCategoryTimes;
+      }
+    } catch (e) {}
+    return false;
   });
   
   // New Team Password Modal State
@@ -235,6 +272,10 @@ export function SessionsTab() {
         date,
         team,
         notes,
+        athleticNotes,
+        goalkeeperNotes,
+        categoryDurations,
+        isManualCategoryTimes,
         selectedExerciseIds,
         exerciseNotes,
         exerciseDurations,
@@ -245,7 +286,15 @@ export function SessionsTab() {
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, notes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, tempSessionId]);
+  }, [isCreating, editId, title, date, team, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, tempSessionId]);
+
+  // Auto-calculate category durations from selected exercises if not manually overridden
+  useEffect(() => {
+    if (isCreating && !isManualCategoryTimes && exercises.length > 0) {
+      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises);
+      setCategoryDurations(computed);
+    }
+  }, [isCreating, isManualCategoryTimes, selectedExerciseIds, exerciseDurations, exercises]);
   
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
@@ -441,6 +490,9 @@ export function SessionsTab() {
           date,
           team,
           notes,
+          athleticNotes,
+          goalkeeperNotes,
+          categoryDurations,
           exerciseIds: selectedExerciseIds,
           exerciseNotes,
           exerciseDurations,
@@ -458,6 +510,9 @@ export function SessionsTab() {
           date,
           team,
           notes,
+          athleticNotes,
+          goalkeeperNotes,
+          categoryDurations,
           exerciseIds: selectedExerciseIds,
           exerciseNotes,
           exerciseDurations,
@@ -485,6 +540,10 @@ export function SessionsTab() {
       setDate("");
       setTeam("");
       setNotes("");
+      setAthleticNotes("");
+      setGoalkeeperNotes("");
+      setCategoryDurations({});
+      setIsManualCategoryTimes(false);
       setSelectedExerciseIds([]);
       setExerciseNotes({});
       setExerciseDurations({});
@@ -535,6 +594,10 @@ export function SessionsTab() {
     setDate("");
     setTeam("");
     setNotes("");
+    setAthleticNotes("");
+    setGoalkeeperNotes("");
+    setCategoryDurations({});
+    setIsManualCategoryTimes(false);
     setSelectedExerciseIds([]);
     setExerciseNotes({});
     setExerciseDurations({});
@@ -620,10 +683,19 @@ export function SessionsTab() {
       setDate(session.date);
       setTeam(session.team || "");
       setNotes(session.notes);
+      setAthleticNotes(session.athleticNotes || "");
+      setGoalkeeperNotes(session.goalkeeperNotes || "");
       setSelectedExerciseIds(session.exerciseIds || []);
       setExerciseNotes(session.exerciseNotes || {});
       setExerciseDurations(session.exerciseDurations || {});
       setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
+      if (session.categoryDurations) {
+        setCategoryDurations(session.categoryDurations);
+        setIsManualCategoryTimes(true);
+      } else {
+        setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds, session.exerciseDurations, exercises));
+        setIsManualCategoryTimes(false);
+      }
       setIsCreating(true);
       setIsEditPasswordModalOpen(false);
     } else {
@@ -977,6 +1049,41 @@ export function SessionsTab() {
     );
   };
 
+  const renderCategoryDurationsBanner = (session: TrainingSession) => {
+    const cd = getCategoryDurations(session, exercises);
+    const totalCd = (Number(cd.aufwaermen || 0) + Number(cd.athletik || 0) + Number(cd.spielen || 0) + Number(cd.ueben || 0));
+    return (
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm mb-6 space-y-3 font-sans max-w-4xl mx-auto">
+        <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-emerald-600" /> Geplante Brutto Trainingszeit
+          </h3>
+          <span className="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+            Gesamt: {totalCd} Min.
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
+            <span className="font-semibold text-amber-900">🔥 Aufwärmen</span>
+            <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">{cd.aufwaermen || 0} Min.</span>
+          </div>
+          <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
+            <span className="font-semibold text-teal-900">🏃 Athletik</span>
+            <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-md">{cd.athletik || 0} Min.</span>
+          </div>
+          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
+            <span className="font-semibold text-blue-900">⚽ Spielen</span>
+            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-md">{cd.spielen || 0} Min.</span>
+          </div>
+          <div className="bg-indigo-50/80 border border-indigo-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
+            <span className="font-semibold text-indigo-900">🎯 Üben</span>
+            <span className="font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-md">{cd.ueben || 0} Min.</span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const uniqueTeams = Array.from(new Set(sessions.map(s => s.team).filter(Boolean))) as string[];
 
   return (
@@ -1148,6 +1255,140 @@ export function SessionsTab() {
                 placeholder="Was ist das Hauptziel dieser Einheit? Worauf soll besonders geachtet werden?"
                 className="min-h-[100px]"
               />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label>Athletiktraining</Label>
+                <Input 
+                  value={athleticNotes} 
+                  onChange={e => setAthleticNotes(e.target.value)} 
+                  placeholder="Inhalte oder Anmerkungen zum Athletiktraining..." 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Torwarttraining</Label>
+                <Input 
+                  value={goalkeeperNotes} 
+                  onChange={e => setGoalkeeperNotes(e.target.value)} 
+                  placeholder="Inhalte oder Anmerkungen zum Torwarttraining..." 
+                />
+              </div>
+            </div>
+
+            {/* GEPLANTE BRUTTO TRAININGSZEITEN IN KATEGORIEN */}
+            <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200 space-y-4">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <Label className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-emerald-600" /> Geplante Brutto Trainingszeit (in Min.)
+                  </Label>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Wird automatisch aus den Übungen des Trainingsplans berechnet – kann hier individuell bearbeitet werden.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <span className="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full border border-emerald-200">
+                    Gesamt: {(Number(categoryDurations.aufwaermen || 0) + Number(categoryDurations.athletik || 0) + Number(categoryDurations.spielen || 0) + Number(categoryDurations.ueben || 0))} Min.
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-2.5 text-xs gap-1 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border-slate-200 hover:border-emerald-300 transition-all bg-white"
+                    onClick={() => {
+                      setIsManualCategoryTimes(false);
+                      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises);
+                      setCategoryDurations(computed);
+                    }}
+                    title="Zeiten aus den aktuellen Übungen neu berechnen"
+                  >
+                    <RefreshCcw className="w-3.5 h-3.5" /> Aus Übungen berechnen
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-amber-200/60 shadow-sm">
+                  <Label className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                    🔥 Aufwärmen
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={categoryDurations.aufwaermen ?? ""}
+                      onChange={e => {
+                        setIsManualCategoryTimes(true);
+                        setCategoryDurations(prev => ({ ...prev, aufwaermen: parseInt(e.target.value) || 0 }));
+                      }}
+                      placeholder="0"
+                      className="pr-12 font-semibold text-slate-800 h-9"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-teal-200/60 shadow-sm">
+                  <Label className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
+                    🏃 Athletik
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={categoryDurations.athletik ?? ""}
+                      onChange={e => {
+                        setIsManualCategoryTimes(true);
+                        setCategoryDurations(prev => ({ ...prev, athletik: parseInt(e.target.value) || 0 }));
+                      }}
+                      placeholder="0"
+                      className="pr-12 font-semibold text-slate-800 h-9"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-blue-200/60 shadow-sm">
+                  <Label className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                    ⚽ Spielen
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={categoryDurations.spielen ?? ""}
+                      onChange={e => {
+                        setIsManualCategoryTimes(true);
+                        setCategoryDurations(prev => ({ ...prev, spielen: parseInt(e.target.value) || 0 }));
+                      }}
+                      placeholder="0"
+                      className="pr-12 font-semibold text-slate-800 h-9"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-indigo-200/60 shadow-sm">
+                  <Label className="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                    🎯 Üben
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={categoryDurations.ueben ?? ""}
+                      onChange={e => {
+                        setIsManualCategoryTimes(true);
+                        setCategoryDurations(prev => ({ ...prev, ueben: parseInt(e.target.value) || 0 }));
+                      }}
+                      placeholder="0"
+                      className="pr-12 font-semibold text-slate-800 h-9"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-4">
@@ -2373,10 +2614,26 @@ export function SessionsTab() {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4 flex-1 flex flex-col">
-                  {session.notes && (
-                    <div className="mb-4">
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1"><FileText className="w-3 h-3"/> Notizen</p>
-                      <p className="text-sm text-slate-700 line-clamp-3">{session.notes}</p>
+                  {(session.notes || session.athleticNotes || session.goalkeeperNotes) && (
+                    <div className="mb-4 space-y-2">
+                      {session.notes && (
+                        <div>
+                          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1"><FileText className="w-3 h-3"/> Notizen</p>
+                          <p className="text-sm text-slate-700 line-clamp-3">{session.notes}</p>
+                        </div>
+                      )}
+                      {session.athleticNotes && (
+                        <div className="bg-amber-50/80 p-2 rounded-lg border border-amber-200/60 text-xs">
+                          <span className="font-bold text-amber-900">🏃 Athletiktraining: </span>
+                          <span className="text-amber-800">{session.athleticNotes}</span>
+                        </div>
+                      )}
+                      {session.goalkeeperNotes && (
+                        <div className="bg-purple-50/80 p-2 rounded-lg border border-purple-200/60 text-xs">
+                          <span className="font-bold text-purple-900">🧤 Torwarttraining: </span>
+                          <span className="text-purple-800">{session.goalkeeperNotes}</span>
+                        </div>
+                      )}
                     </div>
                   )}
                   
@@ -2663,12 +2920,36 @@ export function SessionsTab() {
                         </Button>
                       </div>
 
-                      {selectedSession.notes && (
-                        <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm font-sans">
-                          <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
-                            <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
-                          </h3>
-                          <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                      {renderCategoryDurationsBanner(selectedSession)}
+
+                      {(selectedSession.notes || selectedSession.athleticNotes || selectedSession.goalkeeperNotes) && (
+                        <div className="mb-6 space-y-3 font-sans">
+                          {selectedSession.notes && (
+                            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm">
+                              <h3 className="font-bold text-blue-900 mb-1 flex items-center gap-2">
+                                <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
+                              </h3>
+                              <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                            </div>
+                          )}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {selectedSession.athleticNotes && (
+                              <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200/80 shadow-sm">
+                                <h4 className="font-bold text-amber-900 text-sm mb-1 flex items-center gap-2">
+                                  <Activity className="w-4 h-4 text-amber-700" /> Athletiktraining
+                                </h4>
+                                <p className="text-amber-900 text-xs leading-relaxed whitespace-pre-wrap">{selectedSession.athleticNotes}</p>
+                              </div>
+                            )}
+                            {selectedSession.goalkeeperNotes && (
+                              <div className="bg-purple-50 p-3.5 rounded-xl border border-purple-200/80 shadow-sm">
+                                <h4 className="font-bold text-purple-900 text-sm mb-1 flex items-center gap-2">
+                                  <Shield className="w-4 h-4 text-purple-700" /> Torwarttraining
+                                </h4>
+                                <p className="text-purple-900 text-xs leading-relaxed whitespace-pre-wrap">{selectedSession.goalkeeperNotes}</p>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       )}
 
@@ -2685,12 +2966,35 @@ export function SessionsTab() {
 
                     {/* DESKTOP/LARGE DEVICES: NORMAL SCROLLABLE DOWNWARD FLOW VIEW */}
                     <div className="flex-1 overflow-y-auto p-4 md:p-6 relative hidden md:block select-text bg-slate-50">
-                      {selectedSession.notes && (
-                        <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm max-w-4xl mx-auto font-sans">
-                          <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
-                            <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
-                          </h3>
-                          <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                      {renderCategoryDurationsBanner(selectedSession)}
+                      {(selectedSession.notes || selectedSession.athleticNotes || selectedSession.goalkeeperNotes) && (
+                        <div className="mb-6 space-y-3 max-w-4xl mx-auto font-sans">
+                          {selectedSession.notes && (
+                            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm">
+                              <h3 className="font-bold text-blue-900 mb-1 flex items-center gap-2">
+                                <FileText className="w-4 h-4" /> Generelle Notizen zur Einheit
+                              </h3>
+                              <p className="text-blue-800 whitespace-pre-wrap text-sm leading-relaxed">{selectedSession.notes}</p>
+                            </div>
+                          )}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {selectedSession.athleticNotes && (
+                              <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200/80 shadow-sm">
+                                <h4 className="font-bold text-amber-900 text-sm mb-1 flex items-center gap-2">
+                                  <Activity className="w-4 h-4 text-amber-700" /> Athletiktraining
+                                </h4>
+                                <p className="text-amber-900 text-xs leading-relaxed whitespace-pre-wrap">{selectedSession.athleticNotes}</p>
+                              </div>
+                            )}
+                            {selectedSession.goalkeeperNotes && (
+                              <div className="bg-purple-50 p-3.5 rounded-xl border border-purple-200/80 shadow-sm">
+                                <h4 className="font-bold text-purple-900 text-sm mb-1 flex items-center gap-2">
+                                  <Shield className="w-4 h-4 text-purple-700" /> Torwarttraining
+                                </h4>
+                                <p className="text-purple-900 text-xs leading-relaxed whitespace-pre-wrap">{selectedSession.goalkeeperNotes}</p>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       )}
 

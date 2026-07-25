@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay } from "@/types";
+import { SharedSessionView } from "./SharedSessionView";
 import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -2218,50 +2219,13 @@ export function PeriodizationTab() {
 
       {/* SESSION DETAIL HIGHLIGHT DIALOG */}
       <Dialog open={!!viewingSession} onOpenChange={(open) => !open && setViewingSession(null)}>
-        <DialogContent className="max-w-xl w-[95vw] rounded-3xl bg-white border max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-y-auto bg-slate-50 rounded-3xl border">
           {viewingSession && (
-            <div className="space-y-5">
-              <DialogHeader>
-                <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
-                    Trainingseinheit-Details
-                  </span>
-                  <DialogTitle className="text-xl font-black text-slate-900 tracking-tight mt-2 flex items-center gap-2">
-                    <Calendar className="w-5 h-5 text-emerald-600" />
-                    {viewingSession.title}
-                  </DialogTitle>
-                </div>
-              </DialogHeader>
-
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl text-left border border-slate-100">
-                <div>
-                  <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider">Mannschaft / Gruppe</span>
-                  <p className="text-xs font-bold text-slate-800">{viewingSession.team || "Allgemein"}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider">Geplantes Datum</span>
-                  <p className="text-xs font-bold text-slate-800">{viewingSession.date ? new Date(viewingSession.date).toLocaleDateString('de-DE') : "Unbekannt"}</p>
-                </div>
-              </div>
-
-              {viewingSession.notes && (
-                <div className="space-y-1.5 text-left text-xs bg-emerald-50/20 border border-emerald-100 p-4 rounded-2xl">
-                  <span className="text-[9px] uppercase font-black text-emerald-700 block tracking-wider">Notizen des Trainers</span>
-                  <p className="whitespace-pre-line text-slate-700 leading-relaxed italic">
-                    {viewingSession.notes}
-                  </p>
-                </div>
-              )}
-
-              {/* Exercises in this Session */}
-              <div className="space-y-3 text-left">
-                <span className="text-[10px] uppercase font-black text-slate-400 block tracking-wider">
-                  Übungen in dieser Einheit
-                </span>
-                
-                <div className="space-y-2">
-                  {(() => {
-                    // Flatten exerciseIds in case any are array of array or strings
+            <div className="p-2 md:p-4">
+              <SharedSessionView
+                sessionData={{
+                  ...viewingSession,
+                  exercises: exercises.filter(ex => {
                     const flatIds: string[] = [];
                     if (viewingSession.exerciseIds) {
                       viewingSession.exerciseIds.forEach(item => {
@@ -2274,74 +2238,11 @@ export function PeriodizationTab() {
                         }
                       });
                     }
-
-                    const sessionExercises = exercises.filter(ex => flatIds.includes(ex.id));
-
-                    if (sessionExercises.length === 0) {
-                      return (
-                        <p className="text-xs text-slate-400 italic py-4 text-center border border-dashed rounded-2xl border-slate-200">
-                          Keine Übungs-Details für diese Einheit verfügbar.
-                        </p>
-                      );
-                    }
-
-                    return sessionExercises.map((ex, index) => {
-                      const specNote = viewingSession.exerciseNotes?.[ex.id];
-                      const duration = viewingSession.exerciseDurations?.[ex.id];
-                      return (
-                        <div key={ex.id} className="bg-slate-50/50 hover:bg-slate-50 border border-slate-150 rounded-2xl p-4 transition-all space-y-2.5">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded">
-                                  Übung {index + 1}
-                                </span>
-                                <span className="text-[9px] bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded font-extrabold uppercase">
-                                  {ex.type}
-                                </span>
-                              </div>
-                              <h4 className="text-xs font-black text-slate-800 mt-1">{ex.name}</h4>
-                            </div>
-                            {duration && (
-                              <span className="text-[11px] font-bold text-slate-600 bg-white border px-2 py-0.5 rounded-full shrink-0">
-                                ⏱️ {duration} Min.
-                              </span>
-                            )}
-                          </div>
-
-                          {specNote && (
-                            <p className="text-[11px] text-slate-500 bg-white p-2 rounded-xl border border-slate-100 leading-tight italic">
-                              <strong className="text-slate-600 font-bold not-italic">Spezifischer Ablauf: </strong>{specNote}
-                            </p>
-                          )}
-
-                          <div className="grid grid-cols-2 gap-2 text-[10px]">
-                            <div>
-                              <span className="text-slate-400 font-bold block">Spieleranzahl:</span>
-                              <span className="font-extrabold text-slate-700">{ex.players || "k.A."}</span>
-                            </div>
-                            <div>
-                              <span className="text-slate-400 font-bold block">Prinzipien:</span>
-                              <span className="font-extrabold text-slate-700 truncate block">
-                                {Array.isArray(ex.principle) ? ex.principle.join(", ") : ex.principle || "k.A."}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
-                <Button
-                  onClick={() => setViewingSession(null)}
-                  className="bg-slate-900 hover:bg-slate-800 font-black text-white text-xs py-2 px-5 rounded-2xl cursor-pointer font-sans"
-                >
-                  Schließen
-                </Button>
-              </div>
+                    return flatIds.includes(ex.id);
+                  })
+                }}
+                onClose={() => setViewingSession(null)}
+              />
             </div>
           )}
         </DialogContent>

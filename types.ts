@@ -37,12 +37,22 @@ export interface ExerciseRating {
   createdAt: number;
 }
 
+export interface CategoryDurations {
+  aufwaermen?: number;
+  athletik?: number;
+  spielen?: number;
+  ueben?: number;
+}
+
 export interface TrainingSession {
   id: string;
   title: string;
   date: string;
   team?: string;
   notes: string;
+  athleticNotes?: string;
+  goalkeeperNotes?: string;
+  categoryDurations?: CategoryDurations;
   exerciseIds: (string | string[])[];
   exerciseNotes?: Record<string, string>;
   exerciseDurations?: Record<string, number>;

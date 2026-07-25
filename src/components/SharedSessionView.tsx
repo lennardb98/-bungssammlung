@@ -1,9 +1,10 @@
 import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile } from '@/types';
+import { getCategoryDurations } from '../lib/sessionUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
@@ -33,7 +34,7 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
-function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] } }) {
+function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] }; onClose?: () => void }) {
   const { user } = useAuth();
   const [session, setSession] = useState<TrainingSession | null>(sessionData || null);
   const [exercises, setExercises] = useState<Exercise[]>(sessionData?.exercises || []);
@@ -190,16 +191,25 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
               Drucken
             </Button>
 
-            {user && (
+            {onClose ? (
+              <Button 
+                variant="outline"
+                onClick={onClose}
+                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
+              >
+                <X className="w-4 h-4 text-slate-500" />
+                Schließen
+              </Button>
+            ) : user ? (
               <Button 
                 variant="outline"
                 onClick={() => window.location.search = ''}
-                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all"
+                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
                 Zurück zur App
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -217,10 +227,62 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
             </div>
           </CardHeader>
           <CardContent className="pt-6 space-y-8 print:space-y-4 print:pt-4">
-            {session.notes && typeof session.notes === 'string' && (
-              <div className="bg-white p-4 rounded-xl border border-slate-200 print:p-3 print:bg-slate-50/40 print:text-xs">
-                <h3 className="font-semibold text-slate-700 mb-2 flex items-center gap-2 print:mb-1"><FileText className="w-4 h-4"/> Notizen zur Einheit</h3>
-                <p className="text-slate-600 whitespace-pre-wrap">{session.notes}</p>
+            {(() => {
+              const cd = getCategoryDurations(session, exercises);
+              const totalCd = (Number(cd.aufwaermen || 0) + Number(cd.athletik || 0) + Number(cd.spielen || 0) + Number(cd.ueben || 0));
+              return (
+                <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 font-sans print:p-3 print:shadow-none">
+                  <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-emerald-600" /> Geplante Brutto Trainingszeit
+                    </h3>
+                    <span className="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+                      Gesamt: {totalCd} Min.
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                    <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
+                      <span className="font-semibold text-amber-900">🔥 Aufwärmen</span>
+                      <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">{cd.aufwaermen || 0} Min.</span>
+                    </div>
+                    <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
+                      <span className="font-semibold text-teal-900">🏃 Athletik</span>
+                      <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-md">{cd.athletik || 0} Min.</span>
+                    </div>
+                    <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
+                      <span className="font-semibold text-blue-900">⚽ Spielen</span>
+                      <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-md">{cd.spielen || 0} Min.</span>
+                    </div>
+                    <div className="bg-indigo-50/80 border border-indigo-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
+                      <span className="font-semibold text-indigo-900">🎯 Üben</span>
+                      <span className="font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-md">{cd.ueben || 0} Min.</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+            {(session.notes || session.athleticNotes || session.goalkeeperNotes) && (
+              <div className="space-y-3 print:space-y-2">
+                {session.notes && typeof session.notes === 'string' && (
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 print:p-3 print:bg-slate-50/40 print:text-xs">
+                    <h3 className="font-semibold text-slate-700 mb-2 flex items-center gap-2 print:mb-1"><FileText className="w-4 h-4"/> Notizen zur Einheit</h3>
+                    <p className="text-slate-600 whitespace-pre-wrap">{session.notes}</p>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {session.athleticNotes && typeof session.athleticNotes === 'string' && (
+                    <div className="bg-amber-50/80 p-3 rounded-xl border border-amber-200/80 text-xs">
+                      <h4 className="font-bold text-amber-900 mb-1 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-amber-700"/> Athletiktraining</h4>
+                      <p className="text-amber-800 whitespace-pre-wrap">{session.athleticNotes}</p>
+                    </div>
+                  )}
+                  {session.goalkeeperNotes && typeof session.goalkeeperNotes === 'string' && (
+                    <div className="bg-purple-50/80 p-3 rounded-xl border border-purple-200/80 text-xs">
+                      <h4 className="font-bold text-purple-900 mb-1 flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-purple-700"/> Torwarttraining</h4>
+                      <p className="text-purple-800 whitespace-pre-wrap">{session.goalkeeperNotes}</p>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -491,10 +553,10 @@ function SharedSessionContent({ sessionId, sessionData }: { sessionId?: string; 
   );
 }
 
-export function SharedSessionView({ sessionId, sessionData }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] } }) {
+export function SharedSessionView({ sessionId, sessionData, onClose }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] }; onClose?: () => void }) {
   return (
     <ErrorBoundary>
-      <SharedSessionContent sessionId={sessionId} sessionData={sessionData} />
+      <SharedSessionContent sessionId={sessionId} sessionData={sessionData} onClose={onClose} />
     </ErrorBoundary>
   );
 }
