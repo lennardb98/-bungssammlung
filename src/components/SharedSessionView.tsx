@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile } from '@/types';
-import { getCategoryDurations } from '../lib/sessionUtils';
+import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X } from 'lucide-react';
@@ -313,7 +313,9 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                   </div>
                                   <div>
                                     <h5 className="text-base font-bold text-slate-800 print:text-sm">{customText}</h5>
-                                    <p className="text-xs text-slate-500 italic print:text-[10px]">Freitext Übung</p>
+                                    <p className="text-xs text-slate-500 italic print:text-[10px]">
+                                      {session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} • ` : ''}Freitext Übung
+                                    </p>
                                   </div>
                                   {session.exerciseDurations?.[splitId] ? (
                                     <div className="ml-auto bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
@@ -424,7 +426,9 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                             </div>
                             <div>
                               <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {customText}</h4>
-                              <p className="text-sm text-blue-600 font-medium print:text-xs">Freitext-Element</p>
+                              <p className="text-sm text-blue-600 font-medium print:text-xs">
+                                {session.exerciseCategories?.[id] ? `${getCategoryLabel(session.exerciseCategories[id])} • ` : ''}Freitext-Element
+                              </p>
                             </div>
                           </div>
                           {session.exerciseDurations?.[id] ? (

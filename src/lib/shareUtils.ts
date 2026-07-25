@@ -4,7 +4,7 @@
  */
 
 import { Exercise, TrainingSession } from "@/types";
-import { getCategoryDurations } from "./sessionUtils";
+import { getCategoryDurations, getCategoryLabel } from "./sessionUtils";
 
 // Unicode-safe Base64 encoding/decoding helper
 export function safeBtoa(str: string): string {
@@ -477,7 +477,7 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
             const textVal = splitId.substring(5);
             exercisesCardsHtml += `
               <div class="card-section" style="margin-bottom: 0;">
-                <div class="field-tag">Freitext Notiz (Gruppe)</div>
+                <div class="field-tag">${session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} • ` : ''}Freitext Notiz (Gruppe)</div>
                 <h4 style="font-size: 1.15rem; font-weight: 700; color: #1e3a8a; margin-top: 0.25rem;">📝 ${textVal}</h4>
                 ${session.exerciseDurations?.[splitId] ? `<p style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[splitId]} Min.</p>` : ''}
                 ${session.exerciseNotes?.[splitId] ? `<div style="background: #f8fafc; padding: 0.75rem; border-radius: 0.5rem; border-left: 3px solid #3b82f6; font-size: 0.85rem; margin-top: 0.75rem; font-style: italic;">${session.exerciseNotes[splitId]}</div>` : ''}
@@ -517,7 +517,7 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
           const textVal = item.substring(5);
           exercisesCardsHtml += `
             <div class="card-section" style="margin-top: 2rem;">
-              <div class="field-tag">${index + 1}. Element - Freitext / Handnotiz</div>
+              <div class="field-tag">${index + 1}. Element - ${session.exerciseCategories?.[item] ? `${getCategoryLabel(session.exerciseCategories[item])} • ` : ''}Freitext / Handnotiz</div>
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #1e3a8a; margin-top: 0.5rem;">📝 ${textVal}</h3>
               ${session.exerciseDurations?.[item] ? `<p style="font-size: 0.8rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[item]} Min.</p>` : ''}
               ${session.exerciseNotes?.[item] ? `<div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #3b82f6; font-size: 0.9rem; margin-top: 1rem; font-style: italic;">${session.exerciseNotes[item]}</div>` : ''}

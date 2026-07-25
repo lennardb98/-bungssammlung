@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
-import { calculateCategoryDurationsFromExercises, getCategoryDurations } from "../lib/sessionUtils";
+import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -206,6 +206,15 @@ export function SessionsTab() {
     } catch (e) {}
     return {};
   });
+  const [exerciseCategories, setExerciseCategories] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseCategories || {};
+      }
+    } catch (e) {}
+    return {};
+  });
   const [categoryDurations, setCategoryDurations] = useState<CategoryDurations>(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -280,21 +289,22 @@ export function SessionsTab() {
         exerciseNotes,
         exerciseDurations,
         exerciseSelectedFrames,
+        exerciseCategories,
         tempSessionId
       };
       localStorage.setItem("training_unit_draft", JSON.stringify(draft));
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, tempSessionId]);
+  }, [isCreating, editId, title, date, team, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, tempSessionId]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
     if (isCreating && !isManualCategoryTimes && exercises.length > 0) {
-      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises);
+      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises, exerciseCategories);
       setCategoryDurations(computed);
     }
-  }, [isCreating, isManualCategoryTimes, selectedExerciseIds, exerciseDurations, exercises]);
+  }, [isCreating, isManualCategoryTimes, selectedExerciseIds, exerciseDurations, exercises, exerciseCategories]);
   
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
@@ -496,7 +506,8 @@ export function SessionsTab() {
           exerciseIds: selectedExerciseIds,
           exerciseNotes,
           exerciseDurations,
-          exerciseSelectedFrames
+          exerciseSelectedFrames,
+          exerciseCategories
         });
         setPopupConfig({
           isOpen: true,
@@ -516,7 +527,8 @@ export function SessionsTab() {
           exerciseIds: selectedExerciseIds,
           exerciseNotes,
           exerciseDurations,
-          exerciseSelectedFrames
+          exerciseSelectedFrames,
+          exerciseCategories
         });
 
         // Copy temporary attendance to the new permanent session id
@@ -548,6 +560,7 @@ export function SessionsTab() {
       setExerciseNotes({});
       setExerciseDurations({});
       setExerciseSelectedFrames({});
+      setExerciseCategories({});
       setIsCreating(false);
       setEditId(null);
       setTempSessionId("");
@@ -602,6 +615,7 @@ export function SessionsTab() {
     setExerciseNotes({});
     setExerciseDurations({});
     setExerciseSelectedFrames({});
+    setExerciseCategories({});
     setIsCreating(false);
     setEditId(null);
     setTempSessionId("");
@@ -689,11 +703,12 @@ export function SessionsTab() {
       setExerciseNotes(session.exerciseNotes || {});
       setExerciseDurations(session.exerciseDurations || {});
       setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
+      setExerciseCategories(session.exerciseCategories || {});
       if (session.categoryDurations) {
         setCategoryDurations(session.categoryDurations);
         setIsManualCategoryTimes(true);
       } else {
-        setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds, session.exerciseDurations, exercises));
+        setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds, session.exerciseDurations, exercises, session.exerciseCategories || {}));
         setIsManualCategoryTimes(false);
       }
       setIsCreating(true);
@@ -812,7 +827,14 @@ export function SessionsTab() {
                     )}
                     <div className="flex items-center justify-between">
                       <h3 className="text-base font-bold text-slate-900">{customText}</h3>
-                      <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-[10px] font-medium">Freitext</span>
+                      <div className="flex items-center gap-1.5">
+                        {selectedSession?.exerciseCategories?.[splitId] ? (
+                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] font-medium border border-slate-200">
+                            {getCategoryLabel(selectedSession.exerciseCategories[splitId])}
+                          </span>
+                        ) : null}
+                        <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-[10px] font-medium">Freitext</span>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4 text-xs font-mono mt-auto">
                       {selectedSession?.exerciseDurations?.[splitId] ? (
@@ -909,7 +931,14 @@ export function SessionsTab() {
           )}
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-slate-900">{idx + 1}. {customText}</h2>
-            <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-medium">Freitext-Übung</span>
+            <div className="flex items-center gap-2">
+              {selectedSession?.exerciseCategories?.[exId] ? (
+                <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-medium border border-slate-200">
+                  {getCategoryLabel(selectedSession.exerciseCategories[exId])}
+                </span>
+              ) : null}
+              <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-medium">Freitext-Übung</span>
+            </div>
           </div>
           <div className="space-y-4">
             <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
@@ -1298,7 +1327,7 @@ export function SessionsTab() {
                     className="h-8 px-2.5 text-xs gap-1 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border-slate-200 hover:border-emerald-300 transition-all bg-white"
                     onClick={() => {
                       setIsManualCategoryTimes(false);
-                      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises);
+                      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises, exerciseCategories);
                       setCategoryDurations(computed);
                     }}
                     title="Zeiten aus den aktuellen Übungen neu berechnen"
@@ -1398,7 +1427,10 @@ export function SessionsTab() {
                   <Button variant="outline" size="sm" className="gap-2" onClick={() => setSelectedExerciseIds(prev => [...prev, ["", ""]])}>
                     <Users size={14} /> Gruppen-Split
                   </Button>
-                  <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => setSelectedExerciseIds(prev => [...prev, `text:` ])}>
+                  <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => {
+                    setSelectedExerciseIds(prev => [...prev, `text:` ]);
+                    setExerciseCategories(prev => ({ ...prev, 'text:': 'ueben' }));
+                  }}>
                     <FileText size={14} /> Freitext hinzufügen
                   </Button>
                   <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
@@ -1617,6 +1649,14 @@ export function SessionsTab() {
                                                 return updated;
                                               });
                                             }
+                                            if (exerciseCategories[oldId]) {
+                                              setExerciseCategories(prev => {
+                                                const updated = { ...prev };
+                                                updated[newId] = updated[oldId];
+                                                delete updated[oldId];
+                                                return updated;
+                                              });
+                                            }
                                           }}
                                           className="h-7 text-xs bg-white border-blue-100"
                                           placeholder="Freitext Übung beschreiben..."
@@ -1641,14 +1681,28 @@ export function SessionsTab() {
                                         onChange={(e) => setExerciseNotes(prev => ({ ...prev, [splitId]: e.target.value }))}
                                         className="h-6 text-[10px] bg-white border-blue-100"
                                       />
-                                      <Input 
-                                        type="number"
-                                        min="1"
-                                        placeholder="Dauer (Min.)" 
-                                        value={exerciseDurations[splitId] || ""}
-                                        onChange={(e) => setExerciseDurations(prev => ({ ...prev, [splitId]: e.target.value ? Number(e.target.value) : 0 }))}
-                                        className="h-6 text-[10px] bg-white border-blue-100"
-                                      />
+                                      <div className="flex gap-1">
+                                        <Input 
+                                          type="number"
+                                          min="1"
+                                          placeholder="Dauer (Min.)" 
+                                          value={exerciseDurations[splitId] || ""}
+                                          onChange={(e) => setExerciseDurations(prev => ({ ...prev, [splitId]: e.target.value ? Number(e.target.value) : 0 }))}
+                                          className="h-6 text-[10px] bg-white border-blue-100 w-1/2"
+                                        />
+                                        <select
+                                          value={exerciseCategories[splitId] || "ueben"}
+                                          onChange={(e) => {
+                                            setExerciseCategories(prev => ({ ...prev, [splitId]: e.target.value }));
+                                          }}
+                                          className="h-6 text-[10px] bg-white border border-blue-100 rounded px-1 text-slate-700 w-1/2 focus:outline-none focus:ring-1 focus:ring-blue-400 font-medium"
+                                        >
+                                          <option value="aufwaermen">🔥 Aufwärmen</option>
+                                          <option value="athletik">🏃 Athletik</option>
+                                          <option value="spielen">⚽ Spielen</option>
+                                          <option value="ueben">🎯 Üben</option>
+                                        </select>
+                                      </div>
                                     </div>
                                   </div>
                                 );
@@ -1711,6 +1765,7 @@ export function SessionsTab() {
                                             newIds[index] = split;
                                             return newIds;
                                           });
+                                          setExerciseCategories(prev => ({ ...prev, 'text:': 'ueben' }));
                                         }}
                                       >
                                         <FileText className="w-2.5 h-2.5 mr-1 text-blue-500" /> Freitext hinzufügen
@@ -1825,6 +1880,14 @@ export function SessionsTab() {
                                         return updated;
                                       });
                                     }
+                                    if (exerciseCategories[oldId]) {
+                                      setExerciseCategories(prev => {
+                                        const updated = { ...prev };
+                                        updated[newId] = updated[oldId];
+                                        delete updated[oldId];
+                                        return updated;
+                                      });
+                                    }
                                   }}
                                   className="h-9 font-semibold text-slate-900 bg-white border-blue-100"
                                   placeholder="Freitext Übung beschreiben..."
@@ -1842,15 +1905,29 @@ export function SessionsTab() {
                               onChange={(e) => setExerciseNotes(prev => ({ ...prev, [id]: e.target.value }))}
                               className="h-8 text-sm bg-white/50 flex-1 border-blue-100"
                             />
-                            <div className="w-32 shrink-0">
-                              <Input 
-                                type="number"
-                                min="1"
-                                placeholder="Dauer (Min.)" 
-                                value={exerciseDurations[id] || ""}
-                                onChange={(e) => setExerciseDurations(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : 0 }))}
-                                className="h-8 text-sm bg-white/50 border-blue-100"
-                              />
+                            <div className="flex gap-2 shrink-0">
+                              <div className="w-28 sm:w-32">
+                                <Input 
+                                  type="number"
+                                  min="1"
+                                  placeholder="Dauer (Min.)" 
+                                  value={exerciseDurations[id] || ""}
+                                  onChange={(e) => setExerciseDurations(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : 0 }))}
+                                  className="h-8 text-sm bg-white/50 border-blue-100"
+                                />
+                              </div>
+                              <select
+                                value={exerciseCategories[id] || "ueben"}
+                                onChange={(e) => {
+                                  setExerciseCategories(prev => ({ ...prev, [id]: e.target.value }));
+                                }}
+                                className="h-8 text-xs bg-white/50 border border-blue-100 rounded-md px-2 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-400"
+                              >
+                                <option value="aufwaermen">🔥 Aufwärmen</option>
+                                <option value="athletik">🏃 Athletik</option>
+                                <option value="spielen">⚽ Spielen</option>
+                                <option value="ueben">🎯 Üben</option>
+                              </select>
                             </div>
                           </div>
                         </div>

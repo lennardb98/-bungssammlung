@@ -57,6 +57,7 @@ export interface TrainingSession {
   exerciseNotes?: Record<string, string>;
   exerciseDurations?: Record<string, number>;
   exerciseSelectedFrames?: Record<string, number | 'all'>;
+  exerciseCategories?: Record<string, string>;
   createdBy?: string;
   createdAt: number;
 }
