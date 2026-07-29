@@ -323,6 +323,11 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                     </div>
                                   ) : null}
                                 </div>
+                                {session.exerciseSketches?.[splitId] && (
+                                  <div className="mb-3 rounded-lg overflow-hidden border border-blue-100 bg-white p-2 flex justify-center">
+                                    <img src={session.exerciseSketches[splitId]} alt="Skizze" className="max-h-40 object-contain rounded" />
+                                  </div>
+                                )}
                                 {session.exerciseNotes?.[splitId] && (
                                   <div className="mt-2 p-3 bg-white border border-blue-100 rounded-lg text-sm text-slate-600 italic print:p-2 print:text-xs print:border-slate-200">
                                     {session.exerciseNotes[splitId]}
@@ -437,6 +442,12 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                             </div>
                           ) : null}
                         </div>
+                        
+                        {session.exerciseSketches?.[id] && (
+                          <div className="mb-4 rounded-xl overflow-hidden border border-blue-100 bg-white p-3 flex justify-center">
+                            <img src={session.exerciseSketches[id]} alt="Skizze" className="max-h-56 object-contain rounded-lg" />
+                          </div>
+                        )}
                         
                         {notes && (
                           <div className="mt-2 pt-4 border-t border-blue-100 print:pt-2 print:border-slate-200">

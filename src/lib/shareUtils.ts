@@ -479,6 +479,7 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
               <div class="card-section" style="margin-bottom: 0;">
                 <div class="field-tag">${session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} • ` : ''}Freitext Notiz (Gruppe)</div>
                 <h4 style="font-size: 1.15rem; font-weight: 700; color: #1e3a8a; margin-top: 0.25rem;">📝 ${textVal}</h4>
+                ${session.exerciseSketches?.[splitId] ? `<div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.35rem; margin-top: 0.75rem;"><img src="${session.exerciseSketches[splitId]}" style="max-height: 150px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;"></div>` : ''}
                 ${session.exerciseDurations?.[splitId] ? `<p style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[splitId]} Min.</p>` : ''}
                 ${session.exerciseNotes?.[splitId] ? `<div style="background: #f8fafc; padding: 0.75rem; border-radius: 0.5rem; border-left: 3px solid #3b82f6; font-size: 0.85rem; margin-top: 0.75rem; font-style: italic;">${session.exerciseNotes[splitId]}</div>` : ''}
               </div>
@@ -519,6 +520,7 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
             <div class="card-section" style="margin-top: 2rem;">
               <div class="field-tag">${index + 1}. Element - ${session.exerciseCategories?.[item] ? `${getCategoryLabel(session.exerciseCategories[item])} • ` : ''}Freitext / Handnotiz</div>
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #1e3a8a; margin-top: 0.5rem;">📝 ${textVal}</h3>
+              ${session.exerciseSketches?.[item] ? `<div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.75rem;"><img src="${session.exerciseSketches[item]}" style="max-height: 220px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;"></div>` : ''}
               ${session.exerciseDurations?.[item] ? `<p style="font-size: 0.8rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[item]} Min.</p>` : ''}
               ${session.exerciseNotes?.[item] ? `<div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #3b82f6; font-size: 0.9rem; margin-top: 1rem; font-style: italic;">${session.exerciseNotes[item]}</div>` : ''}
             </div>

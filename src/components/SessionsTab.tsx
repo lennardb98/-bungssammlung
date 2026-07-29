@@ -10,10 +10,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, PenTool, Image as ImageIcon } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
+import { SketchModal } from "./designer/SketchModal";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -47,7 +48,7 @@ export const getTeamColors = (teamName?: string) => {
 
 export const getTeamQuestions = (teamName?: string): string[] => {
   const name = (teamName || "").toLowerCase();
-  
+
   if (name.includes("sieg") || name.includes("herren") || name.includes("damen") || name.includes("1.") || name.includes("senioren") || name.includes("profi") || name.includes("akademie")) {
     return [
       "Wie hoch war die physische Belastung (RPE) der Einheit von 1 bis 10?",
@@ -114,7 +115,7 @@ export function SessionsTab() {
   });
   const [viewType, setViewType] = useState<"grid" | "calendar" | "week">("calendar");
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  
+
   // Form state
   const [title, setTitle] = useState(() => {
     try {
@@ -215,6 +216,25 @@ export function SessionsTab() {
     } catch (e) {}
     return {};
   });
+  const [exerciseSketches, setExerciseSketches] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseSketches || {};
+      }
+    } catch (e) {}
+    return {};
+  });
+  const [exerciseCanvasStates, setExerciseCanvasStates] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseCanvasStates || {};
+      }
+    } catch (e) {}
+    return {};
+  });
+  const [activeSketchTarget, setActiveSketchTarget] = useState<{ id: string; title?: string } | null>(null);
   const [categoryDurations, setCategoryDurations] = useState<CategoryDurations>(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -233,11 +253,11 @@ export function SessionsTab() {
     } catch (e) {}
     return false;
   });
-  
+
   // New Team Password Modal State
   const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
   const [newTeamPassword, setNewTeamPassword] = useState("");
-  
+
   // Exercise selection state
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
   const [splitTarget, setSplitTarget] = useState<{ index: number, splitIdx: number } | null>(null);
@@ -290,13 +310,15 @@ export function SessionsTab() {
         exerciseDurations,
         exerciseSelectedFrames,
         exerciseCategories,
+        exerciseSketches,
+        exerciseCanvasStates,
         tempSessionId
       };
       localStorage.setItem("training_unit_draft", JSON.stringify(draft));
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, tempSessionId]);
+  }, [isCreating, editId, title, date, team, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, tempSessionId]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -305,7 +327,7 @@ export function SessionsTab() {
       setCategoryDurations(computed);
     }
   }, [isCreating, isManualCategoryTimes, selectedExerciseIds, exerciseDurations, exercises, exerciseCategories]);
-  
+
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState(false);
@@ -384,7 +406,7 @@ export function SessionsTab() {
     if (!sessionId) return;
     const sessionAttendance = attendanceData[sessionId] || {};
     const currentDetails = sessionAttendance[memberId] || { status: 'present', note: '' };
-    
+
     const updatedSessionIdAttendance = {
       ...sessionAttendance,
       [memberId]: {
@@ -392,12 +414,12 @@ export function SessionsTab() {
         note: note !== undefined ? note : currentDetails.note || ""
       }
     };
-    
+
     const newAttendanceData = {
       ...attendanceData,
       [sessionId]: updatedSessionIdAttendance
     };
-    
+
     setAttendanceData(newAttendanceData);
     localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
   };
@@ -411,7 +433,7 @@ export function SessionsTab() {
     if (!sessionId) return;
     const sessionAttendance = attendanceData[sessionId] || {};
     const updatedSessionIdAttendance = { ...sessionAttendance };
-    
+
     applicableMembers.forEach((member) => {
       const currentDetails = updatedSessionIdAttendance[member.id] || { status: 'present', note: '' };
       updatedSessionIdAttendance[member.id] = {
@@ -419,12 +441,12 @@ export function SessionsTab() {
         note: currentDetails.note || ""
       };
     });
-    
+
     const newAttendanceData = {
       ...attendanceData,
       [sessionId]: updatedSessionIdAttendance
     };
-    
+
     setAttendanceData(newAttendanceData);
     localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
   };
@@ -459,7 +481,7 @@ export function SessionsTab() {
     const newIds = [...selectedExerciseIds];
     const [draggedId] = newIds.splice(draggedIndex, 1);
     newIds.splice(index, 0, draggedId);
-    
+
     setSelectedExerciseIds(newIds);
     setDraggedIndex(null);
   };
@@ -472,9 +494,9 @@ export function SessionsTab() {
       setTeams(data);
     });
     const unsubscribeUsers = subscribeToUsers(setAllUsers);
-    
+
     const unsubscribeEx = subscribeToExercises(setExercises);
-    
+
     return () => {
       unsubscribeSessions();
       unsubscribeTeams();
@@ -507,7 +529,9 @@ export function SessionsTab() {
           exerciseNotes,
           exerciseDurations,
           exerciseSelectedFrames,
-          exerciseCategories
+          exerciseCategories,
+          exerciseSketches,
+          exerciseCanvasStates
         });
         setPopupConfig({
           isOpen: true,
@@ -528,7 +552,9 @@ export function SessionsTab() {
           exerciseNotes,
           exerciseDurations,
           exerciseSelectedFrames,
-          exerciseCategories
+          exerciseCategories,
+          exerciseSketches,
+          exerciseCanvasStates
         });
 
         // Copy temporary attendance to the new permanent session id
@@ -561,6 +587,8 @@ export function SessionsTab() {
       setExerciseDurations({});
       setExerciseSelectedFrames({});
       setExerciseCategories({});
+      setExerciseSketches({});
+      setExerciseCanvasStates({});
       setIsCreating(false);
       setEditId(null);
       setTempSessionId("");
@@ -616,6 +644,8 @@ export function SessionsTab() {
     setExerciseDurations({});
     setExerciseSelectedFrames({});
     setExerciseCategories({});
+    setExerciseSketches({});
+    setExerciseCanvasStates({});
     setIsCreating(false);
     setEditId(null);
     setTempSessionId("");
@@ -704,6 +734,8 @@ export function SessionsTab() {
       setExerciseDurations(session.exerciseDurations || {});
       setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
       setExerciseCategories(session.exerciseCategories || {});
+      setExerciseSketches(session.exerciseSketches || {});
+      setExerciseCanvasStates(session.exerciseCanvasStates || {});
       if (session.categoryDurations) {
         setCategoryDurations(session.categoryDurations);
         setIsManualCategoryTimes(true);
@@ -734,7 +766,7 @@ export function SessionsTab() {
     const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type?.trim() === exerciseFilterType : true;
     const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players?.trim() === exerciseFilterPlayers : true;
     const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? (Array.isArray(ex.principle) ? ex.principle.includes(exerciseFilterPrinciple) : ex.principle?.trim() === exerciseFilterPrinciple) : true;
-    
+
     return matchesSearch && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
   });
 
@@ -784,9 +816,9 @@ export function SessionsTab() {
       profile?.visibleSessionCreators?.includes(session.createdBy || "") ||
       (!!session.team && !!profile?.visibleSessionTeams?.includes(session.team));
     const canSeeAll = profile?.canSeeAllSessions;
-    
+
     const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isVisibleViaPermissions;
-    
+
     if (!canSee) return false;
 
     if (filterTeams.length > 0 && (!session.team || !filterTeams.includes(session.team))) return false;
@@ -836,6 +868,11 @@ export function SessionsTab() {
                         <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-[10px] font-medium">Freitext</span>
                       </div>
                     </div>
+                    {selectedSession?.exerciseSketches?.[splitId] && (
+                      <div className="rounded-lg overflow-hidden border border-slate-200 bg-white p-2 flex justify-center">
+                        <img src={selectedSession.exerciseSketches[splitId]} alt="Skizze" className="max-h-40 object-contain rounded" />
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-4 text-xs font-mono mt-auto">
                       {selectedSession?.exerciseDurations?.[splitId] ? (
                         <div>
@@ -868,7 +905,16 @@ export function SessionsTab() {
                     <h3 className="text-base font-bold text-slate-900">{ex.name}</h3>
                     <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-[10px] font-medium">{ex.phase}</span>
                   </div>
-                  {ex.frames && ex.frames.length > 0 ? (
+                  {selectedSession?.exerciseSketches?.[splitId] ? (
+                    <div className="flex justify-center">
+                      <div className="rounded-lg overflow-hidden border border-blue-200 bg-blue-50/50 p-2 inline-flex flex-col items-center">
+                        <span className="text-[10px] font-bold text-blue-600 mb-1 flex items-center gap-1">
+                          <PenTool size={11} /> Abgewandelte Skizze (Einheit)
+                        </span>
+                        <img src={selectedSession.exerciseSketches[splitId]} alt={ex.name} className="max-w-full max-h-[150px] object-contain rounded" />
+                      </div>
+                    </div>
+                  ) : ex.frames && ex.frames.length > 0 ? (
                     <div className="flex gap-2 overflow-x-auto pb-2 snap-x">
                       {ex.frames.map((frame, fIdx) => (
                         <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
@@ -948,6 +994,11 @@ export function SessionsTab() {
                     <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><FileText className="w-4 h-4 text-slate-400" /> Übungsbeschreibung (Freitext)</span>
                     <span className="font-medium text-slate-900 text-sm whitespace-pre-wrap leading-relaxed">{customText}</span>
                   </div>
+                  {selectedSession?.exerciseSketches?.[exId] && (
+                    <div className="col-span-2 rounded-xl overflow-hidden border border-slate-200 bg-white p-3 flex justify-center shadow-xs">
+                      <img src={selectedSession.exerciseSketches[exId]} alt="Skizze" className="max-h-64 object-contain rounded-lg" />
+                    </div>
+                  )}
                   {selectedSession?.exerciseDurations?.[exId] ? (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
                       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Clock className="w-4 h-4 text-slate-400" /> Dauer</span>
@@ -981,7 +1032,16 @@ export function SessionsTab() {
         <div className="space-y-6">
           <div className="flex flex-col lg:flex-row gap-6 items-start">
             {/* Left Column: Image */}
-            {ex.frames && ex.frames.length > 0 ? (
+            {selectedSession?.exerciseSketches?.[exId] ? (
+              <div className="lg:w-1/2 shrink-0 flex justify-center w-full">
+                <div className="rounded-xl overflow-hidden border border-blue-200 bg-blue-50/50 p-3 inline-flex flex-col items-center">
+                  <span className="text-xs font-bold text-blue-600 mb-1.5 flex items-center gap-1.5">
+                    <PenTool size={13} /> Abgewandelte Skizze (für diese Einheit)
+                  </span>
+                  <img src={selectedSession.exerciseSketches[exId]} alt={ex.name} className="max-w-full max-h-[220px] object-contain rounded-lg" />
+                </div>
+              </div>
+            ) : ex.frames && ex.frames.length > 0 ? (
               <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full">
                 {ex.frames.map((frame, fIdx) => (
                   <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
@@ -1117,8 +1177,8 @@ export function SessionsTab() {
 
   return (
     <div className="space-y-8">
-      <Popup 
-        isOpen={popupConfig.isOpen} 
+      <Popup
+        isOpen={popupConfig.isOpen}
         onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
         title={popupConfig.title}
         message={popupConfig.message}
@@ -1267,20 +1327,20 @@ export function SessionsTab() {
               </div>
               <div className="space-y-2">
                 <Label>Mannschaft</Label>
-                <ComboboxInput 
-                  options={teams.map(t => t.name)} 
-                  value={team} 
-                  onValueChange={setTeam} 
-                  placeholder="z.B. U19" 
+                <ComboboxInput
+                  options={teams.map(t => t.name)}
+                  value={team}
+                  onValueChange={setTeam}
+                  placeholder="z.B. U19"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
               <Label>Notizen / Schwerpunkte</Label>
-              <Textarea 
-                value={notes} 
-                onChange={e => setNotes(e.target.value)} 
+              <Textarea
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
                 placeholder="Was ist das Hauptziel dieser Einheit? Worauf soll besonders geachtet werden?"
                 className="min-h-[100px]"
               />
@@ -1289,18 +1349,18 @@ export function SessionsTab() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label>Athletiktraining</Label>
-                <Input 
-                  value={athleticNotes} 
-                  onChange={e => setAthleticNotes(e.target.value)} 
-                  placeholder="Inhalte oder Anmerkungen zum Athletiktraining..." 
+                <Input
+                  value={athleticNotes}
+                  onChange={e => setAthleticNotes(e.target.value)}
+                  placeholder="Inhalte oder Anmerkungen zum Athletiktraining..."
                 />
               </div>
               <div className="space-y-2">
                 <Label>Torwarttraining</Label>
-                <Input 
-                  value={goalkeeperNotes} 
-                  onChange={e => setGoalkeeperNotes(e.target.value)} 
-                  placeholder="Inhalte oder Anmerkungen zum Torwarttraining..." 
+                <Input
+                  value={goalkeeperNotes}
+                  onChange={e => setGoalkeeperNotes(e.target.value)}
+                  placeholder="Inhalte oder Anmerkungen zum Torwarttraining..."
                 />
               </div>
             </div>
@@ -1444,8 +1504,8 @@ export function SessionsTab() {
                     <div className="flex flex-col gap-3 mb-4 shrink-0">
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-                        <Input 
-                          placeholder="Übungen durchsuchen..." 
+                        <Input
+                          placeholder="Übungen durchsuchen..."
                           value={exerciseSearch}
                           onChange={(e) => setExerciseSearch(e.target.value)}
                           className="pl-9"
@@ -1517,13 +1577,13 @@ export function SessionsTab() {
                     <ScrollArea className="flex-1 -mx-6 px-6 overflow-y-auto">
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
                         {filteredExercises.map(ex => {
-                          const isSelected = splitTarget 
-                            ? false 
+                          const isSelected = splitTarget
+                            ? false
                             : selectedExerciseIds.some(item => Array.isArray(item) ? item.includes(ex.id) : item === ex.id);
-                          
+
                           return (
-                          <div 
-                            key={ex.id} 
+                          <div
+                            key={ex.id}
                             className={`border rounded-lg p-3 cursor-pointer transition-all flex gap-3 ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-emerald-300'}`}
                             onClick={() => {
                               if (splitTarget) {
@@ -1586,8 +1646,8 @@ export function SessionsTab() {
                   {selectedExerciseIds.map((item, index) => {
                     if (Array.isArray(item)) {
                       return (
-                        <div 
-                          key={`split-${index}`} 
+                        <div
+                          key={`split-${index}`}
                           className={`flex flex-col p-3 border rounded-lg bg-slate-50 shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-emerald-500' : 'border-slate-200'}`}
                           draggable
                           onDragStart={(e) => handleDragStart(e, index)}
@@ -1619,8 +1679,8 @@ export function SessionsTab() {
                                         <FileText className="w-4 h-4 text-blue-500" />
                                       </div>
                                       <div className="flex-1">
-                                        <Input 
-                                          value={customText} 
+                                        <Input
+                                          value={customText}
                                           onChange={(e) => {
                                             const oldId = splitId;
                                             const newId = `text:${e.target.value}`;
@@ -1631,7 +1691,7 @@ export function SessionsTab() {
                                               newIds[index] = split;
                                               return newIds;
                                             });
-                                            
+
                                             // Migrate notes & durations
                                             if (exerciseNotes[oldId]) {
                                               setExerciseNotes(prev => {
@@ -1657,6 +1717,22 @@ export function SessionsTab() {
                                                 return updated;
                                               });
                                             }
+                                            if (exerciseSketches[oldId]) {
+                                              setExerciseSketches(prev => {
+                                                const updated = { ...prev };
+                                                updated[newId] = updated[oldId];
+                                                delete updated[oldId];
+                                                return updated;
+                                              });
+                                            }
+                                            if (exerciseCanvasStates[oldId]) {
+                                              setExerciseCanvasStates(prev => {
+                                                const updated = { ...prev };
+                                                updated[newId] = updated[oldId];
+                                                delete updated[oldId];
+                                                return updated;
+                                              });
+                                            }
                                           }}
                                           className="h-7 text-xs bg-white border-blue-100"
                                           placeholder="Freitext Übung beschreiben..."
@@ -1675,17 +1751,17 @@ export function SessionsTab() {
                                       </Button>
                                     </div>
                                     <div className="flex flex-col gap-1 mt-1">
-                                      <Input 
-                                        placeholder="Notizen zum Freitext..." 
+                                      <Input
+                                        placeholder="Notizen zum Freitext..."
                                         value={exerciseNotes[splitId] || ""}
                                         onChange={(e) => setExerciseNotes(prev => ({ ...prev, [splitId]: e.target.value }))}
                                         className="h-6 text-[10px] bg-white border-blue-100"
                                       />
                                       <div className="flex gap-1">
-                                        <Input 
+                                        <Input
                                           type="number"
                                           min="1"
-                                          placeholder="Dauer (Min.)" 
+                                          placeholder="Dauer (Min.)"
                                           value={exerciseDurations[splitId] || ""}
                                           onChange={(e) => setExerciseDurations(prev => ({ ...prev, [splitId]: e.target.value ? Number(e.target.value) : 0 }))}
                                           className="h-6 text-[10px] bg-white border-blue-100 w-1/2"
@@ -1703,6 +1779,49 @@ export function SessionsTab() {
                                           <option value="ueben">🎯 Üben</option>
                                         </select>
                                       </div>
+                                      {exerciseSketches[splitId] ? (
+                                        <div className="relative group rounded border border-blue-200 bg-white p-1 flex items-center justify-between mt-1">
+                                          <img
+                                            src={exerciseSketches[splitId]}
+                                            alt="Skizze"
+                                            className="max-h-14 w-auto object-contain mx-auto cursor-pointer"
+                                            onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
+                                          />
+                                          <div className="flex gap-1 ml-1 shrink-0">
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
+                                              className="h-5 text-[9px] px-1 text-blue-600 hover:bg-blue-50"
+                                            >
+                                              <PenTool size={10} className="mr-0.5" /> Bearbeiten
+                                            </Button>
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => {
+                                                setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                              }}
+                                              className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50"
+                                            >
+                                              <X size={10} />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
+                                          className="h-6 text-[10px] w-full mt-1 border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 bg-white/80 gap-1"
+                                        >
+                                          <PenTool size={11} /> Skizze zeichnen
+                                        </Button>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -1734,9 +1853,9 @@ export function SessionsTab() {
                                     </div>
                                   ) : (
                                     <div className="flex flex-col gap-1.5 w-full">
-                                      <Button 
-                                        variant="outline" 
-                                        size="sm" 
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
                                         className="w-full h-8 text-xs border-dashed"
                                         onClick={() => {
                                           setSplitTarget({ index, splitIdx });
@@ -1745,7 +1864,7 @@ export function SessionsTab() {
                                       >
                                         <Plus className="w-2.5 h-2.5 mr-1" /> Übung wählen
                                       </Button>
-                                      
+
                                       <div className="relative flex items-center">
                                         <div className="absolute inset-0 flex items-center">
                                           <span className="w-full border-t border-slate-200" />
@@ -1753,9 +1872,9 @@ export function SessionsTab() {
                                         <span className="relative flex-shrink-0 mx-auto px-2 text-[9px] font-bold text-slate-400 bg-white uppercase">Oder</span>
                                       </div>
 
-                                      <Button 
-                                        variant="outline" 
-                                        size="sm" 
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
                                         className="w-full h-8 text-xs border-dashed text-blue-600 border-blue-200 hover:bg-blue-50/50"
                                         onClick={() => {
                                           setSelectedExerciseIds(prev => {
@@ -1774,20 +1893,82 @@ export function SessionsTab() {
                                   )}
                                   {ex && (
                                     <div className="flex flex-col gap-1 mt-1">
-                                      <Input 
-                                        placeholder="Notizen..." 
+                                      <Input
+                                        placeholder="Notizen..."
                                         value={exerciseNotes[ex.id] || ""}
                                         onChange={(e) => setExerciseNotes(prev => ({ ...prev, [ex.id]: e.target.value }))}
                                         className="h-7 text-xs bg-slate-50"
                                       />
-                                      <Input 
+                                      <Input
                                         type="number"
                                         min="1"
-                                        placeholder="Dauer (Min.)" 
+                                        placeholder="Dauer (Min.)"
                                         value={exerciseDurations[ex.id] || ""}
                                         onChange={(e) => setExerciseDurations(prev => ({ ...prev, [ex.id]: e.target.value ? Number(e.target.value) : 0 }))}
                                         className="h-7 text-xs bg-slate-50"
                                       />
+                                      {exerciseSketches[ex.id] ? (
+                                        <div className="relative group rounded border border-blue-200 bg-blue-50/50 p-1 flex items-center justify-between mt-1">
+                                          <img 
+                                            src={exerciseSketches[ex.id]} 
+                                            alt="Abgewandelte Skizze" 
+                                            className="max-h-12 w-auto object-contain mx-auto cursor-pointer" 
+                                            onClick={() => {
+                                              const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
+                                              if (defaultState && !exerciseCanvasStates[ex.id]) {
+                                                setExerciseCanvasStates(prev => ({ ...prev, [ex.id]: defaultState }));
+                                              }
+                                              setActiveSketchTarget({ id: ex.id, title: `Skizze abwandeln: ${ex.name}` });
+                                            }} 
+                                          />
+                                          <div className="flex gap-1 ml-1 shrink-0">
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => {
+                                                const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
+                                                if (defaultState && !exerciseCanvasStates[ex.id]) {
+                                                  setExerciseCanvasStates(prev => ({ ...prev, [ex.id]: defaultState }));
+                                                }
+                                                setActiveSketchTarget({ id: ex.id, title: `Skizze abwandeln: ${ex.name}` });
+                                              }}
+                                              className="h-5 text-[9px] px-1 text-blue-600 hover:bg-blue-50"
+                                            >
+                                              <PenTool size={10} className="mr-0.5" /> Bearbeiten
+                                            </Button>
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => {
+                                                setExerciseSketches(prev => { const u = { ...prev }; delete u[ex.id]; return u; });
+                                                setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[ex.id]; return u; });
+                                              }}
+                                              className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50"
+                                              title="Original-Skizze wiederherstellen"
+                                            >
+                                              <X size={10} />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
+                                            if (defaultState && !exerciseCanvasStates[ex.id]) {
+                                              setExerciseCanvasStates(prev => ({ ...prev, [ex.id]: defaultState }));
+                                            }
+                                            setActiveSketchTarget({ id: ex.id, title: `Skizze abwandeln: ${ex.name}` });
+                                          }}
+                                          className="h-6 text-[10px] w-full mt-1 border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 bg-white/80 gap-1"
+                                        >
+                                          <PenTool size={11} /> Skizze abwandeln
+                                        </Button>
+                                      )}
                                       {ex.frames && ex.frames.length > 1 && (
                                         <div className="mt-1">
                                           <div className="text-[10px] font-bold text-slate-500 mb-0.5 block">Anzuzeigendes Bild in geteilter Ansicht:</div>
@@ -1834,8 +2015,8 @@ export function SessionsTab() {
                     if (id && id.startsWith('text:')) {
                       const customText = id.substring(5);
                       return (
-                        <div 
-                          key={`custom-${index}`} 
+                        <div
+                          key={`custom-${index}`}
                           className={`flex flex-col p-3 border rounded-lg bg-blue-50 shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-blue-500' : 'border-blue-200 hover:border-blue-300'}`}
                           draggable
                           onDragStart={(e) => handleDragStart(e, index)}
@@ -1852,8 +2033,8 @@ export function SessionsTab() {
                               </div>
                               <div className="flex-1">
                                 <Label className="text-[10px] text-blue-600 font-bold uppercase mb-1 block">Freitext Übung</Label>
-                                <Input 
-                                  value={customText} 
+                                <Input
+                                  value={customText}
                                   onChange={(e) => {
                                     const oldId = id;
                                     const newId = `text:${e.target.value}`;
@@ -1862,7 +2043,7 @@ export function SessionsTab() {
                                       newIds[index] = newId;
                                       return newIds;
                                     });
-                                    
+
                                     // Migrate notes & durations
                                     if (exerciseNotes[oldId]) {
                                       setExerciseNotes(prev => {
@@ -1888,6 +2069,22 @@ export function SessionsTab() {
                                         return updated;
                                       });
                                     }
+                                    if (exerciseSketches[oldId]) {
+                                      setExerciseSketches(prev => {
+                                        const updated = { ...prev };
+                                        updated[newId] = updated[oldId];
+                                        delete updated[oldId];
+                                        return updated;
+                                      });
+                                    }
+                                    if (exerciseCanvasStates[oldId]) {
+                                      setExerciseCanvasStates(prev => {
+                                        const updated = { ...prev };
+                                        updated[newId] = updated[oldId];
+                                        delete updated[oldId];
+                                        return updated;
+                                      });
+                                    }
                                   }}
                                   className="h-9 font-semibold text-slate-900 bg-white border-blue-100"
                                   placeholder="Freitext Übung beschreiben..."
@@ -1899,18 +2096,18 @@ export function SessionsTab() {
                             </Button>
                           </div>
                           <div className="mt-3 pl-12 flex gap-2">
-                             <Input 
-                              placeholder="Zusätzliche Notizen zum Freitext..." 
+                             <Input
+                              placeholder="Zusätzliche Notizen zum Freitext..."
                               value={exerciseNotes[id] || ""}
                               onChange={(e) => setExerciseNotes(prev => ({ ...prev, [id]: e.target.value }))}
                               className="h-8 text-sm bg-white/50 flex-1 border-blue-100"
                             />
                             <div className="flex gap-2 shrink-0">
                               <div className="w-28 sm:w-32">
-                                <Input 
+                                <Input
                                   type="number"
                                   min="1"
-                                  placeholder="Dauer (Min.)" 
+                                  placeholder="Dauer (Min.)"
                                   value={exerciseDurations[id] || ""}
                                   onChange={(e) => setExerciseDurations(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : 0 }))}
                                   className="h-8 text-sm bg-white/50 border-blue-100"
@@ -1928,8 +2125,54 @@ export function SessionsTab() {
                                 <option value="spielen">⚽ Spielen</option>
                                 <option value="ueben">🎯 Üben</option>
                               </select>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
+                                className="h-8 text-xs border-dashed border-blue-200 text-blue-600 hover:bg-blue-100/50 bg-white gap-1"
+                              >
+                                <PenTool size={13} />
+                                {exerciseSketches[id] ? "Skizze bearbeiten" : "Skizze zeichnen"}
+                              </Button>
                             </div>
                           </div>
+                          {exerciseSketches[id] && (
+                            <div className="mt-2 pl-12 flex items-center justify-between bg-white border border-blue-100 rounded-lg p-2">
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={exerciseSketches[id]}
+                                  alt="Skizze"
+                                  className="max-h-20 max-w-[200px] object-contain rounded border border-slate-100 cursor-pointer"
+                                  onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
+                                />
+                                <span className="text-xs text-slate-500 italic">Skizze ist an diese Freitext-Übung angehängt</span>
+                              </div>
+                              <div className="flex gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
+                                  className="h-7 text-xs text-blue-600 hover:bg-blue-50"
+                                >
+                                  <PenTool size={12} className="mr-1" /> Bearbeiten
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                    setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                  }}
+                                  className="h-7 text-xs text-rose-600 hover:bg-rose-50"
+                                >
+                                  <X size={12} /> Entfernen
+                                </Button>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     }
@@ -1937,8 +2180,8 @@ export function SessionsTab() {
                     const ex = exercises.find(e => e.id === id);
                     if (!ex) return null;
                     return (
-                      <div 
-                        key={`${id}-${index}`} 
+                      <div
+                        key={`${id}-${index}`}
                         className={`flex flex-col p-3 border rounded-lg bg-white shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-emerald-500' : 'border-slate-200 hover:border-emerald-200'}`}
                         draggable
                         onDragStart={(e) => handleDragStart(e, index)}
@@ -1963,22 +2206,92 @@ export function SessionsTab() {
                           </Button>
                         </div>
                         <div className="mt-3 pl-12 flex gap-2">
-                          <Input 
-                            placeholder="Notizen für diese Übung (z.B. Anpassungen, Spieleranzahl...)" 
+                          <Input
+                            placeholder="Notizen für diese Übung (z.B. Anpassungen, Spieleranzahl...)"
                             value={exerciseNotes[id] || ""}
                             onChange={(e) => setExerciseNotes(prev => ({ ...prev, [id]: e.target.value }))}
                             className="h-8 text-sm bg-slate-50 flex-1"
                           />
                           <div className="w-32 shrink-0">
-                            <Input 
+                            <Input
                               type="number"
                               min="1"
-                              placeholder="Dauer (Min.)" 
+                              placeholder="Dauer (Min.)"
                               value={exerciseDurations[id] || ""}
                               onChange={(e) => setExerciseDurations(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : 0 }))}
                               className="h-8 text-sm bg-slate-50"
                             />
                           </div>
+                        </div>
+                        <div className="mt-2 pl-12 flex items-center justify-between gap-2">
+                          {exerciseSketches[id] ? (
+                            <div className="flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-lg p-2 flex-1">
+                              <img
+                                src={exerciseSketches[id]}
+                                alt="Abgewandelte Skizze"
+                                className="max-h-16 max-w-[160px] object-contain rounded border border-slate-200 bg-white cursor-pointer"
+                                onClick={() => {
+                                  const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
+                                  if (defaultState && !exerciseCanvasStates[id]) {
+                                    setExerciseCanvasStates(prev => ({ ...prev, [id]: defaultState }));
+                                  }
+                                  setActiveSketchTarget({ id, title: `Skizze abwandeln: ${ex.name}` });
+                                }}
+                              />
+                              <div className="flex flex-col gap-1 flex-1">
+                                <span className="text-xs font-bold text-blue-700 flex items-center gap-1">
+                                  <PenTool size={12} /> Abgewandelte Skizze aktiv
+                                </span>
+                                <span className="text-[11px] text-slate-500">Gilt nur für diese Trainingseinheit.</span>
+                                <div className="flex gap-2 mt-0.5">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
+                                      if (defaultState && !exerciseCanvasStates[id]) {
+                                        setExerciseCanvasStates(prev => ({ ...prev, [id]: defaultState }));
+                                      }
+                                      setActiveSketchTarget({ id, title: `Skizze abwandeln: ${ex.name}` });
+                                    }}
+                                    className="h-6 text-[11px] px-2 text-blue-600 hover:bg-blue-100/50"
+                                  >
+                                    Bearbeiten
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                      setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                    }}
+                                    className="h-6 text-[11px] px-2 text-rose-600 hover:bg-rose-50"
+                                  >
+                                    <X size={11} className="mr-0.5" /> Original wiederherstellen
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
+                                if (defaultState && !exerciseCanvasStates[id]) {
+                                  setExerciseCanvasStates(prev => ({ ...prev, [id]: defaultState }));
+                                }
+                                setActiveSketchTarget({ id, title: `Skizze abwandeln: ${ex.name}` });
+                              }}
+                              className="h-7 text-xs border-dashed border-blue-300 text-blue-600 hover:bg-blue-50 bg-white gap-1.5"
+                            >
+                              <PenTool size={13} />
+                              Skizze abwandeln / anpassen
+                            </Button>
+                          )}
                         </div>
                         {ex.frames && ex.frames.length > 1 && (
                           <div className="mt-2 pl-12 flex flex-col gap-1">
@@ -2074,19 +2387,19 @@ export function SessionsTab() {
                         <span className="w-2 h-2 rounded-full bg-blue-500" /> Entschuldigt: <span className="text-blue-700">{excused.feld} Feld + {excused.tw} TW{excused.coaches > 0 ? ` (+ ${excused.coaches} Tr.)` : ''}</span>
                       </div>
                       <div className="flex items-center gap-1.5 ml-2">
-                        <Button 
+                        <Button
                           type="button"
-                          size="sm" 
-                          variant="outline" 
+                          size="sm"
+                          variant="outline"
                           className="text-[10px] h-7 font-black uppercase text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 border-emerald-250 cursor-pointer bg-white"
                           onClick={() => handleMarkAllAttendanceForSession(targetId, 'present', sessionMembers)}
                         >
                           Alle anw.
                         </Button>
-                        <Button 
+                        <Button
                           type="button"
-                          size="sm" 
-                          variant="outline" 
+                          size="sm"
+                          variant="outline"
                           className="text-[10px] h-7 font-black uppercase text-rose-700 hover:bg-rose-50 hover:text-rose-800 border-rose-250 cursor-pointer bg-white"
                           onClick={() => handleMarkAllAttendanceForSession(targetId, 'absent', sessionMembers)}
                         >
@@ -2289,7 +2602,7 @@ export function SessionsTab() {
                   const last = days[6];
                   const sameMonth = first.getMonth() === last.getMonth();
                   const sameYear = first.getFullYear() === last.getFullYear();
-                  
+
                   if (sameMonth && sameYear) {
                     return `${first.getDate()}. - ${last.getDate()}. ${first.toLocaleString('de-DE', { month: 'long', year: 'numeric' })}`;
                   } else if (sameYear) {
@@ -2320,7 +2633,7 @@ export function SessionsTab() {
                 Diese Woche
               </Button>
             </div>
-            
+
             <div className="text-xs text-slate-500 font-semibold">
               Wochenansicht der Einheiten. Farblich nach Mannschaften sortiert.
             </div>
@@ -2350,11 +2663,11 @@ export function SessionsTab() {
                 const daySessions = filteredSessions.filter(s => s.date === dayStr);
 
                 return (
-                  <div 
+                  <div
                     key={index}
                     className={`rounded-xl border p-3 flex flex-col justify-between min-h-[200px] transition-all hover:shadow-sm ${
-                      isToday 
-                        ? "bg-slate-50 border-emerald-500 ring-1 ring-emerald-500/20" 
+                      isToday
+                        ? "bg-slate-50 border-emerald-500 ring-1 ring-emerald-500/20"
                         : "bg-white border-slate-250 hover:border-slate-300"
                     }`}
                   >
@@ -2637,11 +2950,11 @@ export function SessionsTab() {
                       </div>
                     </div>
                     <div className="flex gap-1 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-slate-400 hover:text-cyan-600" 
-                        title="Als eigenständige, offline-fähige HTML herunterladen" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-slate-400 hover:text-cyan-600"
+                        title="Als eigenständige, offline-fähige HTML herunterladen"
                         onClick={() => {
                           const sessionExs = (session.exerciseIds || []).flatMap(id => {
                             if (Array.isArray(id)) {
@@ -2656,10 +2969,10 @@ export function SessionsTab() {
                       >
                         <Download className="w-4 h-4" />
                       </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-slate-400 hover:text-emerald-600" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-slate-400 hover:text-emerald-600"
                         title="Datenbankfreien Direkt-Link kopieren"
                         onClick={() => {
                           const sessionExs = (session.exerciseIds || []).flatMap(id => {
@@ -2713,7 +3026,7 @@ export function SessionsTab() {
                       )}
                     </div>
                   )}
-                  
+
                   <div className="mt-auto">
                     <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Übungen ({(session.exerciseIds || []).length})</p>
                     <div className="flex flex-wrap gap-1.5">
@@ -2787,9 +3100,9 @@ export function SessionsTab() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <p className="text-sm text-slate-500">Bitte gib das Passwort ein, um diese Einheit zu bearbeiten.</p>
-            <Input 
-              type="password" 
-              placeholder="Passwort" 
+            <Input
+              type="password"
+              placeholder="Passwort"
               value={editPassword}
               onChange={(e) => setEditPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && confirmEditPassword()}
@@ -2810,9 +3123,9 @@ export function SessionsTab() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <p className="text-sm text-slate-500">Du erstellst eine neue Mannschaft ({team}). Bitte vergib ein Passwort, um zukünftig die Einheiten dieser Mannschaft zu schützen.</p>
-            <Input 
-              type="password" 
-              placeholder="Passwort für die Mannschaft" 
+            <Input
+              type="password"
+              placeholder="Passwort für die Mannschaft"
               value={newTeamPassword}
               onChange={(e) => setNewTeamPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && confirmNewTeamPassword()}
@@ -2841,11 +3154,11 @@ export function SessionsTab() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0 bg-slate-50 p-1 rounded-xl border border-slate-150">
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
-                      title="Als eigenständige, offline-fähige HTML herunterladen" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all"
+                      title="Als eigenständige, offline-fähige HTML herunterladen"
                       onClick={() => {
                         const sessionExs = (selectedSession.exerciseIds || []).flatMap(id => {
                           if (Array.isArray(id)) {
@@ -2861,10 +3174,10 @@ export function SessionsTab() {
                       <Download className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Offline HTML</span>
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-emerald-605 hover:bg-emerald-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-emerald-605 hover:bg-emerald-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all"
                       title="Datenbankfreien Direkt-Link kopieren"
                       onClick={() => {
                         const sessionExs = (selectedSession.exerciseIds || []).flatMap(id => {
@@ -2887,10 +3200,10 @@ export function SessionsTab() {
                       <Share2 className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Teilen</span>
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-blue-600 hover:bg-blue-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-blue-600 hover:bg-blue-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all"
                       title="Einheit bearbeiten"
                       onClick={() => {
                         handleEditClick(selectedSession);
@@ -2900,10 +3213,10 @@ export function SessionsTab() {
                       <Edit className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Bearbeiten</span>
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 md:px-3 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all"
                       title="Einheit löschen"
                       onClick={() => {
                         setDeleteId(selectedSession.id);
@@ -2931,11 +3244,11 @@ export function SessionsTab() {
                     className={`flex items-center gap-1.5 pb-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${sessionDetailTab === "attendance" ? "border-emerald-600 text-emerald-800" : "border-transparent text-slate-400 hover:text-slate-700"}`}
                   >
                     📋 Kader-Anwesenheiten ({
-                      squadMembers.filter(m => 
-                        m.teamId === selectedSession.team || 
-                        m.teamId === "allgemein" || 
-                        !m.teamId || 
-                        selectedSession.team === "allgemein" || 
+                      squadMembers.filter(m =>
+                        m.teamId === selectedSession.team ||
+                        m.teamId === "allgemein" ||
+                        !m.teamId ||
+                        selectedSession.team === "allgemein" ||
                         !selectedSession.team
                       ).length
                     })
@@ -2953,7 +3266,7 @@ export function SessionsTab() {
                 {sessionDetailTab === "exercises" && (
                   <>
                     {/* MOBILE/TABLET: PAGINATED PROGRESSIVE VIEW (WITH BACK/NEXT NAVIGATION) */}
-                    <div 
+                    <div
                       className="flex-1 overflow-y-auto p-4 relative md:hidden flex flex-col"
                       onTouchStart={(e) => {
                         const touch = e.touches[0];
@@ -2976,9 +3289,9 @@ export function SessionsTab() {
                     >
                       {/* Navigation banner */}
                       <div className="flex justify-between items-center mb-4 sticky top-0 bg-slate-50 z-10 py-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => setCurrentExerciseIndex(prev => Math.max(0, prev - 1))}
                           disabled={currentExerciseIndex === 0}
                         >
@@ -2987,9 +3300,9 @@ export function SessionsTab() {
                         <span className="text-sm font-medium text-slate-600">
                           {currentExerciseIndex + 1} / {selectedSession.exerciseIds?.length || 0}
                         </span>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => setCurrentExerciseIndex(prev => Math.min((selectedSession.exerciseIds?.length || 1) - 1, prev + 1))}
                           disabled={currentExerciseIndex === (selectedSession.exerciseIds?.length || 1) - 1}
                         >
@@ -3083,7 +3396,7 @@ export function SessionsTab() {
                               <div className="absolute top-4 right-4 bg-slate-105 text-slate-500 text-xs font-black font-mono px-2.5 py-1 rounded-md">
                                 ÜBUNG #{(index + 1).toString().padStart(2, '0')}
                               </div>
-                              
+
                               <div className="pt-2">
                                 {renderSingleExerciseContent(
                                   item,
@@ -3141,17 +3454,17 @@ export function SessionsTab() {
                           <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> Entschuldigt: <span className="text-blue-700 font-extrabold">{excused.feld} Feld + {excused.tw} TW{excused.coaches > 0 ? ` (+ ${excused.coaches} Tr.)` : ''}</span></div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
+                          <Button
+                            size="sm"
+                            variant="outline"
                             className="text-[10px] h-7 font-black uppercase text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 border-emerald-200 cursor-pointer"
                             onClick={() => handleMarkAllAttendance('present', sessionMembers)}
                           >
                             Alle anwesend
                           </Button>
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
+                          <Button
+                            size="sm"
+                            variant="outline"
                             className="text-[10px] h-7 font-black uppercase text-rose-700 hover:bg-rose-50 hover:text-rose-800 border-rose-200 cursor-pointer"
                             onClick={() => handleMarkAllAttendance('absent', sessionMembers)}
                           >
@@ -3311,7 +3624,7 @@ export function SessionsTab() {
                 {sessionDetailTab === "questions" && (
                   <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 space-y-6">
                     <div className="max-w-3xl mx-auto space-y-6">
-                      
+
                       {/* Header card with toggle to edit */}
                       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
@@ -3413,14 +3726,14 @@ export function SessionsTab() {
                                       ...currentAnswers,
                                       [q]: e.target.value
                                     };
-                                    
+
                                     // SNAPPY LOCAL STATE UPDATE
                                     const nextSession = {
                                       ...selectedSession,
                                       teamAnswers: nextAnswers
                                     };
                                     setSelectedSession(nextSession);
-                                    
+
                                     // PERSIST TO FIRESTORE
                                     try {
                                       await updateSession(selectedSession.id, {
@@ -3452,6 +3765,19 @@ export function SessionsTab() {
           )}
         </DialogContent>
       </Dialog>
+
+      <SketchModal
+        isOpen={!!activeSketchTarget}
+        onClose={() => setActiveSketchTarget(null)}
+        title={activeSketchTarget?.title || "Skizze für Freitext erstellen"}
+        initialCanvasState={activeSketchTarget ? exerciseCanvasStates[activeSketchTarget.id] : undefined}
+        onSave={(sketchImage, canvasState) => {
+          if (!activeSketchTarget) return;
+          const targetId = activeSketchTarget.id;
+          setExerciseSketches(prev => ({ ...prev, [targetId]: sketchImage }));
+          setExerciseCanvasStates(prev => ({ ...prev, [targetId]: canvasState }));
+        }}
+      />
     </div>
   );
 }

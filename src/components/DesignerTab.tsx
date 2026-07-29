@@ -584,7 +584,9 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                       </SelectTrigger>
                       <SelectContent>
                         {allUsers.map(u => (
-                          <SelectItem key={u.uid} value={u.uid}>{u.displayName || u.email}</SelectItem>
+                          <SelectItem key={u.uid} value={u.uid}>
+                            {u.displayName ? `${u.displayName} (${u.email})` : u.email}
+                          </SelectItem>
                         ))}
                         {trainerId && !allUsers.find(u => u.uid === trainerId) && (
                           <SelectItem value={trainerId}>{trainer || "Unbekannter Trainer"}</SelectItem>
