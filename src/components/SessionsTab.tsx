@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers } from "@/lib/db";
+import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
@@ -99,11 +99,45 @@ export const getWeekDays = (focusDate: Date) => {
   return days;
 };
 
-export function SessionsTab() {
+export interface SessionPrefillData {
+  title?: string;
+  date?: string;
+  team?: string;
+  notes?: string;
+  athleticNotes?: string;
+  goalkeeperNotes?: string;
+  periodizationLink?: {
+    planId: string;
+    weekId: string;
+    dayId: string;
+    weekNumber: number;
+    dayName: string;
+  };
+}
+
+export function SessionsTab({
+  initialPrefill,
+  onClearPrefill,
+  sessionToEditId,
+  onClearEditSessionId
+}: {
+  initialPrefill?: SessionPrefillData | null;
+  onClearPrefill?: () => void;
+  sessionToEditId?: string | null;
+  onClearEditSessionId?: () => void;
+} = {}) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [periodizationLink, setPeriodizationLink] = useState<{
+    planId: string;
+    weekId: string;
+    dayId: string;
+    weekNumber: number;
+    dayName: string;
+  } | null>(null);
+
   const [isCreating, setIsCreating] = useState(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -487,6 +521,63 @@ export function SessionsTab() {
   };
 
   useEffect(() => {
+    if (initialPrefill) {
+      setIsCreating(true);
+      setEditId(null);
+      setSelectedSession(null);
+      setTitle(initialPrefill.title || "");
+      setDate(initialPrefill.date || "");
+      setTeam(initialPrefill.team || "");
+      setNotes(initialPrefill.notes || "");
+      setAthleticNotes(initialPrefill.athleticNotes || "");
+      setGoalkeeperNotes(initialPrefill.goalkeeperNotes || "");
+      setSelectedExerciseIds([]);
+      setExerciseNotes({});
+      setExerciseDurations({});
+      setPeriodizationLink(initialPrefill.periodizationLink || null);
+
+      if (onClearPrefill) {
+        onClearPrefill();
+      }
+    }
+  }, [initialPrefill]);
+
+  useEffect(() => {
+    if (sessionToEditId && sessions.length > 0) {
+      const session = sessions.find(s => s.id === sessionToEditId);
+      if (session) {
+        setEditId(session.id);
+        setTitle(session.title || "");
+        setDate(session.date || "");
+        setTeam(session.team || "");
+        setNotes(session.notes || "");
+        setAthleticNotes(session.athleticNotes || "");
+        setGoalkeeperNotes(session.goalkeeperNotes || "");
+        setSelectedExerciseIds(session.exerciseIds || []);
+        setExerciseNotes(session.exerciseNotes || {});
+        setExerciseDurations(session.exerciseDurations || {});
+        setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
+        setExerciseCategories(session.exerciseCategories || {});
+        setExerciseSketches(session.exerciseSketches || {});
+        setExerciseCanvasStates(session.exerciseCanvasStates || {});
+        if (session.categoryDurations) {
+          setCategoryDurations(session.categoryDurations);
+          setIsManualCategoryTimes(true);
+        } else {
+          setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds || [], session.exerciseDurations, exercises, session.exerciseCategories || {}));
+          setIsManualCategoryTimes(false);
+        }
+        setIsCreating(true);
+        setSelectedSession(null);
+
+        if (onClearEditSessionId) {
+          onClearEditSessionId();
+        }
+      }
+    }
+  }, [sessionToEditId, sessions, exercises]);
+
+  useEffect(() => {
     const unsubscribeSessions = subscribeToSessions((data) => {
       setSessions(data);
     });
@@ -564,6 +655,20 @@ export function SessionsTab() {
           delete newAttendanceData[tempSessionId];
           setAttendanceData(newAttendanceData);
           localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
+        }
+
+        if (periodizationLink && newSessionId) {
+          try {
+            await linkSessionToPeriodizationDay(
+              periodizationLink.planId,
+              periodizationLink.weekId,
+              periodizationLink.dayId,
+              newSessionId
+            );
+          } catch (e) {
+            console.error("Fehler beim Verknüpfen der Einheit mit der Periodisierung:", e);
+          }
+          setPeriodizationLink(null);
         }
 
         setPopupConfig({
@@ -1316,6 +1421,25 @@ export function SessionsTab() {
             </div>
           </CardHeader>
           <CardContent className="space-y-6 pt-6">
+            {periodizationLink && (
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 p-3.5 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Vorbefüllt aus Periodisierungsplan (<strong className="font-extrabold text-emerald-800">Woche {periodizationLink.weekNumber} • {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-[11px] text-emerald-700 hover:text-emerald-900 font-extrabold cursor-pointer hover:bg-emerald-100/60 rounded-xl"
+                  onClick={() => setPeriodizationLink(null)}
+                >
+                  Verknüpfung auflösen
+                </Button>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <Label>Titel der Einheit *</Label>

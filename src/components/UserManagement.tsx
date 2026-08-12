@@ -289,10 +289,26 @@ export function UserManagement() {
     });
   };
 
-  const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions') => {
+  const handleUpdatePeriodizationCreators = async (targetUser: UserProfile, creatorUids: string[]) => {
+    await saveUserProfile({
+      ...targetUser,
+      visiblePeriodizationCreators: creatorUids
+    });
+  };
+
+  const handleUpdatePeriodizationTeams = async (targetUser: UserProfile, teamNames: string[]) => {
+    await saveUserProfile({
+      ...targetUser,
+      visiblePeriodizationTeams: teamNames
+    });
+  };
+
+  const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions' | 'periodizations') => {
     const update = type === 'exercises' 
       ? { canSeeAllExercises: !targetUser.canSeeAllExercises }
-      : { canSeeAllSessions: !targetUser.canSeeAllSessions };
+      : type === 'sessions'
+      ? { canSeeAllSessions: !targetUser.canSeeAllSessions }
+      : { canSeeAllPeriodizations: !targetUser.canSeeAllPeriodizations };
     
     await saveUserProfile({
       ...targetUser,
@@ -465,7 +481,8 @@ export function UserManagement() {
                   <TableHead className="w-[110px]">Rolle</TableHead>
                   <TableHead className="w-[150px]">Zuletzt angemeldet</TableHead>
                   <TableHead className="w-[180px]">Übungen (Sichtbarkeit)</TableHead>
-                  <TableHead className="w-[240px]">Einheiten (Sichtbarkeit)</TableHead>
+                  <TableHead className="w-[220px]">Einheiten (Sichtbarkeit)</TableHead>
+                  <TableHead className="w-[220px]">Periodisierungen (Sichtbarkeit)</TableHead>
                   <TableHead className="text-right w-[80px]">Aktionen</TableHead>
                 </TableRow>
               </TableHeader>
@@ -642,6 +659,57 @@ export function UserManagement() {
                                   }))}
                                   selected={u.visibleSessionTeams || []}
                                   onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="align-top py-4">
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'cheftrainer' ? (
+                        <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
+                          Vollzugriff
+                        </Badge>
+                      ) : u.role === 'neuanmeldung' ? (
+                        <span className="text-xs text-slate-400 italic">Ausstehend</span>
+                      ) : (
+                        <div className="space-y-3 max-w-[280px]">
+                          <div>
+                            <Badge 
+                              variant={u.canSeeAllPeriodizations ? "default" : "outline"}
+                              className={`cursor-pointer text-[10px] px-2 py-0.5 ${u.canSeeAllPeriodizations ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                              onClick={() => toggleSeeAll(u, 'periodizations')}
+                            >
+                              {u.canSeeAllPeriodizations ? "Alle Pläne" : "Gewählte Pläne"}
+                            </Badge>
+                          </div>
+                          {!u.canSeeAllPeriodizations && (
+                            <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                              <div className="space-y-1">
+                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
+                                <MultiSelectDropdown
+                                  label="Pläne von Erstellern sehen"
+                                  placeholder="Ersteller wählen..."
+                                  options={users.filter(other => other.uid !== u.uid).map(other => ({
+                                    value: other.uid,
+                                    label: other.displayName || other.email.split('@')[0]
+                                  }))}
+                                  selected={u.visiblePeriodizationCreators || u.visibleTrainers || []}
+                                  onChange={(nextVal) => handleUpdatePeriodizationCreators(u, nextVal)}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
+                                <MultiSelectDropdown
+                                  label="Mannschaften (Teams) sehen"
+                                  placeholder="Mannschaft wählen..."
+                                  options={teams.map(t => ({
+                                    value: t.name,
+                                    label: t.name
+                                  }))}
+                                  selected={u.visiblePeriodizationTeams || []}
+                                  onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
                                 />
                               </div>
                             </div>

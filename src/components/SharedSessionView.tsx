@@ -4,7 +4,7 @@ import { Exercise, TrainingSession, UserProfile } from '@/types';
 import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
@@ -360,7 +360,16 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                   </div>
                                 ) : null}
                               </div>
-                              {ex.frames && ex.frames.length > 0 ? (
+                              {session.exerciseSketches?.[splitId] ? (
+                                <div className="mb-4 flex justify-center">
+                                  <div className="rounded-lg overflow-hidden border border-blue-200 bg-blue-50/50 p-2 inline-flex flex-col items-center">
+                                    <span className="text-[10px] font-bold text-blue-600 mb-1 flex items-center gap-1 print:text-[8px]">
+                                      <PenTool size={11} /> Abgewandelte Skizze (Einheit)
+                                    </span>
+                                    <img src={session.exerciseSketches[splitId]} alt={ex.name} className="max-h-[140px] object-contain print:max-h-[90px] rounded" />
+                                  </div>
+                                </div>
+                              ) : ex.frames && ex.frames.length > 0 ? (
                                 <div className="mb-4 space-y-3 print:mb-2">
                                   <div className="flex flex-col gap-2.5">
                                     {ex.frames.map((frame, fIdx) => {
@@ -467,7 +476,16 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                 return (
                   <Card key={`${id}-${index}`} className="overflow-hidden border-slate-200 shadow-sm print:break-inside-avoid print:border-slate-200">
                     <div className="flex flex-col lg:flex-row print:flex-row">
-                      {ex.frames && ex.frames.length > 0 ? (
+                      {session.exerciseSketches?.[id] ? (
+                        <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
+                          <div className="rounded-xl overflow-hidden border border-blue-200 bg-blue-50/50 p-3 inline-flex flex-col items-center">
+                            <span className="text-xs font-bold text-blue-600 mb-1.5 flex items-center gap-1.5 print:text-[10px]">
+                              <PenTool size={13} /> Abgewandelte Skizze (für diese Einheit)
+                            </span>
+                            <img src={session.exerciseSketches[id]} alt={ex.name} className="max-w-full max-h-[220px] object-contain print:max-h-[140px] rounded-lg" />
+                          </div>
+                        </div>
+                      ) : ex.frames && ex.frames.length > 0 ? (
                         <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex flex-col gap-3.5 border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
                           <div className="flex flex-col gap-3.5">
                             {ex.frames.map((frame, fIdx) => {
@@ -479,7 +497,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                               return (
                                 <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                   <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
-                                  <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild {fIdx + 1}`} className="max-w-full max-h-[180px] object-contain print:max-h-[110px] mx-auto rounded" />
+                                  <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[180px] object-contain print:max-h-[110px] mx-auto rounded" />
                                 </div>
                               );
                             })}

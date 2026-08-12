@@ -757,4 +757,53 @@ export const deletePeriodizationPlan = async (id: string): Promise<void> => {
   }
 };
 
+export const getPeriodizationPlanDocByIdAsync = async (id: string): Promise<PeriodizationPlan | null> => {
+  try {
+    const docSnap = await getDoc(doc(db, PLANS_COLLECTION, id));
+    if (docSnap.exists()) {
+      return { id: docSnap.id, ...docSnap.data() } as PeriodizationPlan;
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching periodization plan by ID:", error);
+    return null;
+  }
+};
+
+export const linkSessionToPeriodizationDay = async (
+  planId: string, 
+  weekId: string, 
+  dayId: string, 
+  sessionId: string
+): Promise<boolean> => {
+  try {
+    const plan = await getPeriodizationPlanDocByIdAsync(planId);
+    if (!plan) return false;
+
+    const updatedWeeks = (plan.weeks || []).map(w => {
+      if (w.id !== weekId) return w;
+      const updatedDays = (w.trainingDays || []).map(d => {
+        if (d.id !== dayId) return d;
+        const currentIds = d.sessionIds || [];
+        return {
+          ...d,
+          sessionIds: currentIds.includes(sessionId) ? currentIds : [...currentIds, sessionId]
+        };
+      });
+      return { ...w, trainingDays: updatedDays };
+    });
+
+    await savePeriodizationPlan({
+      ...plan,
+      weeks: updatedWeeks,
+      updatedAt: Date.now()
+    });
+    return true;
+  } catch (err) {
+    console.error("Error linking session to periodization day:", err);
+    return false;
+  }
+};
+
+
 

@@ -105,6 +105,18 @@ function AppContent() {
 
   const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
   const [isGuestLoggingIn, setIsGuestLoggingIn] = useState(false);
+  const [sessionPrefill, setSessionPrefill] = useState<any | null>(null);
+  const [sessionToEditId, setSessionToEditId] = useState<string | null>(null);
+
+  const handlePlanSessionDirect = (prefillData: any) => {
+    setSessionPrefill(prefillData);
+    setActiveTab("sessions");
+  };
+
+  const handleEditSessionDirect = (sessionId: string) => {
+    setSessionToEditId(sessionId);
+    setActiveTab("sessions");
+  };
   
   // Auth Form State
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -485,9 +497,7 @@ function AppContent() {
         <nav className="flex-1 space-y-2">
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
-          {(isAdmin || isSuperuser) && (
-            <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-          )}
+          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={20} />} label="Kader" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
@@ -547,9 +557,7 @@ function AppContent() {
         <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
-          {(isAdmin || isSuperuser) && (
-            <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
-          )}
+          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
           <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={24} />} label="Kader" large />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
           {isSuperuser && (
@@ -584,8 +592,20 @@ function AppContent() {
       <main className="flex-1 overflow-y-auto p-4 md:p-10">
         <div className="max-w-5xl mx-auto">
           {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} onCopyGraphic={handleCopyGraphic} />}
-          {activeTab === "sessions" && <SessionsTab />}
-          {activeTab === "periodization" && (isAdmin || isSuperuser) && <PeriodizationTab />}
+          {activeTab === "sessions" && (
+            <SessionsTab 
+              initialPrefill={sessionPrefill} 
+              onClearPrefill={() => setSessionPrefill(null)} 
+              sessionToEditId={sessionToEditId}
+              onClearEditSessionId={() => setSessionToEditId(null)}
+            />
+          )}
+          {activeTab === "periodization" && (
+            <PeriodizationTab 
+              onPlanSessionDirect={handlePlanSessionDirect} 
+              onEditSessionDirect={handleEditSessionDirect}
+            />
+          )}
           {activeTab === "squad" && <SquadTab />}
           {activeTab === "changing-teams" && <ChangingTeamsTab />}
           {activeTab === "designer" && (

@@ -494,7 +494,12 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
                   <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--text-dark); margin: 0.5rem 0;">🏁 ${ex.name}</h4>
                   <p style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.5rem;">Ziel: ${exGoal}</p>
                   
-                  ${ex.image || (ex.frames && ex.frames.length > 0) ? `
+                  ${session.exerciseSketches?.[splitId] ? `
+                    <div style="text-align: center; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.35rem; margin: 0.5rem 0;">
+                      <div style="font-size: 0.7rem; font-weight: bold; color: #2563eb; margin-bottom: 0.25rem;">✏️ Abgewandelte Skizze (Einheit)</div>
+                      <img src="${session.exerciseSketches[splitId]}" style="max-height: 150px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
+                    </div>
+                  ` : ex.image || (ex.frames && ex.frames.length > 0) ? `
                     <div style="text-align: center; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 0.5rem; padding: 0.25rem; margin: 0.5rem 0;">
                       <img src="${(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)}" style="max-height: 120px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
                     </div>
@@ -532,7 +537,13 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
             const exPrinciples = Array.isArray(ex.principle) ? ex.principle.join(", ") : (ex.principle || "");
             
             let exImages = '';
-            if (ex.frames && ex.frames.length > 0) {
+            if (session.exerciseSketches?.[item]) {
+              exImages = `
+                <div style="margin: 1rem 0; text-align: center; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.5rem;">
+                  <div style="font-size: 0.75rem; font-weight: bold; color: #2563eb; margin-bottom: 0.25rem;">✏️ Abgewandelte Skizze (für diese Einheit)</div>
+                  <img src="${session.exerciseSketches[item]}" style="max-height: 220px; max-width: 100%; object-fit: contain; border-radius: 0.35rem;">
+                </div>`;
+            } else if (ex.frames && ex.frames.length > 0) {
               exImages = `<div style="display: flex; gap: 0.5rem; overflow-x: auto; margin: 1rem 0;">`;
               ex.frames.forEach((f, fIdx) => {
                 exImages += `

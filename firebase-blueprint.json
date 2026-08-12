@@ -107,6 +107,7 @@
         "description": { "type": "string" },
         "phases": { "type": "array" },
         "weeks": { "type": "array" },
+        "defaultWeeklyTemplate": { "type": "array", "description": "Default weekly training structure template" },
         "createdBy": { "type": "string" },
         "createdAt": { "type": "number" },
         "updatedAt": { "type": "number" }

@@ -84,6 +84,9 @@ export interface UserProfile {
   visibleSessionTeams?: string[];
   canSeeAllExercises?: boolean;
   canSeeAllSessions?: boolean;
+  canSeeAllPeriodizations?: boolean;
+  visiblePeriodizationCreators?: string[];
+  visiblePeriodizationTeams?: string[];
   createdAt: number;
   license?: string;
   phone?: string;
@@ -145,6 +148,7 @@ export interface PeriodizationPlan {
   description: string;
   phases: MacroPhase[];
   weeks: MesoWeek[];
+  defaultWeeklyTemplate?: WeeklyTrainingDay[];
   createdAt: number;
   createdBy?: string;
   updatedAt?: number;
