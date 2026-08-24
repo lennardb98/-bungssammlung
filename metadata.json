@@ -1,6 +1,6 @@
 {
   "name": "Trainings-Skizzen App",
-  "description": "Verwalte deine Übungsskizzen und Trainingskategorien.",
+  "description": "Verwalte deine Übungsskizzen, Trainingseinheiten und Periodisierungspläne mit Kalendertabellen und Mesozyklus-Struktur.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

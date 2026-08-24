@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
+import { PeriodizationCardsView } from "./PeriodizationCardsView";
 import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Calendar,
@@ -37,8 +38,58 @@ import {
   Pencil,
   ArrowLeft,
   ArrowRight,
-  AlertTriangle
+  AlertTriangle,
+  Table as TableIcon,
+  CalendarDays,
+  FileSpreadsheet,
+  Download,
+  ListFilter,
+  Eye,
+  SlidersHorizontal,
+  Save,
+  Copy,
+  LayoutGrid,
+  Target,
+  X
 } from "lucide-react";
+
+export function formatDateGerman(dateStr: string): string {
+  if (!dateStr) return "-";
+  try {
+    const parts = dateStr.split("-");
+    if (parts.length === 3) {
+      const [yyyy, mm, dd] = parts;
+      if (yyyy && mm && dd) {
+        return `${dd}.${mm}.${yyyy}`;
+      }
+    }
+    return dateStr;
+  } catch {
+    return dateStr;
+  }
+}
+
+export function getISOWeekNumber(dateStr: string): number | null {
+  if (!dateStr) return null;
+  try {
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return null;
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    const date = new Date(Date.UTC(y, m, d));
+    if (isNaN(date.getTime())) return null;
+
+    // ISO-8601: Thursday in current week determines the week number
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+    return weekNo;
+  } catch {
+    return null;
+  }
+}
 
 const WEEKDAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
@@ -93,6 +144,70 @@ export function getCalculatedDateForDay(planStartDate: string, weekNumber: numbe
   }
 }
 
+// Calculate Matchday-Offset (e.g. MD-3, MD-2, MD, MD+1) for a day in a week with a match
+export function getMatchDayOffset(day: WeeklyTrainingDay, allWeekDays: WeeklyTrainingDay[], planStartDate?: string, weekNumber?: number): string | null {
+  const matchDay = allWeekDays.find(d => d.type === "match");
+  if (!matchDay) return null;
+  if (day.id === matchDay.id) return "MD";
+
+  const dayDate = day.date || (planStartDate && weekNumber ? getCalculatedDateForDay(planStartDate, weekNumber, day.dayName) : null);
+  const matchDate = matchDay.date || (planStartDate && weekNumber ? getCalculatedDateForDay(planStartDate, weekNumber, matchDay.dayName) : null);
+
+  if (dayDate && matchDate) {
+    const dTime = new Date(dayDate).getTime();
+    const mTime = new Date(matchDate).getTime();
+    if (!isNaN(dTime) && !isNaN(mTime)) {
+      const diffDays = Math.round((dTime - mTime) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return `MD${diffDays}`;
+      if (diffDays > 0) return `MD+${diffDays}`;
+      return "MD";
+    }
+  }
+
+  const dayIdx = WEEKDAY_NAMES.indexOf(day.dayName);
+  const matchIdx = WEEKDAY_NAMES.indexOf(matchDay.dayName);
+  if (dayIdx !== -1 && matchIdx !== -1) {
+    const diff = dayIdx - matchIdx;
+    if (diff < 0) return `MD${diff}`;
+    if (diff > 0) return `MD+${diff}`;
+    return "MD";
+  }
+
+  return null;
+}
+
+// Tactical Periodization Standard Presets (DFB / UEFA / FIFA standards)
+export const GAME_PHASES_OPTIONS = [
+  "Ballbesitz / Spielaufbau",
+  "Gegner in Ballbesitz / Verteidigen",
+  "Umschalten nach Ballverlust (Gegenpressing)",
+  "Umschalten nach Ballgewinn (Konter)",
+  "Standardsituationen (Offensiv/Defensiv)"
+];
+
+export const PRINCIPLES_OPTIONS = [
+  "Tiefenstaffelung & Absicherung",
+  "Gegenpressing & Sofortiger Zugriff",
+  "Überzahl schaffen (Dreiecke / Rauten)",
+  "Zentrum verdichten & Passwege sperren",
+  "Breite & Tiefe halten",
+  "Vertikalspiel / Linien überspielen",
+  "Flügelspiel & Boxbesetzung",
+  "1-gegen-1 isolieren / Dribbling",
+  "Kompaktes Verschieben / Kettenverhalten",
+  "Rückpass-Verhalten & Neuaufbau"
+];
+
+export const METHODOLOGY_OPTIONS = [
+  "Ganzheitlich (Spielform / Großfeld)",
+  "Spielform (Positionsspiel / Rondo)",
+  "Übungsform (Technik / Passfolge)",
+  "Taktikspiel (Überzahl/Unterzahl)",
+  "Match-Simulation (11v11 / 9v9)",
+  "Analytisch (Drills / Abläufe)",
+  "Intervall / Kleinfeld (3v3 / 4v4)"
+];
+
 // Default standard weekly structure template (universal weekly routine)
 export const DEFAULT_WEEKLY_TEMPLATE: WeeklyTrainingDay[] = [
   {
@@ -100,6 +215,10 @@ export const DEFAULT_WEEKLY_TEMPLATE: WeeklyTrainingDay[] = [
     dayName: "Dienstag",
     type: "training",
     focus: "Spieldynamik & Pressing",
+    learningGoal: "Verhalten bei Ballverlust & Gegenpressing",
+    gamePhase: "Umschalten nach Ballverlust (Gegenpressing)",
+    principle: "Gegenpressing & Sofortiger Zugriff",
+    methodology: "Spielform (Positionsspiel / Rondo)",
     intensity: "Medium",
     notes: "Grundformen, Rondo 4v4+3, Gegenpressing-Zonen"
   },
@@ -107,7 +226,11 @@ export const DEFAULT_WEEKLY_TEMPLATE: WeeklyTrainingDay[] = [
     id: "tmpl-do",
     dayName: "Donnerstag",
     type: "training",
-    focus: "Taktik & Standards",
+    focus: "Taktik & Großfeld-Abläufe",
+    learningGoal: "Linien überspielen im Spielaufbau",
+    gamePhase: "Ballbesitz / Spielaufbau",
+    principle: "Überzahl schaffen (Dreiecke / Rauten)",
+    methodology: "Taktikspiel (Überzahl/Unterzahl)",
     intensity: "High",
     notes: "Große Spielformen 11v11 / 8v8, Positionsspiel, Ecken/Freistöße"
   },
@@ -116,6 +239,10 @@ export const DEFAULT_WEEKLY_TEMPLATE: WeeklyTrainingDay[] = [
     dayName: "Freitag",
     type: "training",
     focus: "Abschlusstraining & Spritzigkeit",
+    learningGoal: "Torabschluss nach Verlagerung & Boxbesetzung",
+    gamePhase: "Ballbesitz / Spielaufbau",
+    principle: "Flügelspiel & Boxbesetzung",
+    methodology: "Übungsform (Technik / Passfolge)",
     intensity: "Low",
     notes: "Torschussformen, Reaktionsformen, Frische & Taktik-Abläufe"
   },
@@ -124,6 +251,10 @@ export const DEFAULT_WEEKLY_TEMPLATE: WeeklyTrainingDay[] = [
     dayName: "Sonntag",
     type: "match",
     focus: "Punktspiel (Wettkampf)",
+    learningGoal: "Umsetzung der Wochenprinzipien im Wettkampf",
+    gamePhase: "Ballbesitz / Spielaufbau",
+    principle: "Kompaktes Verschieben / Kettenverhalten",
+    methodology: "Match-Simulation (11v11 / 9v9)",
     intensity: "High",
     notes: "Matchday! Team-Besprechung, Einwärmen & volle Ausrichtung auf 3 Punkte."
   }
@@ -512,14 +643,21 @@ export function PeriodizationTab({
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
 
+  // Collect principles dynamically from exercises & presets (matching Upload/Browse dropdowns)
+  const exercisePrinciples = useMemo(() => {
+    const fromExercises = exercises
+      .flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : []))
+      .map(p => p?.trim())
+      .filter(Boolean) as string[];
+    const combined = Array.from(new Set([...PRINCIPLES_OPTIONS, ...fromExercises]));
+    return combined.sort((a, b) => a.localeCompare(b, "de"));
+  }, [exercises]);
+
   // Periodizarion State
   const [selectedTeam, setSelectedTeam] = useState<string>("all");
   const [plans, setPlans] = useState<PeriodizationPlan[]>([]);
   const [activePlan, setActivePlan] = useState<PeriodizationPlan | null>(null);
   
-  // Accordion expanded weeks
-  const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>({});
-
   // Local Save & Edit state (no lag, no real-time keystroke network noise)
   const [isDirty, setIsDirty] = useState(false);
   const isDirtyRef = useRef(false);
@@ -626,6 +764,11 @@ export function PeriodizationTab({
       id: `week-${Date.now()}-${newWeekNumber}`,
       weekNumber: newWeekNumber,
       phaseId: lastPhase?.id || "ph1",
+      learningGoal: "Wochen-Lernziel eintragen...",
+      gamePhase: "",
+      principle: "",
+      methodology: "",
+      individualization: "",
       tacticalFocus: "Taktischen Schwerpunkt eintragen...",
       technicalFocus: "Technischen Schwerpunkt eintragen...",
       physicalLoad: "Medium",
@@ -640,7 +783,56 @@ export function PeriodizationTab({
       weeks: [...activePlan.weeks, newWeek]
     });
     setIsDirty(true);
-    setExpandedWeeks(prev => ({ ...prev, [newWeek.id]: true }));
+  };
+
+  const handleDuplicateWeek = (weekId: string) => {
+    if (!activePlan) return;
+    const weekToDup = activePlan.weeks.find(w => w.id === weekId);
+    if (!weekToDup) return;
+
+    const newWeekNumber = activePlan.weeks.length + 1;
+    const newDays: WeeklyTrainingDay[] = (weekToDup.trainingDays || []).map(d => ({
+      ...d,
+      id: `day-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      sessionIds: [],
+      date: undefined
+    }));
+
+    const newWeek: MesoWeek = {
+      ...weekToDup,
+      id: `week-${Date.now()}-${newWeekNumber}`,
+      weekNumber: newWeekNumber,
+      trainingDays: newDays
+    };
+
+    setActivePlan({
+      ...activePlan,
+      weeks: [...activePlan.weeks, newWeek]
+    });
+    setIsDirty(true);
+  };
+
+  const handleDeleteWeek = (weekId: string) => {
+    if (!activePlan) return;
+    if (activePlan.weeks.length <= 1) {
+      alert("Ein Periodisierungsplan muss mindestens eine Woche enthalten.");
+      return;
+    }
+    if (!window.confirm("Möchtest du diese Woche wirklich entfernen? Alle Trainingstage dieser Woche werden gelöscht.")) {
+      return;
+    }
+
+    const remainingWeeks = activePlan.weeks.filter(w => w.id !== weekId);
+    const renumberedWeeks = remainingWeeks.map((w, idx) => ({
+      ...w,
+      weekNumber: idx + 1
+    }));
+
+    setActivePlan({
+      ...activePlan,
+      weeks: renumberedWeeks
+    });
+    setIsDirty(true);
   };
 
   const handleDirectPlanSession = (week: MesoWeek, day: WeeklyTrainingDay, calculatedOrManualDate: string) => {
@@ -650,11 +842,23 @@ export function PeriodizationTab({
     const computedDate = calculatedOrManualDate || getCalculatedDateForDay(activePlan?.startDate || "", week.weekNumber, day.dayName) || new Date().toISOString().split("T")[0];
     const teamVal = activePlan?.team && activePlan.team !== "all" ? activePlan.team : "";
 
-    const autoTitle = day.focus ? `${day.dayName}: ${day.focus}` : `Trainingseinheit (${day.dayName})`;
+    const autoTitle = day.learningGoal || day.focus ? `${day.dayName}: ${day.learningGoal || day.focus}` : `Trainingseinheit (${day.dayName})`;
 
     let initialNotes = "";
-    if (day.focus) {
-      initialNotes += `🎯 Tagesfokus: ${day.focus}\n`;
+    if (day.learningGoal || day.focus) {
+      initialNotes += `🎯 Lernziel / Tagesfokus: ${day.learningGoal || day.focus}\n`;
+    }
+    if (day.gamePhase || week.gamePhase) {
+      initialNotes += `🔄 Spielphase: ${day.gamePhase || week.gamePhase}\n`;
+    }
+    if (day.principle || week.principle) {
+      initialNotes += `📐 Taktisches Prinzip: ${day.principle || week.principle}\n`;
+    }
+    if (day.methodology || week.methodology) {
+      initialNotes += `🧪 Methodik / Spielform: ${day.methodology || week.methodology}\n`;
+    }
+    if (day.individualization || week.individualization) {
+      initialNotes += `👤 Individualisierung: ${day.individualization || week.individualization}\n`;
     }
     if (day.notes) {
       initialNotes += `📋 Grobe Inhalte: ${day.notes}\n`;
@@ -714,6 +918,210 @@ export function PeriodizationTab({
   
   const [viewingSession, setViewingSession] = useState<TrainingSession | null>(null);
 
+  // Calendar Table search & filter states
+  const [tableSearch, setTableSearch] = useState<string>("");
+  const [tablePhaseFilter, setTablePhaseFilter] = useState<string>("all");
+  const [tableTypeFilter, setTableTypeFilter] = useState<string>("all");
+  const [tableIntensityFilter, setTableIntensityFilter] = useState<string>("all");
+  const [dayOverviewMode, setDayOverviewMode] = useState<"cards" | "table" | "table-edit">("cards");
+  const tableEditMode = dayOverviewMode === "table-edit";
+  const setTableEditMode = (edit: boolean | ((prev: boolean) => boolean)) => {
+    if (typeof edit === "function") {
+      setDayOverviewMode(prev => (prev === "table-edit" ? "table" : "table-edit"));
+    } else {
+      setDayOverviewMode(edit ? "table-edit" : "table");
+    }
+  };
+
+  // Quick edit day dialog modal state
+  const [editingDayData, setEditingDayData] = useState<{
+    weekId: string;
+    weekNumber: number;
+    day: WeeklyTrainingDay;
+    weekTacticalFocus: string;
+    weekTechnicalFocus: string;
+  } | null>(null);
+  const [isEditDayModalOpen, setIsEditDayModalOpen] = useState(false);
+
+  // Add Day to week modal state
+  const [targetWeekForNewDay, setTargetWeekForNewDay] = useState<string>("");
+  const [isAddDayModalOpen, setIsAddDayModalOpen] = useState(false);
+  const [newDayForm, setNewDayForm] = useState<WeeklyTrainingDay>({
+    id: "",
+    dayName: "Dienstag",
+    type: "training",
+    focus: "",
+    learningGoal: "",
+    gamePhase: "",
+    principle: "",
+    methodology: "",
+    individualization: "",
+    intensity: "Medium",
+    notes: ""
+  });
+
+  const handleUpdateDay = (weekId: string, dayId: string, updates: Partial<WeeklyTrainingDay>) => {
+    if (!activePlan) return;
+    const updatedWeeks = activePlan.weeks.map(w => {
+      if (w.id !== weekId) return w;
+      const updatedDays = (w.trainingDays || []).map(d => {
+        if (d.id !== dayId) return d;
+        return { ...d, ...updates };
+      });
+      return { ...w, trainingDays: updatedDays };
+    });
+    setActivePlan({ ...activePlan, weeks: updatedWeeks });
+    setIsDirty(true);
+  };
+
+  const handleDeleteDay = (weekId: string, dayId: string) => {
+    if (!activePlan) return;
+    const updatedWeeks = activePlan.weeks.map(w => {
+      if (w.id !== weekId) return w;
+      const updatedDays = (w.trainingDays || []).filter(d => d.id !== dayId);
+      return { ...w, trainingDays: updatedDays };
+    });
+    setActivePlan({ ...activePlan, weeks: updatedWeeks });
+    setIsDirty(true);
+  };
+
+  const handleSaveEditingDay = () => {
+    if (!editingDayData) return;
+    handleUpdateDay(editingDayData.weekId, editingDayData.day.id, editingDayData.day);
+    setIsEditDayModalOpen(false);
+    setEditingDayData(null);
+  };
+
+  const handleCreateNewDaySubmit = () => {
+    if (!activePlan || !targetWeekForNewDay) return;
+    const newDay: WeeklyTrainingDay = {
+      ...newDayForm,
+      id: `day-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
+    };
+    const updatedWeeks = activePlan.weeks.map(w => {
+      if (w.id !== targetWeekForNewDay) return w;
+      return {
+        ...w,
+        trainingDays: [...(w.trainingDays || []), newDay]
+      };
+    });
+    setActivePlan({ ...activePlan, weeks: updatedWeeks });
+    setIsDirty(true);
+    setIsAddDayModalOpen(false);
+    setNewDayForm({
+      id: "",
+      dayName: "Dienstag",
+      type: "training",
+      focus: "",
+      learningGoal: "",
+      gamePhase: "",
+      principle: "",
+      methodology: "",
+      individualization: "",
+      intensity: "Medium",
+      notes: ""
+    });
+  };
+
+  const handleExportTableCSV = () => {
+    if (!activePlan) return;
+
+    const rows: string[][] = [
+      [
+        "Datum",
+        "Wochentag",
+        "Kalenderwoche (KW)",
+        "Planwoche",
+        "Phase",
+        "Tagestyp",
+        "Lernziel / Trainingsziel",
+        "Spielphase",
+        "Taktisches Prinzip",
+        "Methodik / Spielform",
+        "Individualisierung (Tag)",
+        "Wochen-Lernziel",
+        "Wochen-Spielphase",
+        "Wochen-Prinzip",
+        "Wochen-Methodik",
+        "Individualisierung (Woche)",
+        "Belastungsstufe",
+        "Grobe Trainingsinhalte / Notizen",
+        "Verknüpfte Einheiten",
+        "Verknüpfte Übungen"
+      ]
+    ];
+
+    activePlan.weeks.forEach(week => {
+      const matchedPhase = activePlan.phases.find(p => week.weekNumber >= p.startWeek && week.weekNumber <= p.endWeek);
+      const phaseName = matchedPhase ? matchedPhase.name : "";
+      const days = week.trainingDays || [];
+
+      days.forEach(day => {
+        const rawDate = day.date || getCalculatedDateForDay(activePlan.startDate, week.weekNumber, day.dayName);
+        const formattedDate = formatDateGerman(rawDate);
+        const kwNum = getISOWeekNumber(rawDate);
+
+        const autoMatched = sessions.filter(session => {
+          if (!rawDate) return false;
+          const matchesDate = session.date === rawDate;
+          const matchesTeam = !activePlan?.team || activePlan.team === "all" || (session.team && session.team === activePlan.team);
+          return matchesDate && matchesTeam;
+        });
+        const manual = sessions.filter(s => day.sessionIds?.includes(s.id));
+        const allDaySessions = [
+          ...autoMatched,
+          ...manual.filter(ms => !autoMatched.some(as => as.id === ms.id))
+        ];
+
+        const daySessionsText = allDaySessions.map(s => s.title).join(", ");
+        const dayExercisesText = (week.exerciseIds || []).map(exId => {
+          const ex = exercises.find(e => e.id === exId);
+          return ex ? ex.name : "";
+        }).filter(Boolean).join(", ");
+
+        let typeLabel = "Training";
+        if (day.type === "match") typeLabel = "Spieltag (Wettkampf)";
+        else if (day.type === "rest") typeLabel = "Spielfrei / Regeneration";
+        else if (day.type === "other") typeLabel = "Sonstiges";
+
+        rows.push([
+          formattedDate || rawDate || "",
+          day.dayName,
+          kwNum ? `KW ${kwNum}` : "-",
+          `Woche ${week.weekNumber}`,
+          phaseName,
+          typeLabel,
+          day.learningGoal || day.focus || "",
+          day.gamePhase || week.gamePhase || "",
+          day.principle || week.principle || "",
+          day.methodology || week.methodology || "",
+          day.individualization || "",
+          week.learningGoal || "",
+          week.gamePhase || "",
+          week.principle || "",
+          week.methodology || "",
+          week.individualization || "",
+          day.intensity || week.physicalLoad || "",
+          (day.notes || week.notes || "").replace(/\n/g, " "),
+          daySessionsText,
+          dayExercisesText
+        ]);
+      });
+    });
+
+    const csvContent = "\uFEFF" + rows.map(r => r.map(cell => `"${(cell || "").replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const filename = `Periodisierungsplan_${(activePlan.team || "Team").replace(/\s+/g, "_")}_${activePlan.title.replace(/\s+/g, "_")}.csv`;
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   // Subscriptions to existing data
   useEffect(() => {
     const unsubTeams = subscribeToTeams(setTeams);
@@ -744,7 +1152,7 @@ export function PeriodizationTab({
 
   // Seeding effect removed as requested to keep periodization plans empty by default
 
-  // Set active plan & expand its weeks
+  // Set active plan
   const handleSelectPlan = (plan: PeriodizationPlan) => {
     if (isDirty) {
       if (!window.confirm("Du hast ungespeicherte Änderungen. Möchtest du diese wirklich verwerfen und den Plan wechseln?")) {
@@ -753,11 +1161,6 @@ export function PeriodizationTab({
     }
     setActivePlan(plan);
     setIsDirty(false);
-    const initialExp: Record<string, boolean> = {};
-    if (plan.weeks.length > 0) {
-      initialExp[plan.weeks[0].id] = true; // Open first week by default
-    }
-    setExpandedWeeks(initialExp);
   };
 
   // Create customized plan
@@ -1169,28 +1572,6 @@ export function PeriodizationTab({
       setActivePlan(dbVersion);
     }
     setIsDirty(false);
-  };
-
-  // Toggle single week accordion
-  const toggleWeekExpand = (id: string) => {
-    setExpandedWeeks(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
-
-  // Expand or Collapse All weeks
-  const expandAllWeeks = () => {
-    if (!activePlan) return;
-    const next: Record<string, boolean> = {};
-    activePlan.weeks.forEach(w => {
-      next[w.id] = true;
-    });
-    setExpandedWeeks(next);
-  };
-
-  const collapseAllWeeks = () => {
-    setExpandedWeeks({});
   };
 
   // Filter plans based on user visibility rights and team selection
@@ -1653,619 +2034,1019 @@ export function PeriodizationTab({
             </div>
           </div>
 
-          {/* Mesocycle Detailed Week Accordion Grid */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 p-4 rounded-3xl border border-slate-100 shadow-sm">
-              <div className="flex items-center gap-2">
-                <Calendar className="text-emerald-500 w-5.5 h-5.5 shrink-0" />
-                <h3 className="font-extrabold text-slate-900 text-lg tracking-tight">Mesozyklus: Wochen-Detailplanung</h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 print:hidden shrink-0">
-                <Button 
-                  onClick={handleApplyTemplateToAllWeeks} 
-                  variant="outline" 
-                  size="sm" 
-                  className="bg-emerald-50/80 border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-extrabold rounded-xl h-8 px-3 text-[11px] gap-1 cursor-pointer"
-                  title="Wendet das Standard-Wochenschema auf alle Wochen an"
-                >
-                  <RefreshCw className="w-3 h-3 text-emerald-600" />
-                  Schema anwenden
-                </Button>
-                <Button 
-                  onClick={expandAllWeeks} 
-                  variant="outline" 
-                  size="sm" 
-                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-8 px-3 text-[11px] cursor-pointer"
-                >
-                  Alle ausklappen
-                </Button>
-                <Button 
-                  onClick={collapseAllWeeks} 
-                  variant="outline" 
-                  size="sm" 
-                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-8 px-3 text-[11px] cursor-pointer"
-                >
-                  Alle einklappen
-                </Button>
-              </div>
-            </div>
+                      {/* KALENDER-TABELLE (Primary Calendar Table View) */}
+            <div className="space-y-4">
+              
+              {/* Header & Filter Controls Bar */}
+              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200/80 space-y-3 shadow-sm">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+                      <TableIcon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-slate-900 text-base tracking-tight flex items-center gap-2">
+                        Periodisierungs-Kalendertabelle
+                        {isDirty && (
+                          <span className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] px-2 py-0.5 rounded-full animate-pulse">
+                            Ungespeicherte Änderungen
+                          </span>
+                        )}
+                      </h3>
+                      <p className="text-xs text-slate-500 font-medium">
+                        Tabellarische Übersicht & Direktbearbeitung mit automatischer Kalenderwochen-Berechnung (KW)
+                      </p>
+                    </div>
+                  </div>
 
-            <div className="space-y-3">
-              {activePlan.weeks.map((week) => {
-                const isExpanded = !!expandedWeeks[week.id];
-                const matchedPhase = activePlan.phases.find(p => week.weekNumber >= p.startWeek && week.weekNumber <= p.endWeek);
-                
-                // Styling load
-                let badgeColor = "bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-50";
-                if (week.physicalLoad === "Medium") badgeColor = "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50";
-                else if (week.physicalLoad === "High") badgeColor = "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-50";
-
-                return (
-                  <Card
-                    key={week.id}
-                    id={`week-card-${week.weekNumber}`}
-                    className={`rounded-2xl border transition-all duration-300 print:break-inside-avoid print:border-slate-200 ${
-                      isExpanded 
-                        ? "border-emerald-200/80 shadow-md shadow-emerald-50/10 focus-within:ring-1 focus-within:ring-emerald-400" 
-                        : "border-slate-150 hover:border-slate-300 shadow-sm"
-                    }`}
-                  >
-                    
-                    {/* Header bar (Toggle interaction) */}
-                    <div
-                      onClick={() => toggleWeekExpand(week.id)}
-                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer select-none bg-slate-50/30 hover:bg-slate-50/80 rounded-t-2xl transition-all"
+                  <div className="flex flex-wrap items-center gap-2 print:hidden">
+                    {/* Speichern Button */}
+                    <Button
+                      type="button"
+                      onClick={handleSaveActivePlan}
+                      disabled={savingPlan}
+                      className={`font-black text-xs h-9 px-4 rounded-xl shadow-md gap-1.5 cursor-pointer transition-all ${
+                        isDirty
+                          ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30 animate-pulse"
+                          : "bg-slate-800 hover:bg-slate-900 text-white"
+                      }`}
+                      title={isDirty ? "Ungespeicherte Änderungen in Datenbank sichern" : "Plan ist aktuell gespeichert"}
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm shadow-emerald-100">
-                          W{week.weekNumber}
-                        </div>
-                        <div className="min-w-0 text-left">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-black text-slate-800 text-sm tracking-tight truncate max-w-[320px]">
-                              {week.tacticalFocus || "Schwerpunkt eintragen..."}
-                            </span>
-                            {matchedPhase && (
-                              <Badge variant="outline" className={`text-[8px] font-bold uppercase tracking-wider py-0 px-1 px-1.5 opacity-80 ${
-                                matchedPhase.color.includes("blue") ? "bg-blue-50/60 text-blue-600 border-blue-150" :
-                                matchedPhase.color.includes("red") ? "bg-rose-50/60 text-rose-600 border-rose-150" :
-                                matchedPhase.color.includes("purple") ? "bg-purple-50/60 text-purple-600 border-purple-150" :
-                                matchedPhase.color.includes("amber") ? "bg-amber-50/60 text-amber-600 border-amber-150" : "bg-emerald-50/60 text-emerald-600 border-emerald-150"
-                              }`}>
-                                {matchedPhase.name.split(":")[0]}
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-400 font-medium truncate mt-0.5">
-                            Technisch: <span className="text-slate-500 font-semibold">{week.technicalFocus || "Kein Fokus"}</span>
-                          </p>
-                        </div>
-                      </div>
+                      {savingPlan ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : isDirty ? (
+                        <Save className="w-3.5 h-3.5 text-emerald-200" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      )}
+                      {savingPlan ? "Wird gespeichert..." : isDirty ? "Änderungen speichern *" : "Plan gespeichert"}
+                    </Button>
 
-                      <div className="flex items-center gap-3.5 ml-14 md:ml-0 self-end md:self-auto">
-                        <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                          <select
-                            value={week.physicalLoad}
-                            onChange={(e) => handleUpdateWeek(week.id, { physicalLoad: e.target.value as any })}
-                            className="bg-white border border-slate-200 text-[10px] font-bold rounded-xl px-2 py-1 shadow-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer h-7 print:hidden"
-                          >
-                            <option value="Low">Low / Reg.</option>
-                            <option value="Medium">Medium Load</option>
-                            <option value="High">High Intensity</option>
-                          </select>
-                          <Badge variant="outline" className={`text-[9px] uppercase font-bold py-0.5 px-2 ${badgeColor}`}>
-                            {week.physicalLoad}
-                          </Badge>
-                        </div>
-                        
-                        <div className="text-slate-400 print:hidden shrink-0">
-                          {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                        </div>
-                      </div>
+                    {/* Modus Umschalter: Tageskarten vs Tabelle vs Direkt editieren */}
+                    <div className="flex items-center bg-white p-1 rounded-2xl border border-slate-200 shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => setDayOverviewMode("cards")}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                          dayOverviewMode === "cards"
+                            ? "bg-emerald-600 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                        }`}
+                        title="Übersichtliche Tageskarten-Ansicht"
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Tageskarten</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDayOverviewMode("table")}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                          dayOverviewMode === "table"
+                            ? "bg-emerald-600 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                        }`}
+                        title="Kompakte Tabellen-Leseansicht"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Tabelle (Lesen)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDayOverviewMode("table-edit")}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                          dayOverviewMode === "table-edit"
+                            ? "bg-emerald-600 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                        }`}
+                        title="Tabelle mit Inline-Eingabefeldern direkt bearbeiten"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Direkt-Editieren</span>
+                      </button>
                     </div>
 
-                    {/* Detailed Content Pane - rendered always but display-controlled so all weeks show up on print */}
-                    <div className={isExpanded ? "block" : "hidden print:block"}>
-                      <CardContent className="p-5 border-t border-slate-100 space-y-5 bg-white text-left">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                          
-                          {/* Inputs controls details */}
-                          <div className="space-y-4">
-                            <div className="space-y-1.5">
-                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Taktischer Schwerpunkt (Hauptziel)</label>
-                              <Input
-                                value={week.tacticalFocus}
-                                onChange={(e) => handleUpdateWeek(week.id, { tacticalFocus: e.target.value })}
-                                placeholder="z.B. Gegenpressing nach Ballverlust im Dritten Sektor"
-                                className="h-9 text-xs rounded-xl font-medium print:hidden"
-                              />
-                              <div className="hidden print:block text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-150 p-2.5 rounded-xl min-h-[36px]">
-                                {week.tacticalFocus || "Kein Taktischer Schwerpunkt hinterlegt"}
-                              </div>
-                            </div>
+                    {/* CSV Export */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleExportTableCSV}
+                      className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                      title="Als CSV-Tabelle (Excel kompatibel) herunterladen"
+                    >
+                      <Download className="w-3.5 h-3.5 text-slate-500" />
+                      CSV
+                    </Button>
 
-                            <div className="space-y-1.5">
-                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Technischer Schwerpunkt</label>
-                              <Input
-                                value={week.technicalFocus}
-                                onChange={(e) => handleUpdateWeek(week.id, { technicalFocus: e.target.value })}
-                                placeholder="z.B. Vororientierung & richtiger Passdruck"
-                                className="h-9 text-xs rounded-xl font-medium print:hidden"
-                              />
-                              <div className="hidden print:block text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-150 p-2.5 rounded-xl min-h-[36px]">
-                                {week.technicalFocus || "Kein Technischer Schwerpunkt hinterlegt"}
-                              </div>
-                            </div>
+                    {/* Drucken */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => window.print()}
+                      className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                      title="Druckansicht öffnen / als PDF drucken"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-slate-500" />
+                      Drucken
+                    </Button>
 
-                            <div className="space-y-1.5">
-                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Periodisierungs-Notizen & Trainingstipps</label>
-                              <Textarea
-                                value={week.notes}
-                                onChange={(e) => handleUpdateWeek(week.id, { notes: e.target.value })}
-                                placeholder="Was ist bei der Methodik dieser Woche besonders zu beachten (z.B. Feldgröße anpassen, Coaching-Points definieren)?"
-                                className="min-h-[80px] text-xs rounded-xl p-3 leading-relaxed print:hidden"
-                              />
-                              <div className="hidden print:block text-xs text-slate-700 bg-slate-50 border border-slate-150 p-3 rounded-xl min-h-[80px] leading-relaxed whitespace-pre-wrap">
-                                {week.notes || "Keine Notizen oder Tipps vorhanden."}
-                              </div>
-                            </div>
-                          </div>
+                    {/* Tag hinzufügen */}
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        const firstWeek = activePlan.weeks[0];
+                        if (firstWeek) {
+                          setTargetWeekForNewDay(firstWeek.id);
+                          setIsAddDayModalOpen(true);
+                        }
+                      }}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs h-9 px-3.5 rounded-xl shadow-sm gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Tag hinzufügen
+                    </Button>
 
-                          {/* Connections / Interlinked content block */}
-                          <div className="space-y-4 bg-slate-50/50 rounded-2xl p-4 border border-dashed border-slate-150">
-                            
-                            {/* Linked exercises */}
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                                  <Sliders className="w-3.5 h-3.5 text-emerald-500" />
-                                  Verknüpfte Übungen ({week.exerciseIds?.length || 0})
-                                </span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    setLinkingWeekId(week.id);
-                                    setIsExerciseLinkOpen(true);
-                                  }}
-                                  className="text-[10px] text-emerald-600 font-extrabold hover:underline p-0 h-auto flex items-center gap-1 cursor-pointer print:hidden"
-                                >
-                                  <Plus className="w-3 h-3 text-emerald-500" /> Verknüpfen
-                                </Button>
-                              </div>
+                    {/* Neue Woche */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAddWeek}
+                      className="bg-white hover:bg-emerald-50 text-emerald-800 border-slate-200 font-bold text-xs h-9 px-3.5 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                      Neue Woche
+                    </Button>
+                  </div>
+                </div>
 
-                              <div className="space-y-1.5">
-                                {week.exerciseIds && week.exerciseIds.length > 0 ? (
-                                  week.exerciseIds.map(exId => {
-                                    const ex = exercises.find(e => e.id === exId);
-                                    if (!ex) return null;
-                                    return (
-                                      <div key={exId} className="bg-white px-3 py-2 rounded-xl border border-slate-150 flex items-center justify-between gap-2 shadow-sm">
-                                        <div className="min-w-0 flex items-center gap-2">
-                                          <div className="w-5 h-5 rounded-md bg-emerald-100 flex items-center justify-center shrink-0">
-                                            <Sliders className="w-3 h-3 text-emerald-600" />
-                                          </div>
-                                          <span className="text-xs font-bold text-slate-700 truncate">{ex.name}</span>
-                                          <span className="text-[10px] text-emerald-600 font-semibold truncate bg-emerald-50 px-1.5 py-0.5 rounded-full">{ex.type}</span>
-                                        </div>
-                                        <button
-                                          onClick={() => {
-                                            const updated = week.exerciseIds.filter(id => id !== exId);
-                                            handleUpdateWeek(week.id, { exerciseIds: updated });
-                                          }}
-                                          className="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-all cursor-pointer print:hidden"
-                                          title="Verknüpfung entfernen"
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
-                                      </div>
-                                    );
-                                  })
-                                ) : (
-                                  <div className="text-center py-4 bg-white rounded-xl border border-dashed border-slate-150 text-[11px] text-slate-400 italic">
-                                    Noch keine Übungen aus deiner Sammlung verknüpft.
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                {/* Filter & Search Toolbar */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1 print:hidden">
+                  
+                  {/* Search Input */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Input
+                      value={tableSearch}
+                      onChange={(e) => setTableSearch(e.target.value)}
+                      placeholder="Suche nach Datum, KW, Ziel, Schwerpunkt..."
+                      className="h-9 pl-9 text-xs bg-white rounded-xl border-slate-200"
+                    />
+                    {tableSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setTableSearch("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
 
+                  {/* Phase Filter */}
+                  <div>
+                    <select
+                      value={tablePhaseFilter}
+                      onChange={(e) => setTablePhaseFilter(e.target.value)}
+                      className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 h-9 shadow-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+                    >
+                      <option value="all">Alle Phasen (Makrozyklus)</option>
+                      {activePlan.phases.map(p => (
+                        <option key={p.id} value={p.id}>{p.name} (W{p.startWeek}-W{p.endWeek})</option>
+                      ))}
+                    </select>
+                  </div>
 
+                  {/* Day Type Filter */}
+                  <div>
+                    <select
+                      value={tableTypeFilter}
+                      onChange={(e) => setTableTypeFilter(e.target.value)}
+                      className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 h-9 shadow-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+                    >
+                      <option value="all">Alle Tagestypen</option>
+                      <option value="training">⚽ Nur Trainingstage</option>
+                      <option value="match">🏆 Nur Spieltage (Wettkampf)</option>
+                      <option value="rest">🧘 Nur Spielfrei / Regeneration</option>
+                      <option value="other">📌 Sonstiges</option>
+                    </select>
+                  </div>
 
-                          </div>
+                  {/* Intensity Filter */}
+                  <div>
+                    <select
+                      value={tableIntensityFilter}
+                      onChange={(e) => setTableIntensityFilter(e.target.value)}
+                      className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 h-9 shadow-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+                    >
+                      <option value="all">Alle Belastungsstufen</option>
+                      <option value="Low">🟢 Low Belastung</option>
+                      <option value="Medium">🟡 Medium Belastung</option>
+                      <option value="High">🔴 High Belastung</option>
+                      <option value="Recovery">🔵 Recovery</option>
+                    </select>
+                  </div>
+                </div>
 
-                        </div>
+                {/* Filter info badges */}
+                {(tableSearch || tablePhaseFilter !== "all" || tableTypeFilter !== "all" || tableIntensityFilter !== "all") && (
+                  <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-200/60">
+                    <span className="font-semibold">Filter aktiv: Zeigt gefilterte Kalendertage</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTableSearch("");
+                        setTablePhaseFilter("all");
+                        setTableTypeFilter("all");
+                        setTableIntensityFilter("all");
+                      }}
+                      className="text-emerald-700 hover:text-emerald-800 font-extrabold underline cursor-pointer text-xs"
+                    >
+                      Alle Filter zurücksetzen
+                    </button>
+                  </div>
+                )}
+              </div>
 
-                        {/* Trainingstage-Grobplanung (Tages-Schwerpunkte) */}
-                        <div className="pt-6 border-t border-slate-100 space-y-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60 p-3.5 rounded-2xl border border-slate-150">
-                            <div>
-                              <h4 className="text-xs font-black text-slate-950 flex items-center gap-1.5 uppercase tracking-wide">
-                                <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
-                                Trainingstage & Tages-Schwerpunkte vorplanen
-                              </h4>
-                              <p className="text-[10px] text-slate-500 font-medium mt-0.5">
-                                Setze die Meilensteine dieser Woche. Generiere typische Abläufe oder erstelle freie Tage und Einheiten.
-                              </p>
-                            </div>
-                            
-                            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto print:hidden">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                  const standardDays: WeeklyTrainingDay[] = [
-                                    { id: `day-${Date.now()}-1`, dayName: "Dienstag", type: "training", focus: "Technik & Taktik (Wochen-Einführung)", intensity: "Medium", notes: "Grundformen, Rondo 4v4+3, erste taktische Abläufe" },
-                                    { id: `day-${Date.now()}-2`, dayName: "Donnerstag", type: "training", focus: "Hauptbelastung (Spielverhalten)", intensity: "High", notes: "Große Spielformen 11v11 / 8v8, maximale Intensität" },
-                                    { id: `day-${Date.now()}-3`, dayName: "Freitag", type: "training", focus: "Abschlusstraining (Spielfluss)", intensity: "Low", notes: "Standardsituationen einstudieren, Spritzigkeit" },
-                                    { id: `day-${Date.now()}-4`, dayName: "Sonntag", type: "match", focus: "Punktspiel (Wettkampf)", intensity: "High", notes: "Spieltaktik umsetzen! Anpfiff & Teamgeist" }
-                                  ];
-                                  handleUpdateWeek(week.id, { trainingDays: standardDays });
-                                }}
-                                className="text-[10px] font-black border-slate-200 text-slate-705 hover:bg-slate-100 bg-white rounded-xl h-8 px-2.5 cursor-pointer flex items-center gap-1.5 transition-all shadow-sm"
-                                title="Erstellt die 4 typischen Einheiten (Dienstag, Donnerstag, Freitag, Sonntag)"
-                              >
-                                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 animate-pulse" /> Standard-Woche laden
-                              </Button>
+              {/* 1. Modus: Übersichtliche Tageskarten-Rasteransicht */}
+              {dayOverviewMode === "cards" ? (
+                <PeriodizationCardsView
+                  activePlan={activePlan}
+                  tablePhaseFilter={tablePhaseFilter}
+                  tableTypeFilter={tableTypeFilter}
+                  tableIntensityFilter={tableIntensityFilter}
+                  tableSearch={tableSearch}
+                  sessions={sessions}
+                  exercisePrinciples={exercisePrinciples}
+                  getCalculatedDateForDay={getCalculatedDateForDay}
+                  getISOWeekNumber={getISOWeekNumber}
+                  formatDateGerman={formatDateGerman}
+                  WEEKDAY_NAMES={WEEKDAY_NAMES}
+                  setTargetWeekForNewDay={setTargetWeekForNewDay}
+                  setIsAddDayModalOpen={setIsAddDayModalOpen}
+                  handleDuplicateWeek={handleDuplicateWeek}
+                  handleDeleteWeek={handleDeleteWeek}
+                  handleDirectPlanSession={handleDirectPlanSession}
+                  setEditingDayData={setEditingDayData}
+                  setIsEditDayModalOpen={setIsEditDayModalOpen}
+                  handleDeleteDay={handleDeleteDay}
+                  setViewingSession={setViewingSession}
+                  handleApplyTemplateToAllWeeks={handleApplyTemplateToAllWeeks}
+                />
+              ) : (
+                /* 2. & 3. Modus: Tabellenansicht (Lesen oder Direkt-Editieren) */
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  {/* Autocomplete Datalists for football periodization */}
+                  <datalist id="game-phases-list">
+                    {GAME_PHASES_OPTIONS.map(opt => (
+                      <option key={opt} value={opt} />
+                    ))}
+                  </datalist>
+                  <datalist id="principles-list">
+                    {exercisePrinciples.map(opt => (
+                      <option key={opt} value={opt} />
+                    ))}
+                  </datalist>
 
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                  const newDay: WeeklyTrainingDay = {
-                                    id: `day-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-                                    dayName: "Dienstag",
-                                    type: "training",
-                                    focus: "",
-                                    intensity: "Medium",
-                                    notes: ""
-                                  };
-                                  const currentDays = week.trainingDays || [];
-                                  handleUpdateWeek(week.id, { trainingDays: [...currentDays, newDay] });
-                                }}
-                                className="text-[10px] font-black border-slate-200 text-slate-705 hover:bg-slate-100 bg-white rounded-xl h-8 px-2.5 cursor-pointer flex items-center gap-1.5 transition-all shadow-sm"
-                              >
-                                <Plus className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Tag hinzufügen
-                              </Button>
-                            </div>
-                          </div>
+                {/* Edit Mode Notice Banner */}
+                {tableEditMode && (
+                  <div className="bg-emerald-50/90 border-b border-emerald-200/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950 print:hidden">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <Pencil className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span>
+                        <strong>Direkt-Bearbeitungsmodus aktiv:</strong> Alle Zeilen, Wochen-Vorgaben und Tage können direkt in der Tabelle editiert werden.
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px]">
+                      <span className="text-emerald-800 hidden md:inline">↔️ Bei Bedarf horizontal scrollen</span>
+                      <button
+                        type="button"
+                        onClick={() => setTableEditMode(false)}
+                        className="bg-white hover:bg-emerald-100 text-emerald-900 font-bold border border-emerald-300 px-2.5 py-1 rounded-lg shadow-2xs cursor-pointer transition-colors"
+                      >
+                        Fertig (Leseansicht)
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-                          {/* Days Grid */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            {week.trainingDays && week.trainingDays.length > 0 ? (
-                              week.trainingDays.map((day) => {
-                                const calculatedOrManualDate = day.date || getCalculatedDateForDay(activePlan?.startDate || "", week.weekNumber, day.dayName);
+                <div className="overflow-x-auto">
+                  <table className={`${tableEditMode ? 'min-w-[1950px]' : 'min-w-[1600px]'} w-full text-left border-collapse`}>
+                    <thead>
+                      <tr className="bg-slate-100/90 text-slate-700 text-[11px] font-black uppercase tracking-wider select-none border-b border-slate-200">
+                        <th className="py-3.5 px-3.5 w-[170px] min-w-[170px] rounded-tl-2xl">Tag & Datum</th>
+                        <th className="py-3.5 px-3 w-[130px] min-w-[130px]">Typ</th>
+                        <th className="py-3.5 px-3.5 min-w-[320px] w-[340px]">🎯 Lernziel (Tagesziel)</th>
+                        <th className="py-3.5 px-3 min-w-[200px] w-[210px]">🔄 Spielphase</th>
+                        <th className="py-3.5 px-3 min-w-[230px] w-[240px]">📐 Taktisches Prinzip</th>
+                        <th className="py-3.5 px-3 min-w-[200px] w-[210px]">🧪 Methodik</th>
+                        <th className="py-3.5 px-3 min-w-[220px] w-[230px]">👤 Individualisierung</th>
+                        <th className="py-3.5 px-3 w-[130px] min-w-[130px]">Belastung</th>
+                        <th className="py-3.5 px-3.5 min-w-[280px] w-[300px]">📋 Grobe Inhalte & Notizen</th>
+                        <th className="py-3.5 px-3 w-[130px] min-w-[130px]">Einheiten</th>
+                        <th className="py-3.5 px-3.5 w-[100px] min-w-[100px] text-right rounded-tr-2xl print:hidden">Aktionen</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-xs">
+                      {activePlan.weeks.map((week) => {
+                        const matchedPhase = activePlan.phases.find(p => week.weekNumber >= p.startWeek && week.weekNumber <= p.endWeek);
+                        const days = week.trainingDays || [];
+                        const trainingCount = days.filter(d => d.type === "training" || !d.type).length;
+                        const matchCount = days.filter(d => d.type === "match").length;
 
-                                // Auto-matched sessions based on date and activePlan team
-                                const autoMatchedSessions = sessions.filter(session => {
-                                  if (!calculatedOrManualDate) return false;
-                                  const matchesDate = session.date === calculatedOrManualDate;
-                                  const matchesTeam = !activePlan?.team || activePlan.team === "all" || (session.team && session.team === activePlan.team);
-                                  return matchesDate && matchesTeam;
-                                });
+                        // Compute estimated calendar week (KW) for this entire week from the Monday date
+                        const weekMondayDate = getCalculatedDateForDay(activePlan.startDate, week.weekNumber, "Montag");
+                        const weekIsoWeek = getISOWeekNumber(weekMondayDate);
 
-                                // Manually linked sessions
-                                const manualSessions = sessions.filter(session => {
-                                  return day.sessionIds?.includes(session.id);
-                                });
+                        // Filter days for this week
+                        const filteredDays = days.filter((day) => {
+                          const rawDate = day.date || getCalculatedDateForDay(activePlan.startDate, week.weekNumber, day.dayName);
+                          const formattedDate = formatDateGerman(rawDate);
+                          const dayKw = getISOWeekNumber(rawDate);
 
-                                const allDaySessions = [
-                                  ...autoMatchedSessions,
-                                  ...manualSessions.filter(ms => !autoMatchedSessions.some(as => as.id === ms.id))
-                                ];
+                          if (tablePhaseFilter !== "all" && matchedPhase?.id !== tablePhaseFilter) return false;
+                          if (tableTypeFilter !== "all" && day.type !== tableTypeFilter) return false;
+                          if (tableIntensityFilter !== "all" && day.intensity !== tableIntensityFilter) return false;
+                          if (tableSearch.trim()) {
+                            const q = tableSearch.toLowerCase();
+                            const matches =
+                              (rawDate || "").toLowerCase().includes(q) ||
+                              (formattedDate || "").toLowerCase().includes(q) ||
+                              (dayKw ? `kw ${dayKw}` : "").includes(q) ||
+                              (day.dayName || "").toLowerCase().includes(q) ||
+                              (day.focus || "").toLowerCase().includes(q) ||
+                              (day.learningGoal || "").toLowerCase().includes(q) ||
+                              (day.gamePhase || "").toLowerCase().includes(q) ||
+                              (day.principle || "").toLowerCase().includes(q) ||
+                              (day.methodology || "").toLowerCase().includes(q) ||
+                              (day.individualization || "").toLowerCase().includes(q) ||
+                              (week.learningGoal || "").toLowerCase().includes(q) ||
+                              (week.gamePhase || "").toLowerCase().includes(q) ||
+                              (week.principle || "").toLowerCase().includes(q) ||
+                              (week.methodology || "").toLowerCase().includes(q) ||
+                              (week.individualization || "").toLowerCase().includes(q) ||
+                              (week.technicalFocus || "").toLowerCase().includes(q) ||
+                              (week.tacticalFocus || "").toLowerCase().includes(q) ||
+                              (day.notes || "").toLowerCase().includes(q) ||
+                              (week.notes || "").toLowerCase().includes(q) ||
+                              (matchedPhase?.name || "").toLowerCase().includes(q);
+                            if (!matches) return false;
+                          }
+                          return true;
+                        });
 
-                                let intensityColor = "bg-emerald-50 text-emerald-700 border-emerald-150 hover:bg-emerald-50";
-                                if (day.intensity === "Medium") intensityColor = "bg-amber-50 text-amber-700 border-amber-150 hover:bg-amber-50";
-                                else if (day.intensity === "High") intensityColor = "bg-rose-50 text-rose-700 border-rose-150 hover:bg-rose-50";
-                                else if (day.intensity === "Recovery") intensityColor = "bg-blue-50 text-blue-700 border-blue-150 hover:bg-blue-50";
+                        // If all days in week are filtered out and filters active, don't show the week header
+                        if (filteredDays.length === 0 && (tableSearch || tablePhaseFilter !== "all" || tableTypeFilter !== "all" || tableIntensityFilter !== "all")) {
+                          return null;
+                        }
 
-                                let typeLabel = "Training";
-                                let typeColor = "bg-slate-100 text-slate-700 border-slate-200";
-                                if (day.type === "match") { typeLabel = "Spieltag"; typeColor = "bg-rose-100 text-rose-800 border-rose-200 font-bold"; }
-                                else if (day.type === "rest") { typeLabel = "Spielfrei"; typeColor = "bg-slate-50 text-slate-400 border-slate-150"; }
-                                else if (day.type === "other") { typeLabel = "Sonstiges"; typeColor = "bg-amber-100 text-amber-800 border-amber-200"; }
-
-                                return (
-                                  <div 
-                                    key={day.id} 
-                                    className="bg-slate-50/20 rounded-2xl p-4 border border-slate-150 flex flex-col justify-between space-y-3.5 relative group transition-all duration-300 hover:border-slate-300 hover:shadow-sm min-h-[380px]"
-                                  >
-                                    {/* Day Name Info & Delete */}
-                                    <div className="flex items-center justify-between gap-1.5">
-                                      <input
-                                        type="text"
-                                        value={day.dayName}
-                                        onChange={(e) => {
-                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, dayName: e.target.value } : d);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        className="font-black text-xs bg-transparent border-b border-transparent hover:border-slate-200 focus:border-slate-400 focus:ring-0 focus:outline-none px-0 py-0.5 text-slate-800 w-28 shrink-0 transition-all font-sans"
-                                        placeholder="Tag (z.B. Dienstag)"
-                                      />
-                                      
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const updated = (week.trainingDays || []).filter(d => d.id !== day.id);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer print:hidden hover:bg-rose-50"
-                                        title="Tag löschen"
-                                      >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    </div>
-
-                                    {/* Mobile/UI options select row */}
-                                    <div className="flex flex-wrap items-center gap-1.5 print:hidden">
-                                      <select
-                                        value={day.type}
-                                        onChange={(e) => {
-                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, type: e.target.value as any } : d);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        className="bg-white border border-slate-200 text-[10px] font-bold rounded-lg px-2 py-1 text-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-none"
-                                      >
-                                        <option value="training">⚽ Training</option>
-                                        <option value="match">🏆 Spieltag</option>
-                                        <option value="rest">💤 Spielfrei</option>
-                                        <option value="other">📋 Sonstiges</option>
-                                      </select>
-
-                                      <select
-                                        value={day.intensity}
-                                        onChange={(e) => {
-                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, intensity: e.target.value as any } : d);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        className="bg-white border border-slate-200 text-[10px] font-bold rounded-lg px-2 py-1 text-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-none"
-                                      >
-                                        <option value="Low">Low / Reg.</option>
-                                        <option value="Medium">Medium</option>
-                                        <option value="High">High</option>
-                                        <option value="Recovery">Erholung</option>
-                                      </select>
-                                    </div>
-
-                                    {/* Static visual badges */}
-                                    <div className="flex items-center gap-1.5">
-                                      <Badge variant="outline" className={`text-[8px] font-bold uppercase py-0.5 px-1.5 opacity-90 rounded-md ${typeColor}`}>
-                                        {typeLabel}
-                                      </Badge>
-                                      <Badge variant="outline" className={`text-[8px] font-bold uppercase py-0.5 px-1.5 opacity-90 rounded-md border-transparent ${intensityColor}`}>
-                                        {day.intensity}
-                                      </Badge>
-                                    </div>
-
-                                    {/* Datum field */}
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Datum & Zuordnung</span>
-                                      <input
-                                        type="date"
-                                        value={calculatedOrManualDate}
-                                        onChange={(e) => {
-                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, date: e.target.value } : d);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        className="w-full text-xs rounded-xl font-medium px-2 py-1 border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 print:hidden h-8"
-                                      />
-                                      <div className="hidden print:block text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-150 px-2.5 py-1 rounded-xl">
-                                        📅 {calculatedOrManualDate}
-                                      </div>
-                                    </div>
-
-                                    {/* Focus field */}
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Tages-Fokus</span>
-                                      <Input
-                                        value={day.focus}
-                                        onChange={(e) => {
-                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, focus: e.target.value } : d);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        placeholder="z.B. Ballzirkulation & Umschalten"
-                                        className="h-8 text-xs rounded-xl font-medium px-2 py-1 print:hidden border-slate-200 bg-white"
-                                      />
-                                      <div className="hidden print:block text-xs font-bold text-slate-900 bg-slate-50 border border-slate-150 p-2 rounded-xl">
-                                        {day.focus || "Kein Fokus definiert"}
-                                      </div>
-                                    </div>
-
-                                    {/* Notes/Grob-Content field */}
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Grobe Trainingsinhalte</span>
-                                      <Textarea
-                                        value={day.notes || ""}
-                                        onChange={(e) => {
-                                          const updated = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, notes: e.target.value } : d);
-                                          handleUpdateWeek(week.id, { trainingDays: updated });
-                                        }}
-                                        placeholder="z.B. Warm-up, Taktikspielform, Abschlussspiel"
-                                        className="min-h-[60px] text-xs rounded-xl p-2 leading-tight print:hidden border-slate-200 bg-white"
-                                      />
-                                      <div className="hidden print:block text-[11px] text-slate-600 bg-slate-50 border border-slate-150 p-2 rounded-xl whitespace-pre-wrap leading-relaxed">
-                                        {day.notes || "Keine Inhalte definiert"}
-                                      </div>
-                                    </div>
-
-                                    {/* Connected sessions for this Day */}
-                                    <div className="space-y-2 pt-2 border-t border-slate-100 mt-auto">
-                                      <div className="flex items-center justify-between">
-                                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                                          <Calendar className="w-3 h-3 text-emerald-600" />
-                                          Einheiten ({allDaySessions.length})
+                        return (
+                          <React.Fragment key={`week-group-${week.id}`}>
+                            {/* Visual Week Header Bar */}
+                            <tr className="bg-slate-100/95 border-t-2 border-slate-300 text-slate-800 select-none">
+                              <td colSpan={11} className="py-3 px-4">
+                                <div className="flex flex-col gap-2.5">
+                                  {/* Top row of Week Header */}
+                                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                                    {/* Left Badges */}
+                                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                      <span className="bg-slate-900 text-white font-mono font-black text-xs px-2.5 py-1 rounded-xl shadow-xs">
+                                        Woche {week.weekNumber}
+                                      </span>
+                                      {weekIsoWeek && (
+                                        <span className="bg-emerald-700 text-white font-mono font-bold text-xs px-2.5 py-1 rounded-xl shadow-xs flex items-center gap-1.5">
+                                          <Calendar className="w-3.5 h-3.5" />
+                                          KW {weekIsoWeek}
                                         </span>
-                                        <Button
-                                          type="button"
-                                          variant="ghost"
-                                          onClick={() => {
-                                            setLinkingSessionDay({ weekId: week.id, dayId: day.id });
-                                            setIsSessionLinkOpen(true);
-                                          }}
-                                          className="text-[9px] text-emerald-600 font-extrabold hover:underline p-0 h-auto flex items-center gap-0.5 cursor-pointer print:hidden"
-                                        >
-                                          <Plus className="w-2.5 h-2.5 text-emerald-500" /> Verknüpfen
-                                        </Button>
-                                      </div>
+                                      )}
+                                      {matchedPhase && (
+                                        <Badge variant="outline" className={`${matchedPhase.color || 'bg-purple-50 text-purple-700 border-purple-200'} font-bold text-xs px-2.5 py-0.5 rounded-lg`}>
+                                          {matchedPhase.name}
+                                        </Badge>
+                                      )}
+                                      <span className="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-lg">
+                                        {days.length} {days.length === 1 ? 'Tag' : 'Tage'} • {trainingCount}x Training • {matchCount}x Spiel
+                                      </span>
+                                    </div>
 
-                                      <div className="space-y-1 max-h-24 overflow-y-auto">
-                                        {/* Auto-matched sessions */}
-                                        {autoMatchedSessions.map(sess => (
-                                          <div
-                                            key={`auto-${sess.id}`}
-                                            className="bg-emerald-50/60 hover:bg-emerald-100/60 hover:border-emerald-300 transition-all px-2 py-1 border border-emerald-150 rounded-xl flex items-center justify-between gap-1 shadow-sm"
-                                          >
-                                            <button
-                                              type="button"
-                                              onClick={() => setViewingSession(sess)}
-                                              className="min-w-0 flex items-center gap-1 flex-1 text-left cursor-pointer"
-                                              title="Trainingseinheit ansehen (Automatische Zuordnung)"
-                                            >
-                                              <div className="w-4 h-4 rounded-md bg-emerald-100 flex items-center justify-center shrink-0">
-                                                <RefreshCw className="w-2.5 h-2.5 text-emerald-650 animate-spin" style={{ animationDuration: '4s' }} />
-                                              </div>
-                                              <span className="text-[10px] font-bold text-emerald-900 truncate">{sess.title}</span>
-                                            </button>
-                                            <div className="flex items-center gap-1 shrink-0 print:hidden">
-                                              <span className="text-[8px] bg-emerald-250 text-emerald-900 px-1 py-0.2 rounded font-extrabold border border-emerald-305">Auto</span>
-                                              {onEditSessionDirect && (
-                                                <button
-                                                  type="button"
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    onEditSessionDirect(sess.id);
-                                                  }}
-                                                  className="text-emerald-700 hover:text-emerald-950 hover:bg-emerald-200/70 p-0.5 rounded transition-all cursor-pointer"
-                                                  title="Einheit im Editor bearbeiten"
-                                                >
-                                                  <Pencil className="w-3 h-3" />
-                                                </button>
-                                              )}
-                                            </div>
-                                          </div>
-                                        ))}
-
-                                        {/* Manually linked sessions */}
-                                        {manualSessions.filter(ms => !autoMatchedSessions.some(as => as.id === ms.id)).map(sess => (
-                                          <div key={`manual-${sess.id}`} className="bg-purple-100/40 px-2 py-1 border border-purple-150 rounded-xl flex items-center justify-between gap-1.5 shadow-sm hover:bg-purple-100/60 hover:border-purple-300 transition-all">
-                                            <button
-                                              type="button"
-                                              onClick={() => setViewingSession(sess)}
-                                              className="min-w-0 flex items-center gap-1 flex-1 text-left cursor-pointer"
-                                              title="Trainingseinheit ansehen"
-                                            >
-                                              <div className="w-4 h-4 rounded-md bg-purple-100 flex items-center justify-center shrink-0">
-                                                <Calendar className="w-2.5 h-2.5 text-purple-600" />
-                                              </div>
-                                              <span className="text-[10px] font-bold text-slate-700 truncate">{sess.title}</span>
-                                            </button>
-                                            <div className="flex items-center gap-1 shrink-0 print:hidden">
-                                              {onEditSessionDirect && (
-                                                <button
-                                                  type="button"
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    onEditSessionDirect(sess.id);
-                                                  }}
-                                                  className="text-purple-700 hover:text-purple-950 hover:bg-purple-200/70 p-0.5 rounded transition-all cursor-pointer"
-                                                  title="Einheit im Editor bearbeiten"
-                                                >
-                                                  <Pencil className="w-3 h-3" />
-                                                </button>
-                                              )}
-                                              <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  const updatedSessionIds = (day.sessionIds || []).filter(id => id !== sess.id);
-                                                  const updatedDays = (week.trainingDays || []).map(d => d.id === day.id ? { ...d, sessionIds: updatedSessionIds } : d);
-                                                  handleUpdateWeek(week.id, { trainingDays: updatedDays });
-                                                }}
-                                                className="text-slate-400 hover:text-red-500 p-0.5 rounded transition-all cursor-pointer shrink-0"
-                                                title="Verknüpfung entfernen"
-                                              >
-                                                <Trash2 className="w-3 h-3" />
-                                              </button>
-                                            </div>
-                                          </div>
-                                        ))}
-
-                                        {allDaySessions.length === 0 && (
-                                          <div className="text-[9px] text-slate-400 italic py-1 text-center border border-dashed border-slate-100 rounded-lg">
-                                            Keine Einheiten verknüpft.
-                                          </div>
-                                        )}
-                                      </div>
-
-                                      {/* Direct Action Button to plan session with pre-fill */}
+                                    {/* Right: Quick Actions for the Week */}
+                                    <div className="flex items-center gap-1.5 shrink-0 print:hidden">
                                       <Button
                                         type="button"
-                                        onClick={() => handleDirectPlanSession(week, day, calculatedOrManualDate)}
-                                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] h-8 rounded-xl gap-1.5 shadow-xs shadow-emerald-600/20 cursor-pointer transition-all mt-1 print:hidden"
-                                        title="Einheit für diesen Tag mit vorbefüllten Daten aus dem Periodisierungsplan erstellen"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                          setTargetWeekForNewDay(week.id);
+                                          setIsAddDayModalOpen(true);
+                                        }}
+                                        className="h-7 bg-white hover:bg-emerald-50 text-[11px] text-emerald-800 border-slate-200 font-bold px-2.5 rounded-lg gap-1 cursor-pointer shadow-2xs"
+                                        title="Neuen Trainingstag zu dieser Woche hinzufügen"
                                       >
-                                        <Plus className="w-3.5 h-3.5 text-emerald-100" />
-                                        Einheit für diesen Tag planen
+                                        <Plus className="w-3.5 h-3.5 text-emerald-600" /> Tag
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handleDuplicateWeek(week.id)}
+                                        className="h-7 bg-white hover:bg-slate-100 text-[11px] text-slate-700 border-slate-200 font-bold px-2 rounded-lg gap-1 cursor-pointer shadow-2xs"
+                                        title="Diese Woche inklusive Tagen duplizieren"
+                                      >
+                                        <Copy className="w-3 h-3 text-slate-500" /> Duplizieren
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleDeleteWeek(week.id)}
+                                        className="h-7 text-[11px] text-slate-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg cursor-pointer"
+                                        title="Ganze Woche löschen"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
                                       </Button>
                                     </div>
-
                                   </div>
-                                );
-                              })
-                            ) : (
-                              <div className="col-span-full text-center py-8 bg-slate-50/20 rounded-2xl border border-dashed border-slate-150 flex flex-col items-center justify-center space-y-2.5">
-                                <p className="text-xs text-slate-400 italic font-medium">Noch keine Trainingstage grob vorgeplant.</p>
-                                <div className="flex flex-wrap items-center justify-center gap-2 print:hidden">
-                                  <Button
-                                    type="button"
-                                    onClick={() => {
-                                      handleUpdateWeek(week.id, { trainingDays: createTemplateDays(activePlan?.defaultWeeklyTemplate || DEFAULT_WEEKLY_TEMPLATE) });
-                                    }}
-                                    className="text-[10px] text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-extrabold px-3.5 py-1.5 rounded-xl border border-emerald-100 cursor-pointer shadow-sm"
-                                  >
-                                    Standard-Wochenschema laden
-                                  </Button>
-                                  <span className="text-slate-300 text-[10px] font-bold">oder</span>
-                                  <Button
-                                    type="button"
-                                    onClick={() => {
-                                      const newDay: WeeklyTrainingDay = {
-                                        id: `day-${Date.now()}-1`,
-                                        dayName: "Dienstag",
-                                        type: "training",
-                                        focus: "",
-                                        intensity: "Medium",
-                                        notes: ""
-                                      };
-                                      handleUpdateWeek(week.id, { trainingDays: [newDay] });
-                                    }}
-                                    className="text-[10px] text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-extrabold px-3.5 py-1.5 rounded-xl border border-emerald-100 cursor-pointer shadow-sm"
-                                  >
-                                    Einzelnen Tag hinzufügen
-                                  </Button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
 
-            {/* Add New Week with Standard Schema Button */}
-            <div className="pt-2 print:hidden flex justify-center">
-              <Button
-                type="button"
-                onClick={handleAddWeek}
-                className="bg-white hover:bg-emerald-50 text-emerald-800 border-2 border-dashed border-emerald-200 font-extrabold text-xs h-11 px-6 rounded-2xl shadow-sm gap-2 transition-all cursor-pointer"
-              >
-                <Plus className="w-4 h-4 text-emerald-600" />
-                Neue Woche hinzufügen (mit Standard-Wochenplan-Schema)
-              </Button>
+                                  {/* Wochenplanung: Zeilen für Lernziel, Spielphase, Prinzip, Methodik, Individualisierung */}
+                                  {tableEditMode ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-200">
+                                      {/* 1. Wochen-Lernziel */}
+                                      <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
+                                          🎯 Wochen-Lernziel
+                                        </span>
+                                        <input
+                                          type="text"
+                                          value={week.learningGoal || ""}
+                                          onChange={(e) => handleUpdateWeek(week.id, { learningGoal: e.target.value })}
+                                          placeholder="z. B. Raumkontrolle & Vertikalspiel..."
+                                          className="w-full text-xs font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          title={week.learningGoal || ""}
+                                        />
+                                      </div>
+
+                                      {/* 2. Spielphase */}
+                                      <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
+                                          🔄 Spielphase
+                                        </span>
+                                        <input
+                                          list="game-phases-list"
+                                          type="text"
+                                          value={week.gamePhase || ""}
+                                          onChange={(e) => handleUpdateWeek(week.id, { gamePhase: e.target.value })}
+                                          placeholder="Spielphase wählen..."
+                                          className="w-full text-xs font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          title={week.gamePhase || ""}
+                                        />
+                                      </div>
+
+                                      {/* 3. Taktisches Prinzip */}
+                                      <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
+                                          📐 Taktisches Prinzip
+                                        </span>
+                                        <input
+                                          list="principles-list"
+                                          type="text"
+                                          value={week.principle || ""}
+                                          onChange={(e) => handleUpdateWeek(week.id, { principle: e.target.value })}
+                                          placeholder="Prinzip definieren..."
+                                          className="w-full text-xs font-bold text-blue-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          title={week.principle || ""}
+                                        />
+                                      </div>
+
+                                      {/* 4. Methodik */}
+                                      <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
+                                          🧪 Methodik
+                                        </span>
+                                        <input
+                                          type="text"
+                                          value={week.methodology || ""}
+                                          onChange={(e) => handleUpdateWeek(week.id, { methodology: e.target.value })}
+                                          placeholder="z. B. Spielform, Positionsspiel..."
+                                          className="w-full text-xs font-bold text-purple-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          title={week.methodology || ""}
+                                        />
+                                      </div>
+
+                                      {/* 5. Individualisierung */}
+                                      <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
+                                          👤 Individualisierung
+                                        </span>
+                                        <input
+                                          type="text"
+                                          value={week.individualization || ""}
+                                          onChange={(e) => handleUpdateWeek(week.id, { individualization: e.target.value })}
+                                          placeholder="z. B. Fokus Flügelspieler, Reha..."
+                                          className="w-full text-xs font-bold text-teal-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          title={week.individualization || ""}
+                                        />
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-200/80">
+                                      <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">🎯 Wochen-Lernziel</span>
+                                        <span className="text-xs font-bold text-slate-900 block truncate" title={week.learningGoal || week.tacticalFocus}>
+                                          {week.learningGoal || week.tacticalFocus || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
+                                        </span>
+                                      </div>
+                                      <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">🔄 Spielphase</span>
+                                        <span className="text-xs font-bold text-slate-800 block truncate" title={week.gamePhase}>
+                                          {week.gamePhase || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
+                                        </span>
+                                      </div>
+                                      <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">📐 Taktisches Prinzip</span>
+                                        <span className="text-xs font-bold text-blue-900 block truncate" title={week.principle}>
+                                          {week.principle || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
+                                        </span>
+                                      </div>
+                                      <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">🧪 Methodik</span>
+                                        <span className="text-xs font-bold text-purple-900 block truncate" title={week.methodology}>
+                                          {week.methodology || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
+                                        </span>
+                                      </div>
+                                      <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">👤 Individualisierung</span>
+                                        <span className="text-xs font-bold text-teal-900 block truncate" title={week.individualization}>
+                                          {week.individualization || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+
+                            {/* If no days in this week, show helpful note */}
+                            {filteredDays.length === 0 && (
+                              <tr className="border-b border-slate-100 bg-slate-50/50">
+                                <td colSpan={11} className="py-4 px-4 text-center text-xs text-slate-400 italic">
+                                  Keine Trainingstage in dieser Woche hinterlegt. Klicke auf "Tag" um einen Tag anzulegen.
+                                </td>
+                              </tr>
+                            )}
+
+                            {/* Render Days for this week */}
+                            {filteredDays.map((day) => {
+                              const rawDate = day.date || getCalculatedDateForDay(activePlan.startDate, week.weekNumber, day.dayName);
+                              const formattedDate = formatDateGerman(rawDate);
+                              const mdOffset = getMatchDayOffset(day, days, activePlan.startDate, week.weekNumber);
+
+                              // Auto matched sessions by date & team
+                              const autoMatched = sessions.filter(s => {
+                                if (!rawDate) return false;
+                                const matchesDate = s.date === rawDate;
+                                const matchesTeam = !activePlan?.team || activePlan.team === "all" || (s.team && s.team === activePlan.team);
+                                return matchesDate && matchesTeam;
+                              });
+                              const manual = sessions.filter(s => day.sessionIds?.includes(s.id));
+                              const allSessions = [
+                                ...autoMatched,
+                                ...manual.filter(ms => !autoMatched.some(as => as.id === ms.id))
+                              ];
+
+                              // Badge styling for day type
+                              let typeBadge = (
+                                <Badge className="bg-emerald-50 text-emerald-800 border-emerald-200 text-[10px] font-bold py-0.5 px-2">
+                                  ⚽ Training
+                                </Badge>
+                              );
+                              if (day.type === "match") {
+                                typeBadge = (
+                                  <Badge className="bg-rose-50 text-rose-800 border-rose-200 text-[10px] font-bold py-0.5 px-2">
+                                    🏆 Spieltag
+                                  </Badge>
+                                );
+                              } else if (day.type === "rest") {
+                                typeBadge = (
+                                  <Badge className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] font-bold py-0.5 px-2">
+                                    🧘 Spielfrei
+                                  </Badge>
+                                );
+                              } else if (day.type === "other") {
+                                typeBadge = (
+                                  <Badge className="bg-amber-50 text-amber-800 border-amber-200 text-[10px] font-bold py-0.5 px-2">
+                                    📌 Sonstiges
+                                  </Badge>
+                                );
+                              }
+
+                              // Intensity badge
+                              let intensityPill = (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                  Medium
+                                </span>
+                              );
+                              if (day.intensity === "Low") {
+                                intensityPill = (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    Low
+                                  </span>
+                                );
+                              } else if (day.intensity === "High") {
+                                intensityPill = (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                    High
+                                  </span>
+                                );
+                              } else if (day.intensity === "Recovery") {
+                                intensityPill = (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                                    Recovery
+                                  </span>
+                                );
+                              }
+
+                              // Row border / background styling based on day type
+                              const rowAccentClass = day.type === 'match'
+                                ? 'border-b border-slate-100 bg-rose-50/25 hover:bg-rose-50/45 border-l-4 border-l-rose-500'
+                                : day.type === 'rest'
+                                ? 'border-b border-slate-100 bg-slate-50/40 hover:bg-slate-100/60 border-l-4 border-l-slate-300 text-slate-500'
+                                : 'border-b border-slate-100 hover:bg-slate-50/90 border-l-4 border-l-emerald-500/40';
+
+                              return (
+                                <tr
+                                  key={`${week.id}-${day.id}`}
+                                  className={`${rowAccentClass} transition-colors group`}
+                                >
+                                  {/* Spalte 1: Tag & Datum */}
+                                  <td className="py-2.5 px-3.5 whitespace-nowrap">
+                                    {tableEditMode ? (
+                                      <div className="space-y-1.5 min-w-[150px]">
+                                        <select
+                                          value={day.dayName}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { dayName: e.target.value })}
+                                          className="h-8.5 w-full text-xs font-black text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-2.5 shadow-2xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                        >
+                                          {WEEKDAY_NAMES.map(wName => (
+                                            <option key={wName} value={wName}>{wName}</option>
+                                          ))}
+                                        </select>
+                                        <div className="flex items-center gap-1">
+                                          <input
+                                            type="date"
+                                            value={day.date || rawDate || ""}
+                                            onChange={(e) => handleUpdateDay(week.id, day.id, { date: e.target.value })}
+                                            className="h-8.5 w-full text-xs font-mono font-bold text-slate-800 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-2 shadow-2xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                          />
+                                          {day.date && (
+                                            <button
+                                              type="button"
+                                              onClick={() => handleUpdateDay(week.id, day.id, { date: undefined })}
+                                              className="text-slate-400 hover:text-red-500 text-[10px] font-bold underline cursor-pointer shrink-0 px-1"
+                                              title="Auf automatische Wochentags-Berechnung zurücksetzen"
+                                            >
+                                              Auto
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="font-extrabold text-slate-900 text-xs">{day.dayName}</span>
+                                          {mdOffset && (
+                                            <span className={`text-[9px] font-black font-mono px-1.5 py-0.2 rounded-md ${
+                                              mdOffset === 'MD' ? 'bg-rose-600 text-white shadow-2xs' :
+                                              mdOffset.startsWith('MD-') ? 'bg-amber-100 text-amber-900 border border-amber-300' :
+                                              'bg-blue-100 text-blue-900 border border-blue-300'
+                                            }`}>
+                                              {mdOffset}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="flex items-center gap-1 text-[11px] font-mono text-slate-500 font-medium mt-0.5">
+                                          <Calendar className="w-3 h-3 text-emerald-600 shrink-0" />
+                                          <span>{formattedDate || rawDate || "-"}</span>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 2: Typ */}
+                                  <td className="py-2.5 px-3">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[115px]">
+                                        <select
+                                          value={day.type || "training"}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { type: e.target.value as any })}
+                                          className={`h-8.5 w-full text-xs font-bold rounded-xl px-2.5 border shadow-2xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500 ${
+                                            day.type === 'match' ? 'bg-rose-50 text-rose-800 border-rose-200' :
+                                            day.type === 'rest' ? 'bg-slate-100 text-slate-700 border-slate-200' :
+                                            day.type === 'other' ? 'bg-amber-50 text-amber-800 border-amber-200' :
+                                            'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                          }`}
+                                        >
+                                          <option value="training">⚽ Training</option>
+                                          <option value="match">🏆 Spieltag</option>
+                                          <option value="rest">🧘 Spielfrei</option>
+                                          <option value="other">📌 Sonstiges</option>
+                                        </select>
+                                      </div>
+                                    ) : (
+                                      <div>{typeBadge}</div>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 3: Lernziel (Tagesziel) */}
+                                  <td className="py-2.5 px-3.5">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[300px]">
+                                        <Input
+                                          value={day.learningGoal || day.focus || ""}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { learningGoal: e.target.value, focus: e.target.value })}
+                                          placeholder={week.learningGoal || "z. B. Raumkontrolle & Vertikalspiel..."}
+                                          className="h-9 text-xs font-semibold bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full text-slate-900 placeholder:text-slate-400"
+                                          title={day.learningGoal || day.focus || ""}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="font-bold text-slate-900 block leading-snug" title={day.learningGoal || day.focus}>
+                                        {day.learningGoal || day.focus || <span className="text-slate-400 italic font-normal">Kein Lernziel</span>}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 4: Spielphase */}
+                                  <td className="py-2.5 px-3">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[185px]">
+                                        <input
+                                          list="game-phases-list"
+                                          value={day.gamePhase || ""}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { gamePhase: e.target.value })}
+                                          placeholder={week.gamePhase || "Spielphase wählen..."}
+                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          title={day.gamePhase || week.gamePhase || ""}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold text-slate-800 bg-slate-100/90 px-2.5 py-1 rounded-lg border border-slate-200 inline-block leading-tight" title={day.gamePhase || week.gamePhase}>
+                                        {day.gamePhase || week.gamePhase || <span className="text-slate-400 font-normal italic">–</span>}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 5: Prinzip */}
+                                  <td className="py-2.5 px-3">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[215px]">
+                                        <input
+                                          list="principles-list"
+                                          value={day.principle || ""}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { principle: e.target.value })}
+                                          placeholder={week.principle || "Prinzip eingeben..."}
+                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          title={day.principle || week.principle || ""}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold text-blue-900 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/70 inline-block leading-tight" title={day.principle || week.principle}>
+                                        {day.principle || week.principle || <span className="text-slate-400 font-normal italic">–</span>}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 6: Methodik */}
+                                  <td className="py-2.5 px-3">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[185px]">
+                                        <input
+                                          type="text"
+                                          value={day.methodology || ""}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { methodology: e.target.value })}
+                                          placeholder={week.methodology || "z. B. Spielform, Positionsspiel..."}
+                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          title={day.methodology || week.methodology || ""}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold text-purple-900 bg-purple-50/80 px-2.5 py-1 rounded-lg border border-purple-200/70 inline-block leading-tight" title={day.methodology || week.methodology}>
+                                        {day.methodology || week.methodology || <span className="text-slate-400 font-normal italic">–</span>}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 7: Individualisierung */}
+                                  <td className="py-2.5 px-3">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[200px]">
+                                        <input
+                                          type="text"
+                                          value={day.individualization || ""}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { individualization: e.target.value })}
+                                          placeholder={week.individualization || "Fokusspieler / Position..."}
+                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          title={day.individualization || week.individualization || ""}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold text-teal-900 bg-teal-50/80 px-2.5 py-1 rounded-lg border border-teal-200/70 inline-block leading-tight" title={day.individualization || week.individualization}>
+                                        {day.individualization || week.individualization || <span className="text-slate-400 font-normal italic">–</span>}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 8: Belastungsstufe */}
+                                  <td className="py-2.5 px-3 whitespace-nowrap">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[115px]">
+                                        <select
+                                          value={day.intensity || "Medium"}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { intensity: e.target.value as any })}
+                                          className={`h-8.5 w-full text-xs font-bold rounded-xl px-2.5 border shadow-2xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500 ${
+                                            day.intensity === 'Low' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
+                                            day.intensity === 'High' ? 'bg-rose-50 text-rose-800 border-rose-200' :
+                                            day.intensity === 'Recovery' ? 'bg-blue-50 text-blue-800 border-blue-200' :
+                                            'bg-amber-50 text-amber-800 border-amber-200'
+                                          }`}
+                                        >
+                                          <option value="Low">🟢 Low</option>
+                                          <option value="Medium">🟡 Medium</option>
+                                          <option value="High">🔴 High</option>
+                                          <option value="Recovery">🔵 Recovery</option>
+                                        </select>
+                                      </div>
+                                    ) : (
+                                      intensityPill
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 9: Grobe Inhalte & Notizen */}
+                                  <td className="py-2.5 px-3.5 text-slate-600">
+                                    {tableEditMode ? (
+                                      <div className="min-w-[260px]">
+                                        <Input
+                                          value={day.notes || ""}
+                                          onChange={(e) => handleUpdateDay(week.id, day.id, { notes: e.target.value })}
+                                          placeholder="Übungen, Spielformen, Notizen..."
+                                          className="h-9 text-xs bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full font-normal text-slate-900 placeholder:text-slate-400"
+                                          title={day.notes || ""}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <p className="text-[11px] line-clamp-2 leading-relaxed" title={day.notes || week.notes}>
+                                        {day.notes || week.notes || <span className="text-slate-400 italic font-normal">-</span>}
+                                      </p>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 10: Verknüpfte Einheiten */}
+                                  <td className="py-2.5 px-3">
+                                    {allSessions.length > 0 ? (
+                                      <div className="space-y-1">
+                                        {allSessions.map(s => (
+                                          <button
+                                            key={s.id}
+                                            type="button"
+                                            onClick={() => setViewingSession(s)}
+                                            className="text-left font-bold text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-lg block truncate max-w-[125px] transition-colors cursor-pointer"
+                                            title={`Klicken für Vorschau: ${s.title}`}
+                                          >
+                                            ⚽ {s.title}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDirectPlanSession(week, day, rawDate)}
+                                        className="text-[10px] text-slate-400 hover:text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer print:hidden font-semibold"
+                                        title="Einheit erstellen"
+                                      >
+                                        <Plus className="w-3 h-3 text-emerald-600" /> Planen
+                                      </button>
+                                    )}
+                                  </td>
+
+                                  {/* Spalte 11: Aktionen */}
+                                  <td className="py-2.5 px-3 text-right whitespace-nowrap print:hidden">
+                                    <div className="flex items-center justify-end gap-1">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => handleDirectPlanSession(week, day, rawDate)}
+                                        className="h-7 w-7 p-0 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg cursor-pointer"
+                                        title="Einheit für diesen Tag im Einheiten-Planer öffnen"
+                                      >
+                                        <Plus className="w-3.5 h-3.5" />
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          setEditingDayData({
+                                            weekId: week.id,
+                                            weekNumber: week.weekNumber,
+                                            day: JSON.parse(JSON.stringify(day)),
+                                            weekTacticalFocus: week.tacticalFocus || "",
+                                            weekTechnicalFocus: week.technicalFocus || ""
+                                          });
+                                          setIsEditDayModalOpen(true);
+                                        }}
+                                        className="h-7 w-7 p-0 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                        title="Tag im Detail-Dialog bearbeiten"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5" />
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleDeleteDay(week.id, day.id)}
+                                        className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                        title="Tag entfernen"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </Button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                  {/* Empty State when no days exist or filtered out */}
+                  {activePlan.weeks.every(w => !w.trainingDays || w.trainingDays.length === 0) && (
+                    <div className="p-8 text-center bg-slate-50 border-t border-slate-100">
+                      <p className="text-xs text-slate-500 mb-3">
+                        Noch keine Trainingstage im Plan hinterlegt.
+                      </p>
+                      <Button
+                        type="button"
+                        onClick={handleApplyTemplateToAllWeeks}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs h-9 px-4 rounded-xl cursor-pointer"
+                      >
+                        Standard-Wochenschema auf alle Wochen anwenden
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Bottom Quick Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4 rounded-3xl border border-slate-100 print:hidden">
+                <div className="text-xs text-slate-500 font-medium flex items-center gap-2">
+                  <span>Tipp: Änderungen werden bei Klick auf <strong className="text-slate-800">Änderungen speichern</strong> in der Datenbank gesichert.</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    onClick={handleSaveActivePlan}
+                    disabled={savingPlan}
+                    className={`font-black text-xs h-9 px-4 rounded-xl shadow-xs gap-1.5 cursor-pointer ${
+                      isDirty ? "bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse" : "bg-slate-800 hover:bg-slate-900 text-white"
+                    }`}
+                  >
+                    {savingPlan ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                    {savingPlan ? "Speichert..." : isDirty ? "Änderungen speichern *" : "Plan gespeichert"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleAddWeek}
+                    className="bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs h-9 px-4 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                    Neue Woche anhängen
+                  </Button>
+                </div>
+              </div>
+
+              {/* Floating Save Reminder Pill when isDirty */}
+              {isDirty && (
+                <div className="fixed bottom-6 right-6 z-40 bg-slate-900 text-white p-3 px-4 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-200 print:hidden">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span className="font-bold">Ungespeicherte Änderungen</span>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={handleSaveActivePlan}
+                    disabled={savingPlan}
+                    className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs h-8 px-3 rounded-xl cursor-pointer shadow-md"
+                  >
+                    {savingPlan ? "Speichert..." : "Jetzt speichern"}
+                  </Button>
+                </div>
+              )}
+
             </div>
-          </div>
 
         </div>
       ) : (
@@ -3128,6 +3909,371 @@ export function PeriodizationTab({
               </Button>
             </DialogFooter>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* EDIT DAY MODAL DIALOG */}
+      <Dialog open={isEditDayModalOpen} onOpenChange={setIsEditDayModalOpen}>
+        <DialogContent className="sm:max-w-lg bg-white rounded-3xl p-6 border shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
+              <Pencil className="w-4 h-4 text-emerald-600" />
+              Trainingstag bearbeiten
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Passe Lernziel, Spielphase, Prinzip, Methodik, Datum, Typ und Belastung an.
+            </DialogDescription>
+          </DialogHeader>
+
+          {editingDayData && (
+            <div className="space-y-4 py-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Wochentag</label>
+                  <select
+                    value={editingDayData.day.dayName}
+                    onChange={(e) => setEditingDayData({
+                      ...editingDayData,
+                      day: { ...editingDayData.day, dayName: e.target.value }
+                    })}
+                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  >
+                    {WEEKDAY_NAMES.map(w => (
+                      <option key={w} value={w}>{w}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Datum (optional)</label>
+                  <Input
+                    type="date"
+                    value={editingDayData.day.date || ""}
+                    onChange={(e) => setEditingDayData({
+                      ...editingDayData,
+                      day: { ...editingDayData.day, date: e.target.value }
+                    })}
+                    className="h-9 text-xs rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tagestyp</label>
+                  <select
+                    value={editingDayData.day.type}
+                    onChange={(e) => setEditingDayData({
+                      ...editingDayData,
+                      day: { ...editingDayData.day, type: e.target.value as any }
+                    })}
+                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="training">⚽ Training</option>
+                    <option value="match">🏆 Spieltag</option>
+                    <option value="rest">🧘 Spielfrei</option>
+                    <option value="other">📌 Sonstiges</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Belastungsstufe</label>
+                  <select
+                    value={editingDayData.day.intensity}
+                    onChange={(e) => setEditingDayData({
+                      ...editingDayData,
+                      day: { ...editingDayData.day, intensity: e.target.value as any }
+                    })}
+                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="Low">🟢 Low Belastung</option>
+                    <option value="Medium">🟡 Medium Belastung</option>
+                    <option value="High">🔴 High Belastung</option>
+                    <option value="Recovery">🔵 Recovery</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 1. Lernziel */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
+                <Input
+                  value={editingDayData.day.learningGoal || editingDayData.day.focus || ""}
+                  onChange={(e) => setEditingDayData({
+                    ...editingDayData,
+                    day: { ...editingDayData.day, learningGoal: e.target.value, focus: e.target.value }
+                  })}
+                  placeholder="z. B. Raumkontrolle & Vertikalspiel..."
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              {/* 2. Spielphase & 3. Prinzip */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🔄 Spielphase</label>
+                  <input
+                    list="game-phases-list"
+                    value={editingDayData.day.gamePhase || ""}
+                    onChange={(e) => setEditingDayData({
+                      ...editingDayData,
+                      day: { ...editingDayData.day, gamePhase: e.target.value }
+                    })}
+                    placeholder="Spielphase wählen..."
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">📐 Taktisches Prinzip</label>
+                  <input
+                    list="principles-list"
+                    value={editingDayData.day.principle || ""}
+                    onChange={(e) => setEditingDayData({
+                      ...editingDayData,
+                      day: { ...editingDayData.day, principle: e.target.value }
+                    })}
+                    placeholder="Prinzip eingeben..."
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* 4. Methodik */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🧪 Methodik</label>
+                <Input
+                  value={editingDayData.day.methodology || ""}
+                  onChange={(e) => setEditingDayData({
+                    ...editingDayData,
+                    day: { ...editingDayData.day, methodology: e.target.value }
+                  })}
+                  placeholder="z. B. Spielform, Positionsspiel, Rondo..."
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              {/* 5. Individualisierung */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">👤 Individualisierung</label>
+                <Input
+                  value={editingDayData.day.individualization || ""}
+                  onChange={(e) => setEditingDayData({
+                    ...editingDayData,
+                    day: { ...editingDayData.day, individualization: e.target.value }
+                  })}
+                  placeholder="z. B. Sonderaufgaben für Flügelspieler, Reha, etc..."
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Grobe Inhalte & Coaching Notes</label>
+                <Textarea
+                  value={editingDayData.day.notes || ""}
+                  onChange={(e) => setEditingDayData({
+                    ...editingDayData,
+                    day: { ...editingDayData.day, notes: e.target.value }
+                  })}
+                  placeholder="z.B. 4vs4 Spielformen, Torschuss unter Gegnerdruck..."
+                  className="text-xs rounded-xl min-h-[60px]"
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEditDayModalOpen(false)}
+              className="text-xs rounded-xl h-9 cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSaveEditingDay}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl h-9 px-4 cursor-pointer"
+            >
+              Änderungen speichern
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ADD DAY MODAL DIALOG */}
+      <Dialog open={isAddDayModalOpen} onOpenChange={setIsAddDayModalOpen}>
+        <DialogContent className="sm:max-w-lg bg-white rounded-3xl p-6 border shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
+              <Plus className="w-4 h-4 text-emerald-600" />
+              Neuen Trainingstag hinzufügen
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Wähle die Zielwoche und trage die Parameter des neuen Tages ein.
+            </DialogDescription>
+          </DialogHeader>
+
+          {activePlan && (
+            <div className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Ziel-Woche</label>
+                <select
+                  value={targetWeekForNewDay}
+                  onChange={(e) => setTargetWeekForNewDay(e.target.value)}
+                  className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                >
+                  {activePlan.weeks.map(w => (
+                    <option key={w.id} value={w.id}>
+                      Woche {w.weekNumber}: {w.learningGoal || w.tacticalFocus || "Kein Fokus"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Wochentag</label>
+                  <select
+                    value={newDayForm.dayName}
+                    onChange={(e) => setNewDayForm({ ...newDayForm, dayName: e.target.value })}
+                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  >
+                    {WEEKDAY_NAMES.map(w => (
+                      <option key={w} value={w}>{w}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tagestyp</label>
+                  <select
+                    value={newDayForm.type}
+                    onChange={(e) => setNewDayForm({ ...newDayForm, type: e.target.value as any })}
+                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="training">⚽ Training</option>
+                    <option value="match">🏆 Spieltag</option>
+                    <option value="rest">🧘 Spielfrei</option>
+                    <option value="other">📌 Sonstiges</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Datum (optional)</label>
+                  <Input
+                    type="date"
+                    value={newDayForm.date || ""}
+                    onChange={(e) => setNewDayForm({ ...newDayForm, date: e.target.value })}
+                    className="h-9 text-xs rounded-xl"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Belastungsstufe</label>
+                  <select
+                    value={newDayForm.intensity}
+                    onChange={(e) => setNewDayForm({ ...newDayForm, intensity: e.target.value as any })}
+                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="Low">🟢 Low Belastung</option>
+                    <option value="Medium">🟡 Medium Belastung</option>
+                    <option value="High">🔴 High Belastung</option>
+                    <option value="Recovery">🔵 Recovery</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 1. Lernziel */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
+                <Input
+                  value={newDayForm.learningGoal || newDayForm.focus}
+                  onChange={(e) => setNewDayForm({ ...newDayForm, learningGoal: e.target.value, focus: e.target.value })}
+                  placeholder="z.B. Pressing-Auslöser & Zweikampfschulung..."
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              {/* 2. Spielphase & 3. Prinzip */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🔄 Spielphase</label>
+                  <input
+                    list="game-phases-list"
+                    value={newDayForm.gamePhase || ""}
+                    onChange={(e) => setNewDayForm({ ...newDayForm, gamePhase: e.target.value })}
+                    placeholder="Spielphase wählen..."
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">📐 Taktisches Prinzip</label>
+                  <input
+                    list="principles-list"
+                    value={newDayForm.principle || ""}
+                    onChange={(e) => setNewDayForm({ ...newDayForm, principle: e.target.value })}
+                    placeholder="Prinzip definieren..."
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* 4. Methodik */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🧪 Methodik</label>
+                <Input
+                  value={newDayForm.methodology || ""}
+                  onChange={(e) => setNewDayForm({ ...newDayForm, methodology: e.target.value })}
+                  placeholder="z. B. Spielform, Positionsspiel, Rondo..."
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              {/* 5. Individualisierung */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">👤 Individualisierung</label>
+                <Input
+                  value={newDayForm.individualization || ""}
+                  onChange={(e) => setNewDayForm({ ...newDayForm, individualization: e.target.value })}
+                  placeholder="z. B. Sonderaufgaben für Flügelspieler, Reha, etc..."
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Notizen / Coaching Notes</label>
+                <Input
+                  value={newDayForm.notes}
+                  onChange={(e) => setNewDayForm({ ...newDayForm, notes: e.target.value })}
+                  placeholder="z.B. 4v4 + 3 Neutrale, Video vor Training..."
+                  className="h-9 text-xs rounded-xl"
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsAddDayModalOpen(false)}
+              className="text-xs rounded-xl h-9 cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              type="button"
+              onClick={handleCreateNewDaySubmit}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl h-9 px-4 cursor-pointer"
+            >
+              Tag anlegen
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

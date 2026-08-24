@@ -120,6 +120,11 @@ export interface WeeklyTrainingDay {
   dayName: string;
   type: "training" | "match" | "rest" | "other";
   focus: string;
+  learningGoal?: string;
+  gamePhase?: string;
+  principle?: string;
+  methodology?: string;
+  individualization?: string;
   intensity: "Low" | "Medium" | "High" | "Recovery";
   notes?: string;
   date?: string;
@@ -132,6 +137,11 @@ export interface MesoWeek {
   phaseId: string;
   tacticalFocus: string;
   technicalFocus: string;
+  learningGoal?: string;
+  gamePhase?: string;
+  principle?: string;
+  methodology?: string;
+  individualization?: string;
   physicalLoad: "Low" | "Medium" | "High";
   notes: string;
   exerciseIds: string[];
