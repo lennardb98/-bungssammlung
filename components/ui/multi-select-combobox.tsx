@@ -76,7 +76,7 @@ export function MultiSelectCombobox({ options, selectedValues, onValuesChange, p
       </div>
       {isOpen && (filteredOptions.length > 0 || inputValue) && (
         <div className="relative">
-          <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-auto">
+          <div className="absolute z-50 w-full max-w-[calc(100vw-24px)] mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-auto">
             {filteredOptions.map((option, index) => (
               <div
                 key={index}

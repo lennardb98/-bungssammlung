@@ -12,21 +12,25 @@ import { SessionsTab } from "./components/SessionsTab";
 import { PeriodizationTab } from "./components/PeriodizationTab";
 import { SquadTab } from "./components/SquadTab";
 import { ChangingTeamsTab } from "./components/ChangingTeamsTab";
+import { LandingPageTab } from "./components/LandingPageTab";
 import { SharedSessionView } from "./components/SharedSessionView";
 import { SharedPeriodizationView } from "./components/SharedPeriodizationView";
 import { SharedExerciseView } from "./components/SharedExerciseView";
+import { SharedWeeklyPlanView } from "./components/SharedWeeklyPlanView";
 import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
+import { UserProfileModal } from "./components/UserProfileModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Exercise } from "@/types";
+import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
+import { subscribeToClubSettings } from "@/lib/db";
 
 export default function App() {
   return (
@@ -38,9 +42,10 @@ export default function App() {
 
 function AppContent() {
   const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState("browse");
+  const [activeTab, setActiveTab] = useState("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [showLegalModal, setShowLegalModal] = useState<"impressum" | "datenschutz" | null>(null);
   const [editExercise, setEditExercise] = useState<Exercise | null>(null);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
@@ -64,8 +69,27 @@ function AppContent() {
     }
     return null;
   });
+  const [sharedWeeklyPlanId, setSharedWeeklyPlanId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("sharedWeeklyPlanId");
+    }
+    return null;
+  });
 
   // Client-side, database-free hash sharing states
+  const [sharedWeeklyPlanData, setSharedWeeklyPlanData] = useState<any | null>(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      try {
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const d = hashParams.get("sharedWeeklyPlanData") || hashParams.get("weeklyPlan");
+        if (d) return deserializeData(d);
+      } catch (e) {
+        console.error("Error decoding weekly plan data from initial URL hash", e);
+      }
+    }
+    return null;
+  });
   const [sharedExerciseData, setSharedExerciseData] = useState<any | null>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       try {
@@ -107,6 +131,28 @@ function AppContent() {
   const [isGuestLoggingIn, setIsGuestLoggingIn] = useState(false);
   const [sessionPrefill, setSessionPrefill] = useState<any | null>(null);
   const [sessionToEditId, setSessionToEditId] = useState<string | null>(null);
+  const [clubSettings, setClubSettings] = useState<ClubSetting[]>([]);
+
+  // Subscribe to club branding / settings
+  useEffect(() => {
+    const unsub = subscribeToClubSettings((loadedSettings) => {
+      setClubSettings(loadedSettings);
+    });
+    return () => unsub();
+  }, []);
+
+  const activeClubSetting = React.useMemo(() => {
+    if (!clubSettings || clubSettings.length === 0) return null;
+    if (profile?.verein?.trim()) {
+      const match = clubSettings.find(
+        (s) => s.verein.toLowerCase().trim() === profile.verein?.toLowerCase().trim() && s.backgroundImage
+      );
+      if (match) return match;
+    }
+    const meppen = clubSettings.find(s => s.verein.toLowerCase().includes("meppen") && s.backgroundImage);
+    if (meppen) return meppen;
+    return clubSettings.find((s) => Boolean(s.backgroundImage)) || null;
+  }, [clubSettings, profile?.verein]);
 
   const handlePlanSessionDirect = (prefillData: any) => {
     setSessionPrefill(prefillData);
@@ -135,16 +181,19 @@ function AppContent() {
       setSharedSessionId(params.get("sharedSessionId"));
       setSharedPeriodizationId(params.get("sharedPeriodizationId"));
       setSharedExerciseId(params.get("sharedExerciseId"));
+      setSharedWeeklyPlanId(params.get("sharedWeeklyPlanId"));
 
       // Hash parsing
       const hash = window.location.hash;
       if (hash) {
         try {
           const hashParams = new URLSearchParams(hash.substring(1));
+          const wData = hashParams.get("sharedWeeklyPlanData") || hashParams.get("weeklyPlan");
           const exData = hashParams.get("sharedExerciseData") || hashParams.get("exercise");
           const sData = hashParams.get("sharedSessionData") || hashParams.get("session");
           const pData = hashParams.get("sharedPeriodizationData") || hashParams.get("plan");
 
+          setSharedWeeklyPlanData(wData ? deserializeData(wData) : null);
           setSharedExerciseData(exData ? deserializeData(exData) : null);
           setSharedSessionData(sData ? deserializeData(sData) : null);
           setSharedPeriodizationData(pData ? deserializeData(pData) : null);
@@ -152,6 +201,7 @@ function AppContent() {
           console.error("Error parsing URL hashchange or popstate", e);
         }
       } else {
+        setSharedWeeklyPlanData(null);
         setSharedExerciseData(null);
         setSharedSessionData(null);
         setSharedPeriodizationData(null);
@@ -247,6 +297,10 @@ function AppContent() {
       }
     }
   };
+
+  if (sharedWeeklyPlanData) {
+    return <SharedWeeklyPlanView planData={sharedWeeklyPlanData} />;
+  }
 
   if (sharedPeriodizationData) {
     return <SharedPeriodizationView planData={sharedPeriodizationData} />;
@@ -471,12 +525,12 @@ function AppContent() {
       <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
       <CookieBanner onOpenLegal={(t) => setShowLegalModal(t)} />
       
-      {/* Sidebar Desktop */}
-      <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative print:hidden`}>
+      {/* Sidebar Desktop (Menüband) */}
+      <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative z-20 print:hidden`}>
         <Button 
           variant="ghost" 
           size="icon" 
-          className="absolute -right-3 top-10 bg-white border border-slate-200 rounded-full h-6 w-6 shadow-sm z-10 hover:bg-emerald-50 hover:text-emerald-600"
+          className="absolute -right-3 top-10 bg-white border border-slate-200 rounded-full h-6 w-6 shadow-sm z-10 hover:bg-emerald-50 hover:text-emerald-600 cursor-pointer"
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         >
           {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
@@ -486,7 +540,7 @@ function AppContent() {
           <img 
             src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
             alt="CoachCanvas Logo" 
-            className="h-10 w-auto object-contain rounded-lg shrink-0"
+            className="h-10 w-auto object-contain rounded-lg shrink-0 shadow-xs"
             referrerPolicy="no-referrer"
           />
           {!isSidebarCollapsed && (
@@ -495,6 +549,7 @@ function AppContent() {
         </div>
 
         <nav className="flex-1 space-y-2">
+          <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={20} />} label="Übersicht" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
@@ -508,18 +563,32 @@ function AppContent() {
         </nav>
 
         <div className="pt-6 mt-6 border-t border-slate-100">
-          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} mb-4 px-2 overflow-hidden`}>
-            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold shrink-0">
+          <div 
+            onClick={() => setIsProfileModalOpen(true)}
+            className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} mb-3 px-2 py-2 rounded-xl hover:bg-slate-100/70 transition-all cursor-pointer group select-none`}
+            title="Mein Profil bearbeiten"
+          >
+            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold shrink-0 ring-2 ring-emerald-500/20 group-hover:ring-emerald-500/40 transition-all">
               {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
             </div>
             {!isSidebarCollapsed && (
-              <div className="flex flex-col overflow-hidden animate-in fade-in duration-300">
-                <span className="text-sm font-bold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 truncate">{profile?.role}</span>
+              <div className="flex flex-col overflow-hidden animate-in fade-in duration-300 min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-sm font-bold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
+                  <Settings size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                </div>
+                <div className="flex items-center gap-1.5 truncate">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 shrink-0">{profile?.role}</span>
+                  {profile?.team && (
+                    <span className="text-[10px] font-bold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded truncate">
+                      ⚽ {profile.team}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
           </div>
-          <Button variant="ghost" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all`} onClick={logout}>
+          <Button variant="ghost" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer`} onClick={logout}>
             <LogOut size={20} />
             {!isSidebarCollapsed && <span className="font-semibold animate-in fade-in duration-300">Abmelden</span>}
           </Button>
@@ -534,19 +603,19 @@ function AppContent() {
         </div>
       </div>
 
-      {/* Mobile Header */}
+      {/* Mobile Header (Menüband) */}
       <div className="md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-50 print:hidden">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2" onClick={handleLogoClick}>
             <img 
               src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
               alt="CoachCanvas Logo" 
-              className="h-8 w-auto object-contain rounded-lg"
+              className="h-8 w-auto object-contain rounded-lg shadow-xs"
               referrerPolicy="no-referrer"
             />
             <h1 className="text-lg font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
           </div>
-          <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+          <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="cursor-pointer">
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </Button>
         </div>
@@ -555,6 +624,7 @@ function AppContent() {
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
+          <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={24} />} label="Übersicht" large />
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
           <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
@@ -564,6 +634,7 @@ function AppContent() {
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
           )}
           <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
+          
           <div className="mt-auto pt-6 border-t border-slate-100">
             <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mb-4">
               <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
@@ -571,16 +642,24 @@ function AppContent() {
               <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
             </div>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div 
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => { setIsProfileModalOpen(true); setIsMobileMenuOpen(false); }}
+              >
                 <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
                   {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
                 </div>
                 <div className="flex flex-col">
                   <span className="font-bold text-slate-900">{profile?.displayName || user.displayName}</span>
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{profile?.role}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{profile?.role}</span>
+                    {profile?.team && (
+                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">⚽ {profile.team}</span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={logout} className="text-red-500">
+              <Button variant="ghost" size="icon" onClick={logout} className="text-red-500 cursor-pointer">
                 <LogOut size={24} />
               </Button>
             </div>
@@ -591,6 +670,13 @@ function AppContent() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-4 md:p-10">
         <div className="max-w-5xl mx-auto">
+          {activeTab === "overview" && (
+            <LandingPageTab 
+              onNavigateTab={handleTabChange}
+              userName={profile?.displayName || user.displayName}
+              userRole={profile?.role}
+            />
+          )}
           {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} onCopyGraphic={handleCopyGraphic} />}
           {activeTab === "sessions" && (
             <SessionsTab 
@@ -617,6 +703,11 @@ function AppContent() {
           {activeTab === "users" && isSuperuser && <UserManagement />}
         </div>
       </main>
+
+      <UserProfileModal 
+        isOpen={isProfileModalOpen} 
+        onClose={() => setIsProfileModalOpen(false)} 
+      />
     </div>
   );
 }

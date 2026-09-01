@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ExerciseRatings } from "./ExerciseRatings";
+import { parseGamePhase, GAME_PHASES_DATA } from "../lib/gamePhases";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
@@ -186,12 +187,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
       (ex.name || "").toLowerCase().includes(searchLower) ||
       (Array.isArray(ex.goal) ? ex.goal.join(" ") : (ex.goal || "")).toLowerCase().includes(searchLower) ||
       (ex.phase || "").toLowerCase().includes(searchLower) ||
+      (ex.gamePhase || "").toLowerCase().includes(searchLower) ||
       (ex.type || "").toLowerCase().includes(searchLower) ||
       (Array.isArray(ex.principle) ? ex.principle.join(" ") : (ex.principle || "")).toLowerCase().includes(searchLower) ||
       (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
     );
 
-    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase;
+    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase || (ex.gamePhase && ex.gamePhase.toLowerCase().includes(filterPhase.toLowerCase()));
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
     const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
@@ -512,6 +514,30 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
                                   <span className="font-medium text-slate-900">{ex.players}</span>
                                 </div>
                               )}
+                              {ex.gamePhase && (() => {
+                                const p = parseGamePhase(ex.gamePhase);
+                                const cfg = p.mainPhase ? GAME_PHASES_DATA[p.mainPhase] : undefined;
+                                return (
+                                  <div className="flex flex-col gap-1.5 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
+                                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                      <RefreshCcw className="w-4 h-4" /> Spielphase & Unterphasen
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className={`inline-flex items-center gap-1 font-bold rounded-md px-2 py-0.5 border text-xs ${
+                                        cfg?.color.badge || "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                      }`}>
+                                        <span>{cfg?.icon || "🔄"}</span>
+                                        <span>{p.mainPhase || ex.gamePhase}</span>
+                                      </span>
+                                      {p.subPhases.map((s, idx) => (
+                                        <span key={idx} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-xs">
+                                          {s}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                               {ex.phase && (
                                 <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
                                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Trainingsphase</span>

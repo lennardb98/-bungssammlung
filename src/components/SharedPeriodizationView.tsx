@@ -40,6 +40,7 @@ interface MacroPhase {
 interface MesoWeek {
   id: string;
   weekNumber: number;
+  calendarWeek?: string;
   phaseId: string;
   tacticalFocus: string;
   technicalFocus: string;
@@ -47,6 +48,33 @@ interface MesoWeek {
   notes: string;
   exerciseIds: string[];
   sessionIds: string[];
+}
+
+function getWeekKW(week: MesoWeek, startDateStr?: string): string {
+  if (week.calendarWeek) return week.calendarWeek;
+  if (startDateStr) {
+    try {
+      const parts = startDateStr.split("-");
+      if (parts.length === 3) {
+        const start = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        const dayOfWeek = start.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const firstMonday = new Date(start);
+        firstMonday.setDate(start.getDate() + diff);
+        const targetMonday = new Date(firstMonday);
+        targetMonday.setDate(firstMonday.getDate() + (week.weekNumber - 1) * 7);
+        const d = new Date(Date.UTC(targetMonday.getFullYear(), targetMonday.getMonth(), targetMonday.getDate()));
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const kw = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+        return String(kw);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return String(week.weekNumber);
 }
 
 // PeriodizationPlan interface
@@ -420,7 +448,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                     }`} />
                     <h4 className="text-xs font-extrabold text-slate-800 truncate">{phase.name}</h4>
                     <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest ml-auto">
-                      Woche {phase.startWeek} - {phase.endWeek}
+                      Phase {phase.startWeek} - {phase.endWeek}
                     </span>
                   </div>
                   <p className="text-[10px] text-emerald-700 font-extrabold leading-normal truncate">{phase.tacticalTheme}</p>
@@ -444,6 +472,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
             <div className="space-y-4">
               <div className="h-20 w-full flex items-end justify-between gap-1 border-b border-dashed border-slate-100 pb-2">
                 {plan.weeks?.map((w, idx) => {
+                  const kw = getWeekKW(w, plan.startDate);
                   let height = "h-1/3 bg-emerald-400";
                   if (w.physicalLoad === "Medium") height = "h-2/3 bg-amber-500";
                   else if (w.physicalLoad === "High") height = "h-full bg-rose-500";
@@ -452,11 +481,11 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                     <div
                       key={w.id || idx}
                       className={`flex-1 rounded-t-md relative group transition-all duration-300 ${height} max-w-[15px]`}
-                      title={`Woche ${w.weekNumber}: Intensität ${w.physicalLoad}`}
+                      title={`KW ${kw}: Intensität ${w.physicalLoad}`}
                     >
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block transition-all z-50">
                         <div className="bg-slate-900 text-[9px] text-white px-2 py-1 rounded shadow-lg whitespace-nowrap min-w-[80px] text-center font-bold">
-                          W{w.weekNumber}: {w.physicalLoad}
+                          KW {kw}: {w.physicalLoad}
                         </div>
                       </div>
                     </div>
@@ -464,9 +493,9 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                 })}
               </div>
               <div className="flex items-center justify-between text-[9px] font-bold text-slate-400 uppercase tracking-widest pl-1 pr-1">
-                <span>Woche 1</span>
+                <span>{plan.weeks?.[0] ? `KW ${getWeekKW(plan.weeks[0], plan.startDate)}` : ""}</span>
                 <span>Belastungsamplitude (Superkompensation)</span>
-                <span>Woche {plan.weeks?.length || 0}</span>
+                <span>{plan.weeks?.length ? `KW ${getWeekKW(plan.weeks[plan.weeks.length - 1], plan.startDate)}` : ""}</span>
               </div>
             </div>
 
@@ -476,7 +505,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
               <div className="flex flex-wrap gap-1.5 pt-1.5">
                 {Object.entries(analytics.themes).map(([themeGroup, count]) => (
                   <Badge key={themeGroup} variant="secondary" className="bg-slate-50 border border-slate-150 text-[10px] font-semibold text-slate-600 px-2.5 py-1">
-                    {themeGroup}: <span className="font-extrabold text-emerald-600 ml-1">{count} W</span>
+                    {themeGroup}: <span className="font-extrabold text-emerald-600 ml-1">{count} KW</span>
                   </Badge>
                 ))}
                 {Object.keys(analytics.themes).length === 0 && (
@@ -520,6 +549,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
             {plan.weeks?.map((week, idx) => {
               const isExpanded = !!expandedWeeks[week.id];
               const matchedPhase = plan.phases?.find(p => week.weekNumber >= p.startWeek && week.weekNumber <= p.endWeek);
+              const kw = getWeekKW(week, plan.startDate);
 
               // Styling physical load
               let badgeColor = "bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-50";
@@ -543,13 +573,13 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="bg-emerald-600 text-white font-black text-xs h-9 w-9 rounded-xl flex items-center justify-center shadow-sm shrink-0">
-                        W{week.weekNumber}
+                        KW {kw}
                       </div>
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap text-left">
                           <span className="text-xs font-extrabold text-slate-800">
-                            Woche {week.weekNumber}
+                            KW {kw}
                           </span>
                           {matchedPhase && (
                             <Badge variant="outline" className="text-[9px] font-extrabold border-slate-200 max-w-[180px] truncate text-slate-500 uppercase px-1.5 h-4.5 py-0">

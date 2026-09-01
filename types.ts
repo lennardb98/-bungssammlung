@@ -14,6 +14,7 @@ export interface Exercise {
   type: string;
   players: string;
   phase: string;
+  gamePhase?: string;
   principle: string | string[];
   methods: string;
   procedure: string;
@@ -49,6 +50,7 @@ export interface TrainingSession {
   title: string;
   date: string;
   team?: string;
+  gamePhase?: string;
   notes: string;
   athleticNotes?: string;
   goalkeeperNotes?: string;
@@ -62,6 +64,27 @@ export interface TrainingSession {
   exerciseCanvasStates?: Record<string, string>;
   createdBy?: string;
   createdAt: number;
+  // Wochendramaturgie-Felder (Synchronisation mit Periodisierungsplan)
+  dayFunction?: string;
+  learningGoal?: string;
+  principle?: string;
+  methodology?: string;
+  intensity?: "Low" | "Medium" | "High" | "Recovery" | string;
+  cognitiveLoad?: string;
+  videoInput?: string;
+  coachTeam?: string;
+  athletics?: string;
+  goalkeeper?: string;
+  playerCount?: string | number;
+  pitch?: string;
+  durationMinutes?: number | string;
+  periodizationLink?: {
+    planId: string;
+    weekId: string;
+    dayId: string;
+    weekNumber: number;
+    dayName: string;
+  };
 }
 
 export interface Team {
@@ -71,13 +94,15 @@ export interface Team {
   createdAt: number;
 }
 
-export type UserRole = 'superuser' | 'admin' | 'cheftrainer' | 'trainer' | 'neuanmeldung';
+export type UserRole = 'superuser' | 'admin' | 'vereinsadmin' | 'cheftrainer' | 'trainer' | 'neuanmeldung';
 
 export interface UserProfile {
   uid: string;
   email: string;
   displayName: string;
   role: UserRole;
+  team?: string;
+  assignedTeams?: string[];
   visibleTrainers?: string[];
   visibleExerciseCreators?: string[];
   visibleSessionCreators?: string[];
@@ -94,6 +119,17 @@ export interface UserProfile {
   notes?: string;
   verein?: string;
   lastLogin?: number;
+}
+
+export interface ClubSetting {
+  id: string;
+  verein: string;
+  backgroundImage?: string;
+  overlayOpacity?: number; // 0 to 1, default e.g. 0.35
+  logoUrl?: string;
+  themeColor?: string;
+  updatedBy?: string;
+  updatedAt: number;
 }
 
 export interface Invitation {
@@ -121,6 +157,7 @@ export interface WeeklyTrainingDay {
   type: "training" | "match" | "rest" | "other";
   focus: string;
   learningGoal?: string;
+  dailyGoal?: string;
   gamePhase?: string;
   principle?: string;
   methodology?: string;
@@ -129,6 +166,43 @@ export interface WeeklyTrainingDay {
   notes?: string;
   date?: string;
   sessionIds?: string[];
+  // NLZ Wochenplan extensions for daily dramaturgy
+  dayFunction?: string; // e.g. "Individualisieren / Aktivieren", "Entwickeln", "Vertiefen / Belasten", "Stabilisieren / Vorbereiten"
+  mdType?: string; // e.g. "MD-3", "MD-2", "MD-1", "MD", "MD+1"
+  cognitiveLoad?: "Low" | "Medium" | "High" | "Niedrig" | "Mittel" | "Hoch" | "Sehr hoch" | string;
+  videoInput?: string; // e.g. "Clip-Impuls (5 Min.)", "Video-Input (10 Min.)"
+  specialistInput?: string; // e.g. "TW: Technik-Block (20 Min.), Athletik: Schnelligkeit"
+  specialistCoach?: string; // e.g. "Athletik", "Torwart", "Reha / Physio"
+  coachTeam?: string; // Trainerteam e.g. "Cheftrainer, Co-Trainer"
+  athletics?: string; // Athletik e.g. "15 Min. Schnelligkeit"
+  goalkeeper?: string; // Torwart e.g. "TW-Trainer 20 Min."
+  playerCount?: string | number; // Spieleranzahl e.g. "18 + 2 TW"
+  pitch?: string; // Platz e.g. "Platz 1 (Rasen)"
+  durationMinutes?: number | string; // e.g. 90
+}
+
+export interface NLZIndividualInsight {
+  id: string;
+  playerOrGroup: string;
+  observation: string;
+  need: string;
+  consequence: string;
+}
+
+export interface NLZIndividualDevelopment {
+  id: string;
+  playerOrGroup: string;
+  target: string;
+  measure: string;
+  responsible: string;
+  timing: string;
+}
+
+export interface NLZSpecialistCoach {
+  id: string;
+  role: string;
+  weeklyGoal: string;
+  teamGoalReference: string;
 }
 
 export interface MesoWeek {
@@ -147,6 +221,75 @@ export interface MesoWeek {
   exerciseIds: string[];
   sessionIds: string[];
   trainingDays?: WeeklyTrainingDay[];
+
+  // NLZ Trainingswochenplan Structured Cockpit Metadata
+  calendarWeek?: number | string;
+  dateRange?: string; // e.g. "24.08. - 30.08.2026"
+  headCoach?: string;
+  motto?: string; // e.g. "WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER."
+  clubName?: string; // e.g. "NLZ EMSLAND / SV MEPPEN"
+
+  // Sektion A: Erkenntnisse aus dem zurückliegenden Matchday
+  matchdayReview?: {
+    lastMatch?: string;
+    teamConfirmed?: string;
+    teamNeedsImprovement?: string;
+    teamActions?: string;
+    individualInsights?: NLZIndividualInsight[];
+  };
+
+  // Sektion B: Wochenziel (beobachtbares Verhalten & Verankerung)
+  weeklyGoalDetails?: {
+    goalDescription?: string;
+    gamePhase?: string;
+    subPhase?: string;
+    principles?: string[];
+    reasons?: string[];
+    customReason?: string;
+  };
+
+  // Sektion C: Individualisierung (Wen fördern wir wie?)
+  individualDevelopment?: NLZIndividualDevelopment[];
+
+  // Sektion D: Beitrag der Spezialtrainer zur Trainingswoche
+  specialistCoaches?: NLZSpecialistCoach[];
+
+  // Sektion F: Transfer zum nächsten Matchday
+  nextMatchdayTransfer?: {
+    nextMatch?: string;
+    matchdayDate?: string;
+    transferGoal?: string;
+    opponentDemands?: string;
+  };
+
+  // Sektion G: Exemplarische Spielform zum Wochenziel
+  exemplaryExercise?: {
+    exerciseId?: string;
+    title?: string;
+    goal?: string;
+    organization?: string;
+    pitchDimensions?: string;
+    coachingPoints?: string;
+    successCriteria?: string;
+    notes?: string;
+    imageUrl?: string;
+  };
+
+  // Sektion H: Evaluation nach dem Matchday
+  matchdayEvaluation?: {
+    developedSuccesses?: string;
+    matchdayRecognition?: string;
+    openTopics?: string;
+    notes?: string;
+  };
+}
+
+export interface CustomWeeklyTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  days: WeeklyTrainingDay[];
+  createdAt?: number;
 }
 
 export interface PeriodizationPlan {
@@ -159,6 +302,7 @@ export interface PeriodizationPlan {
   phases: MacroPhase[];
   weeks: MesoWeek[];
   defaultWeeklyTemplate?: WeeklyTrainingDay[];
+  customWeeklyTemplates?: CustomWeeklyTemplate[];
   createdAt: number;
   createdBy?: string;
   updatedAt?: number;

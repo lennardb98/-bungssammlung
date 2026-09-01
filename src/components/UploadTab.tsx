@@ -12,6 +12,8 @@ import { UploadCloud, Save, Wand2, Loader2, Check, X as CloseIcon, ClipboardList
 import { Popup } from "@/components/ui/Popup";
 import { useAuth } from "./AuthProvider";
 import { optimizeExerciseDescription } from "../services/geminiService";
+import { GamePhaseSelect } from "./GamePhaseSelect";
+import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 
 export function UploadTab() {
   const [image, setImage] = useState<string>("");
@@ -65,7 +67,8 @@ export function UploadTab() {
   useEffect(() => {
     const unsubscribe = subscribeToExercises((exercises) => {
       setExistingTypes(Array.from(new Set(exercises.map(e => e.type).filter(Boolean))));
-      setExistingPrinciples(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[]);
+      const fromEx = exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).filter(Boolean) as string[];
+      setExistingPrinciples(Array.from(new Set([...ALL_PRINCIPLES_FLAT, ...fromEx])));
       setExistingMethods(Array.from(new Set(exercises.map(e => e.methods).filter(Boolean))));
       setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
       setExistingGoals(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[]);
@@ -211,16 +214,8 @@ export function UploadTab() {
             <Input value={players} onChange={e => setPlayers(e.target.value)} placeholder="z.B. 8-12" />
           </div>
           <div className="space-y-2">
-            <Label>Trainingsphase</Label>
-            <Select value={phase} onValueChange={setPhase}>
-              <SelectTrigger><SelectValue placeholder="Phase wählen" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Ballbesitz">Ballbesitz</SelectItem>
-                <SelectItem value="Gegnerischer Ballbesitz">Gegnerischer Ballbesitz</SelectItem>
-                <SelectItem value="Umschalten Offensive">Umschalten Offensive</SelectItem>
-                <SelectItem value="Umschalten Defensive">Umschalten Defensive</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label>🔄 Spielphase & Unterphasen</Label>
+            <GamePhaseSelect value={phase} onChange={setPhase} placeholder="Spielphase & Unterphasen wählen..." />
           </div>
           <div className="space-y-2">
             <Label>Prinzip(ien)</Label>

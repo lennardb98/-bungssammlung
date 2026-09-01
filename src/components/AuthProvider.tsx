@@ -16,6 +16,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   isSuperuser: boolean;
   isAdmin: boolean;
+  isVereinsadmin: boolean;
   isCheftrainer: boolean;
   isGuest: boolean;
 }
@@ -155,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const registerUserProfile = async (name: string, verein: string) => {
+  const registerUserProfile = async (name: string, verein: string, team?: string) => {
     if (!auth.currentUser) throw new Error("Kein angemeldeter Benutzer gefunden.");
     const isSuperuserEmail = auth.currentUser.email === '24lennardb@gmail.com';
     const isGuestEmail = auth.currentUser.email === 'gast@coachcanvas.de';
@@ -179,6 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canSeeAllExercises: isGuestEmail ? true : false,
       canSeeAllSessions: isGuestEmail ? true : false,
       verein: verein,
+      ...(team ? { team, visibleSessionTeams: [team], visiblePeriodizationTeams: [team] } : {}),
     };
 
     const userDocRef = doc(db, 'users', auth.currentUser.uid);
@@ -199,12 +201,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isSuperuser = profile?.role === 'superuser' || user?.email === '24lennardb@gmail.com';
-  const isAdmin = isSuperuser || profile?.role === 'admin';
+  const isVereinsadmin = profile?.role === 'vereinsadmin';
+  const isAdmin = isSuperuser || profile?.role === 'admin' || isVereinsadmin;
   const isCheftrainer = profile?.role === 'cheftrainer';
   const isGuest = user?.email === 'gast@coachcanvas.de';
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isCheftrainer, isGuest }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isVereinsadmin, isCheftrainer, isGuest }}>
       {children}
     </AuthContext.Provider>
   );

@@ -8,7 +8,7 @@
         "uid": { "type": "string" },
         "email": { "type": "string" },
         "displayName": { "type": "string" },
-        "role": { "type": "string", "enum": ["superuser", "admin", "cheftrainer", "trainer", "neuanmeldung"] },
+        "role": { "type": "string", "enum": ["superuser", "admin", "vereinsadmin", "cheftrainer", "trainer", "neuanmeldung"] },
         "visibleTrainers": { "type": "array", "description": "List of user UIDs whose exercises/sessions this user can see" },
         "visibleExerciseCreators": { "type": "array", "description": "List of user UIDs whose exercises this user can see" },
         "visibleSessionCreators": { "type": "array", "description": "List of user UIDs whose sessions this user can see" },
@@ -30,7 +30,7 @@
       "type": "object",
       "properties": {
         "email": { "type": "string" },
-        "role": { "type": "string", "enum": ["admin", "trainer"] },
+        "role": { "type": "string", "enum": ["admin", "vereinsadmin", "cheftrainer", "trainer", "neuanmeldung"] },
         "invitedBy": { "type": "string" },
         "createdAt": { "type": "number" },
         "status": { "type": "string", "enum": ["pending", "accepted"] }
@@ -113,6 +113,22 @@
         "updatedAt": { "type": "number" }
       },
       "required": ["title", "team", "startDate", "endDate", "phases", "weeks", "createdAt"]
+    },
+    "ClubSetting": {
+      "title": "ClubSetting",
+      "description": "Club branding and background settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "verein": { "type": "string" },
+        "backgroundImage": { "type": "string" },
+        "overlayOpacity": { "type": "number" },
+        "logoUrl": { "type": "string" },
+        "themeColor": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["verein", "updatedAt"]
     }
   },
   "firestore": {
@@ -135,6 +151,10 @@
     "/teams/{teamId}": {
       "schema": "Team",
       "description": "Teams"
+    },
+    "/club_settings/{clubId}": {
+      "schema": "ClubSetting",
+      "description": "Club branding and background settings"
     },
     "/periodization_plans/{planId}": {
       "schema": "PeriodizationPlan",

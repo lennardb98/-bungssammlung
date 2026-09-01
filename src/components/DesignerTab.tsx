@@ -16,6 +16,8 @@ import { Popup } from "@/components/ui/Popup";
 import { Exercise, UserProfile } from "@/types";
 import { generateFrameImages } from "@/lib/canvasUtils";
 import { checkTextQuality, optimizeExerciseDescription } from "../services/geminiService";
+import { GamePhaseSelect } from "./GamePhaseSelect";
+import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 
 interface DesignerTabProps {
   editExercise?: Exercise | null;
@@ -94,6 +96,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const [type, setType] = useState("");
   const [players, setPlayers] = useState("");
   const [phase, setPhase] = useState("");
+  const [gamePhase, setGamePhase] = useState("");
   const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
   const [procedure, setProcedure] = useState("");
@@ -126,7 +129,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   useEffect(() => {
     const unsubscribeEx = subscribeToExercises((exercises) => {
       setExistingTypes(Array.from(new Set(exercises.map(e => e.type).filter(Boolean))));
-      setExistingPrinciples(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[]);
+      const fromEx = exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).filter(Boolean) as string[];
+      setExistingPrinciples(Array.from(new Set([...ALL_PRINCIPLES_FLAT, ...fromEx])));
       setExistingMethods(Array.from(new Set(exercises.map(e => e.methods).filter(Boolean))));
       setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
       setExistingGoals(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[]);
@@ -154,6 +158,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       setType(editExercise.type || "");
       setPlayers(editExercise.players || "");
       setPhase(editExercise.phase || "");
+      setGamePhase(editExercise.gamePhase || "");
       setPrinciples(Array.isArray(editExercise.principle) ? editExercise.principle : (editExercise.principle ? [editExercise.principle] : []));
       setMethods(editExercise.methods || "");
       setProcedure(editExercise.procedure || "");
@@ -258,7 +263,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     try {
       if (editExercise && editExercise.id) {
         await updateExercise(editExercise.id, {
-          name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
+          name, trainer, trainerId, goal: goals, type, players, phase, gamePhase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
           isHidden
         });
         setPopupConfig({
@@ -270,7 +275,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         if (onSaveComplete) onSaveComplete();
       } else {
         await saveExercise({
-          name, trainer, trainerId, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
+          name, trainer, trainerId, goal: goals, type, players, phase, gamePhase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
           createdBy: user?.uid || "",
           isHidden
         });
@@ -281,6 +286,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         setType("");
         setPlayers("");
         setPhase("");
+        setGamePhase("");
         setPrinciples([]);
         setMethods("");
         setProcedure("");
@@ -612,6 +618,11 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                   <Label>Kategorie</Label>
                   <ComboboxInput options={existingTypes} value={type} onValueChange={setType} placeholder="Wählen..." />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>🔄 Spielphase & Unterphasen</Label>
+                <GamePhaseSelect value={gamePhase} onChange={setGamePhase} placeholder="Spielphase & Unterphasen wählen..." />
               </div>
 
               <div className="grid grid-cols-2 gap-4">

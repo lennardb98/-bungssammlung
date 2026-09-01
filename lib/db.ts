@@ -1,6 +1,6 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch } from 'firebase/firestore';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, WeeklyTrainingDay, MesoWeek } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -9,6 +9,7 @@ const COLLECTION_NAME = 'exercises';
 const SESSIONS_COLLECTION = 'sessions';
 const TEAMS_COLLECTION = 'teams';
 const PLANS_COLLECTION = 'periodization_plans';
+const CLUB_SETTINGS_COLLECTION = 'club_settings';
 
 const checkGuestRestricted = () => {
   // Guest write operations are now allowed
@@ -211,8 +212,8 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     const visibleExerciseCreators = profileData?.visibleExerciseCreators || profileData?.visibleTrainers || [];
 
     let q;
-    // Superuser, admin, cheftrainer, or canSeeAll can list everything
-    if (role === 'superuser' || role === 'admin' || role === 'cheftrainer' || canSeeAllExercises) {
+    // Superuser, admin, vereinsadmin, cheftrainer, or canSeeAll can list everything
+    if (role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer' || canSeeAllExercises) {
       q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
     } else {
       // Must construct a targeted query matching our security rules
@@ -386,9 +387,12 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
 
     const canSeeAllSessions = profileData?.canSeeAllSessions;
     const visibleSessionCreators = profileData?.visibleSessionCreators || profileData?.visibleTrainers || [];
-    const visibleSessionTeams = profileData?.visibleSessionTeams || [];
+    const visibleSessionTeams = Array.from(new Set([
+      ...(profileData?.team ? [profileData.team] : []),
+      ...(profileData?.visibleSessionTeams || [])
+    ])).filter(Boolean);
 
-    if (role === 'superuser' || role === 'admin' || role === 'cheftrainer' || canSeeAllSessions) {
+    if (role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer' || canSeeAllSessions) {
       const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
       unsubCreators = onSnapshot(q, (snapshot) => {
         const sessions: TrainingSession[] = [];
@@ -599,8 +603,10 @@ export const deleteInvitation = async (id: string): Promise<void> => {
 export const createUserWithAuthAndProfile = async (
   email: string,
   pass: string,
-  role: 'admin' | 'trainer',
-  displayName: string
+  role: UserRole,
+  displayName: string,
+  team?: string,
+  verein?: string
 ): Promise<string> => {
   const tempApp = initializeTempApp(firebaseConfig, "TempRegApp_" + Date.now());
   const tempAuth = getTempAuth(tempApp);
@@ -621,6 +627,8 @@ export const createUserWithAuthAndProfile = async (
       visibleTrainers: [],
       canSeeAllExercises: false,
       canSeeAllSessions: false,
+      ...(team ? { team, visibleSessionTeams: [team], visiblePeriodizationTeams: [team] } : {}),
+      ...(verein ? { verein } : {})
     };
     await setDoc(userDocRef, profile);
     
@@ -681,10 +689,12 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
   }
 
   const userProfileRef = doc(db, 'users', currentUser.uid);
-  let unsubCollection: (() => void) | null = null;
+  let unsubCreators: (() => void) | null = null;
+  let unsubTeams: (() => void) | null = null;
 
   const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCollection) unsubCollection();
+    if (unsubCreators) unsubCreators();
+    if (unsubTeams) unsubTeams();
 
     const profileData = docSnap.data();
     const role = profileData?.role;
@@ -694,37 +704,79 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
       return;
     }
 
-    const canSeeAllPlans = profileData?.canSeeAllSessions || profileData?.canSeeAllExercises || false;
-    const visibleTrainers = profileData?.visibleTrainers || [];
+    const canSeeAllPlans = profileData?.canSeeAllSessions || profileData?.canSeeAllExercises || profileData?.canSeeAllPeriodizations || false;
+    const visibleTrainers = profileData?.visiblePeriodizationCreators || profileData?.visibleTrainers || [];
+    const visibleTeams = Array.from(new Set([
+      ...(profileData?.team ? [profileData.team] : []),
+      ...(profileData?.visiblePeriodizationTeams || [])
+    ])).filter(Boolean);
 
-    let q;
-    if (role === 'superuser' || role === 'admin' || role === 'cheftrainer' || canSeeAllPlans) {
-      q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+    if (role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer' || canSeeAllPlans) {
+      const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+      unsubCreators = onSnapshot(q, (snapshot) => {
+        const plans: PeriodizationPlan[] = [];
+        snapshot.forEach((doc) => {
+          plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+        });
+        callback(plans);
+      }, (error) => {
+        handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+      });
     } else {
       const allowedCreators = [currentUser.uid, ...visibleTrainers];
-      q = query(
+      let creatorPlans: PeriodizationPlan[] = [];
+      let teamPlans: PeriodizationPlan[] = [];
+
+      const emitCombined = () => {
+        const map = new Map<string, PeriodizationPlan>();
+        creatorPlans.forEach(p => map.set(p.id, p));
+        teamPlans.forEach(p => map.set(p.id, p));
+        const combined = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        callback(combined);
+      };
+
+      const qCreators = query(
         collection(db, PLANS_COLLECTION),
         where('createdBy', 'in', allowedCreators)
       );
-    }
 
-    unsubCollection = onSnapshot(q, (snapshot) => {
-      const plans: PeriodizationPlan[] = [];
-      snapshot.forEach((doc) => {
-        plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+      unsubCreators = onSnapshot(qCreators, (snapshot) => {
+        creatorPlans = [];
+        snapshot.forEach((doc) => {
+          creatorPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+        });
+        emitCombined();
+      }, (error) => {
+        handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
       });
-      plans.sort((a, b) => b.createdAt - a.createdAt);
-      callback(plans);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
-    });
+
+      if (visibleTeams.length > 0) {
+        const qTeams = query(
+          collection(db, PLANS_COLLECTION),
+          where('team', 'in', visibleTeams)
+        );
+        unsubTeams = onSnapshot(qTeams, (snapshot) => {
+          teamPlans = [];
+          snapshot.forEach((doc) => {
+            teamPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+          });
+          emitCombined();
+        }, (error) => {
+          handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+        });
+      } else {
+        teamPlans = [];
+        emitCombined();
+      }
+    }
   }, (error) => {
     console.error("Error fetching user profile for plans subscription:", error);
   });
 
   return () => {
     unsubProfile();
-    if (unsubCollection) unsubCollection();
+    if (unsubCreators) unsubCreators();
+    if (unsubTeams) unsubTeams();
   };
 };
 
@@ -732,7 +784,9 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
   checkGuestRestricted();
   try {
     const creator = plan.createdBy || auth.currentUser?.uid || 'anonymous';
-    const planId = plan.id || `plan-${Date.now()}`;
+    const rawPlanId = plan.id || `plan-${Date.now()}`;
+    // Sanitize document ID so it contains no forward slashes or invalid Firestore path characters
+    const planId = rawPlanId.replace(/[^a-zA-Z0-9_-]/g, '_');
     const planData = {
       ...plan,
       id: planId,
@@ -740,20 +794,39 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
       createdAt: plan.createdAt || Date.now(),
       updatedAt: Date.now()
     };
-    await setDoc(doc(db, PLANS_COLLECTION, planId), planData);
+    // Strip undefined properties deeply to guarantee clean Firestore write
+    const cleanedPlanData = JSON.parse(JSON.stringify(planData));
+    await setDoc(doc(db, PLANS_COLLECTION, planId), cleanedPlanData);
     return planId;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, PLANS_COLLECTION);
-    return '';
+    throw error;
   }
 };
 
 export const deletePeriodizationPlan = async (id: string): Promise<void> => {
   checkGuestRestricted();
   try {
-    await deleteDoc(doc(db, PLANS_COLLECTION, id));
+    const cleanId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
+    await deleteDoc(doc(db, PLANS_COLLECTION, cleanId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `${PLANS_COLLECTION}/${id}`);
+  }
+};
+
+export const deleteAllPeriodizationPlansAsync = async (): Promise<void> => {
+  checkGuestRestricted();
+  try {
+    const q = query(collection(db, PLANS_COLLECTION));
+    const snapshot = await getDocs(q);
+    const batch = writeBatch(db);
+    snapshot.forEach((d) => {
+      batch.delete(d.ref);
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, PLANS_COLLECTION);
+    throw error;
   }
 };
 
@@ -804,6 +877,267 @@ export const linkSessionToPeriodizationDay = async (
     return false;
   }
 };
+
+export const syncSessionToPeriodizationDay = async (
+  periodizationLink: { planId: string; weekId: string; dayId: string; weekNumber?: number; dayName?: string },
+  sessionData: {
+    title?: string;
+    date?: string;
+    dayFunction?: string;
+    learningGoal?: string;
+    dailyGoal?: string;
+    focus?: string;
+    gamePhase?: string;
+    principle?: string;
+    methodology?: string;
+    intensity?: "Low" | "Medium" | "High" | "Recovery" | string;
+    cognitiveLoad?: string;
+    videoInput?: string;
+    coachTeam?: string;
+    athletics?: string;
+    goalkeeper?: string;
+    playerCount?: string | number;
+    pitch?: string;
+    durationMinutes?: number | string;
+  },
+  sessionId?: string
+): Promise<boolean> => {
+  try {
+    let plan: PeriodizationPlan | null = null;
+    if (periodizationLink.planId) {
+      plan = await getPeriodizationPlanDocByIdAsync(periodizationLink.planId);
+    }
+    
+    if (!plan) {
+      const q = query(collection(db, PLANS_COLLECTION));
+      const snapshot = await getDocs(q);
+      for (const d of snapshot.docs) {
+        const p = { id: d.id, ...d.data() } as PeriodizationPlan;
+        if (p.weeks?.some(w => w.id === periodizationLink.weekId || (periodizationLink.weekNumber && w.weekNumber === periodizationLink.weekNumber))) {
+          plan = p;
+          break;
+        }
+      }
+    }
+    
+    if (!plan) return false;
+
+    let modified = false;
+    const updatedWeeks = (plan.weeks || []).map(w => {
+      const isTargetWeek = (periodizationLink.weekId && w.id === periodizationLink.weekId) ||
+        (periodizationLink.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber);
+      if (!isTargetWeek) return w;
+
+      const updatedDays = (w.trainingDays || []).map(d => {
+        const isTargetDay = (periodizationLink.dayId && d.id === periodizationLink.dayId) ||
+          (periodizationLink.dayName && d.dayName === periodizationLink.dayName) ||
+          (sessionId && d.sessionIds?.includes(sessionId));
+        if (!isTargetDay) return d;
+
+        modified = true;
+        const currentSessionIds = d.sessionIds || [];
+        const nextSessionIds = sessionId && !currentSessionIds.includes(sessionId) 
+          ? [...currentSessionIds, sessionId] 
+          : currentSessionIds;
+
+        const effectiveGoal = sessionData.learningGoal !== undefined 
+          ? sessionData.learningGoal 
+          : (sessionData.focus !== undefined ? sessionData.focus : (d.learningGoal || d.dailyGoal || d.focus || ""));
+
+        return {
+          ...d,
+          dayFunction: sessionData.dayFunction !== undefined ? sessionData.dayFunction : d.dayFunction,
+          learningGoal: effectiveGoal,
+          dailyGoal: effectiveGoal,
+          focus: effectiveGoal,
+          gamePhase: sessionData.gamePhase !== undefined ? sessionData.gamePhase : d.gamePhase,
+          principle: sessionData.principle !== undefined ? sessionData.principle : d.principle,
+          methodology: sessionData.methodology !== undefined ? sessionData.methodology : d.methodology,
+          intensity: (sessionData.intensity as any) || d.intensity,
+          cognitiveLoad: sessionData.cognitiveLoad !== undefined ? sessionData.cognitiveLoad : d.cognitiveLoad,
+          videoInput: sessionData.videoInput !== undefined ? sessionData.videoInput : d.videoInput,
+          coachTeam: sessionData.coachTeam !== undefined ? sessionData.coachTeam : d.coachTeam,
+          athletics: sessionData.athletics !== undefined ? sessionData.athletics : d.athletics,
+          specialistInput: sessionData.athletics !== undefined ? sessionData.athletics : d.specialistInput,
+          goalkeeper: sessionData.goalkeeper !== undefined ? sessionData.goalkeeper : d.goalkeeper,
+          playerCount: sessionData.playerCount !== undefined ? sessionData.playerCount : d.playerCount,
+          pitch: sessionData.pitch !== undefined ? sessionData.pitch : d.pitch,
+          durationMinutes: sessionData.durationMinutes !== undefined ? (Number(sessionData.durationMinutes) || 0) : d.durationMinutes,
+          date: sessionData.date || d.date,
+          sessionIds: nextSessionIds
+        };
+      });
+
+      return { ...w, trainingDays: updatedDays };
+    });
+
+    if (modified) {
+      await savePeriodizationPlan({
+        ...plan,
+        weeks: updatedWeeks,
+        updatedAt: Date.now()
+      });
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.error("Error syncing session data to periodization day:", err);
+    return false;
+  }
+};
+
+export const syncPeriodizationDayToSessions = async (
+  day: WeeklyTrainingDay,
+  week?: MesoWeek,
+  planTeam?: string
+): Promise<void> => {
+  if (!day.sessionIds || day.sessionIds.length === 0) return;
+  try {
+    for (const sid of day.sessionIds) {
+      const updates: any = {};
+      if (day.dayFunction !== undefined) updates.dayFunction = day.dayFunction;
+      if (day.learningGoal !== undefined || day.dailyGoal !== undefined || day.focus !== undefined) {
+        updates.learningGoal = day.learningGoal || day.dailyGoal || day.focus || "";
+      }
+      if (day.gamePhase !== undefined) updates.gamePhase = day.gamePhase;
+      if (day.principle !== undefined) updates.principle = day.principle;
+      if (day.methodology !== undefined) updates.methodology = day.methodology;
+      if (day.intensity !== undefined) updates.intensity = day.intensity;
+      if (day.cognitiveLoad !== undefined) updates.cognitiveLoad = day.cognitiveLoad;
+      if (day.videoInput !== undefined) updates.videoInput = day.videoInput;
+      if (day.coachTeam !== undefined) updates.coachTeam = day.coachTeam;
+      if (day.athletics !== undefined || day.specialistInput !== undefined) {
+        updates.athletics = day.athletics || day.specialistInput || "";
+        updates.athleticNotes = day.athletics || day.specialistInput || "";
+      }
+      if (day.goalkeeper !== undefined) {
+        updates.goalkeeper = day.goalkeeper || "";
+        updates.goalkeeperNotes = day.goalkeeper || "";
+      }
+      if (day.playerCount !== undefined) updates.playerCount = day.playerCount;
+      if (day.pitch !== undefined) updates.pitch = day.pitch;
+      if (day.durationMinutes !== undefined) updates.durationMinutes = day.durationMinutes;
+      if (day.date) updates.date = day.date;
+      if (planTeam && !updates.team) updates.team = planTeam;
+
+      await updateSession(sid, updates);
+    }
+  } catch (err) {
+    console.error("Error syncing periodization day to sessions:", err);
+  }
+};
+
+/**
+ * Compresses an image file to a clean base64 data URL with constrained width/height and quality
+ * to guarantee optimal rendering performance and Firestore document limits.
+ */
+export const compressImageFile = (
+  file: File, 
+  maxWidth = 1920, 
+  maxHeight = 1080, 
+  quality = 0.82
+): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(e.target?.result as string);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve(dataUrl);
+      };
+      img.onerror = (err) => reject(err);
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = (err) => reject(err);
+    reader.readAsDataURL(file);
+  });
+};
+
+/**
+ * Subscribe to all Club Branding / Setting documents in real-time.
+ */
+export const subscribeToClubSettings = (callback: (settings: ClubSetting[]) => void) => {
+  const q = query(collection(db, CLUB_SETTINGS_COLLECTION), orderBy('updatedAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const settings: ClubSetting[] = [];
+      snapshot.forEach((docSnap) => {
+        settings.push({ id: docSnap.id, ...docSnap.data() } as ClubSetting);
+      });
+      callback(settings);
+    },
+    (error) => {
+      console.warn("Could not load club settings snapshot:", error);
+      callback([]);
+    }
+  );
+};
+
+/**
+ * Save or update club settings (e.g. background photo for Landing Page)
+ */
+export const saveClubSetting = async (
+  setting: Partial<ClubSetting> & { verein: string }
+): Promise<string> => {
+  try {
+    const trimmedVerein = setting.verein.trim();
+    if (!trimmedVerein) throw new Error("Vereinsname darf nicht leer sein.");
+
+    // Create a predictable document ID or use existing ID
+    const docId = setting.id || trimmedVerein.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const docRef = doc(db, CLUB_SETTINGS_COLLECTION, docId);
+
+    const dataToSave = {
+      verein: trimmedVerein,
+      backgroundImage: setting.backgroundImage || null,
+      overlayOpacity: setting.overlayOpacity !== undefined ? setting.overlayOpacity : 0.4,
+      logoUrl: setting.logoUrl || null,
+      themeColor: setting.themeColor || null,
+      updatedBy: auth.currentUser?.uid || 'admin',
+      updatedAt: Date.now(),
+    };
+
+    await setDoc(docRef, dataToSave, { merge: true });
+    return docId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, CLUB_SETTINGS_COLLECTION);
+    throw error;
+  }
+};
+
+/**
+ * Delete a club setting
+ */
+export const deleteClubSetting = async (id: string): Promise<void> => {
+  try {
+    await deleteDoc(doc(db, CLUB_SETTINGS_COLLECTION, id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${CLUB_SETTINGS_COLLECTION}/${id}`);
+    throw error;
+  }
+};
+
 
 
 

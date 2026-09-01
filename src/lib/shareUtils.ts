@@ -75,6 +75,56 @@ export function getPeriodizationShareLink(plan: any, exercises: Exercise[], sess
   return `${window.location.origin}/#sharedPeriodizationData=${payload}`;
 }
 
+export function getWeeklyPlanShareLink(
+  week: any,
+  planMeta: { planTitle: string; planTeam: string; planStartDate?: string; planPhases?: any[] },
+  exercises: Exercise[] = [],
+  sessions: TrainingSession[] = [],
+  allWeeks: any[] = [],
+  selectedModules?: string[],
+  autoPrint?: boolean
+): string {
+  // Collect only exercises and sessions relevant to this week to keep URL concise
+  const weekExerciseIds = new Set<string>();
+  const weekSessionIds = new Set<string>();
+
+  if (week.exerciseIds && Array.isArray(week.exerciseIds)) {
+    week.exerciseIds.forEach((id: string) => weekExerciseIds.add(id));
+  }
+  if (week.sessionIds && Array.isArray(week.sessionIds)) {
+    week.sessionIds.forEach((id: string) => weekSessionIds.add(id));
+  }
+  if (week.days && Array.isArray(week.days)) {
+    week.days.forEach((day: any) => {
+      if (day.exerciseIds && Array.isArray(day.exerciseIds)) {
+        day.exerciseIds.forEach((id: string) => weekExerciseIds.add(id));
+      }
+      if (day.sessionId) {
+        weekSessionIds.add(day.sessionId);
+      }
+    });
+  }
+
+  const relevantExercises = exercises.filter((ex) => weekExerciseIds.has(ex.id));
+  const relevantSessions = sessions.filter((s) => weekSessionIds.has(s.id));
+
+  const payloadData = {
+    week,
+    planTitle: planMeta.planTitle,
+    planTeam: planMeta.planTeam,
+    planStartDate: planMeta.planStartDate,
+    planPhases: planMeta.planPhases,
+    exercises: relevantExercises,
+    sessions: relevantSessions,
+    allWeeks: allWeeks.length > 0 ? allWeeks : [week],
+    selectedModules: selectedModules || [],
+    autoPrint: !!autoPrint,
+  };
+
+  const payload = serializeData(payloadData);
+  return `${window.location.origin}/#sharedWeeklyPlanData=${payload}`;
+}
+
 // Triggers browser download for a standalone, single HTML document
 export function downloadStandaloneHtml(filename: string, htmlContent: string) {
   const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });

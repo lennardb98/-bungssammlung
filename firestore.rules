@@ -27,6 +27,7 @@ service cloud.firestore {
         request.auth.token.email == "24lennardb@gmail.com" ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
           (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' || 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'vereinsadmin' || 
            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superuser') : false)
       );
     }
@@ -49,7 +50,7 @@ service cloud.firestore {
     function isApprovedUser() {
       return isAuthenticated() && (
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['superuser', 'admin', 'cheftrainer', 'trainer']
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer']
       );
     }
 
@@ -59,7 +60,7 @@ service cloud.firestore {
 
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'email', 'role']) &&
-             data.role in ['superuser', 'admin', 'cheftrainer', 'trainer', 'neuanmeldung'];
+             data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer', 'neuanmeldung'];
     }
 
     // Rules
@@ -141,6 +142,11 @@ service cloud.firestore {
     }
 
     match /teams/{teamId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
+    }
+
+    match /club_settings/{clubId} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
     }

@@ -5,6 +5,7 @@ import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } fr
 import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExerciseRatings } from './ExerciseRatings';
+import { parseGamePhase, GAME_PHASES_DATA } from '../lib/gamePhases';
 
 interface ExercisePreviewDialogProps {
   exercise: Exercise | null;
@@ -105,6 +106,30 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
                         <span className="font-medium text-slate-900">{exercise.players}</span>
                       </div>
                     )}
+                    {exercise.gamePhase && (() => {
+                      const p = parseGamePhase(exercise.gamePhase);
+                      const cfg = p.mainPhase ? GAME_PHASES_DATA[p.mainPhase] : undefined;
+                      return (
+                        <div className="flex flex-col gap-1.5 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
+                          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <RefreshCcw className="w-4 h-4" /> Spielphase & Unterphasen
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`inline-flex items-center gap-1 font-bold rounded-md px-2 py-0.5 border text-xs ${
+                              cfg?.color.badge || "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            }`}>
+                              <span>{cfg?.icon || "🔄"}</span>
+                              <span>{p.mainPhase || exercise.gamePhase}</span>
+                            </span>
+                            {p.subPhases.map((s, idx) => (
+                              <span key={idx} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-xs">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {exercise.phase && (
                       <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4" /> Trainingsphase</span>

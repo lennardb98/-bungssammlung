@@ -209,16 +209,81 @@
     page-break-inside: avoid !important;
   }
 
+  /* ========================================================================= */
+  /* NLZ WEEKLY PLAN COCKPIT PRINT OPTIMIZATIONS */
+  /* ========================================================================= */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #nlz-cockpit-container {
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  #nlz-printable-canvas {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    background: white !important;
+  }
+
+  /* Keep navy branding banner and boxes vibrant */
+  #nlz-printable-canvas section {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    margin-bottom: 12px !important;
+  }
+
+  /* Table borders in navy */
+  #nlz-printable-canvas table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  #nlz-printable-canvas tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Ensure text inputs and textareas print as clean, readable text blocks */
+  #nlz-printable-canvas input,
+  #nlz-printable-canvas textarea {
+    border-color: #cbd5e1 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    resize: none !important;
+    color: #0f172a !important;
+  }
+
+  #nlz-printable-canvas input::placeholder,
+  #nlz-printable-canvas textarea::placeholder {
+    color: transparent !important;
+  }
+
+  /* Day cards grid in print */
+  .nlz-day-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
   @page {
-    size: auto;
-    margin: 10mm 12mm 10mm 12mm;
+    size: A4 landscape;
+    margin: 8mm 8mm 8mm 8mm;
   }
 
   /* Specific landscape optimization */
   @media (orientation: landscape) {
     @page {
       size: A4 landscape;
-      margin: 8mm 10mm 8mm 10mm;
+      margin: 8mm 8mm 8mm 8mm;
     }
 
     /* Tighten container padding and spacing */

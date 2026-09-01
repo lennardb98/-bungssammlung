@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay } from "@/lib/db";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
@@ -10,11 +10,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, PenTool, Image as ImageIcon } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
 import { SketchModal } from "./designer/SketchModal";
+import { GamePhaseSelect } from "./GamePhaseSelect";
+import { PrincipleSelect } from "./PrincipleSelect";
+import { parseGamePhase, GAME_PHASES_DATA } from "../lib/gamePhases";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -103,6 +106,20 @@ export interface SessionPrefillData {
   title?: string;
   date?: string;
   team?: string;
+  gamePhase?: string;
+  learningGoal?: string;
+  principle?: string;
+  dayFunction?: string;
+  methodology?: string;
+  intensity?: "Low" | "Medium" | "High" | "Recovery" | string;
+  cognitiveLoad?: string;
+  videoInput?: string;
+  coachTeam?: string;
+  athletics?: string;
+  goalkeeper?: string;
+  playerCount?: string | number;
+  pitch?: string;
+  durationMinutes?: number | string;
   notes?: string;
   athleticNotes?: string;
   goalkeeperNotes?: string;
@@ -111,6 +128,7 @@ export interface SessionPrefillData {
     weekId: string;
     dayId: string;
     weekNumber: number;
+    calendarWeek?: string;
     dayName: string;
   };
 }
@@ -135,6 +153,7 @@ export function SessionsTab({
     weekId: string;
     dayId: string;
     weekNumber: number;
+    calendarWeek?: string;
     dayName: string;
   } | null>(null);
 
@@ -177,6 +196,114 @@ export function SessionsTab({
       }
     } catch (e) {}
     return "";
+  });
+  const [gamePhase, setGamePhase] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).gamePhase || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [learningGoal, setLearningGoal] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).learningGoal || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [principle, setPrinciple] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).principle || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [dayFunction, setDayFunction] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).dayFunction || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [methodology, setMethodology] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).methodology || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [intensity, setIntensity] = useState<"Low" | "Medium" | "High" | "Recovery" | string>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).intensity || "Medium";
+      }
+    } catch (e) {}
+    return "Medium";
+  });
+  const [cognitiveLoad, setCognitiveLoad] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).cognitiveLoad || "Mittel";
+      }
+    } catch (e) {}
+    return "Mittel";
+  });
+  const [videoInput, setVideoInput] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).videoInput || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [coachTeam, setCoachTeam] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).coachTeam || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [playerCount, setPlayerCount] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).playerCount || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [pitch, setPitch] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).pitch || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [durationMinutes, setDurationMinutes] = useState<number | string>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).durationMinutes || 90;
+      }
+    } catch (e) {}
+    return 90;
   });
   const [notes, setNotes] = useState(() => {
     try {
@@ -334,6 +461,18 @@ export function SessionsTab({
         title,
         date,
         team,
+        gamePhase,
+        learningGoal,
+        principle,
+        dayFunction,
+        methodology,
+        intensity,
+        cognitiveLoad,
+        videoInput,
+        coachTeam,
+        playerCount,
+        pitch,
+        durationMinutes,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -346,13 +485,14 @@ export function SessionsTab({
         exerciseCategories,
         exerciseSketches,
         exerciseCanvasStates,
-        tempSessionId
+        tempSessionId,
+        periodizationLink
       };
       localStorage.setItem("training_unit_draft", JSON.stringify(draft));
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, tempSessionId]);
+  }, [isCreating, editId, title, date, team, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, tempSessionId, periodizationLink]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -528,9 +668,21 @@ export function SessionsTab({
       setTitle(initialPrefill.title || "");
       setDate(initialPrefill.date || "");
       setTeam(initialPrefill.team || "");
+      setGamePhase(initialPrefill.gamePhase || "");
+      setLearningGoal(initialPrefill.learningGoal || "");
+      setPrinciple(initialPrefill.principle || "");
+      setDayFunction(initialPrefill.dayFunction || "");
+      setMethodology(initialPrefill.methodology || "");
+      setIntensity(initialPrefill.intensity || "Medium");
+      setCognitiveLoad(initialPrefill.cognitiveLoad || "Mittel");
+      setVideoInput(initialPrefill.videoInput || "");
+      setCoachTeam(initialPrefill.coachTeam || "");
+      setPlayerCount(initialPrefill.playerCount || "");
+      setPitch(initialPrefill.pitch || "");
+      setDurationMinutes(initialPrefill.durationMinutes || 90);
       setNotes(initialPrefill.notes || "");
-      setAthleticNotes(initialPrefill.athleticNotes || "");
-      setGoalkeeperNotes(initialPrefill.goalkeeperNotes || "");
+      setAthleticNotes(initialPrefill.athleticNotes || initialPrefill.athletics || "");
+      setGoalkeeperNotes(initialPrefill.goalkeeperNotes || initialPrefill.goalkeeper || "");
       setSelectedExerciseIds([]);
       setExerciseNotes({});
       setExerciseDurations({});
@@ -550,9 +702,22 @@ export function SessionsTab({
         setTitle(session.title || "");
         setDate(session.date || "");
         setTeam(session.team || "");
+        setGamePhase(session.gamePhase || "");
+        setLearningGoal(session.learningGoal || "");
+        setPrinciple(session.principle || "");
+        setDayFunction(session.dayFunction || "");
+        setMethodology(session.methodology || "");
+        setIntensity(session.intensity || "Medium");
+        setCognitiveLoad(session.cognitiveLoad || "Mittel");
+        setVideoInput(session.videoInput || "");
+        setCoachTeam(session.coachTeam || "");
+        setPlayerCount(session.playerCount || "");
+        setPitch(session.pitch || "");
+        setDurationMinutes(session.durationMinutes || 90);
         setNotes(session.notes || "");
-        setAthleticNotes(session.athleticNotes || "");
-        setGoalkeeperNotes(session.goalkeeperNotes || "");
+        setAthleticNotes(session.athleticNotes || session.athletics || "");
+        setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
+        setPeriodizationLink(session.periodizationLink || null);
         setSelectedExerciseIds(session.exerciseIds || []);
         setExerciseNotes(session.exerciseNotes || {});
         setExerciseDurations(session.exerciseDurations || {});
@@ -607,23 +772,51 @@ export function SessionsTab({
         await saveTeam({ name: team, password: teamPasswordToSave });
       }
 
+      const sessionPayload: Partial<TrainingSession> = {
+        title,
+        date,
+        team,
+        gamePhase,
+        learningGoal,
+        principle,
+        dayFunction,
+        methodology,
+        intensity: (intensity as any) || "Medium",
+        cognitiveLoad,
+        videoInput,
+        coachTeam,
+        athletics: athleticNotes,
+        goalkeeper: goalkeeperNotes,
+        playerCount,
+        pitch,
+        durationMinutes: typeof durationMinutes === "string" ? parseInt(durationMinutes) || 90 : durationMinutes,
+        notes,
+        athleticNotes,
+        goalkeeperNotes,
+        categoryDurations,
+        exerciseIds: selectedExerciseIds,
+        exerciseNotes,
+        exerciseDurations,
+        exerciseSelectedFrames,
+        exerciseCategories,
+        exerciseSketches,
+        exerciseCanvasStates,
+        ...(periodizationLink ? { periodizationLink } : {})
+      };
+
       if (editId) {
-        await updateSession(editId, {
-          title,
-          date,
-          team,
-          notes,
-          athleticNotes,
-          goalkeeperNotes,
-          categoryDurations,
-          exerciseIds: selectedExerciseIds,
-          exerciseNotes,
-          exerciseDurations,
-          exerciseSelectedFrames,
-          exerciseCategories,
-          exerciseSketches,
-          exerciseCanvasStates
-        });
+        await updateSession(editId, sessionPayload);
+        if (periodizationLink) {
+          try {
+            await syncSessionToPeriodizationDay(
+              periodizationLink,
+              sessionPayload,
+              editId
+            );
+          } catch (e) {
+            console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
+          }
+        }
         setPopupConfig({
           isOpen: true,
           title: "Erfolg!",
@@ -631,22 +824,7 @@ export function SessionsTab({
           type: 'success'
         });
       } else {
-        const newSessionId = await saveSession({
-          title,
-          date,
-          team,
-          notes,
-          athleticNotes,
-          goalkeeperNotes,
-          categoryDurations,
-          exerciseIds: selectedExerciseIds,
-          exerciseNotes,
-          exerciseDurations,
-          exerciseSelectedFrames,
-          exerciseCategories,
-          exerciseSketches,
-          exerciseCanvasStates
-        });
+        const newSessionId = await saveSession(sessionPayload as any);
 
         // Copy temporary attendance to the new permanent session id
         if (newSessionId && tempSessionId && attendanceData[tempSessionId]) {
@@ -665,10 +843,14 @@ export function SessionsTab({
               periodizationLink.dayId,
               newSessionId
             );
+            await syncSessionToPeriodizationDay(
+              periodizationLink,
+              sessionPayload,
+              newSessionId
+            );
           } catch (e) {
             console.error("Fehler beim Verknüpfen der Einheit mit der Periodisierung:", e);
           }
-          setPeriodizationLink(null);
         }
 
         setPopupConfig({
@@ -682,6 +864,18 @@ export function SessionsTab({
       setTitle("");
       setDate("");
       setTeam("");
+      setGamePhase("");
+      setLearningGoal("");
+      setPrinciple("");
+      setDayFunction("");
+      setMethodology("");
+      setIntensity("Medium");
+      setCognitiveLoad("Mittel");
+      setVideoInput("");
+      setCoachTeam("");
+      setPlayerCount("");
+      setPitch("");
+      setDurationMinutes(90);
       setNotes("");
       setAthleticNotes("");
       setGoalkeeperNotes("");
@@ -694,6 +888,7 @@ export function SessionsTab({
       setExerciseCategories({});
       setExerciseSketches({});
       setExerciseCanvasStates({});
+      setPeriodizationLink(null);
       setIsCreating(false);
       setEditId(null);
       setTempSessionId("");
@@ -739,6 +934,18 @@ export function SessionsTab({
     setTitle("");
     setDate("");
     setTeam("");
+    setGamePhase("");
+    setLearningGoal("");
+    setPrinciple("");
+    setDayFunction("");
+    setMethodology("");
+    setIntensity("Medium");
+    setCognitiveLoad("Mittel");
+    setVideoInput("");
+    setCoachTeam("");
+    setPlayerCount("");
+    setPitch("");
+    setDurationMinutes(90);
     setNotes("");
     setAthleticNotes("");
     setGoalkeeperNotes("");
@@ -751,6 +958,7 @@ export function SessionsTab({
     setExerciseCategories({});
     setExerciseSketches({});
     setExerciseCanvasStates({});
+    setPeriodizationLink(null);
     setIsCreating(false);
     setEditId(null);
     setTempSessionId("");
@@ -831,9 +1039,22 @@ export function SessionsTab({
       setTitle(session.title);
       setDate(session.date);
       setTeam(session.team || "");
+      setGamePhase(session.gamePhase || "");
+      setLearningGoal(session.learningGoal || "");
+      setPrinciple(session.principle || "");
+      setDayFunction(session.dayFunction || "");
+      setMethodology(session.methodology || "");
+      setIntensity(session.intensity || "Medium");
+      setCognitiveLoad(session.cognitiveLoad || "Mittel");
+      setVideoInput(session.videoInput || "");
+      setCoachTeam(session.coachTeam || "");
+      setPlayerCount(session.playerCount || "");
+      setPitch(session.pitch || "");
+      setDurationMinutes(session.durationMinutes || 90);
       setNotes(session.notes);
-      setAthleticNotes(session.athleticNotes || "");
-      setGoalkeeperNotes(session.goalkeeperNotes || "");
+      setAthleticNotes(session.athleticNotes || session.athletics || "");
+      setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
+      setPeriodizationLink(session.periodizationLink || null);
       setSelectedExerciseIds(session.exerciseIds || []);
       setExerciseNotes(session.exerciseNotes || {});
       setExerciseDurations(session.exerciseDurations || {});
@@ -914,23 +1135,37 @@ export function SessionsTab({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredSessions = sessions.filter(session => {
-    // Role-based visibility logic
-    const isCreator = session.createdBy === user?.uid;
-    const isVisibleViaPermissions = profile?.visibleTrainers?.includes(session.createdBy || "") ||
-      profile?.visibleSessionCreators?.includes(session.createdBy || "") ||
-      (!!session.team && !!profile?.visibleSessionTeams?.includes(session.team));
-    const canSeeAll = profile?.canSeeAllSessions;
+  const filteredSessions = useMemo(() => {
+    const list = sessions.filter(session => {
+      // Role-based visibility logic
+      const isCreator = session.createdBy === user?.uid;
+      const isVisibleViaPermissions = profile?.visibleTrainers?.includes(session.createdBy || "") ||
+        profile?.visibleSessionCreators?.includes(session.createdBy || "") ||
+        (!!session.team && (profile?.visibleSessionTeams?.includes(session.team) || session.team === profile?.team));
+      const canSeeAll = profile?.canSeeAllSessions;
 
-    const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isVisibleViaPermissions;
+      const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isVisibleViaPermissions;
 
-    if (!canSee) return false;
+      if (!canSee) return false;
 
-    if (filterTeams.length > 0 && (!session.team || !filterTeams.includes(session.team))) return false;
-    if (filterStartDate && session.date < filterStartDate) return false;
-    if (filterEndDate && session.date > filterEndDate) return false;
-    return true;
-  });
+      if (filterTeams.length > 0 && (!session.team || !filterTeams.includes(session.team))) return false;
+      if (filterStartDate && session.date < filterStartDate) return false;
+      if (filterEndDate && session.date > filterEndDate) return false;
+      return true;
+    });
+
+    // Sort so user's team sessions appear first, then by date descending
+    return list.sort((a, b) => {
+      if (profile?.team) {
+        const aIsMyTeam = a.team === profile.team ? 1 : 0;
+        const bIsMyTeam = b.team === profile.team ? 1 : 0;
+        if (aIsMyTeam !== bIsMyTeam) {
+          return bIsMyTeam - aIsMyTeam;
+        }
+      }
+      return (b.date || "").localeCompare(a.date || "");
+    });
+  }, [sessions, user?.uid, profile, isSuperuser, isAdmin, isCheftrainer, filterTeams, filterStartDate, filterEndDate]);
 
   const renderSingleExerciseContent = (item: string | string[], idx: number, totalCount: number) => {
     if (!item) {
@@ -1278,7 +1513,20 @@ export function SessionsTab({
     );
   };
 
-  const uniqueTeams = Array.from(new Set(sessions.map(s => s.team).filter(Boolean))) as string[];
+  const uniqueTeams = useMemo(() => {
+    const raw = Array.from(new Set([
+      ...(profile?.team ? [profile.team] : []),
+      ...sessions.map(s => s.team).filter(Boolean)
+    ])) as string[];
+
+    return raw.sort((a, b) => {
+      if (profile?.team) {
+        if (a === profile.team) return -1;
+        if (b === profile.team) return 1;
+      }
+      return a.localeCompare(b, "de");
+    });
+  }, [sessions, profile?.team]);
 
   return (
     <div className="space-y-8">
@@ -1341,7 +1589,7 @@ export function SessionsTab({
               </button>
 
               {isTeamDropdownOpen && (
-                <div id="team-filter-dropdown" className="absolute left-0 mt-1 z-50 w-64 bg-white border border-slate-200 rounded-lg shadow-lg py-1.5 max-h-60 overflow-y-auto">
+                <div id="team-filter-dropdown" className="absolute left-0 mt-1 z-50 w-64 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-lg shadow-lg py-1.5 max-h-60 overflow-y-auto">
                   <div className="px-3 py-1.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Mannschaften</span>
                     <button
@@ -1426,7 +1674,7 @@ export function SessionsTab({
                 <div className="flex items-center gap-2.5">
                   <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Vorbefüllt aus Periodisierungsplan (<strong className="font-extrabold text-emerald-800">Woche {periodizationLink.weekNumber} • {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
+                    Vorbefüllt aus Periodisierungsplan (<strong className="font-extrabold text-emerald-800">KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} • {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
                   </span>
                 </div>
                 <Button
@@ -1460,13 +1708,181 @@ export function SessionsTab({
               </div>
             </div>
 
+            {/* SPIELPHASE & PRINZIPIEN */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <RefreshCcw className="w-4 h-4 text-emerald-600" />
+                  Spielphase & Unterphasen
+                </Label>
+                <GamePhaseSelect
+                  value={gamePhase}
+                  onChange={setGamePhase}
+                  placeholder="Spielphase & Unterphasen wählen..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Target className="w-4 h-4 text-blue-600" />
+                  Prinzipien (4 Spielphasen)
+                </Label>
+                <PrincipleSelect
+                  value={principle}
+                  onChange={setPrinciple}
+                  placeholder="Taktische Prinzipien nach Spielphasen wählen..."
+                />
+              </div>
+            </div>
+
+            {/* WOCHENDRAMATURGIE & METHODIK BOX */}
+            <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-emerald-600" /> Wochendramaturgie & Methodik
+                </Label>
+                <span className="text-[11px] text-slate-500">Synchronisiert mit dem Periodisierungsplan</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    🎯 Lernziel
+                  </Label>
+                  <Input
+                    value={learningGoal}
+                    onChange={e => setLearningGoal(e.target.value)}
+                    placeholder="z.B. Tiefenläufe timen..."
+                    className="h-8 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    📋 Tagesfunktion
+                  </Label>
+                  <Input
+                    value={dayFunction}
+                    onChange={e => setDayFunction(e.target.value)}
+                    placeholder="z.B. Belastungserhalt, Regeneration..."
+                    className="h-8 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    ⚙️ Methodik
+                  </Label>
+                  <Input
+                    value={methodology}
+                    onChange={e => setMethodology(e.target.value)}
+                    placeholder="z.B. Spielformen, Rondo, Taktik..."
+                    className="h-8 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-emerald-600" /> Dauer (Minuten)
+                  </Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={durationMinutes}
+                    onChange={e => setDurationMinutes(e.target.value ? parseInt(e.target.value) || 0 : "")}
+                    placeholder="90"
+                    className="h-8 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              {/* RAHMENBEDINGUNGEN & BELASTUNG */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
+                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
+                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    <Zap className="w-3 h-3 text-amber-500" /> Intensität
+                  </Label>
+                  <select
+                    value={intensity}
+                    onChange={e => setIntensity(e.target.value)}
+                    className="w-full h-7 px-2 border border-slate-200 rounded-md text-xs bg-white text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  >
+                    <option value="Low">Low (Gering)</option>
+                    <option value="Medium">Medium (Mittel)</option>
+                    <option value="High">High (Hoch)</option>
+                    <option value="Recovery">Recovery (Reg.)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
+                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    <Brain className="w-3 h-3 text-purple-500" /> Kogn. Belastung
+                  </Label>
+                  <Input
+                    value={cognitiveLoad}
+                    onChange={e => setCognitiveLoad(e.target.value)}
+                    placeholder="Mittel / Hoch"
+                    className="h-7 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
+                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-red-500" /> Platz
+                  </Label>
+                  <Input
+                    value={pitch}
+                    onChange={e => setPitch(e.target.value)}
+                    placeholder="Rasen / Kura"
+                    className="h-7 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
+                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    <Users className="w-3 h-3 text-blue-500" /> Spieleranzahl
+                  </Label>
+                  <Input
+                    value={playerCount}
+                    onChange={e => setPlayerCount(e.target.value)}
+                    placeholder="z.B. 18+2"
+                    className="h-7 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
+                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    <Video className="w-3 h-3 text-indigo-500" /> Video-Input
+                  </Label>
+                  <Input
+                    value={videoInput}
+                    onChange={e => setVideoInput(e.target.value)}
+                    placeholder="Thema / Dauer..."
+                    className="h-7 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
+                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    👥 Trainer-Team
+                  </Label>
+                  <Input
+                    value={coachTeam}
+                    onChange={e => setCoachTeam(e.target.value)}
+                    placeholder="Trainerbesetzung..."
+                    className="h-7 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label>Notizen / Schwerpunkte</Label>
               <Textarea
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 placeholder="Was ist das Hauptziel dieser Einheit? Worauf soll besonders geachtet werden?"
-                className="min-h-[100px]"
+                className="min-h-[90px]"
               />
             </div>
 
@@ -3072,6 +3488,22 @@ export function SessionsTab({
                           ) : null;
                         })()}
                       </div>
+                      {session.gamePhase && (() => {
+                        const parsed = parseGamePhase(session.gamePhase);
+                        const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
+                        return (
+                          <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-700 max-w-full truncate">
+                            {phaseData?.icon && <span>{phaseData.icon}</span>}
+                            <span className="truncate">{parsed.mainPhase || session.gamePhase}</span>
+                            {parsed.subPhases.length > 0 && (
+                              <>
+                                <span className="text-slate-400">›</span>
+                                <span className="text-slate-500 font-medium truncate">{parsed.subPhases.join(", ")}</span>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div className="flex gap-1 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
                       <Button
@@ -3271,9 +3703,25 @@ export function SessionsTab({
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pr-8 gap-4">
                   <div>
                     <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">{selectedSession.title}</DialogTitle>
-                    <div className="flex items-center gap-3 mt-2 text-sm text-slate-500">
+                    <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-slate-500">
                       <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(selectedSession.date).toLocaleDateString('de-DE')}</span>
-                      {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-55 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
+                      {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
+                      {selectedSession.gamePhase && (() => {
+                        const parsed = parseGamePhase(selectedSession.gamePhase);
+                        const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
+                        return (
+                          <div className="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800">
+                            {phaseData?.icon && <span>{phaseData.icon}</span>}
+                            <span>{parsed.mainPhase || selectedSession.gamePhase}</span>
+                            {parsed.subPhases.length > 0 && (
+                              <>
+                                <span className="text-slate-400">›</span>
+                                <span className="text-slate-600 font-medium">{parsed.subPhases.join(", ")}</span>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -3481,6 +3929,42 @@ export function SessionsTab({
                     {/* DESKTOP/LARGE DEVICES: NORMAL SCROLLABLE DOWNWARD FLOW VIEW */}
                     <div className="flex-1 overflow-y-auto p-4 md:p-6 relative hidden md:block select-text bg-slate-50">
                       {renderCategoryDurationsBanner(selectedSession)}
+
+                      {/* Wochendramaturgie / Taktische Schwerpunkte Banner */}
+                      {(selectedSession.learningGoal || selectedSession.principle || selectedSession.dayFunction || selectedSession.methodology) && (
+                        <div className="mb-4 p-4 bg-white rounded-2xl border border-slate-200 shadow-xs max-w-4xl mx-auto font-sans">
+                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                            <Target className="w-3.5 h-3.5 text-emerald-600" /> Taktischer Fokus & Wochendramaturgie
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
+                            {selectedSession.learningGoal && (
+                              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                                <span className="text-[10px] uppercase font-bold text-slate-400 block">Lernziel</span>
+                                <span className="font-semibold text-slate-800">{selectedSession.learningGoal}</span>
+                              </div>
+                            )}
+                            {selectedSession.principle && (
+                              <div className="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200/60">
+                                <span className="text-[10px] uppercase font-bold text-emerald-700 block">Prinzipien</span>
+                                <span className="font-semibold text-emerald-900">{selectedSession.principle}</span>
+                              </div>
+                            )}
+                            {selectedSession.dayFunction && (
+                              <div className="bg-blue-50/60 p-2.5 rounded-xl border border-blue-200/60">
+                                <span className="text-[10px] uppercase font-bold text-blue-700 block">Tagesfunktion</span>
+                                <span className="font-semibold text-blue-900">{selectedSession.dayFunction}</span>
+                              </div>
+                            )}
+                            {selectedSession.methodology && (
+                              <div className="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200/60">
+                                <span className="text-[10px] uppercase font-bold text-purple-700 block">Methodik</span>
+                                <span className="font-semibold text-purple-900">{selectedSession.methodology}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                       {(selectedSession.notes || selectedSession.athleticNotes || selectedSession.goalkeeperNotes) && (
                         <div className="mb-6 space-y-3 max-w-4xl mx-auto font-sans">
                           {selectedSession.notes && (

@@ -10,10 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { UserPlus, Users, Mail, Shield, CheckCircle, Clock, Trash2, ChevronDown, Check, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ClubBrandingManager } from "./ClubBrandingManager";
 
 const ROLE_LABELS: Record<string, string> = {
   superuser: "Superuser",
   admin: "Admin",
+  vereinsadmin: "Vereinsadmin",
   cheftrainer: "Cheftrainer",
   trainer: "Trainer",
   neuanmeldung: "Neuanmeldung"
@@ -138,6 +140,8 @@ export function UserManagement() {
   const [createDirectly, setCreateDirectly] = useState(true);
   const [invitePassword, setInvitePassword] = useState("Start2026!");
   const [inviteName, setInviteName] = useState("");
+  const [inviteTeam, setInviteTeam] = useState("");
+  const [inviteVerein, setInviteVerein] = useState("");
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -155,6 +159,8 @@ export function UserManagement() {
   const [editDisplayName, setEditDisplayName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editRole, setEditRole] = useState<UserRole>("trainer");
+  const [editTeam, setEditTeam] = useState("");
+  const [editVerein, setEditVerein] = useState("");
   const [editLicense, setEditLicense] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editSpecialization, setEditSpecialization] = useState("");
@@ -165,6 +171,8 @@ export function UserManagement() {
       setEditDisplayName(editingUser.displayName || "");
       setEditEmail(editingUser.email || "");
       setEditRole(editingUser.role || "trainer");
+      setEditTeam(editingUser.team || "");
+      setEditVerein(editingUser.verein || "");
       setEditLicense(editingUser.license || "");
       setEditPhone(editingUser.phone || "");
       setEditSpecialization(editingUser.specialization || "");
@@ -176,11 +184,26 @@ export function UserManagement() {
     e.preventDefault();
     if (!editingUser) return;
     try {
+      const trimmedTeam = editTeam.trim();
+      const currentSessionTeams = editingUser.visibleSessionTeams || [];
+      const currentPeriodTeams = editingUser.visiblePeriodizationTeams || [];
+      
+      const newSessionTeams = trimmedTeam && !currentSessionTeams.includes(trimmedTeam)
+        ? [...currentSessionTeams, trimmedTeam]
+        : currentSessionTeams;
+      const newPeriodTeams = trimmedTeam && !currentPeriodTeams.includes(trimmedTeam)
+        ? [...currentPeriodTeams, trimmedTeam]
+        : currentPeriodTeams;
+
       await saveUserProfile({
         ...editingUser,
         displayName: editDisplayName.trim(),
         email: editEmail.trim(),
         role: editRole,
+        team: trimmedTeam || undefined,
+        verein: editVerein.trim() || undefined,
+        visibleSessionTeams: newSessionTeams,
+        visiblePeriodizationTeams: newPeriodTeams,
         license: editLicense.trim(),
         phone: editPhone.trim(),
         specialization: editSpecialization.trim(),
@@ -225,7 +248,9 @@ export function UserManagement() {
           inviteEmail.trim(),
           invitePassword,
           inviteRole,
-          inviteName.trim()
+          inviteName.trim(),
+          inviteTeam.trim() || undefined,
+          inviteVerein.trim() || undefined
         );
         setStatusMessage({
           type: "success",
@@ -234,6 +259,8 @@ export function UserManagement() {
         // Reset fields
         setInviteEmail("");
         setInviteName("");
+        setInviteTeam("");
+        setInviteVerein("");
         setInvitePassword("Start2026!");
       } else {
         await createInvitation({
@@ -409,6 +436,32 @@ export function UserManagement() {
                       onChange={(e) => setInviteName(e.target.value)}
                     />
                   </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Mannschaft / Team</label>
+                      <Input 
+                        type="text"
+                        placeholder="z.B. U19, 1. Herren" 
+                        value={inviteTeam}
+                        onChange={(e) => setInviteTeam(e.target.value)}
+                        list="teams-datalist"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Verein</label>
+                      <Input 
+                        type="text"
+                        placeholder="z.B. FC Musterverein" 
+                        value={inviteVerein}
+                        onChange={(e) => setInviteVerein(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <datalist id="teams-datalist">
+                    {teams.map(t => (
+                      <option key={t.id} value={t.name} />
+                    ))}
+                  </datalist>
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Passwort</label>
                     <Input 
@@ -429,6 +482,7 @@ export function UserManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     {isSuperuser && <SelectItem value="admin">Admin (Vollzugriff)</SelectItem>}
+                    <SelectItem value="vereinsadmin">Vereinsadmin (Vollzugriff)</SelectItem>
                     <SelectItem value="cheftrainer">Cheftrainer (Vollzugriff)</SelectItem>
                     <SelectItem value="trainer">Trainer (Eingeschränkt)</SelectItem>
                     <SelectItem value="neuanmeldung">Neuanmeldung (Ausstehend)</SelectItem>
@@ -498,6 +552,11 @@ export function UserManagement() {
                             Verein: {u.verein}
                           </span>
                         )}
+                        {u.team && (
+                          <span className="text-[10px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-blue-200">
+                            ⚽ Mannschaft: {u.team}
+                          </span>
+                        )}
                         {u.license && (
                           <span className="text-[10px] text-emerald-805 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100">
                             {u.license}
@@ -535,6 +594,7 @@ export function UserManagement() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="vereinsadmin">Vereinsadmin</SelectItem>
                             <SelectItem value="cheftrainer">Cheftrainer</SelectItem>
                             <SelectItem value="trainer">Trainer</SelectItem>
                             <SelectItem value="neuanmeldung">Neuanmeldung</SelectItem>
@@ -583,7 +643,7 @@ export function UserManagement() {
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'cheftrainer' ? (
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Vollzugriff
                         </Badge>
@@ -616,7 +676,7 @@ export function UserManagement() {
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'cheftrainer' ? (
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Vollzugriff
                         </Badge>
@@ -667,7 +727,7 @@ export function UserManagement() {
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'cheftrainer' ? (
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Vollzugriff
                         </Badge>
@@ -748,6 +808,11 @@ export function UserManagement() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Vereins-Branding & Hintergrundbild für Landingpage */}
+      {(isSuperuser || isAdmin) && (
+        <ClubBrandingManager users={users} teams={teams} />
+      )}
 
       {isSuperuser && (
         <Card>
@@ -855,11 +920,40 @@ export function UserManagement() {
                       <SelectContent>
                         <SelectItem value="superuser">Superuser (Vollzugriff + Systemadmin)</SelectItem>
                         <SelectItem value="admin">Admin (Vollzugriff)</SelectItem>
+                        <SelectItem value="vereinsadmin">Vereinsadmin (Vollzugriff)</SelectItem>
                         <SelectItem value="cheftrainer">Cheftrainer (Vollzugriff auf Übungen & Einheiten)</SelectItem>
                         <SelectItem value="trainer">Trainer (Eingeschränkte Sichtbarkeit)</SelectItem>
                         <SelectItem value="neuanmeldung">Neuanmeldung (Ausstehende Freischaltung)</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Haupt-Mannschaft / Team</label>
+                    <Input
+                      type="text"
+                      className="text-xs"
+                      placeholder="z.B. U19, U17, 1. Herren"
+                      value={editTeam}
+                      onChange={(e) => setEditTeam(e.target.value)}
+                      list="edit-teams-datalist"
+                    />
+                    <datalist id="edit-teams-datalist">
+                      {teams.map(t => (
+                        <option key={t.id} value={t.name} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Verein</label>
+                    <Input
+                      type="text"
+                      className="text-xs"
+                      placeholder="z.B. FC Musterverein"
+                      value={editVerein}
+                      onChange={(e) => setEditVerein(e.target.value)}
+                    />
                   </div>
 
                   <div className="space-y-1.5">

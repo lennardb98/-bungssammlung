@@ -15,7 +15,8 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Copy
+  Copy,
+  Link2
 } from "lucide-react";
 
 interface PeriodizationCardsViewProps {
@@ -40,6 +41,8 @@ interface PeriodizationCardsViewProps {
   handleDeleteDay: (weekId: string, dayId: string) => void;
   setViewingSession: (session: TrainingSession) => void;
   handleApplyTemplateToAllWeeks: () => void;
+  onOpenNLZCockpit?: (weekId: string) => void;
+  onLinkSession?: (weekId: string, dayId: string) => void;
 }
 
 export const PeriodizationCardsView: React.FC<PeriodizationCardsViewProps> = ({
@@ -62,7 +65,9 @@ export const PeriodizationCardsView: React.FC<PeriodizationCardsViewProps> = ({
   setIsEditDayModalOpen,
   handleDeleteDay,
   setViewingSession,
-  handleApplyTemplateToAllWeeks
+  handleApplyTemplateToAllWeeks,
+  onOpenNLZCockpit,
+  onLinkSession
 }) => {
   return (
     <div className="space-y-6">
@@ -129,15 +134,10 @@ export const PeriodizationCardsView: React.FC<PeriodizationCardsViewProps> = ({
             <div className="bg-slate-50 border-b border-slate-200/80 p-4 sm:p-5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="bg-slate-900 text-white font-mono font-black text-xs px-3 py-1.5 rounded-xl shadow-xs">
-                    Woche {week.weekNumber}
+                  <span className="bg-[#0b2240] text-white font-mono font-black text-xs px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                    KW {weekIsoWeek || week.calendarWeek || week.weekNumber}
                   </span>
-                  {weekIsoWeek && (
-                    <span className="bg-emerald-700 text-white font-mono font-bold text-xs px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                      KW {weekIsoWeek}
-                    </span>
-                  )}
                   {matchedPhase && (
                     <Badge
                       variant="outline"
@@ -155,6 +155,17 @@ export const PeriodizationCardsView: React.FC<PeriodizationCardsViewProps> = ({
 
                 {/* Schnellaktionen der Woche */}
                 <div className="flex items-center gap-2 shrink-0 print:hidden">
+                  {onOpenNLZCockpit && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onOpenNLZCockpit(week.id)}
+                      className="h-8 bg-purple-600 hover:bg-purple-700 text-xs text-white font-extrabold px-3 rounded-xl gap-1.5 cursor-pointer shadow-xs"
+                      title="NLZ Emsland Trainingswochenplan Cockpit öffnen"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" /> NLZ Cockpit
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -449,33 +460,55 @@ export const PeriodizationCardsView: React.FC<PeriodizationCardsViewProps> = ({
                           )}
 
                           {/* Verknüpfte Trainingseinheiten */}
-                          {day.linkedSessionIds && day.linkedSessionIds.length > 0 && (
-                            <div className="pt-1">
-                              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                                Verknüpfte Einheiten:
-                              </div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {day.linkedSessionIds.map((sessionId) => {
-                                  const sObj = sessions.find((s) => s.id === sessionId);
-                                  return (
+                          {(() => {
+                            // Find all sessions matching this day (explicitly linked OR date matching, strictly scoped to plan team)
+                            const planTeamClean = (activePlan?.team || "").trim().toLowerCase();
+                            const daySessions = sessions.filter(s => {
+                              // If plan has a team, session must match that team
+                              if (planTeamClean && planTeamClean !== "all") {
+                                const sTeamClean = (s.team || "").trim().toLowerCase();
+                                if (sTeamClean !== planTeamClean) {
+                                  return false;
+                                }
+                              }
+                              if (day.sessionIds && day.sessionIds.includes(s.id)) return true;
+                              if (day.linkedSessionIds && day.linkedSessionIds.includes(s.id)) return true;
+                              if (s.periodizationLink) {
+                                if (s.periodizationLink.dayId && s.periodizationLink.dayId === day.id) return true;
+                                if (s.periodizationLink.weekId === week.id && s.periodizationLink.dayName === day.dayName) return true;
+                                if (s.periodizationLink.weekNumber === week.weekNumber && s.periodizationLink.dayName === day.dayName) return true;
+                              }
+                              if (rawDate && s.date && rawDate === s.date) return true;
+                              return false;
+                            });
+
+                            if (daySessions.length === 0) return null;
+
+                            return (
+                              <div className="pt-1">
+                                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                                  <Calendar className="w-3 h-3 text-purple-600" />
+                                  Verknüpfte Einheiten:
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {daySessions.map((sObj) => (
                                     <button
-                                      key={sessionId}
+                                      key={sObj.id}
                                       type="button"
-                                      onClick={() => {
-                                        if (sObj) setViewingSession(sObj);
-                                      }}
-                                      className="inline-flex items-center gap-1 text-[11px] font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 px-2 py-1 rounded-lg cursor-pointer transition-colors"
+                                      onClick={() => setViewingSession(sObj)}
+                                      className="inline-flex items-center gap-1 text-[11px] font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 px-2 py-1 rounded-lg cursor-pointer transition-colors shadow-2xs group"
+                                      title={`Trainingseinheit "${sObj.title}" ansehen`}
                                     >
-                                      <Calendar className="w-3 h-3 text-purple-600" />
+                                      <Calendar className="w-3 h-3 text-purple-600 group-hover:scale-110 transition-transform" />
                                       <span className="truncate max-w-[150px]">
-                                        {sObj?.title || `Einheit #${sessionId.substring(0, 4)}`}
+                                        {sObj.title}
                                       </span>
                                     </button>
-                                  );
-                                })}
+                                  ))}
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                         </div>
 
                         {/* Tageskarte Fußzeile mit Aktionen */}
@@ -489,6 +522,19 @@ export const PeriodizationCardsView: React.FC<PeriodizationCardsViewProps> = ({
                             <Plus className="w-3.5 h-3.5" />
                             Einheit planen
                           </Button>
+
+                          {onLinkSession && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onLinkSession(week.id, day.id)}
+                              className="h-8 border-purple-200 hover:bg-purple-50 text-purple-700 font-bold text-xs px-2.5 rounded-xl gap-1 cursor-pointer"
+                              title="Bestehende Einheit aus Datenbank verknüpfen"
+                            >
+                              <Link2 className="w-3.5 h-3.5 text-purple-600" />
+                            </Button>
+                          )}
 
                           <div className="flex items-center gap-1">
                             <Button
