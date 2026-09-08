@@ -3496,7 +3496,34 @@ export function PeriodizationTab({
                                           <button
                                             key={s.id}
                                             type="button"
-                                            onClick={() => setViewingSession(s)}
+                                            onClick={() => {
+                                              const enriched: TrainingSession = {
+                                                ...s,
+                                                dayFunction: s.dayFunction || day.dayFunction,
+                                                learningGoal: s.learningGoal || day.learningGoal || (day as any).dailyGoal || (day as any).focus || week.learningGoal || week.tacticalFocus,
+                                                gamePhase: s.gamePhase || day.gamePhase || week.gamePhase,
+                                                principle: s.principle || day.principle || week.principle || (Array.isArray(week.weeklyGoalDetails?.principles) ? week.weeklyGoalDetails.principles.join(", ") : undefined),
+                                                methodology: s.methodology || day.methodology || week.methodology,
+                                                intensity: s.intensity || day.intensity,
+                                                cognitiveLoad: s.cognitiveLoad || day.cognitiveLoad,
+                                                videoInput: s.videoInput || day.videoInput,
+                                                coachTeam: s.coachTeam || day.coachTeam,
+                                                athletics: s.athletics || day.athletics || (day as any).specialistInput,
+                                                goalkeeper: s.goalkeeper || day.goalkeeper,
+                                                playerCount: s.playerCount || day.playerCount,
+                                                pitch: s.pitch || day.pitch,
+                                                durationMinutes: s.durationMinutes || day.durationMinutes || 90,
+                                                periodizationLink: s.periodizationLink || {
+                                                  planId: activePlan?.id || "",
+                                                  weekId: week.id,
+                                                  dayId: day.id,
+                                                  weekNumber: week.weekNumber,
+                                                  calendarWeek: week.calendarWeek ? String(week.calendarWeek) : undefined,
+                                                  dayName: day.dayName
+                                                }
+                                              };
+                                              setViewingSession(enriched);
+                                            }}
                                             className="text-left font-bold text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-lg block truncate max-w-[135px] transition-colors cursor-pointer"
                                             title={`Klicken für Vorschau: ${s.title}`}
                                           >

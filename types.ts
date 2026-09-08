@@ -81,9 +81,10 @@ export interface TrainingSession {
   periodizationLink?: {
     planId: string;
     weekId: string;
-    dayId: string;
+    dayId?: string;
     weekNumber: number;
-    dayName: string;
+    dayName?: string;
+    calendarWeek?: string;
   };
 }
 

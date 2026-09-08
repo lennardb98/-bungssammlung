@@ -668,8 +668,14 @@ function AppContent() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-4 md:p-10">
-        <div className="max-w-5xl mx-auto">
+      <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-8 lg:p-10">
+        <div className={`mx-auto w-full transition-all duration-200 ${
+          activeTab === "periodization"
+            ? "max-w-[1920px] 2xl:max-w-[2200px] px-1 sm:px-3"
+            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams" || activeTab === "squad"
+            ? "max-w-7xl 2xl:max-w-[1750px]"
+            : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
+        }`}>
           {activeTab === "overview" && (
             <LandingPageTab 
               onNavigateTab={handleTabChange}

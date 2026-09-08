@@ -1,10 +1,10 @@
-import React, { useEffect, useState, Component, ErrorInfo, ReactNode } from 'react';
-import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync } from '@/lib/db';
-import { Exercise, TrainingSession, UserProfile } from '@/types';
+import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
+import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
+import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
 import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
@@ -43,6 +43,100 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   const [copied, setCopied] = useState(false);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [selectedFrames, setSelectedFrames] = useState<Record<string, number | 'all'>>({});
+  const [linkedPlan, setLinkedPlan] = useState<PeriodizationPlan | null>(null);
+
+  useEffect(() => {
+    const planId = session?.periodizationLink?.planId;
+    if (planId && !linkedPlan) {
+      getPeriodizationPlanDocByIdAsync(planId)
+        .then((p) => {
+          if (p) setLinkedPlan(p);
+        })
+        .catch(() => {
+          // Graceful fallback if unauthenticated guest or permission denied
+        });
+    }
+  }, [session?.periodizationLink?.planId, linkedPlan]);
+
+  // Resolve linked week & day if periodization link is present
+  const linkedWeek = useMemo(() => {
+    if (!linkedPlan || !session?.periodizationLink) return null;
+    return (
+      (linkedPlan.weeks || []).find(
+        (w) =>
+          w.id === session.periodizationLink?.weekId ||
+          w.weekNumber === session.periodizationLink?.weekNumber
+      ) || null
+    );
+  }, [linkedPlan, session?.periodizationLink]);
+
+  const linkedDay = useMemo(() => {
+    if (!linkedWeek || !session?.periodizationLink) return null;
+    return (
+      (linkedWeek.trainingDays || []).find(
+        (d) =>
+          d.id === session.periodizationLink?.dayId ||
+          d.dayName === session.periodizationLink?.dayName
+      ) || null
+    );
+  }, [linkedWeek, session?.periodizationLink]);
+
+  // Dramaturgy fields with comprehensive fallbacks
+  const learningGoal = session?.learningGoal || linkedDay?.learningGoal || (linkedDay as any)?.dailyGoal || (linkedDay as any)?.focus || linkedWeek?.learningGoal || linkedWeek?.tacticalFocus;
+  const dayFunction = session?.dayFunction || linkedDay?.dayFunction;
+  const gamePhase = session?.gamePhase || linkedDay?.gamePhase || linkedWeek?.gamePhase;
+  const principle = session?.principle || linkedDay?.principle || linkedWeek?.principle || (Array.isArray(linkedWeek?.weeklyGoalDetails?.principles) ? linkedWeek.weeklyGoalDetails.principles.join(", ") : undefined);
+  const methodology = session?.methodology || linkedDay?.methodology || linkedWeek?.methodology;
+  const intensity = session?.intensity || linkedDay?.intensity;
+  const cognitiveLoad = session?.cognitiveLoad || linkedDay?.cognitiveLoad;
+  const pitch = session?.pitch || linkedDay?.pitch;
+  const playerCount = session?.playerCount || linkedDay?.playerCount;
+  const coachTeam = session?.coachTeam || linkedDay?.coachTeam;
+  const videoInput = session?.videoInput || linkedDay?.videoInput;
+  const plannedDuration = session?.durationMinutes || linkedDay?.durationMinutes;
+  const athletics = session?.athletics || linkedDay?.athletics || (linkedDay as any)?.specialistInput || session?.athleticNotes;
+  const goalkeeper = session?.goalkeeper || linkedDay?.goalkeeper || session?.goalkeeperNotes;
+  const tacticalFocus = linkedWeek?.tacticalFocus;
+  const planTitle = linkedPlan?.title;
+
+  // Week and day identification
+  const calendarWeek = session?.periodizationLink?.calendarWeek || linkedWeek?.calendarWeek || (session?.periodizationLink?.weekNumber ? String(session.periodizationLink.weekNumber) : undefined);
+  const dayName = session?.periodizationLink?.dayName || linkedDay?.dayName;
+  const weekNumber = session?.periodizationLink?.weekNumber || linkedWeek?.weekNumber;
+
+  const hasDramaturgy = Boolean(
+    learningGoal ||
+    dayFunction ||
+    gamePhase ||
+    principle ||
+    methodology ||
+    intensity ||
+    cognitiveLoad ||
+    pitch ||
+    playerCount ||
+    coachTeam ||
+    videoInput ||
+    plannedDuration ||
+    session?.periodizationLink
+  );
+
+  const getIntensityBadge = (val?: string) => {
+    if (!val) return null;
+    const lower = val.toLowerCase();
+    if (lower.includes('high') || lower.includes('hoch')) {
+      return { label: 'Hoch (High)', className: 'bg-red-50 text-red-700 border-red-200' };
+    }
+    if (lower.includes('medium') || lower.includes('mittel')) {
+      return { label: 'Mittel (Medium)', className: 'bg-amber-50 text-amber-700 border-amber-200' };
+    }
+    if (lower.includes('low') || lower.includes('niedrig') || lower.includes('gering')) {
+      return { label: 'Gering (Low)', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    }
+    if (lower.includes('recovery') || lower.includes('reg') || lower.includes('erholung')) {
+      return { label: 'Regeneration', className: 'bg-blue-50 text-blue-700 border-blue-200' };
+    }
+    return { label: val, className: 'bg-slate-100 text-slate-700 border-slate-200' };
+  };
 
   useEffect(() => {
     if (sessionData) {
@@ -215,18 +309,205 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
 
         <Card className="border-emerald-100 shadow-sm print:shadow-none print:border-none print:bg-white">
           <CardHeader className="bg-emerald-50/50 border-b border-emerald-100 pb-6 print:pb-4 print:bg-white print:border-b-2 print:border-emerald-250">
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
               <div>
-                <CardTitle className="text-2xl text-emerald-950 print:text-xl">{typeof session.title === 'string' ? session.title : 'Trainingseinheit'}</CardTitle>
-                <div className="flex gap-4 mt-2 text-sm text-emerald-700 print:text-xs">
-                  {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {session.date}</span>}
-                  {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {session.team}</span>}
-                  {(totalDuration as number) > 0 && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {totalDuration} Min.</span>}
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  {(calendarWeek || weekNumber) && (
+                    <span className="inline-flex items-center gap-1 font-extrabold text-xs bg-emerald-800 text-white px-2.5 py-0.5 rounded-md shadow-2xs">
+                      KW {calendarWeek || weekNumber}{dayName ? ` • ${dayName}` : ''}
+                    </span>
+                  )}
+                  {planTitle && (
+                    <span className="text-xs font-bold text-emerald-800/80 bg-emerald-100/70 px-2 py-0.5 rounded-md">
+                      📋 {planTitle}
+                    </span>
+                  )}
+                  {dayFunction && (
+                    <span className="text-xs font-bold text-slate-800 bg-white border border-slate-200 px-2 py-0.5 rounded-md shadow-2xs">
+                      {dayFunction}
+                    </span>
+                  )}
                 </div>
+                <CardTitle className="text-2xl text-emerald-950 print:text-xl font-black">{typeof session.title === 'string' ? session.title : 'Trainingseinheit'}</CardTitle>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-sm text-emerald-700 print:text-xs">
+                  {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1 font-semibold"><Calendar className="w-4 h-4 text-emerald-600" /> {session.date}</span>}
+                  {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1 font-semibold"><Users className="w-4 h-4 text-emerald-600" /> {session.team}</span>}
+                  {(totalDuration as number) > 0 && <span className="flex items-center gap-1 font-semibold"><Clock className="w-4 h-4 text-emerald-600" /> {totalDuration} Min. {plannedDuration && Number(plannedDuration) !== totalDuration ? `(Soll: ${plannedDuration} Min.)` : ''}</span>}
+                  {pitch && <span className="flex items-center gap-1 font-semibold"><MapPin className="w-4 h-4 text-emerald-600" /> {pitch}</span>}
+                  {playerCount && <span className="flex items-center gap-1 font-semibold"><Users className="w-4 h-4 text-emerald-600" /> {playerCount} Spieler</span>}
+                </div>
+              </div>
+
+              {/* Intensity and Cognitive Badges in Header */}
+              <div className="flex sm:flex-col items-end gap-1.5 shrink-0 print:hidden">
+                {intensity && getIntensityBadge(intensity) && (
+                  <span className={`text-xs font-black px-3 py-1 rounded-full border shadow-2xs ${getIntensityBadge(intensity)!.className}`}>
+                    ⚡ Belastung: {getIntensityBadge(intensity)!.label}
+                  </span>
+                )}
+                {cognitiveLoad && (
+                  <span className="text-xs font-black px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
+                    🧠 Kognitiv: {cognitiveLoad}
+                  </span>
+                )}
               </div>
             </div>
           </CardHeader>
-          <CardContent className="pt-6 space-y-8 print:space-y-4 print:pt-4">
+          <CardContent className="pt-6 space-y-6 print:space-y-4 print:pt-4">
+            {/* WOCHENDRAMATURGIE & METHODIK */}
+            {hasDramaturgy && (
+              <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4 font-sans print:p-3 print:shadow-none print:break-inside-avoid print:border-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
+                      <ClipboardList className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-slate-800 tracking-tight flex items-center gap-2">
+                        Wochendramaturgie & Methodik
+                      </h3>
+                      {(calendarWeek || dayName || planTitle) && (
+                        <p className="text-[11px] font-semibold text-emerald-700">
+                          {planTitle && <span>{planTitle} • </span>}
+                          {(calendarWeek || weekNumber) && <span>KW {calendarWeek || weekNumber}</span>}
+                          {(calendarWeek || weekNumber) && dayName && <span> • </span>}
+                          {dayName && <span>{dayName}</span>}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {dayFunction && (
+                      <span className="text-xs font-black px-2.5 py-1 rounded-full bg-slate-900 text-white shadow-2xs">
+                        📋 {dayFunction}
+                      </span>
+                    )}
+                    {intensity && getIntensityBadge(intensity) && (
+                      <span className={`text-xs font-black px-2.5 py-1 rounded-full border ${getIntensityBadge(intensity)!.className}`}>
+                        ⚡ {getIntensityBadge(intensity)!.label}
+                      </span>
+                    )}
+                    {cognitiveLoad && (
+                      <span className="text-xs font-black px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                        🧠 Kognitiv: {cognitiveLoad}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Taktische Ausrichtung & Leitplanken (4-Grid / 2-Grid) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {learningGoal && (
+                    <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 text-emerald-600" />
+                        Lernziel / Trainingsziel
+                      </div>
+                      <p className="text-xs font-bold text-emerald-950 leading-relaxed">
+                        {learningGoal}
+                      </p>
+                    </div>
+                  )}
+
+                  {gamePhase && (
+                    <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                        <RefreshCcw className="w-3.5 h-3.5 text-blue-600" />
+                        Spielphase & Schwerpunkt
+                      </div>
+                      <p className="text-xs font-bold text-blue-950 leading-relaxed">
+                        {gamePhase}
+                      </p>
+                    </div>
+                  )}
+
+                  {principle && (
+                    <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                        <Compass className="w-3.5 h-3.5 text-indigo-600" />
+                        Taktische Prinzipien
+                      </div>
+                      <p className="text-xs font-bold text-indigo-950 leading-relaxed">
+                        {principle}
+                      </p>
+                    </div>
+                  )}
+
+                  {methodology && (
+                    <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                        <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+                        Methodische Hinweise & Formen
+                      </div>
+                      <p className="text-xs font-bold text-amber-950 leading-relaxed">
+                        {methodology}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Rahmenbedingungen Matrix */}
+                {(pitch || playerCount || coachTeam || plannedDuration || videoInput) && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
+                    {pitch && (
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">📍 Platz</span>
+                        <span className="text-xs font-extrabold text-slate-800">{pitch}</span>
+                      </div>
+                    )}
+                    {plannedDuration && (
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">⏱ Geplante Dauer</span>
+                        <span className="text-xs font-extrabold text-slate-800">{plannedDuration} Min.</span>
+                      </div>
+                    )}
+                    {playerCount && (
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">👥 Spieler</span>
+                        <span className="text-xs font-extrabold text-slate-800">{playerCount}</span>
+                      </div>
+                    )}
+                    {coachTeam && (
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">👥 Trainerteam</span>
+                        <span className="text-xs font-extrabold text-slate-800">{coachTeam}</span>
+                      </div>
+                    )}
+                    {videoInput && (
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">📹 Video-Input</span>
+                        <span className="text-xs font-extrabold text-slate-800">{videoInput}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Spezialtrainer & Begleitende Inhalte */}
+                {(athletics || goalkeeper) && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+                    {athletics && (
+                      <div className="bg-teal-50/70 border border-teal-200/70 rounded-xl p-2.5 flex items-start gap-2">
+                        <Activity className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
+                        <div>
+                          <span className="text-[10px] font-extrabold text-teal-800 uppercase tracking-wider block">🏃 Athletik-Input</span>
+                          <span className="text-xs font-bold text-teal-950">{athletics}</span>
+                        </div>
+                      </div>
+                    )}
+                    {goalkeeper && (
+                      <div className="bg-purple-50/70 border border-purple-200/70 rounded-xl p-2.5 flex items-start gap-2">
+                        <Shield className="w-4 h-4 text-purple-700 mt-0.5 shrink-0" />
+                        <div>
+                          <span className="text-[10px] font-extrabold text-purple-800 uppercase tracking-wider block">🧤 Torwart-Input</span>
+                          <span className="text-xs font-bold text-purple-950">{goalkeeper}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {(() => {
               const cd = getCategoryDurations(session, exercises);
               const totalCd = (Number(cd.aufwaermen || 0) + Number(cd.athletik || 0) + Number(cd.spielen || 0) + Number(cd.ueben || 0));

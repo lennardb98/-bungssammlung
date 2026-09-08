@@ -674,7 +674,60 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
         <div class="field-tag">Elemente</div>
         <div class="field-value">${(session.exerciseIds || []).length} Übungen</div>
       </div>
+      ${session.pitch ? `
+      <div>
+        <div class="field-tag">Platz</div>
+        <div class="field-value">${session.pitch}</div>
+      </div>` : ''}
+      ${session.playerCount ? `
+      <div>
+        <div class="field-tag">Spieler</div>
+        <div class="field-value">${session.playerCount}</div>
+      </div>` : ''}
     </div>
+
+    ${(session.learningGoal || session.dayFunction || session.gamePhase || session.principle || session.methodology || session.intensity || session.cognitiveLoad || session.athletics || session.goalkeeper) ? `
+    <div class="card-section" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; margin-bottom: 2rem; padding: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <h3 class="section-title" style="margin: 0; color: #0f172a; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
+          📋 Wochendramaturgie & Methodik
+          ${session.periodizationLink?.calendarWeek ? `<span style="font-size: 0.75rem; font-weight: 700; color: #065f46; background: #d1fae5; padding: 0.15rem 0.5rem; border-radius: 0.25rem;">KW ${session.periodizationLink.calendarWeek}${session.periodizationLink.dayName ? ' • ' + session.periodizationLink.dayName : ''}</span>` : ''}
+        </h3>
+        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+          ${session.dayFunction ? `<span style="background: #0f172a; color: white; font-weight: 700; font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 9999px;">${session.dayFunction}</span>` : ''}
+          ${session.intensity ? `<span style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; font-weight: 700; font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 9999px;">⚡ ${session.intensity}</span>` : ''}
+          ${session.cognitiveLoad ? `<span style="background: #faf5ff; color: #6b21a8; border: 1px solid #e9d5ff; font-weight: 700; font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 9999px;">🧠 Kognitiv: ${session.cognitiveLoad}</span>` : ''}
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem;">
+        ${session.learningGoal ? `
+        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 0.75rem; padding: 0.75rem;">
+          <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #065f46; margin-bottom: 0.25rem;">🎯 Lernziel / Trainingsziel</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: #022c22;">${session.learningGoal}</div>
+        </div>` : ''}
+        ${session.gamePhase ? `
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.75rem; padding: 0.75rem;">
+          <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #1e40af; margin-bottom: 0.25rem;">🔄 Spielphase & Schwerpunkt</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: #172554;">${session.gamePhase}</div>
+        </div>` : ''}
+        ${session.principle ? `
+        <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 0.75rem; padding: 0.75rem;">
+          <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #3730a3; margin-bottom: 0.25rem;">🧭 Taktische Prinzipien</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: #1e1b4b;">${session.principle}</div>
+        </div>` : ''}
+        ${session.methodology ? `
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 0.75rem; padding: 0.75rem;">
+          <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #92400e; margin-bottom: 0.25rem;">💡 Methodik & Spielformen</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: #451a03;">${session.methodology}</div>
+        </div>` : ''}
+      </div>
+      ${(session.videoInput || session.athletics || session.goalkeeper) ? `
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem; margin-top: 0.75rem;">
+        ${session.videoInput ? `<div style="font-size: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem;"><strong>📹 Video:</strong> ${session.videoInput}</div>` : ''}
+        ${session.athletics ? `<div style="font-size: 0.8rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 0.5rem;"><strong>🏃 Athletik:</strong> ${session.athletics}</div>` : ''}
+        ${session.goalkeeper ? `<div style="font-size: 0.8rem; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 0.5rem; padding: 0.5rem;"><strong>🧤 Torwart:</strong> ${session.goalkeeper}</div>` : ''}
+      </div>` : ''}
+    </div>` : ''}
 
     <div class="card-section" style="background-color: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 2rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 0.5rem; margin-bottom: 1rem;">

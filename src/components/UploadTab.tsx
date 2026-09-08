@@ -8,11 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
 import { saveExercise, subscribeToExercises } from "@/lib/db";
-import { UploadCloud, Save, Wand2, Loader2, Check, X as CloseIcon, ClipboardList } from "lucide-react";
+import { UploadCloud, Save, Wand2, Loader2, Check, X as CloseIcon, ClipboardList, Target } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { useAuth } from "./AuthProvider";
 import { optimizeExerciseDescription } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
+import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 
 export function UploadTab() {
@@ -218,12 +219,15 @@ export function UploadTab() {
             <GamePhaseSelect value={phase} onChange={setPhase} placeholder="Spielphase & Unterphasen wählen..." />
           </div>
           <div className="space-y-2">
-            <Label>Prinzip(ien)</Label>
-            <MultiSelectCombobox 
-              options={existingPrinciples} 
+            <Label className="flex items-center gap-1.5 font-bold text-slate-800">
+              <Target className="w-4 h-4 text-blue-600" />
+              Prinzip(ien)
+            </Label>
+            <PrincipleSelect 
+              multiple
               selectedValues={principles} 
               onValuesChange={setPrinciples} 
-              placeholder="z.B. Tiefe vor Breite" 
+              placeholder="Taktische Prinzipien nach Spielphasen wählen..." 
             />
           </div>
           <div className="space-y-2">

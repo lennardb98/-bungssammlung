@@ -113,15 +113,6 @@ export const COCKPIT_PRINT_MODULES: CockpitPrintModuleItem[] = [
     icon: <Compass className="w-4 h-4 text-indigo-600" />,
   },
   {
-    id: "moduleG",
-    badge: "G",
-    badgeColor: "bg-rose-100 text-rose-900 border-rose-300",
-    name: "Modul G: Spielform der Woche (Master-Übung)",
-    category: "training",
-    description: "Exemplarische Spielform mit Taktikskizze, Organisation & Coachingpunkten",
-    icon: <Sparkles className="w-4 h-4 text-rose-600" />,
-  },
-  {
     id: "moduleH",
     badge: "H",
     badgeColor: "bg-slate-200 text-slate-900 border-slate-400",
@@ -138,7 +129,7 @@ export const COCKPIT_PRINT_PRESETS = [
     label: "Alle Module (Vollständig)",
     icon: "🌟",
     moduleIds: COCKPIT_PRINT_MODULES.map((m) => m.id),
-    description: "Kompletter offizieller Wochenplan mit allen Bereichen A bis H",
+    description: "Kompletter offizieller Wochenplan mit allen Bereichen A bis F und H",
   },
   {
     id: "compact",
@@ -169,11 +160,11 @@ export const COCKPIT_PRINT_PRESETS = [
     description: "Fokus auf Einzelförderung, Athletik, Torwarttrainer und Staff",
   },
   {
-    id: "training_exercise",
-    label: "Trainingssteuerung & Spielform (B + E + G)",
+    id: "training_focus",
+    label: "Trainingssteuerung (B + E)",
     icon: "⚽",
-    moduleIds: ["header", "moduleB", "moduleE", "moduleG"],
-    description: "Wochenziel, Tagesverlauf und Spielform mit Taktikskizze",
+    moduleIds: ["header", "moduleB", "moduleE"],
+    description: "Wochenziel und Tagesverlauf der Trainingswoche",
   },
 ];
 

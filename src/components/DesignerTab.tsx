@@ -17,6 +17,7 @@ import { Exercise, UserProfile } from "@/types";
 import { generateFrameImages } from "@/lib/canvasUtils";
 import { checkTextQuality, optimizeExerciseDescription } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
+import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 
 interface DesignerTabProps {
@@ -638,8 +639,16 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Spielprinzip(ien)</Label>
-                  <MultiSelectCombobox options={existingPrinciples} selectedValues={principles} onValuesChange={setPrinciples} placeholder="Wählen..." />
+                  <Label className="flex items-center gap-1.5 font-bold text-slate-800">
+                    <Target className="w-4 h-4 text-blue-600" />
+                    Spielprinzip(ien)
+                  </Label>
+                  <PrincipleSelect 
+                    multiple 
+                    selectedValues={principles} 
+                    onValuesChange={setPrinciples} 
+                    placeholder="Taktische Prinzipien wählen..." 
+                  />
                 </div>
               </div>
 

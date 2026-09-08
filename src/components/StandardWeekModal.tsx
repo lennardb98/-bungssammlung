@@ -35,6 +35,7 @@ import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { WeeklyTrainingDay, MesoWeek, CustomWeeklyTemplate } from "../../types";
+import { NLZ_LEISTUNGSBEREICH_PRESETS, NLZ_WINTERPLATZ_HINWEIS } from "../lib/nlzWeeklyTemplates";
 
 const WEEKDAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
@@ -150,14 +151,7 @@ export const DEFAULT_7DAY_TRAINING_DAYS: WeeklyTrainingDay[] = [
   }
 ];
 
-export const BUILT_IN_STANDARD_PRESETS: Array<{
-  id: string;
-  name: string;
-  badge: string;
-  icon: string;
-  description: string;
-  days: WeeklyTrainingDay[];
-}> = [];
+export const BUILT_IN_STANDARD_PRESETS = NLZ_LEISTUNGSBEREICH_PRESETS;
 
 const LOCAL_STORAGE_CUSTOM_TEMPLATES_KEY = "nlz_custom_weekly_templates";
 
@@ -266,9 +260,14 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
         setDraftDays(JSON.parse(JSON.stringify(currentWeek.trainingDays)));
       }
     } else {
-      const custom = combinedCustomTemplates.find((c) => c.id === presetId);
-      if (custom) {
-        setDraftDays(JSON.parse(JSON.stringify(custom.days)));
+      const builtIn = BUILT_IN_STANDARD_PRESETS.find((b) => b.id === presetId);
+      if (builtIn) {
+        setDraftDays(JSON.parse(JSON.stringify(builtIn.days)));
+      } else {
+        const custom = combinedCustomTemplates.find((c) => c.id === presetId);
+        if (custom) {
+          setDraftDays(JSON.parse(JSON.stringify(custom.days)));
+        }
       }
     }
   };
@@ -518,6 +517,40 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 </div>
               ))}
             </div>
+
+            {/* Active Built-in Preset Information Card */}
+            {(() => {
+              const activeBuiltIn = BUILT_IN_STANDARD_PRESETS.find((p) => p.id === activePresetTab);
+              if (!activeBuiltIn) return null;
+              return (
+                <div className="mt-3 p-3.5 bg-slate-900 text-white rounded-xl border border-slate-700 shadow-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 uppercase tracking-wide">
+                        {activeBuiltIn.badge}
+                      </Badge>
+                      <h4 className="text-sm font-black text-white">{activeBuiltIn.name}</h4>
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-md border border-white/10">
+                      Rhythmus: {activeBuiltIn.matchdayRhythm}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {activeBuiltIn.description}
+                  </p>
+                  {/* Winterbetrieb Notice */}
+                  <div className="pt-2 border-t border-slate-800 flex items-start gap-2 text-[11px] text-sky-200 bg-sky-950/40 p-2.5 rounded-lg border border-sky-800/40">
+                    <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <strong className="font-black text-sky-300">Hinweis Winterbetrieb (begrenzte Platzverhältnisse):</strong>
+                      <p className="text-slate-300 leading-normal">
+                        {NLZ_WINTERPLATZ_HINWEIS}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* 2. SECTION: EDITABLE 7-DAY DRAMATURGY PREVIEW */}
