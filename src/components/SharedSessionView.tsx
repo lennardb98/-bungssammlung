@@ -82,6 +82,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   }, [linkedWeek, session?.periodizationLink]);
 
   // Dramaturgy fields with comprehensive fallbacks
+  const weeklyGoal = session?.weeklyGoal || session?.periodizationLink?.weeklyGoal || (typeof linkedWeek?.weeklyGoal === 'string' ? linkedWeek.weeklyGoal : linkedWeek?.weeklyGoal?.goalDescription) || linkedWeek?.learningGoal;
   const learningGoal = session?.learningGoal || linkedDay?.learningGoal || (linkedDay as any)?.dailyGoal || (linkedDay as any)?.focus || linkedWeek?.learningGoal || linkedWeek?.tacticalFocus;
   const dayFunction = session?.dayFunction || linkedDay?.dayFunction;
   const gamePhase = session?.gamePhase || linkedDay?.gamePhase || linkedWeek?.gamePhase;
@@ -105,6 +106,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   const weekNumber = session?.periodizationLink?.weekNumber || linkedWeek?.weekNumber;
 
   const hasDramaturgy = Boolean(
+    weeklyGoal ||
     learningGoal ||
     dayFunction ||
     gamePhase ||
@@ -328,7 +330,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                     </span>
                   )}
                 </div>
-                <CardTitle className="text-2xl text-emerald-950 print:text-xl font-black">{typeof session.title === 'string' ? session.title : 'Trainingseinheit'}</CardTitle>
+                <CardTitle className="text-2xl text-emerald-950 print:text-xl font-black">{session.team ? `${session.team} – Training` : (typeof session.title === 'string' && session.title ? session.title : 'Trainingseinheit')}</CardTitle>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-sm text-emerald-700 print:text-xs">
                   {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1 font-semibold"><Calendar className="w-4 h-4 text-emerald-600" /> {session.date}</span>}
                   {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1 font-semibold"><Users className="w-4 h-4 text-emerald-600" /> {session.team}</span>}
@@ -396,59 +398,62 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                   </div>
                 </div>
 
-                {/* Taktische Ausrichtung & Leitplanken (4-Grid / 2-Grid) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {learningGoal && (
-                    <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                        <Target className="w-3.5 h-3.5 text-emerald-600" />
-                        Lernziel / Trainingsziel
-                      </div>
-                      <p className="text-xs font-bold text-emerald-950 leading-relaxed">
-                        {learningGoal}
-                      </p>
+                {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
+                {weeklyGoal && (
+                  <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 text-emerald-600" />
+                      Übergeordnetes Ziel der Woche
                     </div>
-                  )}
+                    <p className="text-xs sm:text-[13px] font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                      {weeklyGoal}
+                    </p>
+                  </div>
+                )}
 
-                  {gamePhase && (
-                    <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
-                        <RefreshCcw className="w-3.5 h-3.5 text-blue-600" />
-                        Spielphase & Schwerpunkt
+                {/* Taktische Ausrichtung & Leitplanken (Grid) */}
+                {(gamePhase || principle || methodology) && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {gamePhase && (
+                      <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                          <RefreshCcw className="w-3.5 h-3.5 text-blue-600" />
+                          Spielphase & Schwerpunkt
+                        </div>
+                        <p className="text-xs font-bold text-blue-950 leading-relaxed">
+                          {gamePhase}
+                        </p>
                       </div>
-                      <p className="text-xs font-bold text-blue-950 leading-relaxed">
-                        {gamePhase}
-                      </p>
-                    </div>
-                  )}
+                    )}
 
-                  {principle && (
-                    <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
-                        <Compass className="w-3.5 h-3.5 text-indigo-600" />
-                        Taktische Prinzipien
+                    {principle && (
+                      <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                          <Compass className="w-3.5 h-3.5 text-indigo-600" />
+                          Taktische Prinzipien
+                        </div>
+                        <p className="text-xs font-bold text-indigo-950 leading-relaxed">
+                          {principle}
+                        </p>
                       </div>
-                      <p className="text-xs font-bold text-indigo-950 leading-relaxed">
-                        {principle}
-                      </p>
-                    </div>
-                  )}
+                    )}
 
-                  {methodology && (
-                    <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-                        <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
-                        Methodische Hinweise & Formen
+                    {methodology && (
+                      <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                          <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+                          Methodische Hinweise & Formen
+                        </div>
+                        <p className="text-xs font-bold text-amber-950 leading-relaxed">
+                          {methodology}
+                        </p>
                       </div>
-                      <p className="text-xs font-bold text-amber-950 leading-relaxed">
-                        {methodology}
-                      </p>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Rahmenbedingungen Matrix */}
-                {(pitch || playerCount || coachTeam || plannedDuration || videoInput) && (
+                {(pitch || plannedDuration || playerCount || coachTeam || videoInput) && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                     {pitch && (
                       <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
@@ -504,6 +509,19 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                         </div>
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* LERNZIEL DES TRAININGS - genau wie Wochenziel, unter den Infos */}
+                {learningGoal && (
+                  <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 text-emerald-600" />
+                      Lernziel des Trainings
+                    </div>
+                    <p className="text-xs sm:text-[13px] font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                      {learningGoal}
+                    </p>
                   </div>
                 )}
               </div>

@@ -118,7 +118,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
                 <h3 className="font-bold text-slate-900 text-base">3. Datenerfassung in dieser App</h3>
                 <h4 className="font-semibold text-slate-800 mt-2">A. Registrierung und Benutzerprofil</h4>
                 <p>
-                  Für die Nutzung der CoachCanvas-Plattform ist eine Registrierung erforderlich. Dabei erfassen wir Ihre E-Mail-Adresse sowie Ihren Namen und Ihren Verein. Dies dient der Verifizierung Ihrer Berechtigung sowie der Bereitstellung personalisierter Funktionen (z.B. Erstellung von Trainingseinheiten, Kaderplanung).
+                  Für die Nutzung der CoachCanvas-Plattform ist eine Registrierung erforderlich. Dabei erfassen wir Ihre E-Mail-Adresse sowie Ihren Namen und Ihren Verein. Dies dient der Verifizierung Ihrer Berechtigung sowie der Bereitstellung personalisierter Funktionen (z.B. Erstellung und Planung von Trainingseinheiten).
                 </p>
                 
                 <h4 className="font-semibold text-slate-800 mt-2">B. Firebase Firestore und Authentication</h4>
@@ -127,7 +127,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-slate-500 text-xs">
                   <li><strong>Firebase Authentication:</strong> Verwaltet Benutzerkonten und Passwörter sicher im Einklang mit europäischen Sicherheitsstandards.</li>
-                  <li><strong>Firebase Firestore:</strong> Cloud-Datenbank zum Speichern Ihrer erstellten Taktiken, Kaderdaten und Einheiten.</li>
+                  <li><strong>Firebase Firestore:</strong> Cloud-Datenbank zum Speichern Ihrer erstellten Taktiken, Periodisierungen und Einheiten.</li>
                 </ul>
                 <p className="text-slate-500 text-xs">
                   Die Datenverarbeitung basiert auf Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung bzw. vorvertragliche Maßnahmen) sowie unserem berechtigten Interesse (Art. 6 Abs. 1 lit. f DSGVO) an einem stabilen und sicheren Systembetrieb.

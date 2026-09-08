@@ -25,7 +25,6 @@ import {
   ChevronLeft,
   PenTool,
   Folder,
-  UserCheck,
   Trophy,
   AlertCircle,
   HelpCircle,
@@ -724,7 +723,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       {/* ========================================================================= */}
       {/* 4. SCHNELLE ZUGRIFFSLEISTE AUF DIE HAUPTBEREICHE */}
       {/* ========================================================================= */}
-      <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
         <Card
           onClick={() => onNavigateTab("browse")}
           className="p-4 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 hover:shadow-md transition-all cursor-pointer group flex items-center gap-3"
@@ -767,21 +766,6 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               Periodisierung
             </div>
             <div className="text-[10px] text-slate-400 truncate">NLZ Wochencockpit</div>
-          </div>
-        </Card>
-
-        <Card
-          onClick={() => onNavigateTab("squad")}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer group flex items-center gap-3"
-        >
-          <div className="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <UserCheck className="w-4 h-4" />
-          </div>
-          <div className="overflow-hidden">
-            <div className="text-xs font-black text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
-              Kader & Status
-            </div>
-            <div className="text-[10px] text-slate-400 truncate">Anwesenheit & Belastung</div>
           </div>
         </Card>
       </div>

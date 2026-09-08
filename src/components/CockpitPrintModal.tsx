@@ -109,7 +109,7 @@ export const COCKPIT_PRINT_MODULES: CockpitPrintModuleItem[] = [
     badgeColor: "bg-indigo-100 text-indigo-900 border-indigo-300",
     name: "Modul F: Transfer zum nächsten Matchday",
     category: "transfer",
-    description: "Transferziel im kommenden Spiel sowie Gegner-Anforderungen & Matchplan",
+    description: "Transferziel im kommenden Spiel & Matchplan-Transfer",
     icon: <Compass className="w-4 h-4 text-indigo-600" />,
   },
   {

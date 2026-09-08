@@ -29,6 +29,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AutoResizeInput } from "@/components/ui/auto-resize-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { GamePhaseSelect } from "./GamePhaseSelect";
@@ -817,7 +818,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         <label className="text-[10px] font-black uppercase text-emerald-800 flex items-center gap-1">
                           🎯 Tagesziel & Hauptfokus
                         </label>
-                        <Input
+                        <AutoResizeInput
                           value={day.focus || day.learningGoal || ""}
                           onChange={(e) => {
                             const copy = [...draftDays];
@@ -825,7 +826,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             setDraftDays(copy);
                           }}
                           placeholder="z.B. Gegenpressing & 3-Sekunden-Regel"
-                          className="h-8 text-xs bg-white rounded-lg font-bold text-slate-900"
+                          className="min-h-[32px] text-xs bg-white rounded-lg font-bold text-slate-900 border border-slate-200 px-2.5 py-1.5 leading-snug"
                         />
                       </div>
 
@@ -868,7 +869,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         <label className="text-[10px] font-black uppercase text-purple-800 flex items-center gap-1">
                           🧪 Methodik / Spielform
                         </label>
-                        <Input
+                        <AutoResizeInput
                           value={day.methodology || ""}
                           onChange={(e) => {
                             const copy = [...draftDays];
@@ -876,7 +877,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             setDraftDays(copy);
                           }}
                           placeholder="z.B. Spielform (Positionsspiel 4v4+3)"
-                          className="h-8 text-xs bg-white rounded-lg"
+                          className="min-h-[32px] text-xs bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 leading-snug text-slate-800"
                         />
                       </div>
 
@@ -885,7 +886,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         <label className="text-[10px] font-black uppercase text-teal-800 flex items-center gap-1">
                           📹 Video / Spezialtrainer
                         </label>
-                        <Input
+                        <AutoResizeInput
                           value={day.videoInput || day.specialistInput || ""}
                           onChange={(e) => {
                             const copy = [...draftDays];
@@ -893,7 +894,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             setDraftDays(copy);
                           }}
                           placeholder="z.B. Clip-Impuls (5 Min.), TW: Technik-Block"
-                          className="h-8 text-xs bg-white rounded-lg"
+                          className="min-h-[32px] text-xs bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 leading-snug text-slate-800"
                         />
                       </div>
 
@@ -902,7 +903,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         <label className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1">
                           📋 Grobe Inhalte / Notizen
                         </label>
-                        <Input
+                        <AutoResizeInput
                           value={day.notes || ""}
                           onChange={(e) => {
                             const copy = [...draftDays];
@@ -910,7 +911,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             setDraftDays(copy);
                           }}
                           placeholder="z.B. Rondo 4v4+3, Torschuss, Standards"
-                          className="h-8 text-xs bg-white rounded-lg"
+                          className="min-h-[32px] text-xs bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 leading-snug text-slate-800"
                         />
                       </div>
                     </div>

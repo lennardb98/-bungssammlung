@@ -10,7 +10,6 @@ import { BrowseTab } from "./components/BrowseTab";
 import { DesignerTab } from "./components/DesignerTab";
 import { SessionsTab } from "./components/SessionsTab";
 import { PeriodizationTab } from "./components/PeriodizationTab";
-import { SquadTab } from "./components/SquadTab";
 import { ChangingTeamsTab } from "./components/ChangingTeamsTab";
 import { LandingPageTab } from "./components/LandingPageTab";
 import { SharedSessionView } from "./components/SharedSessionView";
@@ -553,7 +552,6 @@ function AppContent() {
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={20} />} label="Kader" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
           {isSuperuser && (
@@ -628,7 +626,6 @@ function AppContent() {
           <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
           <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
           <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
-          <NavButton active={activeTab === "squad"} onClick={() => handleTabChange("squad")} icon={<UserCheck size={24} />} label="Kader" large />
           <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
           {isSuperuser && (
             <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
@@ -672,7 +669,7 @@ function AppContent() {
         <div className={`mx-auto w-full transition-all duration-200 ${
           activeTab === "periodization"
             ? "max-w-[1920px] 2xl:max-w-[2200px] px-1 sm:px-3"
-            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams" || activeTab === "squad"
+            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams"
             ? "max-w-7xl 2xl:max-w-[1750px]"
             : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
         }`}>
@@ -698,7 +695,6 @@ function AppContent() {
               onEditSessionDirect={handleEditSessionDirect}
             />
           )}
-          {activeTab === "squad" && <SquadTab />}
           {activeTab === "changing-teams" && <ChangingTeamsTab />}
           {activeTab === "designer" && (
             <div className="hidden md:block">

@@ -284,7 +284,7 @@ export function ChangingTeamsTab() {
       partners: {}
     }));
     setPlayers(prev => [...prev, ...fps, ...gks]);
-    addToast("SVM U14 Kader geladen.", "success");
+    addToast("SVM U14 Spieler geladen.", "success");
   };
 
   const saveCustomTemplate = () => {
@@ -384,7 +384,7 @@ export function ChangingTeamsTab() {
       setPausedPlayers([]);
       setView('setup');
       localStorage.removeItem('monster_turnier_data');
-      addToast("Turnier komplett zurückgesetzt und Kader geleert.", "info");
+      addToast("Turnier komplett zurückgesetzt und Spielerliste geleert.", "info");
       setShowResetFullConfirm(false);
     } else {
       setShowResetFullConfirm(true);
@@ -929,7 +929,7 @@ export function ChangingTeamsTab() {
                 <h2 className="text-md font-bold flex items-center justify-between gap-2 mb-4 text-slate-900 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2 uppercase tracking-tight">
                     <Users className="w-5 h-5 text-emerald-605" />
-                    Kader ({players.length})
+                    Spieler ({players.length})
                   </div>
                   <div className="flex items-center gap-3">
                     {players.length > 0 && (
@@ -1120,7 +1120,7 @@ export function ChangingTeamsTab() {
                     }`}
                   >
                     <RotateCcw className="w-4 h-4" />
-                    {showResetStatsConfirm ? 'Wirklich alle Statistiken auf 0 setzen?' : 'Tabelle & Statistik auf 0 (Kader behalten)'}
+                    {showResetStatsConfirm ? 'Wirklich alle Statistiken auf 0 setzen?' : 'Tabelle & Statistik auf 0 (Spieler behalten)'}
                   </button>
                   
                   <button 
@@ -1134,7 +1134,7 @@ export function ChangingTeamsTab() {
                     }`}
                   >
                     <Trash2 className="w-4 h-4" />
-                    {showResetFullConfirm ? 'Wirklich ALLES löschen und zurücksetzen?' : 'Alles zurücksetzen (Kader leeren)'}
+                    {showResetFullConfirm ? 'Wirklich ALLES löschen und zurücksetzen?' : 'Alles zurücksetzen (Spielerliste leeren)'}
                   </button>
                 </div>
               </div>

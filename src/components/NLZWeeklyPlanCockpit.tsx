@@ -285,12 +285,15 @@ interface NLZWeeklyPlanCockpitProps {
     athleticNotes?: string;
     goalkeeperNotes?: string;
     notes: string;
+    weeklyGoal?: string;
     periodizationLink: {
       planId: string;
       weekId: string;
       dayId: string;
       weekNumber: number;
       dayName: string;
+      calendarWeek?: string;
+      weeklyGoal?: string;
     };
   }) => void;
   onEditSessionDirect?: (sessionId: string) => void;
@@ -2996,10 +2999,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     size="sm"
                                     onClick={() => handleOpenSession(s)}
                                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs h-8 px-3 rounded-lg gap-1.5 shadow-xs cursor-pointer"
-                                    title={`Trainingseinheit "${s.title}" als Vorschau öffnen`}
+                                    title={`Trainingseinheit ${s.team ? `(${s.team}) ` : ''}als Vorschau öffnen`}
                                   >
                                     <Calendar className="w-3.5 h-3.5 text-emerald-200" />
-                                    <span className="truncate max-w-[220px]">{s.title}</span>
+                                    <span className="truncate max-w-[220px]">{s.team ? `${s.team} Training` : (s.title || "Einheit anzeigen")}</span>
                                     <ExternalLink className="w-3 h-3 ml-0.5 opacity-80" />
                                   </Button>
                                   {onEditSessionDirect && (
@@ -3044,13 +3047,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     durationMinutes: day.durationMinutes || 90,
                                     athleticNotes: day.athletics || day.specialistInput || "",
                                     goalkeeperNotes: day.goalkeeper || "",
-                                    notes: `🎯 Trainingsziel: ${day.learningGoal || day.dailyGoal || day.focus || ""}\n🔄 Spielphase: ${day.gamePhase || week.gamePhase || ""}\n📐 Prinzip: ${day.principle || week.principle || ""}\n⚡ Belastung: ${day.intensity || ""}\n👥 Schwerpunkttag: ${day.dayFunction || ""}`,
+                                    notes: day.notes || "",
+                                    weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
                                     periodizationLink: {
                                       planId: planId || "",
                                       weekId: week.id,
                                       dayId: day.id,
                                       weekNumber: week.weekNumber,
-                                      dayName: day.dayName
+                                      calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
+                                      dayName: day.dayName,
+                                      weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
                                     }
                                   });
                                 }}
@@ -3086,13 +3092,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   durationMinutes: day.durationMinutes || 90,
                                   athleticNotes: day.athletics || day.specialistInput || "",
                                   goalkeeperNotes: day.goalkeeper || "",
-                                  notes: `🎯 Trainingsziel: ${day.learningGoal || day.dailyGoal || day.focus || ""}\n🔄 Spielphase: ${day.gamePhase || week.gamePhase || ""}\n📐 Prinzip: ${day.principle || week.principle || ""}\n⚡ Belastung: ${day.intensity || ""}\n👥 Schwerpunkttag: ${day.dayFunction || ""}`,
+                                  notes: day.notes || "",
+                                  weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
                                   periodizationLink: {
                                     planId: planId || "",
                                     weekId: week.id,
                                     dayId: day.id,
                                     weekNumber: week.weekNumber,
-                                    dayName: day.dayName
+                                    calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
+                                    dayName: day.dayName,
+                                    weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
                                   }
                                 });
                               }}
@@ -3920,10 +3929,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                         handleOpenSession(s);
                                       }}
                                       className="flex-1 inline-flex items-center justify-center gap-1 text-[9px] font-black bg-emerald-600 hover:bg-emerald-700 text-white px-1.5 py-1 rounded shadow-2xs cursor-pointer transition-all truncate group"
-                                      title={`Geplante Einheit "${s.title}" als Vorschau-Pop-Up öffnen`}
+                                      title={`Geplante Einheit ${s.team ? `(${s.team}) ` : ''}als Vorschau-Pop-Up öffnen`}
                                     >
                                       <Calendar className="w-2.5 h-2.5 shrink-0 text-emerald-200" />
-                                      <span className="truncate">{s.title || "Einheit aufrufen"}</span>
+                                      <span className="truncate">{s.team ? `${s.team} Training` : (s.title || "Einheit aufrufen")}</span>
                                       <ExternalLink className="w-2 h-2 shrink-0 opacity-70 group-hover:opacity-100" />
                                     </button>
                                     {onEditSessionDirect && (
@@ -3966,13 +3975,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                         durationMinutes: day.durationMinutes || 90,
                                         athleticNotes: day.athletics || day.specialistInput || "",
                                         goalkeeperNotes: day.goalkeeper || "",
-                                        notes: `🎯 Trainingsziel: ${day.learningGoal || day.dailyGoal || day.focus || ""}\n🔄 Spielphase: ${day.gamePhase || week.gamePhase || ""}\n📐 Prinzip: ${day.principle || week.principle || ""}\n⚡ Belastung: ${day.intensity || ""}\n👥 Schwerpunkttag: ${day.dayFunction || ""}`,
+                                        notes: day.notes || "",
+                                        weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
                                         periodizationLink: {
                                           planId: planId || "",
                                           weekId: week.id,
                                           dayId: day.id,
                                           weekNumber: week.weekNumber,
-                                          dayName: day.dayName
+                                          calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
+                                          dayName: day.dayName,
+                                          weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
                                         }
                                       });
                                     }}
@@ -4009,13 +4021,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                         durationMinutes: day.durationMinutes || 90,
                                         athleticNotes: day.athletics || day.specialistInput || "",
                                         goalkeeperNotes: day.goalkeeper || "",
-                                        notes: `🎯 Trainingsziel: ${day.learningGoal || day.dailyGoal || day.focus || ""}\n🔄 Spielphase: ${day.gamePhase || week.gamePhase || ""}\n📐 Prinzip: ${day.principle || week.principle || ""}\n⚡ Belastung: ${day.intensity || ""}\n👥 Schwerpunkttag: ${day.dayFunction || ""}`,
+                                        notes: day.notes || "",
+                                        weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
                                         periodizationLink: {
                                           planId: planId || "",
                                           weekId: week.id,
                                           dayId: day.id,
                                           weekNumber: week.weekNumber,
-                                          dayName: day.dayName
+                                          calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
+                                          dayName: day.dayName,
+                                          weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
                                         }
                                       });
                                     }}
@@ -4054,42 +4069,22 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               </div>
 
               <div className="p-3.5 sm:p-5 space-y-4 flex-1">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
-                    <label className="text-xs font-black text-[#0b2240] uppercase tracking-wider flex items-center gap-1.5">
-                      <Target className="w-4 h-4 text-indigo-700" />
-                      TRANSFERZIEL MATCHDAY
-                    </label>
-                    <p className="text-[11px] text-slate-500">
-                      Was wollen wir aus unserem Wochenziel im Spiel wiedererkennen?
-                    </p>
-                    <Textarea
-                      value={currentTransfer.transferGoal || ""}
-                      onChange={(e) => onUpdateWeek(week.id, {
-                        nextMatchdayTransfer: { ...currentTransfer, transferGoal: e.target.value }
-                      })}
-                      placeholder="z.B. Wir erkennen mindestens 5 Pressingauslöser im Spiel und erobern 2 Bälle im vorderen Drittel..."
-                      className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-indigo-500 resize-y"
-                    />
-                  </div>
-
-                  <div className="space-y-2 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
-                    <label className="text-xs font-black text-[#0b2240] uppercase tracking-wider flex items-center gap-1.5">
-                      <Shield className="w-4 h-4 text-indigo-700" />
-                      GEGNER- / WETTBEWERBSANFORDERUNG
-                    </label>
-                    <p className="text-[11px] text-slate-500">
-                      Welche besonderen taktischen Anforderungen stellt der kommende Gegner?
-                    </p>
-                    <Textarea
-                      value={currentTransfer.opponentDemands || ""}
-                      onChange={(e) => onUpdateWeek(week.id, {
-                        nextMatchdayTransfer: { ...currentTransfer, opponentDemands: e.target.value }
-                      })}
-                      placeholder="z.B. Gegner spielt lange Diagonalbälle auf schnelle Außen. Kompakte Tiefenabsicherung erforderlich..."
-                      className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-indigo-500 resize-y"
-                    />
-                  </div>
+                <div className="space-y-2 bg-slate-50/80 p-3.5 sm:p-4 rounded-xl border border-slate-200">
+                  <label className="text-xs font-black text-[#0b2240] uppercase tracking-wider flex items-center gap-1.5">
+                    <Target className="w-4 h-4 text-indigo-700" />
+                    TRANSFERZIEL MATCHDAY
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    Was wollen wir aus unserem Wochenziel im Spiel wiedererkennen?
+                  </p>
+                  <Textarea
+                    value={currentTransfer.transferGoal || ""}
+                    onChange={(e) => onUpdateWeek(week.id, {
+                      nextMatchdayTransfer: { ...currentTransfer, transferGoal: e.target.value }
+                    })}
+                    placeholder="z.B. Wir erkennen mindestens 5 Pressingauslöser im Spiel und erobern 2 Bälle im vorderen Drittel..."
+                    className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-indigo-500 resize-y"
+                  />
                 </div>
               </div>
             </section>
@@ -4202,7 +4197,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-2 print:hidden border-b border-slate-200/60 pb-3">
                 <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-blue-700" />
-                  Vorschau: <strong className="text-slate-900 font-black">{viewingSession.title}</strong>
+                  Vorschau: <strong className="text-slate-900 font-black">{viewingSession.team ? `${viewingSession.team} – Training am ${viewingSession.date}` : (viewingSession.title || "Trainingseinheit")}</strong>
                 </span>
                 <div className="flex items-center gap-2">
                   {onEditSessionDirect && (

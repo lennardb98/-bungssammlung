@@ -651,15 +651,17 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
   const cd = getCategoryDurations(session, sessionExercises);
   const totalCd = (Number(cd.aufwaermen || 0) + Number(cd.athletik || 0) + Number(cd.spielen || 0) + Number(cd.ueben || 0));
 
+  const displayTitle = session.team ? `${session.team} – Training` : (session.title || "Trainingseinheit");
+
   const content = `
-    <div class="main-title">${session.title}</div>
+    <div class="main-title">${displayTitle}</div>
     <div style="margin-bottom: 2rem; color: var(--text-muted); font-size: 0.9rem;">
       Trainer: Geteilte Einheit | Stand: ${new Date().toLocaleDateString('de-DE')}
     </div>
 
     <div class="meta-box">
       <div>
-        <div class="field-tag">Kader / Team</div>
+        <div class="field-tag">Mannschaft / Team</div>
         <div class="field-value">${session.team || "—"}</div>
       </div>
       <div>
@@ -686,7 +688,7 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
       </div>` : ''}
     </div>
 
-    ${(session.learningGoal || session.dayFunction || session.gamePhase || session.principle || session.methodology || session.intensity || session.cognitiveLoad || session.athletics || session.goalkeeper) ? `
+    ${(session.weeklyGoal || session.periodizationLink?.weeklyGoal || session.learningGoal || session.dayFunction || session.gamePhase || session.principle || session.methodology || session.intensity || session.cognitiveLoad || session.athletics || session.goalkeeper) ? `
     <div class="card-section" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; margin-bottom: 2rem; padding: 1.25rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
         <h3 class="section-title" style="margin: 0; color: #0f172a; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
@@ -699,12 +701,12 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
           ${session.cognitiveLoad ? `<span style="background: #faf5ff; color: #6b21a8; border: 1px solid #e9d5ff; font-weight: 700; font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 9999px;">🧠 Kognitiv: ${session.cognitiveLoad}</span>` : ''}
         </div>
       </div>
+      ${(session.weeklyGoal || session.periodizationLink?.weeklyGoal) ? `
+      <div style="background: linear-gradient(135deg, #ecfdf5, #f0fdfa); border: 1.5px solid #a7f3d0; border-radius: 0.75rem; padding: 0.85rem 1rem; margin-bottom: 0.85rem;">
+        <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #065f46; margin-bottom: 0.25rem; letter-spacing: 0.05em;">🎯 Übergeordnetes Ziel der Woche</div>
+        <div style="font-size: 0.9rem; font-weight: 700; color: #022c22; line-height: 1.45; white-space: pre-wrap;">${session.weeklyGoal || session.periodizationLink?.weeklyGoal}</div>
+      </div>` : ''}
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem;">
-        ${session.learningGoal ? `
-        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 0.75rem; padding: 0.75rem;">
-          <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #065f46; margin-bottom: 0.25rem;">🎯 Lernziel / Trainingsziel</div>
-          <div style="font-size: 0.85rem; font-weight: 700; color: #022c22;">${session.learningGoal}</div>
-        </div>` : ''}
         ${session.gamePhase ? `
         <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.75rem; padding: 0.75rem;">
           <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #1e40af; margin-bottom: 0.25rem;">🔄 Spielphase & Schwerpunkt</div>
@@ -726,6 +728,11 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
         ${session.videoInput ? `<div style="font-size: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem;"><strong>📹 Video:</strong> ${session.videoInput}</div>` : ''}
         ${session.athletics ? `<div style="font-size: 0.8rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 0.5rem;"><strong>🏃 Athletik:</strong> ${session.athletics}</div>` : ''}
         ${session.goalkeeper ? `<div style="font-size: 0.8rem; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 0.5rem; padding: 0.5rem;"><strong>🧤 Torwart:</strong> ${session.goalkeeper}</div>` : ''}
+      </div>` : ''}
+      ${session.learningGoal ? `
+      <div style="background: linear-gradient(135deg, #ecfdf5, #f0fdfa); border: 1.5px solid #a7f3d0; border-radius: 0.75rem; padding: 0.85rem 1rem; margin-top: 0.85rem;">
+        <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #065f46; margin-bottom: 0.25rem; letter-spacing: 0.05em;">🎯 Lernziel des Trainings</div>
+        <div style="font-size: 0.9rem; font-weight: 700; color: #022c22; line-height: 1.45; white-space: pre-wrap;">${session.learningGoal}</div>
       </div>` : ''}
     </div>` : ''}
 
@@ -873,7 +880,7 @@ export function generatePeriodizationHtml(plan: any, planExercises: Exercise[], 
   const content = `
     <div class="main-title">${plan.title}</div>
     <div style="margin-bottom: 2rem; color: var(--text-muted); font-size: 0.9rem;">
-      Kader / Team: ${plan.team || "—"} | Zeitraum: ${plan.startDate || "Start"} bis ${plan.endDate || "Ende"}
+      Mannschaft / Team: ${plan.team || "—"} | Zeitraum: ${plan.startDate || "Start"} bis ${plan.endDate || "Ende"}
     </div>
 
     <div class="meta-box">

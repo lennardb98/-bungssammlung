@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay } from "@/lib/db";
-import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations } from "@/types";
+import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans } from "@/lib/db";
+import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -106,6 +106,7 @@ export interface SessionPrefillData {
   title?: string;
   date?: string;
   team?: string;
+  weeklyGoal?: string;
   gamePhase?: string;
   learningGoal?: string;
   principle?: string;
@@ -130,6 +131,7 @@ export interface SessionPrefillData {
     weekNumber: number;
     calendarWeek?: string;
     dayName: string;
+    weeklyGoal?: string;
   };
 }
 
@@ -148,14 +150,25 @@ export function SessionsTab({
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [periodizationPlans, setPeriodizationPlans] = useState<PeriodizationPlan[]>([]);
   const [periodizationLink, setPeriodizationLink] = useState<{
     planId: string;
     weekId: string;
-    dayId: string;
+    dayId?: string;
     weekNumber: number;
     calendarWeek?: string;
-    dayName: string;
+    dayName?: string;
+    weeklyGoal?: string;
   } | null>(null);
+
+  useEffect(() => {
+    const unsub = subscribeToPeriodizationPlans((plans) => {
+      setPeriodizationPlans(plans);
+    });
+    return () => {
+      if (typeof unsub === "function") unsub();
+    };
+  }, []);
 
   const [isCreating, setIsCreating] = useState(() => {
     try {
@@ -202,6 +215,15 @@ export function SessionsTab({
       const saved = localStorage.getItem("training_unit_draft");
       if (saved) {
         return JSON.parse(saved).gamePhase || "";
+      }
+    } catch (e) {}
+    return "";
+  });
+  const [weeklyGoal, setWeeklyGoal] = useState(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).weeklyGoal || "";
       }
     } catch (e) {}
     return "";
@@ -461,6 +483,7 @@ export function SessionsTab({
         title,
         date,
         team,
+        weeklyGoal,
         gamePhase,
         learningGoal,
         principle,
@@ -492,7 +515,7 @@ export function SessionsTab({
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, tempSessionId, periodizationLink]);
+  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, tempSessionId, periodizationLink]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -510,14 +533,71 @@ export function SessionsTab({
   // Detail Modal State
   const [selectedSession, setSelectedSession] = useState<TrainingSession | null>(null);
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
-  const [sessionDetailTab, setSessionDetailTab] = useState<"exercises" | "attendance" | "questions">("exercises");
-  const [squadMembers, setSquadMembers] = useState<any[]>([]);
-  const [attendanceData, setAttendanceData] = useState<Record<string, Record<string, { status: 'present'|'absent'|'injured'|'excused', note?: string }>>>({});
+  const [sessionDetailTab, setSessionDetailTab] = useState<"exercises" | "questions">("exercises");
 
   // Team Questions States
   const [customQuestions, setCustomQuestions] = useState<string[]>([]);
   const [isEditingQs, setIsEditingQs] = useState(false);
   const [tempQs, setTempQs] = useState<string[]>([]);
+
+  // Active linked periodization plan & week for the session currently being created/edited
+  const activeLinkedPlan = useMemo(() => {
+    if (!periodizationLink?.planId) return null;
+    return periodizationPlans.find(p => p.id === periodizationLink.planId) || null;
+  }, [periodizationLink?.planId, periodizationPlans]);
+
+  const activeLinkedWeek = useMemo(() => {
+    if (!activeLinkedPlan) return null;
+    return (
+      (activeLinkedPlan.weeks || []).find(
+        w => w.id === periodizationLink?.weekId || w.weekNumber === periodizationLink?.weekNumber
+      ) || null
+    );
+  }, [activeLinkedPlan, periodizationLink?.weekId, periodizationLink?.weekNumber]);
+
+  // Derived weekly goal from linked plan or stored weekly goal
+  const resolvedLinkedWeeklyGoal = useMemo(() => {
+    return (
+      activeLinkedWeek?.weeklyGoal?.goalDescription ||
+      activeLinkedWeek?.learningGoal ||
+      activeLinkedWeek?.tacticalFocus ||
+      periodizationLink?.weeklyGoal ||
+      ""
+    );
+  }, [activeLinkedWeek, periodizationLink?.weeklyGoal]);
+
+  // Auto-fill weeklyGoal if empty when linked to a periodization week
+  useEffect(() => {
+    if (!weeklyGoal && resolvedLinkedWeeklyGoal) {
+      setWeeklyGoal(resolvedLinkedWeeklyGoal);
+    }
+  }, [resolvedLinkedWeeklyGoal]);
+
+  // For viewing selectedSession
+  const selectedSessionLinkedPlan = useMemo(() => {
+    if (!selectedSession?.periodizationLink?.planId) return null;
+    return periodizationPlans.find(p => p.id === selectedSession.periodizationLink?.planId) || null;
+  }, [selectedSession?.periodizationLink?.planId, periodizationPlans]);
+
+  const selectedSessionLinkedWeek = useMemo(() => {
+    if (!selectedSessionLinkedPlan) return null;
+    return (
+      (selectedSessionLinkedPlan.weeks || []).find(
+        w => w.id === selectedSession?.periodizationLink?.weekId || w.weekNumber === selectedSession?.periodizationLink?.weekNumber
+      ) || null
+    );
+  }, [selectedSessionLinkedPlan, selectedSession?.periodizationLink?.weekId, selectedSession?.periodizationLink?.weekNumber]);
+
+  const selectedSessionWeeklyGoal = useMemo(() => {
+    return (
+      selectedSession?.weeklyGoal ||
+      selectedSession?.periodizationLink?.weeklyGoal ||
+      selectedSessionLinkedWeek?.weeklyGoal?.goalDescription ||
+      selectedSessionLinkedWeek?.learningGoal ||
+      selectedSessionLinkedWeek?.tacticalFocus ||
+      ""
+    );
+  }, [selectedSession, selectedSessionLinkedWeek]);
 
   useEffect(() => {
     if (selectedSession) {
@@ -544,91 +624,6 @@ export function SessionsTab({
     }
   }, [isCreating, editId]);
 
-  // Reload squad & attendance when selectedSession triggers, or when entering isCreating or mount
-  useEffect(() => {
-    const savedMembers = localStorage.getItem("squad_members");
-    if (savedMembers) {
-      try {
-        setSquadMembers(JSON.parse(savedMembers));
-      } catch (err) {
-        console.error("Fehler beim Laden der Kaderdaten in Einheiten", err);
-      }
-    } else {
-      // Fallback draft squad if storage empty
-      const defaultMembers = [
-        { id: "s1", name: "Marc-André ter Stegen", role: "player", number: "1", position: "Torwart", status: "active", teamId: "allgemein", createdAt: Date.now() },
-        { id: "s2", name: "David Alaba", role: "player", number: "4", position: "Abwehr", status: "injured", teamId: "allgemein", createdAt: Date.now() },
-        { id: "s3", name: "Toni Kroos", role: "player", number: "8", position: "Mittelfeld", status: "active", teamId: "allgemein", createdAt: Date.now() },
-        { id: "s4", name: "Robert Lewandowski", role: "player", number: "9", position: "Sturm", status: "active", teamId: "allgemein", createdAt: Date.now() },
-        { id: "s5", name: "Carlo Ancelotti", role: "coach", position: "Cheftrainer", status: "active", teamId: "allgemein", createdAt: Date.now() },
-        { id: "s6", name: "Hansi Flick", role: "coach", position: "Co-Trainer", status: "active", teamId: "allgemein", createdAt: Date.now() }
-      ];
-      setSquadMembers(defaultMembers);
-    }
-
-    const savedAttendance = localStorage.getItem("squad_session_attendance");
-    if (savedAttendance) {
-      try {
-        setAttendanceData(JSON.parse(savedAttendance));
-      } catch (err) {
-        console.error("Fehler beim Laden der Anwesenheitsdaten", err);
-      }
-    }
-  }, [selectedSession, isCreating]);
-
-  const handleUpdateAttendanceForSession = (sessionId: string, memberId: string, status: 'present' | 'absent' | 'injured' | 'excused', note?: string) => {
-    if (!sessionId) return;
-    const sessionAttendance = attendanceData[sessionId] || {};
-    const currentDetails = sessionAttendance[memberId] || { status: 'present', note: '' };
-
-    const updatedSessionIdAttendance = {
-      ...sessionAttendance,
-      [memberId]: {
-        status,
-        note: note !== undefined ? note : currentDetails.note || ""
-      }
-    };
-
-    const newAttendanceData = {
-      ...attendanceData,
-      [sessionId]: updatedSessionIdAttendance
-    };
-
-    setAttendanceData(newAttendanceData);
-    localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
-  };
-
-  const handleUpdateAttendance = (memberId: string, status: 'present' | 'absent' | 'injured' | 'excused', note?: string) => {
-    if (!selectedSession) return;
-    handleUpdateAttendanceForSession(selectedSession.id, memberId, status, note);
-  };
-
-  const handleMarkAllAttendanceForSession = (sessionId: string, status: 'present' | 'absent', applicableMembers: any[]) => {
-    if (!sessionId) return;
-    const sessionAttendance = attendanceData[sessionId] || {};
-    const updatedSessionIdAttendance = { ...sessionAttendance };
-
-    applicableMembers.forEach((member) => {
-      const currentDetails = updatedSessionIdAttendance[member.id] || { status: 'present', note: '' };
-      updatedSessionIdAttendance[member.id] = {
-        status: member.status === 'injured' ? 'injured' : status,
-        note: currentDetails.note || ""
-      };
-    });
-
-    const newAttendanceData = {
-      ...attendanceData,
-      [sessionId]: updatedSessionIdAttendance
-    };
-
-    setAttendanceData(newAttendanceData);
-    localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
-  };
-
-  const handleMarkAllAttendance = (status: 'present' | 'absent', applicableMembers: any[]) => {
-    if (!selectedSession) return;
-    handleMarkAllAttendanceForSession(selectedSession.id, status, applicableMembers);
-  };
 
   const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
     isOpen: false, title: '', message: '', type: 'info'
@@ -668,6 +663,7 @@ export function SessionsTab({
       setTitle(initialPrefill.title || "");
       setDate(initialPrefill.date || "");
       setTeam(initialPrefill.team || "");
+      setWeeklyGoal(initialPrefill.weeklyGoal || initialPrefill.periodizationLink?.weeklyGoal || "");
       setGamePhase(initialPrefill.gamePhase || "");
       setLearningGoal(initialPrefill.learningGoal || "");
       setPrinciple(initialPrefill.principle || "");
@@ -702,6 +698,7 @@ export function SessionsTab({
         setTitle(session.title || "");
         setDate(session.date || "");
         setTeam(session.team || "");
+        setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
         setGamePhase(session.gamePhase || "");
         setLearningGoal(session.learningGoal || "");
         setPrinciple(session.principle || "");
@@ -772,10 +769,19 @@ export function SessionsTab({
         await saveTeam({ name: team, password: teamPasswordToSave });
       }
 
+      // Automatischen Titel aus Mannschaft & Datum bilden
+      const formattedDateForTitle = date
+        ? new Date(date + (date.includes("T") ? "" : "T00:00:00")).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : "";
+      const effectiveTitle = team
+        ? `${team} (${formattedDateForTitle || date})`
+        : (date ? `Training (${formattedDateForTitle || date})` : "Trainingseinheit");
+
       const sessionPayload: Partial<TrainingSession> = {
-        title,
+        title: effectiveTitle,
         date,
         team,
+        weeklyGoal,
         gamePhase,
         learningGoal,
         principle,
@@ -801,7 +807,7 @@ export function SessionsTab({
         exerciseCategories,
         exerciseSketches,
         exerciseCanvasStates,
-        ...(periodizationLink ? { periodizationLink } : {})
+        ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal } } : {})
       };
 
       if (editId) {
@@ -825,15 +831,6 @@ export function SessionsTab({
         });
       } else {
         const newSessionId = await saveSession(sessionPayload as any);
-
-        // Copy temporary attendance to the new permanent session id
-        if (newSessionId && tempSessionId && attendanceData[tempSessionId]) {
-          const newAttendanceData = { ...attendanceData };
-          newAttendanceData[newSessionId] = newAttendanceData[tempSessionId];
-          delete newAttendanceData[tempSessionId];
-          setAttendanceData(newAttendanceData);
-          localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
-        }
 
         if (periodizationLink && newSessionId) {
           try {
@@ -864,6 +861,7 @@ export function SessionsTab({
       setTitle("");
       setDate("");
       setTeam("");
+      setWeeklyGoal("");
       setGamePhase("");
       setLearningGoal("");
       setPrinciple("");
@@ -904,11 +902,11 @@ export function SessionsTab({
   };
 
   const handleSave = async () => {
-    if (!title || !date) {
+    if (!date) {
       setPopupConfig({
         isOpen: true,
-        title: "Fehlende Angaben",
-        message: "Bitte gib mindestens einen Titel und ein Datum ein.",
+        title: "Fehlendes Datum",
+        message: "Bitte wähle ein Datum für die Trainingseinheit aus.",
         type: 'error'
       });
       return;
@@ -924,16 +922,10 @@ export function SessionsTab({
   };
 
   const handleCancel = () => {
-    // Clean up temporary attendance draft to prevent localStorage pollution
-    if (tempSessionId && attendanceData[tempSessionId]) {
-      const newAttendanceData = { ...attendanceData };
-      delete newAttendanceData[tempSessionId];
-      setAttendanceData(newAttendanceData);
-      localStorage.setItem("squad_session_attendance", JSON.stringify(newAttendanceData));
-    }
     setTitle("");
     setDate("");
     setTeam("");
+    setWeeklyGoal("");
     setGamePhase("");
     setLearningGoal("");
     setPrinciple("");
@@ -1039,6 +1031,7 @@ export function SessionsTab({
       setTitle(session.title);
       setDate(session.date);
       setTeam(session.team || "");
+      setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
       setGamePhase(session.gamePhase || "");
       setLearningGoal(session.learningGoal || "");
       setPrinciple(session.principle || "");
@@ -1688,22 +1681,24 @@ export function SessionsTab({
                 </Button>
               </div>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
-                <Label>Titel der Einheit *</Label>
-                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="z.B. Umschaltspiel Fokus" />
-              </div>
-              <div className="space-y-2">
-                <Label>Datum *</Label>
+                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Calendar className="w-4 h-4 text-emerald-600" />
+                  Datum der Einheit *
+                </Label>
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Mannschaft</Label>
+                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Users className="w-4 h-4 text-blue-600" />
+                  Mannschaft
+                </Label>
                 <ComboboxInput
                   options={teams.map(t => t.name)}
                   value={team}
                   onValueChange={setTeam}
-                  placeholder="z.B. U19"
+                  placeholder="z.B. U19 (Mannschaft wählen oder eingeben...)"
                 />
               </div>
             </div>
@@ -1744,19 +1739,40 @@ export function SessionsTab({
                 <span className="text-[11px] text-slate-500">Synchronisiert mit dem Periodisierungsplan</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    🎯 Lernziel
-                  </Label>
-                  <Input
-                    value={learningGoal}
-                    onChange={e => setLearningGoal(e.target.value)}
-                    placeholder="z.B. Tiefenläufe timen..."
-                    className="h-8 text-xs"
-                  />
+              {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-emerald-200 shadow-xs bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/30 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black shadow-xs">
+                      🎯
+                    </span>
+                    <div>
+                      <Label className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                        Übergeordnetes Ziel der Woche
+                      </Label>
+                      <p className="text-[11px] font-medium text-emerald-700/90">
+                        Strategischer Wochenschwerpunkt & Leitlinie dieser Trainingswoche
+                      </p>
+                    </div>
+                  </div>
+                  {(periodizationLink?.calendarWeek || periodizationLink?.weekNumber) && (
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/80">
+                      KW {periodizationLink.calendarWeek || periodizationLink.weekNumber}
+                      {periodizationLink.dayName ? ` • ${periodizationLink.dayName}` : ""}
+                    </span>
+                  )}
                 </div>
 
+                <Textarea
+                  value={weeklyGoal}
+                  onChange={e => setWeeklyGoal(e.target.value)}
+                  placeholder="Ziel der Woche eingeben oder aus dem Periodisierungsplan synchronisieren..."
+                  className="min-h-[58px] text-xs sm:text-sm font-semibold text-slate-800 bg-white/95 border-emerald-200/80 focus-visible:ring-emerald-500 leading-relaxed resize-y w-full whitespace-pre-wrap break-words"
+                  rows={2}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
                   <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     📋 Tagesfunktion
@@ -1873,6 +1889,33 @@ export function SessionsTab({
                     className="h-7 text-xs"
                   />
                 </div>
+              </div>
+
+              {/* LERNZIEL DES TRAININGS - genau wie Wochenziel, unter den Infos */}
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-emerald-200 shadow-xs bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/30 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black shadow-xs">
+                      🎯
+                    </span>
+                    <div>
+                      <Label className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                        Lernziel des Trainings
+                      </Label>
+                      <p className="text-[11px] font-medium text-emerald-700/90">
+                        Konkreter Trainingsschwerpunkt, Verhaltensziele & Coachingpunkte dieser Einheit
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <Textarea
+                  value={learningGoal}
+                  onChange={e => setLearningGoal(e.target.value)}
+                  placeholder="Lernziel des Trainings eingeben (z. B. Tiefenläufe timen, Gegenpressing nach Ballverlust)..."
+                  className="min-h-[58px] text-xs sm:text-sm font-semibold text-slate-800 bg-white/95 border-emerald-200/80 focus-visible:ring-emerald-500 leading-relaxed resize-y w-full whitespace-pre-wrap break-words"
+                  rows={2}
+                />
               </div>
             </div>
 
@@ -2872,245 +2915,6 @@ export function SessionsTab({
               )}
             </div>
 
-            {/* Squad Attendance Section in Creation/Edit Form */}
-            <div className="border border-slate-200 bg-slate-50 p-4 rounded-xl space-y-4">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">📋 Kader-Anwesenheit</h3>
-                  <p className="text-xs text-slate-500 font-medium">Anwesenheit für dieses Training erfassen (optional)</p>
-                </div>
-                {/* Statistics and Quick Actions */}
-                {(() => {
-                  const targetId = editId || tempSessionId;
-                  const sessionMembers = squadMembers.filter(
-                    (m) => m.teamId === team || m.teamId === "allgemein" || !m.teamId || team === "allgemein" || !team
-                  );
-                  const currentSessionAttendance = attendanceData[targetId] || {};
-
-                  const getStatusCount = (status: string) => {
-                    const list = sessionMembers.filter(m => {
-                      const mStatus = currentSessionAttendance[m.id]?.status || (m.status === 'injured' ? 'injured' : 'present');
-                      return mStatus === status;
-                    });
-                    const feld = list.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
-                    const tw = list.filter(m => m.role === 'player' && m.position === 'Torwart').length;
-                    const coaches = list.filter(m => m.role === 'coach').length;
-                    return { total: list.length, feld, tw, coaches };
-                  };
-
-                  const totalFeld = sessionMembers.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
-                  const totalTW = sessionMembers.filter(m => m.role === 'player' && m.position === 'Torwart').length;
-                  const totalCoaches = sessionMembers.filter(m => m.role === 'coach').length;
-
-                  const present = getStatusCount('present');
-                  const absent = getStatusCount('absent');
-                  const injured = getStatusCount('injured');
-                  const excused = getStatusCount('excused');
-
-                  if (sessionMembers.length === 0) return null;
-
-                  return (
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold text-slate-705">
-                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
-                        <span className="w-2 h-2 rounded-full bg-slate-400" /> Insgesamt: <span className="text-slate-900">{totalFeld} Feld + {totalTW} TW{totalCoaches > 0 ? ` (+ ${totalCoaches} Tr.)` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" /> Anwesend: <span className="text-emerald-700">{present.feld} Feld + {present.tw} TW{present.coaches > 0 ? ` (+ ${present.coaches} Tr.)` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
-                        <span className="w-2 h-2 rounded-full bg-rose-500" /> Abwesend: <span className="text-rose-700">{absent.feld} Feld + {absent.tw} TW{absent.coaches > 0 ? ` (+ ${absent.coaches} Tr.)` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
-                        <span className="w-2 h-2 rounded-full bg-amber-500" /> Ausfall: <span className="text-amber-700">{injured.feld} Feld + {injured.tw} TW{injured.coaches > 0 ? ` (+ ${injured.coaches} Tr.)` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
-                        <span className="w-2 h-2 rounded-full bg-blue-500" /> Entschuldigt: <span className="text-blue-700">{excused.feld} Feld + {excused.tw} TW{excused.coaches > 0 ? ` (+ ${excused.coaches} Tr.)` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 ml-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="text-[10px] h-7 font-black uppercase text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 border-emerald-250 cursor-pointer bg-white"
-                          onClick={() => handleMarkAllAttendanceForSession(targetId, 'present', sessionMembers)}
-                        >
-                          Alle anw.
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="text-[10px] h-7 font-black uppercase text-rose-700 hover:bg-rose-50 hover:text-rose-800 border-rose-250 cursor-pointer bg-white"
-                          onClick={() => handleMarkAllAttendanceForSession(targetId, 'absent', sessionMembers)}
-                        >
-                          Alle abw.
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {(() => {
-                const targetId = editId || tempSessionId;
-                const sessionMembers = squadMembers.filter(
-                  (m) => m.teamId === team || m.teamId === "allgemein" || !m.teamId || team === "allgemein" || !team
-                );
-                const playersInSession = sessionMembers.filter(m => m.role === 'player');
-                const coachesInSession = sessionMembers.filter(m => m.role === 'coach');
-                const currentSessionAttendance = attendanceData[targetId] || {};
-
-                if (sessionMembers.length === 0) {
-                  return (
-                    <div className="text-center py-8 bg-white rounded-xl border border-slate-200">
-                      <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                      <p className="text-xs text-slate-500 font-bold italic">Keine Spieler/Trainer für Mannschaft "{team || "Allgemein"}" hinterlegt.</p>
-                      <p className="text-[10px] text-slate-400">Lege diese im Reiter "Kader" an, um die Anwesenden zu tracken.</p>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Players Grid Column */}
-                    <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-200/65">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">🏃‍♂️ Spieler ({playersInSession.length})</h4>
-                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-                        {playersInSession.map((m) => {
-                          const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
-                          return (
-                            <div key={m.id} className="border border-slate-100 bg-slate-50/50 p-2 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:border-slate-250 transition-all">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <div className="relative shrink-0">
-                                  <div className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-800 font-black text-[10px] flex items-center justify-center border border-emerald-150 shadow-inner">
-                                    {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
-                                  </div>
-                                  {m.number && (
-                                    <span className="absolute -bottom-1 -right-1 bg-slate-900 text-white rounded-full text-[6px] font-black w-3 h-3 flex items-center justify-center border border-white">
-                                      {m.number}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="min-w-0 leading-tight">
-                                  <p className="text-[10px] font-bold text-slate-900 truncate" title={m.name}>{m.name}</p>
-                                  <p className="text-[8px] text-slate-400 font-semibold">{m.position || "Spieler"}</p>
-                                </div>
-                              </div>
-
-                              <div className="flex flex-col gap-1 sm:items-end shrink-0">
-                                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[8px] font-black">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'present')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Anw.
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'absent')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Abw.
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'injured')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Verl.
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'excused')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Entsch.
-                                  </button>
-                                </div>
-
-                                <input
-                                  type="text"
-                                  placeholder="Grund..."
-                                  value={att.note || ""}
-                                  onChange={(e) => handleUpdateAttendanceForSession(targetId, m.id, att.status, e.target.value)}
-                                  className="border-none bg-slate-50 hover:bg-slate-100 focus:bg-white text-[8px] px-1.5 py-0.5 h-5 rounded w-full sm:w-28 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Coaches Grid Column */}
-                    <div className="space-y-2 bg-white p-3 rounded-xl border border-slate-200/65">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">👔 Trainerteam ({coachesInSession.length})</h4>
-                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-                        {coachesInSession.map((m) => {
-                          const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
-                          return (
-                            <div key={m.id} className="border border-slate-100 bg-slate-50/50 p-2 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:border-slate-250 transition-all">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <div className="w-7 h-7 rounded-full bg-indigo-50 text-indigo-800 font-black text-[10px] flex items-center justify-center border border-indigo-150 shadow-inner shrink-0">
-                                  {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
-                                </div>
-                                <div className="min-w-0 leading-tight">
-                                  <p className="text-[10px] font-bold text-slate-900 truncate" title={m.name}>{m.name}</p>
-                                  <p className="text-[8px] text-slate-400 font-semibold">{m.position || "Staff"}</p>
-                                </div>
-                              </div>
-
-                              <div className="flex flex-col gap-1 sm:items-end shrink-0">
-                                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[8px] font-black">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'present')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Anw.
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'absent')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Abw.
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'injured')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Ausf.
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateAttendanceForSession(targetId, m.id, 'excused')}
-                                    className={`px-1.5 py-0.5 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                  >
-                                    Entsch.
-                                  </button>
-                                </div>
-
-                                <input
-                                  type="text"
-                                  placeholder="Grund..."
-                                  value={att.note || ""}
-                                  onChange={(e) => handleUpdateAttendanceForSession(targetId, m.id, att.status, e.target.value)}
-                                  className="border-none bg-slate-50 hover:bg-slate-100 focus:bg-white text-[8px] px-1.5 py-0.5 h-5 rounded w-full sm:w-28 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-
             <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
               <Button variant="outline" onClick={handleCancel}>Abbrechen</Button>
               <Button onClick={handleSave} className="bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -3240,13 +3044,13 @@ export function SessionsTab({
                                 setSessionDetailTab("exercises");
                               }}
                               className={`px-2 py-1.5 text-[10px] font-semibold rounded-lg ${tc.bg} border ${tc.border} ${tc.text} transition-all flex flex-col gap-0.5 cursor-pointer shadow-sm`}
-                              title={`${session.title}${session.team ? ` (${session.team})` : ""}`}
+                              title={`${session.team ? `${session.team} • ` : ""}${session.date}`}
                             >
-                              <span className="truncate font-extrabold">{session.title}</span>
-                              {session.team && (
+                              <span className="truncate font-extrabold">{session.team || session.title || "Training"}</span>
+                              {(session.dayFunction || session.learningGoal) && (
                                 <span className="text-[8px] font-bold truncate opacity-85 flex items-center gap-1">
                                   <span className={`w-1 h-1 rounded-full ${tc.dot}`} />
-                                  {session.team}
+                                  {session.dayFunction || session.learningGoal}
                                 </span>
                               )}
                             </div>
@@ -3430,12 +3234,12 @@ export function SessionsTab({
                               setSessionDetailTab("exercises");
                             }}
                             className={`px-1.5 py-1 text-[10px] leading-tight font-semibold rounded ${tc.bg} border ${tc.border} ${tc.text} transition-colors flex flex-col select-none shadow-[0_0.5px_1px_rgba(0,0,0,0.05)] cursor-pointer`}
-                            title={`${session.title}${session.team ? ` (${session.team})` : ""}`}
+                            title={`${session.team ? `${session.team} • ` : ""}${session.date}`}
                           >
-                            <span className="truncate">{session.title}</span>
-                            {session.team && (
+                            <span className="truncate font-bold">{session.team || session.title || "Training"}</span>
+                            {(session.dayFunction || session.learningGoal) && (
                               <span className="text-[8px] font-bold truncate opacity-85">
-                                {session.team}
+                                {session.dayFunction || session.learningGoal}
                               </span>
                             )}
                           </div>
@@ -3463,12 +3267,13 @@ export function SessionsTab({
                 <CardHeader className="bg-slate-50 border-b border-slate-100 pb-4">
                   <div className="flex justify-between items-start">
                     <div>
-                      <CardTitle className="text-lg text-slate-900 line-clamp-1">{session.title}</CardTitle>
-                      {session.team && <p className="text-sm text-slate-500 font-medium">{session.team}</p>}
+                      <CardTitle className="text-lg text-slate-900 line-clamp-1">
+                        {session.team ? session.team : (session.title || "Trainingseinheit")}
+                      </CardTitle>
                       <div className="flex items-center gap-3 mt-1">
-                        <CardDescription className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(session.date).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
+                        <CardDescription className="flex items-center gap-1 font-semibold text-slate-700">
+                          <Calendar className="w-3 h-3 text-emerald-600" />
+                          {new Date(session.date + (session.date.includes('T') ? '' : 'T00:00:00')).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
                         </CardDescription>
                         {(() => {
                           const totalDuration = (session.exerciseIds || []).reduce((sum, item) => {
@@ -3520,7 +3325,8 @@ export function SessionsTab({
                           }).filter(Boolean) as Exercise[];
 
                           const html = generateSessionHtml(session, sessionExs);
-                          downloadStandaloneHtml(`${session.title.replace(/\s+/g, "_")}.html`, html);
+                          const safeFilename = `${(session.team || "Training").replace(/\s+/g, "_")}_${session.date}.html`;
+                          downloadStandaloneHtml(safeFilename, html);
                         }}
                       >
                         <Download className="w-4 h-4" />
@@ -3702,10 +3508,15 @@ export function SessionsTab({
               <DialogHeader className="p-4 md:p-6 bg-white border-b border-slate-100 shrink-0">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pr-8 gap-4">
                   <div>
-                    <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">{selectedSession.title}</DialogTitle>
+                    <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">
+                      {selectedSession.team ? `${selectedSession.team} – Training` : (selectedSession.title || "Trainingseinheit")}
+                    </DialogTitle>
                     <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-slate-500">
-                      <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(selectedSession.date).toLocaleDateString('de-DE')}</span>
-                      {selectedSession.team && <span className="font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{selectedSession.team}</span>}
+                      <span className="flex items-center gap-1.5 font-bold text-slate-800">
+                        <Calendar className="w-4 h-4 text-emerald-600" />
+                        {new Date(selectedSession.date + (selectedSession.date.includes('T') ? '' : 'T00:00:00')).toLocaleDateString('de-DE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                      </span>
+                      {selectedSession.team && <span className="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60">{selectedSession.team}</span>}
                       {selectedSession.gamePhase && (() => {
                         const parsed = parseGamePhase(selectedSession.gamePhase);
                         const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
@@ -3740,7 +3551,8 @@ export function SessionsTab({
                         }).filter(Boolean) as Exercise[];
 
                         const html = generateSessionHtml(selectedSession, sessionExs);
-                        downloadStandaloneHtml(`${selectedSession.title.replace(/\s+/g, "_")}.html`, html);
+                        const safeFilename = `${(selectedSession.team || "Training").replace(/\s+/g, "_")}_${selectedSession.date}.html`;
+                        downloadStandaloneHtml(safeFilename, html);
                       }}
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -3812,21 +3624,6 @@ export function SessionsTab({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSessionDetailTab("attendance")}
-                    className={`flex items-center gap-1.5 pb-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${sessionDetailTab === "attendance" ? "border-emerald-600 text-emerald-800" : "border-transparent text-slate-400 hover:text-slate-700"}`}
-                  >
-                    📋 Kader-Anwesenheiten ({
-                      squadMembers.filter(m =>
-                        m.teamId === selectedSession.team ||
-                        m.teamId === "allgemein" ||
-                        !m.teamId ||
-                        selectedSession.team === "allgemein" ||
-                        !selectedSession.team
-                      ).length
-                    })
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setSessionDetailTab("questions")}
                     className={`flex items-center gap-1.5 pb-2 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${sessionDetailTab === "questions" ? "border-emerald-600 text-emerald-800" : "border-transparent text-slate-400 hover:text-slate-700"}`}
                   >
@@ -3884,6 +3681,69 @@ export function SessionsTab({
 
                       {renderCategoryDurationsBanner(selectedSession)}
 
+                      {/* Wochendramaturgie / Taktische Schwerpunkte Banner (Mobile) */}
+                      {(selectedSession.learningGoal || selectedSession.principle || selectedSession.dayFunction || selectedSession.methodology || selectedSessionWeeklyGoal) && (
+                        <div className="mb-4 p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs font-sans space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                              <Target className="w-3.5 h-3.5 text-emerald-600" /> Taktischer Fokus & Wochendramaturgie
+                            </h4>
+                            {(selectedSession.periodizationLink?.calendarWeek || selectedSession.periodizationLink?.weekNumber) && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                KW {selectedSession.periodizationLink.calendarWeek || selectedSession.periodizationLink.weekNumber}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Übergeordnetes Ziel der Woche - komplett lesbar sichtbar */}
+                          {selectedSessionWeeklyGoal && (
+                            <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1">
+                                🎯 Übergeordnetes Ziel der Woche
+                              </span>
+                              <p className="text-xs font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                                {selectedSessionWeeklyGoal}
+                              </p>
+                            </div>
+                          )}
+
+                          {(selectedSession.principle || selectedSession.dayFunction || selectedSession.methodology) && (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                              {selectedSession.principle && (
+                                <div className="bg-emerald-50/60 p-2 rounded-lg border border-emerald-200/60">
+                                  <span className="text-[9px] uppercase font-bold text-emerald-700 block">Prinzipien</span>
+                                  <span className="font-semibold text-emerald-900">{selectedSession.principle}</span>
+                                </div>
+                              )}
+                              {selectedSession.dayFunction && (
+                                <div className="bg-blue-50/60 p-2 rounded-lg border border-blue-200/60">
+                                  <span className="text-[9px] uppercase font-bold text-blue-700 block">Tagesfunktion</span>
+                                  <span className="font-semibold text-blue-900">{selectedSession.dayFunction}</span>
+                                </div>
+                              )}
+                              {selectedSession.methodology && (
+                                <div className="bg-purple-50/60 p-2 rounded-lg border border-purple-200/60">
+                                  <span className="text-[9px] uppercase font-bold text-purple-700 block">Methodik</span>
+                                  <span className="font-semibold text-purple-900">{selectedSession.methodology}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Lernziel des Trainings - genau wie Wochenziel, unter den Infos */}
+                          {selectedSession.learningGoal && (
+                            <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1">
+                                🎯 Lernziel des Trainings
+                              </span>
+                              <p className="text-xs font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                                {selectedSession.learningGoal}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       {(selectedSession.notes || selectedSession.athleticNotes || selectedSession.goalkeeperNotes) && (
                         <div className="mb-6 space-y-3 font-sans">
                           {selectedSession.notes && (
@@ -3931,37 +3791,66 @@ export function SessionsTab({
                       {renderCategoryDurationsBanner(selectedSession)}
 
                       {/* Wochendramaturgie / Taktische Schwerpunkte Banner */}
-                      {(selectedSession.learningGoal || selectedSession.principle || selectedSession.dayFunction || selectedSession.methodology) && (
-                        <div className="mb-4 p-4 bg-white rounded-2xl border border-slate-200 shadow-xs max-w-4xl mx-auto font-sans">
-                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                            <Target className="w-3.5 h-3.5 text-emerald-600" /> Taktischer Fokus & Wochendramaturgie
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
-                            {selectedSession.learningGoal && (
-                              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
-                                <span className="text-[10px] uppercase font-bold text-slate-400 block">Lernziel</span>
-                                <span className="font-semibold text-slate-800">{selectedSession.learningGoal}</span>
-                              </div>
-                            )}
-                            {selectedSession.principle && (
-                              <div className="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200/60">
-                                <span className="text-[10px] uppercase font-bold text-emerald-700 block">Prinzipien</span>
-                                <span className="font-semibold text-emerald-900">{selectedSession.principle}</span>
-                              </div>
-                            )}
-                            {selectedSession.dayFunction && (
-                              <div className="bg-blue-50/60 p-2.5 rounded-xl border border-blue-200/60">
-                                <span className="text-[10px] uppercase font-bold text-blue-700 block">Tagesfunktion</span>
-                                <span className="font-semibold text-blue-900">{selectedSession.dayFunction}</span>
-                              </div>
-                            )}
-                            {selectedSession.methodology && (
-                              <div className="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200/60">
-                                <span className="text-[10px] uppercase font-bold text-purple-700 block">Methodik</span>
-                                <span className="font-semibold text-purple-900">{selectedSession.methodology}</span>
-                              </div>
+                      {(selectedSession.learningGoal || selectedSession.principle || selectedSession.dayFunction || selectedSession.methodology || selectedSessionWeeklyGoal) && (
+                        <div className="mb-4 p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-xs max-w-4xl mx-auto font-sans space-y-3">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                              <Target className="w-3.5 h-3.5 text-emerald-600" /> Taktischer Fokus & Wochendramaturgie
+                            </h4>
+                            {(selectedSession.periodizationLink?.calendarWeek || selectedSession.periodizationLink?.weekNumber) && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                KW {selectedSession.periodizationLink.calendarWeek || selectedSession.periodizationLink.weekNumber}
+                                {selectedSession.periodizationLink.dayName ? ` • ${selectedSession.periodizationLink.dayName}` : ""}
+                              </span>
                             )}
                           </div>
+
+                          {/* Übergeordnetes Ziel der Woche - komplett lesbar sichtbar */}
+                          {selectedSessionWeeklyGoal && (
+                            <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                                🎯 Übergeordnetes Ziel der Woche
+                              </span>
+                              <p className="text-xs sm:text-[13px] font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                                {selectedSessionWeeklyGoal}
+                              </p>
+                            </div>
+                          )}
+
+                          {(selectedSession.principle || selectedSession.dayFunction || selectedSession.methodology) && (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                              {selectedSession.principle && (
+                                <div className="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200/60">
+                                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">Prinzipien</span>
+                                  <span className="font-semibold text-emerald-900">{selectedSession.principle}</span>
+                                </div>
+                              )}
+                              {selectedSession.dayFunction && (
+                                <div className="bg-blue-50/60 p-2.5 rounded-xl border border-blue-200/60">
+                                  <span className="text-[10px] uppercase font-bold text-blue-700 block">Tagesfunktion</span>
+                                  <span className="font-semibold text-blue-900">{selectedSession.dayFunction}</span>
+                                </div>
+                              )}
+                              {selectedSession.methodology && (
+                                <div className="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200/60">
+                                  <span className="text-[10px] uppercase font-bold text-purple-700 block">Methodik</span>
+                                  <span className="font-semibold text-purple-900">{selectedSession.methodology}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Lernziel des Trainings - genau wie Wochenziel, unter den Infos */}
+                          {selectedSession.learningGoal && (
+                            <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                                🎯 Lernziel des Trainings
+                              </span>
+                              <p className="text-xs sm:text-[13px] font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                                {selectedSession.learningGoal}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -4021,213 +3910,6 @@ export function SessionsTab({
                     </div>
                   </>
                 )}
-                {sessionDetailTab === "attendance" && (() => {
-                  const sessionMembers = squadMembers.filter(
-                    (m) => m.teamId === selectedSession.team || m.teamId === "allgemein" || !m.teamId || selectedSession.team === "allgemein" || !selectedSession.team
-                  );
-                  const playersInSession = sessionMembers.filter(m => m.role === 'player');
-                  const coachesInSession = sessionMembers.filter(m => m.role === 'coach');
-
-                  const currentSessionAttendance = attendanceData[selectedSession.id] || {};
-
-                  const getStatusCount = (status: string) => {
-                    const list = sessionMembers.filter(m => {
-                      const mStatus = currentSessionAttendance[m.id]?.status || (m.status === 'injured' ? 'injured' : 'present');
-                      return mStatus === status;
-                    });
-                    const feld = list.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
-                    const tw = list.filter(m => m.role === 'player' && m.position === 'Torwart').length;
-                    const coaches = list.filter(m => m.role === 'coach').length;
-                    return { total: list.length, feld, tw, coaches };
-                  };
-
-                  const totalFeld = sessionMembers.filter(m => m.role === 'player' && m.position !== 'Torwart').length;
-                  const totalTW = sessionMembers.filter(m => m.role === 'player' && m.position === 'Torwart').length;
-                  const totalCoaches = sessionMembers.filter(m => m.role === 'coach').length;
-
-                  const present = getStatusCount('present');
-                  const absent = getStatusCount('absent');
-                  const injured = getStatusCount('injured');
-                  const excused = getStatusCount('excused');
-
-                  return (
-                    <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 space-y-6">
-                      {/* Stat Bar and Quick Actions */}
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm shrink-0">
-                        <div className="flex items-center gap-4 flex-wrap text-xs font-bold text-slate-705">
-                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" /> Insgesamt: <span className="text-slate-900 font-extrabold">{totalFeld} Feld + {totalTW} TW{totalCoaches > 0 ? ` (+ ${totalCoaches} Tr.)` : ''}</span></div>
-                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Anwesend: <span className="text-emerald-700 font-extrabold">{present.feld} Feld + {present.tw} TW{present.coaches > 0 ? ` (+ ${present.coaches} Tr.)` : ''}</span></div>
-                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> Abwesend: <span className="text-rose-700 font-extrabold">{absent.feld} Feld + {absent.tw} TW{absent.coaches > 0 ? ` (+ ${absent.coaches} Tr.)` : ''}</span></div>
-                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" /> Ausfall/Verletzt: <span className="text-amber-700 font-extrabold">{injured.feld} Feld + {injured.tw} TW{injured.coaches > 0 ? ` (+ ${injured.coaches} Tr.)` : ''}</span></div>
-                          <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> Entschuldigt: <span className="text-blue-700 font-extrabold">{excused.feld} Feld + {excused.tw} TW{excused.coaches > 0 ? ` (+ ${excused.coaches} Tr.)` : ''}</span></div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="text-[10px] h-7 font-black uppercase text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 border-emerald-200 cursor-pointer"
-                            onClick={() => handleMarkAllAttendance('present', sessionMembers)}
-                          >
-                            Alle anwesend
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="text-[10px] h-7 font-black uppercase text-rose-700 hover:bg-rose-50 hover:text-rose-800 border-rose-200 cursor-pointer"
-                            onClick={() => handleMarkAllAttendance('absent', sessionMembers)}
-                          >
-                            Alle abwesend
-                          </Button>
-                        </div>
-                      </div>
-
-                      {sessionMembers.length === 0 ? (
-                        <div className="text-center py-12 bg-white rounded-xl border border-slate-100 space-y-2">
-                          <Users className="w-8 h-8 text-slate-300 mx-auto" />
-                          <p className="text-xs text-slate-500 font-bold italic">Keine Spieler/Trainer für dieses Team im Kader hinterlegt.</p>
-                          <p className="text-[10px] text-slate-400">Lege diese im Reiter "Kader" an, um die Anwesenden zu tracken.</p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {/* Players Column */}
-                          <div className="space-y-3">
-                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">🏃‍♂️ Spieler ({playersInSession.length})</h4>
-                            <div className="space-y-2.5">
-                              {playersInSession.map((m) => {
-                                const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
-                                return (
-                                  <div key={m.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300 transition-all">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div className="relative shrink-0">
-                                        <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-800 font-black text-xs flex items-center justify-center border border-emerald-150 shadow-inner">
-                                          {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
-                                        </div>
-                                        {m.number && (
-                                          <span className="absolute -bottom-1 -right-1 bg-slate-900 text-white rounded-full text-[7px] font-black w-3.5 h-3.5 flex items-center justify-center border border-white">
-                                            {m.number}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="min-w-0 leading-tight">
-                                        <p className="text-[11px] font-bold text-slate-900 truncate shadow-none" title={m.name}>{m.name}</p>
-                                        <p className="text-[9px] text-slate-400 font-semibold">{m.position || "Spieler"}</p>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex flex-col gap-1.5 sm:items-end shrink-0">
-                                      <div className="flex bg-slate-100 p-0.5 rounded-lg text-[9px] font-black">
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'present')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Anw.
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'absent')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Abw.
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'injured')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Verl.
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'excused')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Entsch.
-                                        </button>
-                                      </div>
-
-                                      <input
-                                        type="text"
-                                        placeholder="Grund (z.B. Arbeit, Krank)"
-                                        value={att.note || ""}
-                                        onChange={(e) => handleUpdateAttendance(m.id, att.status, e.target.value)}
-                                        className="border-none bg-slate-50 hover:bg-slate-110 focus:bg-white text-[9px] px-2 py-0.5 h-6 rounded-md w-full sm:w-36 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
-                                      />
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* Staff Column */}
-                          <div className="space-y-3">
-                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">👔 Trainerteam ({coachesInSession.length})</h4>
-                            <div className="space-y-2.5">
-                              {coachesInSession.map((m) => {
-                                const att = currentSessionAttendance[m.id] || { status: m.status === 'injured' ? 'injured' : 'present', note: '' };
-                                return (
-                                  <div key={m.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300 transition-all bg-indigo-50/5">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-800 font-black text-xs flex items-center justify-center border border-indigo-150 shadow-inner shrink-0">
-                                        {m.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
-                                      </div>
-                                      <div className="min-w-0 leading-tight">
-                                        <p className="text-[11px] font-bold text-slate-900 truncate shadow-none" title={m.name}>{m.name}</p>
-                                        <p className="text-[9px] text-slate-400 font-semibold">{m.position || "Staff"}</p>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex flex-col gap-1.5 sm:items-end shrink-0">
-                                      <div className="flex bg-slate-100 p-0.5 rounded-lg text-[9px] font-black">
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'present')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Anw.
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'absent')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Abw.
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'injured')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'injured' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Ausf.
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleUpdateAttendance(m.id, 'excused')}
-                                          className={`px-2 py-1 rounded-md transition-all flex items-center gap-0.5 cursor-pointer ${att.status === 'excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                                        >
-                                          Entsch.
-                                        </button>
-                                      </div>
-
-                                      <input
-                                        type="text"
-                                        placeholder="Grund (z.B. Urlaub)"
-                                        value={att.note || ""}
-                                        onChange={(e) => handleUpdateAttendance(m.id, att.status, e.target.value)}
-                                        className="border-none bg-slate-50 hover:bg-slate-110 focus:bg-white text-[9px] px-2 py-0.5 h-6 rounded-md w-full sm:w-36 text-slate-600 font-bold placeholder-slate-400 outline-none ring-slate-100 focus:ring-1"
-                                      />
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
 
                 {sessionDetailTab === "questions" && (
                   <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 space-y-6">

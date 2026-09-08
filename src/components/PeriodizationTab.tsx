@@ -15,6 +15,7 @@ import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandalon
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AutoResizeInput } from "@/components/ui/auto-resize-input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -768,12 +769,15 @@ export function PeriodizationTab({
     athleticNotes?: string;
     goalkeeperNotes?: string;
     notes: string;
+    weeklyGoal?: string;
     periodizationLink: {
       planId: string;
       weekId: string;
       dayId: string;
       weekNumber: number;
       dayName: string;
+      calendarWeek?: string;
+      weeklyGoal?: string;
     };
   }) => void;
   onEditSessionDirect?: (sessionId: string) => void;
@@ -1023,27 +1027,7 @@ export function PeriodizationTab({
 
     const autoTitle = day.learningGoal || day.focus ? `${day.dayName}: ${day.learningGoal || day.focus}` : `Trainingseinheit (${day.dayName})`;
 
-    let initialNotes = "";
-    if (day.learningGoal || day.focus) {
-      initialNotes += `🎯 Lernziel / Tagesfokus: ${day.learningGoal || day.focus}\n`;
-    }
-    if (day.gamePhase || week.gamePhase) {
-      initialNotes += `🔄 Spielphase: ${day.gamePhase || week.gamePhase}\n`;
-    }
-    if (day.principle || week.principle) {
-      initialNotes += `📐 Taktisches Prinzip: ${day.principle || week.principle}\n`;
-    }
-    if (day.methodology || week.methodology) {
-      initialNotes += `🧪 Methodik / Spielform: ${day.methodology || week.methodology}\n`;
-    }
-    if (day.individualization || week.individualization) {
-      initialNotes += `👤 Individualisierung: ${day.individualization || week.individualization}\n`;
-    }
-    if (day.notes) {
-      initialNotes += `📋 Grobe Inhalte: ${day.notes}\n`;
-    }
-    const calcKw = week.calendarWeek || (activePlan ? getISOWeekNumber(getCalculatedDateForDay(activePlan.startDate, week.weekNumber, "Montag")) : null) || week.weekNumber;
-    initialNotes += `⚡ Belastungsstufe: ${day.intensity}\n🗓️ Phase: ${phaseName} | KW ${calcKw}`;
+    const initialNotes = day.notes || "";
 
     if (onPlanSessionDirect) {
       onPlanSessionDirect({
@@ -1067,12 +1051,15 @@ export function PeriodizationTab({
         athleticNotes: day.athletics || day.specialistInput || "",
         goalkeeperNotes: day.goalkeeper || "",
         notes: initialNotes,
+        weeklyGoal: (week as any).weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
         periodizationLink: {
           planId: activePlan?.id || "",
           weekId: week.id,
           dayId: day.id,
           weekNumber: week.weekNumber,
-          dayName: day.dayName
+          calendarWeek: week.calendarWeek ? String(week.calendarWeek) : undefined,
+          dayName: day.dayName,
+          weeklyGoal: (week as any).weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
         }
       });
     }
@@ -2932,12 +2919,11 @@ export function PeriodizationTab({
                                         <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
                                           🎯 Wochen-Lernziel
                                         </span>
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={week.learningGoal || ""}
                                           onChange={(e) => handleUpdateWeek(week.id, { learningGoal: e.target.value })}
                                           placeholder="z. B. Raumkontrolle & Vertikalspiel..."
-                                          className="w-full text-xs font-bold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          className="w-full text-xs font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 min-h-[28px] leading-snug"
                                           title={week.learningGoal || ""}
                                         />
                                       </div>
@@ -2973,12 +2959,11 @@ export function PeriodizationTab({
                                         <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
                                           🧪 Methodik
                                         </span>
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={week.methodology || ""}
                                           onChange={(e) => handleUpdateWeek(week.id, { methodology: e.target.value })}
                                           placeholder="z. B. Spielform, Positionsspiel..."
-                                          className="w-full text-xs font-bold text-purple-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          className="w-full text-xs font-bold text-purple-900 placeholder:font-normal placeholder:text-slate-400 min-h-[28px] leading-snug"
                                           title={week.methodology || ""}
                                         />
                                       </div>
@@ -2988,12 +2973,11 @@ export function PeriodizationTab({
                                         <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
                                           👤 Individualisierung
                                         </span>
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={week.individualization || ""}
                                           onChange={(e) => handleUpdateWeek(week.id, { individualization: e.target.value })}
                                           placeholder="z. B. Fokus Flügelspieler, Reha..."
-                                          className="w-full text-xs font-bold text-teal-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400"
+                                          className="w-full text-xs font-bold text-teal-900 placeholder:font-normal placeholder:text-slate-400 min-h-[28px] leading-snug"
                                           title={week.individualization || ""}
                                         />
                                       </div>
@@ -3002,31 +2986,31 @@ export function PeriodizationTab({
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-200/80">
                                       <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
                                         <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">🎯 Wochen-Lernziel</span>
-                                        <span className="text-xs font-bold text-slate-900 block truncate" title={week.learningGoal || week.tacticalFocus}>
+                                        <span className="text-xs font-bold text-slate-900 block break-words whitespace-normal leading-snug" title={week.learningGoal || week.tacticalFocus}>
                                           {week.learningGoal || week.tacticalFocus || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
                                         </span>
                                       </div>
                                       <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
                                         <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">🔄 Spielphase</span>
-                                        <span className="text-xs font-bold text-slate-800 block truncate" title={week.gamePhase}>
+                                        <span className="text-xs font-bold text-slate-800 block break-words whitespace-normal leading-snug" title={week.gamePhase}>
                                           {week.gamePhase || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
                                         </span>
                                       </div>
                                       <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
                                         <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">📐 Taktisches Prinzip</span>
-                                        <span className="text-xs font-bold text-blue-900 block truncate" title={week.principle}>
+                                        <span className="text-xs font-bold text-blue-900 block break-words whitespace-normal leading-snug" title={week.principle}>
                                           {week.principle || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
                                         </span>
                                       </div>
                                       <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
                                         <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">🧪 Methodik</span>
-                                        <span className="text-xs font-bold text-purple-900 block truncate" title={week.methodology}>
+                                        <span className="text-xs font-bold text-purple-900 block break-words whitespace-normal leading-snug" title={week.methodology}>
                                           {week.methodology || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
                                         </span>
                                       </div>
                                       <div className="bg-white/90 px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
                                         <span className="text-[10px] font-black text-slate-400 uppercase block mb-0.5">👤 Individualisierung</span>
-                                        <span className="text-xs font-bold text-teal-900 block truncate" title={week.individualization}>
+                                        <span className="text-xs font-bold text-teal-900 block break-words whitespace-normal leading-snug" title={week.individualization}>
                                           {week.individualization || <span className="text-slate-400 font-normal italic">Nicht definiert</span>}
                                         </span>
                                       </div>
@@ -3223,12 +3207,11 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3">
                                     {tableEditMode ? (
                                       <div className="min-w-[185px]">
-                                        <input
-                                          list="day-functions-list"
+                                        <AutoResizeInput
                                           value={day.dayFunction || day.mdType || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { dayFunction: e.target.value, mdType: e.target.value })}
                                           placeholder="z. B. MD-3 (Intensiv)..."
-                                          className="h-9 text-xs font-semibold text-slate-900 bg-white border border-slate-200 focus:border-purple-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-purple-500 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs font-semibold text-slate-900 bg-white border border-slate-200 focus:border-purple-500 rounded-xl px-3 py-2 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-purple-500 placeholder:text-slate-400 leading-snug"
                                           title={day.dayFunction || day.mdType || ""}
                                         />
                                       </div>
@@ -3243,16 +3226,16 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3.5">
                                     {tableEditMode ? (
                                       <div className="min-w-[270px]">
-                                        <Input
+                                        <AutoResizeInput
                                           value={day.learningGoal || day.focus || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { learningGoal: e.target.value, focus: e.target.value })}
                                           placeholder={week.learningGoal || "z. B. Raumkontrolle & Vertikalspiel..."}
-                                          className="h-9 text-xs font-semibold bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full text-slate-900 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs font-semibold bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 py-2 shadow-2xs w-full text-slate-900 placeholder:text-slate-400 leading-snug"
                                           title={day.learningGoal || day.focus || ""}
                                         />
                                       </div>
                                     ) : (
-                                      <span className="font-bold text-slate-900 block leading-snug" title={day.learningGoal || day.focus}>
+                                      <span className="font-bold text-slate-900 block leading-snug break-words whitespace-normal" title={day.learningGoal || day.focus}>
                                         {day.learningGoal || day.focus || <span className="text-slate-400 italic font-normal">Kein Tagesziel</span>}
                                       </span>
                                     )}
@@ -3321,12 +3304,11 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3">
                                     {tableEditMode ? (
                                       <div className="min-w-[175px]">
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={day.methodology || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { methodology: e.target.value })}
                                           placeholder={week.methodology || "z. B. Spielform, Positionsspiel..."}
-                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 py-2 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400 leading-snug"
                                           title={day.methodology || week.methodology || ""}
                                         />
                                       </div>
@@ -3341,12 +3323,11 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3">
                                     {tableEditMode ? (
                                       <div className="min-w-[175px]">
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={day.individualization || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { individualization: e.target.value })}
                                           placeholder={week.individualization || "Fokusspieler / Position..."}
-                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 py-2 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400 leading-snug"
                                           title={day.individualization || week.individualization || ""}
                                         />
                                       </div>
@@ -3414,17 +3395,16 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3">
                                     {tableEditMode ? (
                                       <div className="min-w-[145px]">
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={day.videoInput || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { videoInput: e.target.value })}
                                           placeholder="z. B. 15 Min Video..."
-                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-amber-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-amber-500 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-amber-500 rounded-xl px-3 py-2 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-amber-500 placeholder:text-slate-400 leading-snug"
                                           title={day.videoInput || ""}
                                         />
                                       </div>
                                     ) : (
-                                      <span className="text-[11px] font-medium text-slate-800 block truncate max-w-[150px]" title={day.videoInput}>
+                                      <span className="text-[11px] font-medium text-slate-800 block break-words whitespace-normal leading-snug" title={day.videoInput}>
                                         {day.videoInput ? `📹 ${day.videoInput}` : <span className="text-slate-400 italic font-normal">–</span>}
                                       </span>
                                     )}
@@ -3434,12 +3414,11 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3">
                                     {tableEditMode ? (
                                       <div className="min-w-[160px]">
-                                        <input
-                                          type="text"
+                                        <AutoResizeInput
                                           value={day.specialistCoach || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { specialistCoach: e.target.value })}
                                           placeholder="z. B. Athletik, TW..."
-                                          className="h-9 text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs font-medium text-slate-900 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-3 py-2 shadow-2xs w-full focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400 leading-snug"
                                           title={day.specialistCoach || ""}
                                         />
                                       </div>
@@ -3473,16 +3452,16 @@ export function PeriodizationTab({
                                   <td className="py-2.5 px-3.5 text-slate-600">
                                     {tableEditMode ? (
                                       <div className="min-w-[240px]">
-                                        <Input
+                                        <AutoResizeInput
                                           value={day.notes || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { notes: e.target.value })}
                                           placeholder="Übungen, Spielformen, Notizen..."
-                                          className="h-9 text-xs bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 shadow-2xs w-full font-normal text-slate-900 placeholder:text-slate-400"
+                                          className="min-h-[36px] text-xs bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 py-2 shadow-2xs w-full font-normal text-slate-900 placeholder:text-slate-400 leading-snug"
                                           title={day.notes || ""}
                                         />
                                       </div>
                                     ) : (
-                                      <p className="text-[11px] line-clamp-2 leading-relaxed" title={day.notes || week.notes}>
+                                      <p className="text-[11px] leading-relaxed break-words whitespace-normal" title={day.notes || week.notes}>
                                         {day.notes || week.notes || <span className="text-slate-400 italic font-normal">-</span>}
                                       </p>
                                     )}
@@ -3525,9 +3504,9 @@ export function PeriodizationTab({
                                               setViewingSession(enriched);
                                             }}
                                             className="text-left font-bold text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-lg block truncate max-w-[135px] transition-colors cursor-pointer"
-                                            title={`Klicken für Vorschau: ${s.title}`}
+                                            title={`Klicken für Vorschau: ${s.team ? `${s.team} Training` : (s.title || "Einheit")}`}
                                           >
-                                            ⚽ {s.title}
+                                            ⚽ {s.team ? `${s.team} Training` : (s.title || "Einheit")}
                                           </button>
                                         ))}
                                         <button
@@ -4569,7 +4548,7 @@ export function PeriodizationTab({
                       }`}
                     >
                       <div className="min-w-0 pr-3 space-y-0.5">
-                        <span className="font-extrabold truncate block text-slate-800">{sess.title}</span>
+                        <span className="font-extrabold truncate block text-slate-800">{sess.team ? `${sess.team} Training` : (sess.title || "Einheit")}</span>
                         <div className="flex gap-1.5 items-center text-[10px] text-slate-400 font-semibold font-mono">
                           <span className="text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-full shrink-0 font-sans uppercase font-bold text-[9px] border border-purple-200">{sess.team || "Ohne Mannschaft"}</span>
                           <span>| {sess.date}</span>
@@ -4984,7 +4963,7 @@ export function PeriodizationTab({
               <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-2 print:hidden border-b border-slate-200/60 pb-3">
                 <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-purple-600" />
-                  Vorschau: <strong className="text-slate-900 font-black">{viewingSession.title}</strong>
+                  Vorschau: <strong className="text-slate-900 font-black">{viewingSession.team ? `${viewingSession.team} – Training am ${viewingSession.date}` : (viewingSession.title || "Trainingseinheit")}</strong>
                 </span>
                 {onEditSessionDirect && (
                   <Button

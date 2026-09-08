@@ -47,7 +47,7 @@ export interface CategoryDurations {
 
 export interface TrainingSession {
   id: string;
-  title: string;
+  title?: string;
   date: string;
   team?: string;
   gamePhase?: string;
@@ -65,6 +65,7 @@ export interface TrainingSession {
   createdBy?: string;
   createdAt: number;
   // Wochendramaturgie-Felder (Synchronisation mit Periodisierungsplan)
+  weeklyGoal?: string;
   dayFunction?: string;
   learningGoal?: string;
   principle?: string;
@@ -85,6 +86,7 @@ export interface TrainingSession {
     weekNumber: number;
     dayName?: string;
     calendarWeek?: string;
+    weeklyGoal?: string;
   };
 }
 

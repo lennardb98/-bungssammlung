@@ -1,13 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Input } from './input';
+import { AutoResizeInput } from './auto-resize-input';
+import { cn } from "@/lib/utils";
 
-interface ComboboxInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
+interface ComboboxInputProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> {
   options: string[];
   value: string;
   onValueChange: (value: string) => void;
+  preventEnterNewlines?: boolean;
 }
 
-export function ComboboxInput({ options, value, onValueChange, ...props }: ComboboxInputProps) {
+export function ComboboxInput({ options, value, onValueChange, className, preventEnterNewlines = true, ...props }: ComboboxInputProps) {
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +29,7 @@ export function ComboboxInput({ options, value, onValueChange, ...props }: Combo
 
   return (
     <div className="relative w-full" ref={wrapperRef}>
-      <Input
+      <AutoResizeInput
         {...props}
         value={value}
         onChange={(e) => {
@@ -35,13 +37,18 @@ export function ComboboxInput({ options, value, onValueChange, ...props }: Combo
           setIsOpen(true);
         }}
         onFocus={() => setIsOpen(true)}
+        preventEnterNewlines={preventEnterNewlines}
+        className={cn(
+          "min-h-[34px] w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 md:text-sm",
+          className
+        )}
       />
       {isOpen && filteredOptions.length > 0 && (
-        <div className="absolute z-50 w-full max-w-[calc(100vw-24px)] mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-auto">
+        <div className="absolute z-50 w-full max-w-[calc(100vw-24px)] mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-auto">
           {filteredOptions.map((option, index) => (
             <div
               key={index}
-              className="px-3 py-2 text-sm cursor-pointer hover:bg-slate-100 text-slate-900"
+              className="px-3 py-2 text-sm cursor-pointer hover:bg-slate-100 text-slate-900 whitespace-normal break-words leading-snug border-b border-slate-50 last:border-0"
               onClick={() => {
                 onValueChange(option);
                 setIsOpen(false);
@@ -55,3 +62,4 @@ export function ComboboxInput({ options, value, onValueChange, ...props }: Combo
     </div>
   );
 }
+

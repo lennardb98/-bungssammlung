@@ -629,17 +629,17 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full flex items-center justify-between gap-2 border rounded-xl transition-all duration-150 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
           variant === "table-inline"
-            ? "h-9 px-2.5 text-xs bg-white border-slate-200 hover:border-slate-300 shadow-2xs"
+            ? "min-h-[32px] h-auto px-2.5 py-1 text-xs bg-white border-slate-200 hover:border-slate-300 shadow-2xs"
             : variant === "compact"
-            ? "h-9 px-3 text-xs bg-white border-slate-200 hover:border-slate-300 shadow-xs"
-            : "min-h-10 px-3.5 py-2 text-sm bg-white border-slate-200 hover:border-slate-300 shadow-xs"
+            ? "min-h-[34px] h-auto px-3 py-1 text-xs bg-white border-slate-200 hover:border-slate-300 shadow-xs"
+            : "min-h-[38px] h-auto px-3.5 py-1.5 text-sm bg-white border-slate-200 hover:border-slate-300 shadow-xs"
         } ${disabled ? "opacity-60 cursor-not-allowed bg-slate-50" : ""}`}
       >
-        <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden">
+        <div className="flex items-center gap-1.5 flex-1 min-w-0 py-0.5">
           {phaseItems.length > 0 ? (
             <div className="flex items-center gap-1.5 flex-wrap max-w-full">
               {phaseItems.map((item, idx) => (
-                <div key={idx} className="inline-flex items-center gap-1 max-w-full">
+                <div key={idx} className="inline-flex items-center gap-1 flex-wrap max-w-full">
                   {idx > 0 && <span className="text-[11px] font-bold text-slate-400">+</span>}
                   <span className={`inline-flex items-center gap-1 font-bold rounded-lg px-2 py-0.5 border text-xs shrink-0 ${
                     item.config?.color.badge || "bg-emerald-50 text-emerald-800 border-emerald-200"
@@ -649,19 +649,27 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                   </span>
 
                   {item.subPhases.length > 0 && (
-                    <span className="text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md truncate max-w-[130px]" title={item.subPhases.join(", ")}>
-                      {item.subPhases.length === 1 ? item.subPhases[0] : `${item.subPhases.length} Unterphasen`}
-                    </span>
+                    <div className="flex items-center gap-1 flex-wrap max-w-full">
+                      {item.subPhases.map((sub, sIdx) => (
+                        <span
+                          key={sIdx}
+                          className="text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md leading-tight whitespace-normal break-words"
+                          title={sub}
+                        >
+                          {sub}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <span className="text-slate-400 font-normal text-xs truncate">{placeholder}</span>
+            <span className="text-slate-400 font-normal text-xs whitespace-normal break-words leading-tight">{placeholder}</span>
           )}
         </div>
 
-        <div className="flex items-center gap-1 text-slate-400 shrink-0">
+        <div className="flex items-center gap-1 text-slate-400 shrink-0 self-center">
           {value && !disabled && (
             <span
               onClick={(e) => {
