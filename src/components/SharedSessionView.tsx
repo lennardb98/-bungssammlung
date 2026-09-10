@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } 
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
 import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
+import { getSessionShareLink } from '../lib/shareUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn } from 'lucide-react';
@@ -339,7 +340,12 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   };
 
   const handleShareClick = () => {
-    navigator.clipboard.writeText(window.location.href);
+    if (session) {
+      const url = getSessionShareLink(session, exercises);
+      navigator.clipboard.writeText(url);
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

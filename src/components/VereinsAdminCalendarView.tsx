@@ -8,6 +8,7 @@ import { getTeamColors } from "./SessionsTab";
 import { formatDateGerman, getISOWeekNumber, getCalculatedDateForDay, findCurrentOrClosestWeekId } from "./PeriodizationTab";
 import { getSessionShareLink } from "../lib/shareUtils";
 import { SharedSessionView } from "./SharedSessionView";
+import { SessionDetailModal } from "./SessionDetailModal";
 import {
   Calendar,
   Clock,
@@ -996,35 +997,19 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
       </div>
 
       {/* Shared View Fullscreen Dialog Modal */}
-      <Dialog
-        open={Boolean(selectedSharedSession)}
-        onOpenChange={(open) => !open && setSelectedSharedSession(null)}
-      >
-        <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] overflow-y-auto p-0 rounded-2xl border-none shadow-2xl bg-white">
-          {selectedSharedSession && (
-            <SharedSessionView
-              sessionId={selectedSharedSession.id}
-              sessionData={{
-                ...selectedSharedSession,
-                exercises: exercises.filter((ex) => {
-                  const flatIds: string[] = [];
-                  if (selectedSharedSession.exerciseIds) {
-                    selectedSharedSession.exerciseIds.forEach((item) => {
-                      if (Array.isArray(item)) {
-                        item.forEach((sub) => typeof sub === "string" && flatIds.push(sub));
-                      } else if (typeof item === "string") {
-                        flatIds.push(item);
-                      }
-                    });
-                  }
-                  return flatIds.includes(ex.id);
-                }),
-              }}
-              onClose={() => setSelectedSharedSession(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <SessionDetailModal
+        session={selectedSharedSession}
+        isOpen={Boolean(selectedSharedSession)}
+        onClose={() => setSelectedSharedSession(null)}
+        onEditSession={(session) => {
+          if (onEditSessionDirect) {
+            onEditSessionDirect(session.id);
+          }
+          setSelectedSharedSession(null);
+        }}
+        exercises={exercises}
+        plans={plans}
+      />
     </div>
   );
 };

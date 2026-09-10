@@ -4,6 +4,7 @@ import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync, deleteAllPeriodizationPlansAsync } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay, CustomWeeklyTemplate } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
+import { SessionDetailModal } from "./SessionDetailModal";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
@@ -4606,55 +4607,19 @@ export function PeriodizationTab({
       </Dialog>
 
       {/* SESSION DETAIL HIGHLIGHT DIALOG */}
-      <Dialog open={!!viewingSession} onOpenChange={(open) => !open && setViewingSession(null)}>
-        <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-y-auto bg-slate-50 rounded-3xl border">
-          {viewingSession && (
-            <div className="p-2 md:p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-2 print:hidden border-b border-slate-200/60 pb-3">
-                <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-purple-600" />
-                  Vorschau: <strong className="text-slate-900 font-black">{viewingSession.team ? `${viewingSession.team} – Training am ${viewingSession.date}` : (viewingSession.title || "Trainingseinheit")}</strong>
-                </span>
-                {onEditSessionDirect && (
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      const sid = viewingSession.id;
-                      setViewingSession(null);
-                      onEditSessionDirect(sid);
-                    }}
-                    className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs h-8 px-3.5 rounded-xl gap-1.5 shadow-sm cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    Einheit im Editor bearbeiten
-                  </Button>
-                )}
-              </div>
-              <SharedSessionView
-                sessionData={{
-                  ...viewingSession,
-                  exercises: exercises.filter(ex => {
-                    const flatIds: string[] = [];
-                    if (viewingSession.exerciseIds) {
-                      viewingSession.exerciseIds.forEach(item => {
-                        if (Array.isArray(item)) {
-                          item.forEach(sub => {
-                            if (typeof sub === "string") flatIds.push(sub);
-                          });
-                        } else if (typeof item === "string") {
-                          flatIds.push(item);
-                        }
-                      });
-                    }
-                    return flatIds.includes(ex.id);
-                  })
-                }}
-                onClose={() => setViewingSession(null)}
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <SessionDetailModal
+        session={viewingSession}
+        isOpen={!!viewingSession}
+        onClose={() => setViewingSession(null)}
+        onEditSession={(session) => {
+          if (onEditSessionDirect) {
+            onEditSessionDirect(session.id);
+          }
+          setViewingSession(null);
+        }}
+        exercises={exercises}
+        plans={plans}
+      />
 
       {/* Floating Save Button */}
       <AnimatePresence>

@@ -56,6 +56,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { SharedSessionView } from "./SharedSessionView";
+import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { CockpitPrintModal, COCKPIT_PRINT_MODULES } from "./CockpitPrintModal";
@@ -4264,66 +4265,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       </footer>
 
       {/* SESSION PREVIEW DIALOG POPUP */}
-      <Dialog open={!!viewingSession} onOpenChange={(open) => !open && setViewingSession(null)}>
-        <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[95vh] md:h-[85vh] p-0 flex flex-col overflow-y-auto bg-slate-50 rounded-3xl border shadow-2xl z-50">
-          {viewingSession && (
-            <div className="p-2 md:p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-2 print:hidden border-b border-slate-200/60 pb-3">
-                <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-blue-700" />
-                  Vorschau: <strong className="text-slate-900 font-black">{viewingSession.team ? `${viewingSession.team} – Training am ${viewingSession.date}` : (viewingSession.title || "Trainingseinheit")}</strong>
-                </span>
-                <div className="flex items-center gap-2">
-                  {onEditSessionDirect && (
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        const sid = viewingSession.id;
-                        setViewingSession(null);
-                        onEditSessionDirect(sid);
-                      }}
-                      className="bg-[#0b2240] hover:bg-slate-800 text-white font-extrabold text-xs h-8 px-3.5 rounded-xl gap-1.5 shadow-sm cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      Einheit im Editor bearbeiten
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setViewingSession(null)}
-                    className="text-xs h-8 px-3 rounded-xl cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5 mr-1" />
-                    Schließen
-                  </Button>
-                </div>
-              </div>
-              <SharedSessionView
-                sessionData={{
-                  ...viewingSession,
-                  exercises: allExercises.filter(ex => {
-                    const flatIds: string[] = [];
-                    if (viewingSession.exerciseIds) {
-                      viewingSession.exerciseIds.forEach(item => {
-                        if (Array.isArray(item)) {
-                          item.forEach(sub => {
-                            if (typeof sub === "string") flatIds.push(sub);
-                          });
-                        } else if (typeof item === "string") {
-                          flatIds.push(item);
-                        }
-                      });
-                    }
-                    return flatIds.includes(ex.id);
-                  })
-                }}
-                onClose={() => setViewingSession(null)}
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <SessionDetailModal
+        session={viewingSession}
+        isOpen={!!viewingSession}
+        onClose={() => setViewingSession(null)}
+        onEditSession={(session) => {
+          if (onEditSessionDirect) {
+            onEditSessionDirect(session.id);
+          }
+          setViewingSession(null);
+        }}
+        exercises={allExercises}
+      />
 
       {/* MODULAR PRINT & EXPORT MODAL */}
       <CockpitPrintModal
