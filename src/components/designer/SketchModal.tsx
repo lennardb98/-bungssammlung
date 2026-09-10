@@ -89,10 +89,10 @@ export function SketchModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[95vw] md:max-w-[90vw] lg:max-w-[1100px] w-[95vw] h-[90vh] max-h-[90vh] flex flex-col p-4 bg-slate-50 overflow-hidden rounded-3xl">
-        <DialogHeader className="shrink-0 flex flex-row items-center justify-between pb-2 border-b border-slate-200">
+      <DialogContent className="w-[96vw] sm:max-w-[96vw] md:max-w-[92vw] lg:max-w-[1240px] xl:max-w-[1360px] h-[94vh] max-h-[95vh] flex flex-col p-3 sm:p-4 bg-slate-50 overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl">
+        <DialogHeader className="shrink-0 flex flex-row items-center justify-between pb-2 border-b border-slate-200 pr-8">
           <div>
-            <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
               <PenTool className="w-5 h-5 text-blue-600" />
               {title}
             </DialogTitle>
@@ -102,9 +102,10 @@ export function SketchModal({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 flex flex-col overflow-hidden py-2 gap-2">
-          <div className="shrink-0 overflow-x-auto bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex-1 min-h-0 min-w-0 flex flex-col py-1.5 gap-2 overflow-hidden">
+          <div className="shrink-0 relative z-30 flex justify-center w-full">
             <DesignerToolbar
+              className="bg-white p-1.5 sm:p-2 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap justify-center gap-1 sm:gap-2 items-center w-full max-w-[1100px] mb-0"
               fieldType={fieldType} setFieldType={setFieldType}
               useGrid={useGrid} setUseGrid={setUseGrid}
               selectedTool={selectedTool} setSelectedTool={setSelectedTool}
@@ -123,8 +124,9 @@ export function SketchModal({
             />
           </div>
 
-          <div className="flex-1 bg-white border border-slate-200 rounded-2xl overflow-hidden relative flex items-center justify-center p-2 shadow-inner">
+          <div className="flex-1 min-h-0 min-w-0 bg-white border border-slate-200 rounded-2xl overflow-hidden relative flex items-center justify-center p-2 shadow-inner">
             <DesignerCanvas
+              fitContainer={true}
               elements={elements}
               setElements={(newEls) => {
                 saveHistory();

@@ -4,9 +4,7 @@ import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync, deleteAllPeriodizationPlansAsync } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay, CustomWeeklyTemplate } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
-import { PeriodizationCardsView } from "./PeriodizationCardsView";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
-import { SeasonMonthCalendarView } from "./SeasonMonthCalendarView";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { GAME_PHASES_DATA, MAIN_GAME_PHASES, getAllGamePhaseOptions, parseGamePhase, getPhaseItems } from "../lib/gamePhases";
@@ -1101,12 +1099,7 @@ export function PeriodizationTab({
   
   const [viewingSession, setViewingSession] = useState<TrainingSession | null>(null);
 
-  // Calendar Table search & filter states
-  const [tableSearch, setTableSearch] = useState<string>("");
-  const [tablePhaseFilter, setTablePhaseFilter] = useState<string>("all");
-  const [tableTypeFilter, setTableTypeFilter] = useState<string>("all");
-  const [tableIntensityFilter, setTableIntensityFilter] = useState<string>("all");
-  const [dayOverviewMode, setDayOverviewMode] = useState<"cockpit" | "calendar" | "cards" | "table" | "table-edit">("cockpit");
+  const [dayOverviewMode, setDayOverviewMode] = useState<"cockpit" | "table" | "table-edit">("cockpit");
   const tableEditMode = dayOverviewMode === "table-edit";
   const setTableEditMode = (edit: boolean | ((prev: boolean) => boolean)) => {
     if (typeof edit === "function") {
@@ -1221,119 +1214,6 @@ export function PeriodizationTab({
       durationMinutes: 90,
       notes: ""
     });
-  };
-
-  const handleExportTableCSV = () => {
-    if (!activePlan) return;
-
-    const rows: string[][] = [
-      [
-        "Datum",
-        "Wochentag",
-        "Kalenderwoche (KW)",
-        "Planwoche",
-        "Phase",
-        "Tagestyp",
-        "Funktion des Tages",
-        "Lernziel (Tagesziel)",
-        "Spielphase",
-        "Taktisches Prinzip",
-        "Methodik / Spielform",
-        "Individualisierung (Tag)",
-        "Physische Belastung",
-        "Kognitive Belastung",
-        "Video / Input",
-        "Spezialtrainer / Input",
-        "Dauer (Min)",
-        "Wochen-Lernziel",
-        "Wochen-Spielphase",
-        "Wochen-Prinzip",
-        "Wochen-Methodik",
-        "Individualisierung (Woche)",
-        "Zurückliegender Matchday",
-        "Nächster Matchday",
-        "Grobe Trainingsinhalte / Notizen",
-        "Verknüpfte Einheiten",
-        "Verknüpfte Übungen"
-      ]
-    ];
-
-    activePlan.weeks.forEach(week => {
-      const matchedPhase = activePlan.phases.find(p => week.weekNumber >= p.startWeek && week.weekNumber <= p.endWeek);
-      const phaseName = matchedPhase ? matchedPhase.name : "";
-      const days = week.trainingDays || [];
-
-      days.forEach(day => {
-        const rawDate = day.date || getCalculatedDateForDay(activePlan.startDate, week.weekNumber, day.dayName);
-        const formattedDate = formatDateGerman(rawDate);
-        const kwNum = getISOWeekNumber(rawDate);
-
-        const autoMatched = sessions.filter(session => {
-          if (!rawDate) return false;
-          const matchesDate = session.date === rawDate;
-          const matchesTeam = !activePlan?.team || activePlan.team === "all" || (session.team && session.team === activePlan.team);
-          return matchesDate && matchesTeam;
-        });
-        const manual = sessions.filter(s => day.sessionIds?.includes(s.id));
-        const allDaySessions = [
-          ...autoMatched,
-          ...manual.filter(ms => !autoMatched.some(as => as.id === ms.id))
-        ];
-
-        const daySessionsText = allDaySessions.map(s => s.title).join(", ");
-        const dayExercisesText = (week.exerciseIds || []).map(exId => {
-          const ex = exercises.find(e => e.id === exId);
-          return ex ? ex.name : "";
-        }).filter(Boolean).join(", ");
-
-        let typeLabel = "Training";
-        if (day.type === "match") typeLabel = "Spieltag (Wettkampf)";
-        else if (day.type === "rest") typeLabel = "Spielfrei / Regeneration";
-        else if (day.type === "other") typeLabel = "Sonstiges";
-
-        rows.push([
-          formattedDate || rawDate || "",
-          day.dayName,
-          kwNum ? `KW ${kwNum}` : "-",
-          `Woche ${week.weekNumber}`,
-          phaseName,
-          typeLabel,
-          day.dayFunction || "",
-          day.learningGoal || day.focus || "",
-          day.gamePhase || week.gamePhase || "",
-          day.principle || week.principle || "",
-          day.methodology || week.methodology || "",
-          day.individualization || "",
-          day.intensity || week.physicalLoad || "",
-          day.cognitiveLoad || "",
-          day.videoInput || "",
-          day.specialistInput || "",
-          day.durationMinutes ? String(day.durationMinutes) : "",
-          week.learningGoal || "",
-          week.gamePhase || "",
-          week.principle || "",
-          week.methodology || "",
-          week.individualization || "",
-          week.matchdayReview?.lastMatch || (week as any).previousMatch || "",
-          week.nextMatchdayTransfer?.nextMatch || (week as any).nextMatch || "",
-          (day.notes || week.notes || "").replace(/\n/g, " "),
-          daySessionsText,
-          dayExercisesText
-        ]);
-      });
-    });
-
-    const csvContent = "\uFEFF" + rows.map(r => r.map(cell => `"${(cell || "").replace(/"/g, '""')}"`).join(";")).join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    const filename = `Periodisierungsplan_${(activePlan.team || "Team").replace(/\s+/g, "_")}_${activePlan.title.replace(/\s+/g, "_")}.csv`;
-    link.setAttribute("href", url);
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   // Subscriptions to existing data
@@ -2318,247 +2198,104 @@ export function PeriodizationTab({
           {/* KALENDER-TABELLE (Primary Calendar Table View) */}
           <div className="space-y-4">
               
-              {/* Header & Filter Controls Bar */}
-              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200/80 space-y-3 shadow-sm">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
-                      <TableIcon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-black text-slate-900 text-base tracking-tight flex items-center gap-2">
-                        Periodisierungs-Kalendertabelle
-                        {isDirty && (
-                          <span className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] px-2 py-0.5 rounded-full animate-pulse">
-                            Ungespeicherte Änderungen
-                          </span>
-                        )}
-                      </h3>
-                      <p className="text-xs text-slate-500 font-medium">
-                        Tabellarische Übersicht & Direktbearbeitung mit automatischer Kalenderwochen-Berechnung (KW)
-                      </p>
-                    </div>
+              {/* Header & Mode Controls Bar */}
+              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+                    <TableIcon className="w-5 h-5" />
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-2 print:hidden">
-                    {/* Modus Umschalter: Cockpit vs Monatskalender vs Tageskarten vs Tabelle vs Direkt editieren */}
-                    <div className="flex items-center bg-white p-1 rounded-2xl border border-slate-200 shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={() => setDayOverviewMode("cockpit")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                          dayOverviewMode === "cockpit"
-                            ? "bg-emerald-600 text-white shadow-xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                        }`}
-                        title="NLZ Wochenplan Cockpit (Zentrale Bearbeitung & Einheiten-Planung)"
-                      >
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Wochen-Cockpit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDayOverviewMode("calendar")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                          dayOverviewMode === "calendar"
-                            ? "bg-emerald-600 text-white shadow-xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                        }`}
-                        title="Saison- & Monatskalender (Wochen gruppiert nach Monat mit Zielen & Belastung)"
-                      >
-                        <CalendarDays className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Monatskalender</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDayOverviewMode("cards")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                          dayOverviewMode === "cards"
-                            ? "bg-emerald-600 text-white shadow-xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                        }`}
-                        title="Übersichtliche Tageskarten-Ansicht"
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Tageskarten</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDayOverviewMode("table")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                          dayOverviewMode === "table"
-                            ? "bg-emerald-600 text-white shadow-xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                        }`}
-                        title="Kompakte Tabellen-Leseansicht"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Tabelle (Lesen)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDayOverviewMode("table-edit")}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                          dayOverviewMode === "table-edit"
-                            ? "bg-emerald-600 text-white shadow-xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                        }`}
-                        title="Tabelle mit Inline-Eingabefeldern direkt bearbeiten"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Direkt-Editieren</span>
-                      </button>
-                    </div>
-
-                    {/* CSV Export */}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleExportTableCSV}
-                      className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
-                      title="Als CSV-Tabelle (Excel kompatibel) herunterladen"
-                    >
-                      <Download className="w-3.5 h-3.5 text-slate-500" />
-                      CSV
-                    </Button>
-
-                    {/* PDF Export & Drucken */}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isExportingPlanPdf}
-                      onClick={handleExportPlanPdf}
-                      className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
-                      title="Periodisierungsplan direkt als PDF herunterladen oder drucken"
-                    >
-                      {isExportingPlanPdf ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                          <span className="text-emerald-700">PDF wird erstellt...</span>
-                        </>
-                      ) : (
-                        <>
-                          <FileDown className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>PDF / Druck</span>
-                        </>
+                  <div>
+                    <h3 className="font-black text-slate-900 text-base tracking-tight flex items-center gap-2">
+                      Periodisierungs-Kalendertabelle
+                      {isDirty && (
+                        <span className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] px-2 py-0.5 rounded-full animate-pulse">
+                          Ungespeicherte Änderungen
+                        </span>
                       )}
-                    </Button>
-
-                    {/* Tag hinzufügen */}
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        const firstWeek = activePlan.weeks[0];
-                        if (firstWeek) {
-                          setTargetWeekForNewDay(firstWeek.id);
-                          setIsAddDayModalOpen(true);
-                        }
-                      }}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs h-9 px-3.5 rounded-xl shadow-sm gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Tag hinzufügen
-                    </Button>
-
-                    {/* Neue Woche */}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleAddWeek}
-                      className="bg-white hover:bg-emerald-50 text-emerald-800 border-slate-200 font-bold text-xs h-9 px-3.5 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                      Neue Woche
-                    </Button>
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">
+                      Tabellarische Übersicht & Direktbearbeitung mit automatischer Kalenderwochen-Berechnung (KW)
+                    </p>
                   </div>
                 </div>
 
-                {/* Filter & Search Toolbar */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1 print:hidden">
-                  
-                  {/* Search Input */}
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      value={tableSearch}
-                      onChange={(e) => setTableSearch(e.target.value)}
-                      placeholder="Suche nach Datum, KW, Ziel, Schwerpunkt..."
-                      className="h-9 pl-9 text-xs bg-white rounded-xl border-slate-200"
-                    />
-                    {tableSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setTableSearch("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Phase Filter */}
-                  <div>
-                    <select
-                      value={tablePhaseFilter}
-                      onChange={(e) => setTablePhaseFilter(e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 h-9 shadow-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-                    >
-                      <option value="all">Alle Phasen (Makrozyklus)</option>
-                      {activePlan.phases.map(p => (
-                        <option key={p.id} value={p.id}>{p.name} (W{p.startWeek}-W{p.endWeek})</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Day Type Filter */}
-                  <div>
-                    <select
-                      value={tableTypeFilter}
-                      onChange={(e) => setTableTypeFilter(e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 h-9 shadow-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-                    >
-                      <option value="all">Alle Tagestypen</option>
-                      <option value="training">⚽ Nur Trainingstage</option>
-                      <option value="match">🏆 Nur Spieltage (Wettkampf)</option>
-                      <option value="rest">🧘 Nur Spielfrei / Regeneration</option>
-                      <option value="other">📌 Sonstiges</option>
-                    </select>
-                  </div>
-
-                  {/* Intensity Filter */}
-                  <div>
-                    <select
-                      value={tableIntensityFilter}
-                      onChange={(e) => setTableIntensityFilter(e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-3 h-9 shadow-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-                    >
-                      <option value="all">Alle Belastungsstufen</option>
-                      <option value="Low">🟢 Low Belastung</option>
-                      <option value="Medium">🟡 Medium Belastung</option>
-                      <option value="High">🔴 High Belastung</option>
-                      <option value="Recovery">🔵 Recovery</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Filter info badges */}
-                {(tableSearch || tablePhaseFilter !== "all" || tableTypeFilter !== "all" || tableIntensityFilter !== "all") && (
-                  <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-200/60">
-                    <span className="font-semibold">Filter aktiv: Zeigt gefilterte Kalendertage</span>
+                <div className="flex flex-wrap items-center gap-2 print:hidden">
+                  {/* Modus Umschalter: Cockpit vs Tabelle vs Direkt editieren */}
+                  <div className="flex items-center bg-white p-1 rounded-2xl border border-slate-200 shadow-2xs">
                     <button
                       type="button"
-                      onClick={() => {
-                        setTableSearch("");
-                        setTablePhaseFilter("all");
-                        setTableTypeFilter("all");
-                        setTableIntensityFilter("all");
-                      }}
-                      className="text-emerald-700 hover:text-emerald-800 font-extrabold underline cursor-pointer text-xs"
+                      onClick={() => setDayOverviewMode("cockpit")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                        dayOverviewMode === "cockpit"
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                      }`}
+                      title="NLZ Wochenplan Cockpit (Zentrale Bearbeitung & Einheiten-Planung)"
                     >
-                      Alle Filter zurücksetzen
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Wochen-Cockpit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDayOverviewMode("table")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                        dayOverviewMode === "table"
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                      }`}
+                      title="Kompakte Tabellen-Leseansicht"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Tabelle (Lesen)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDayOverviewMode("table-edit")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                        dayOverviewMode === "table-edit"
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                      }`}
+                      title="Tabelle mit Inline-Eingabefeldern direkt bearbeiten"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Direkt-Editieren</span>
                     </button>
                   </div>
-                )}
+
+                  {/* PDF Export & Drucken */}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isExportingPlanPdf}
+                    onClick={handleExportPlanPdf}
+                    className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                    title="Periodisierungsplan direkt als PDF herunterladen oder drucken"
+                  >
+                    {isExportingPlanPdf ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
+                        <span className="text-emerald-700">PDF wird erstellt...</span>
+                      </>
+                    ) : (
+                      <>
+                        <FileDown className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>PDF / Druck</span>
+                      </>
+                    )}
+                  </Button>
+
+                  {/* Neue Woche */}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddWeek}
+                    className="bg-white hover:bg-emerald-50 text-emerald-800 border-slate-200 font-bold text-xs h-9 px-3.5 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                    Neue Woche
+                  </Button>
+                </div>
               </div>
 
               {/* 1. Modus: NLZ Wochenplan Cockpit (Zentrales Arbeits-Cockpit) */}
@@ -2666,55 +2403,8 @@ export function PeriodizationTab({
                       </div>
                     );
                   })()
-              ) : dayOverviewMode === "calendar" ? (
-                /* 2. Modus: Saison- & Monatskalender */
-                <SeasonMonthCalendarView
-                  activePlan={activePlan}
-                  selectedWeekId={cockpitWeekId || findCurrentOrClosestWeekId(activePlan) || activePlan.weeks[0]?.id || ""}
-                  onSelectWeekAndOpenCockpit={(wId) => {
-                    setCockpitWeekId(wId);
-                    setDayOverviewMode("cockpit");
-                  }}
-                  onAddWeek={handleAddWeek}
-                  onDuplicateWeek={handleDuplicateWeek}
-                  getISOWeekNumber={getISOWeekNumber}
-                  getCalculatedDateForDay={getCalculatedDateForDay}
-                />
-              ) : dayOverviewMode === "cards" ? (
-                <PeriodizationCardsView
-                  activePlan={activePlan}
-                  tablePhaseFilter={tablePhaseFilter}
-                  tableTypeFilter={tableTypeFilter}
-                  tableIntensityFilter={tableIntensityFilter}
-                  tableSearch={tableSearch}
-                  sessions={sessions}
-                  exercisePrinciples={exercisePrinciples}
-                  getCalculatedDateForDay={getCalculatedDateForDay}
-                  getISOWeekNumber={getISOWeekNumber}
-                  formatDateGerman={formatDateGerman}
-                  WEEKDAY_NAMES={WEEKDAY_NAMES}
-                  setTargetWeekForNewDay={setTargetWeekForNewDay}
-                  setIsAddDayModalOpen={setIsAddDayModalOpen}
-                  handleDuplicateWeek={handleDuplicateWeek}
-                  handleDeleteWeek={handleDeleteWeek}
-                  handleDirectPlanSession={handleDirectPlanSession}
-                  setEditingDayData={setEditingDayData}
-                  setIsEditDayModalOpen={setIsEditDayModalOpen}
-                  handleDeleteDay={handleDeleteDay}
-                  setViewingSession={setViewingSession}
-                  handleApplyTemplateToAllWeeks={handleApplyTemplateToAllWeeks}
-                  onOpenNLZCockpit={(wId) => {
-                    setCockpitWeekId(wId);
-                    setDayOverviewMode("cockpit");
-                  }}
-                  onLinkSession={(wId, dId) => {
-                    setLinkingSessionWeekId(wId);
-                    setLinkingSessionDay({ weekId: wId, dayId: dId });
-                    setIsSessionLinkOpen(true);
-                  }}
-                />
               ) : (
-                /* 2. & 3. Modus: Tabellenansicht (Lesen oder Direkt-Editieren) */
+                /* Tabellenansicht (Lesen oder Direkt-Editieren) */
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                   {/* Autocomplete Datalists for football periodization */}
                   <datalist id="game-phases-list">
@@ -2795,47 +2485,7 @@ export function PeriodizationTab({
                         const weekMondayDate = getCalculatedDateForDay(activePlan.startDate, week.weekNumber, "Montag");
                         const weekIsoWeek = getISOWeekNumber(weekMondayDate);
 
-                        // Filter days for this week
-                        const filteredDays = days.filter((day) => {
-                          const rawDate = day.date || getCalculatedDateForDay(activePlan.startDate, week.weekNumber, day.dayName);
-                          const formattedDate = formatDateGerman(rawDate);
-                          const dayKw = getISOWeekNumber(rawDate);
-
-                          if (tablePhaseFilter !== "all" && matchedPhase?.id !== tablePhaseFilter) return false;
-                          if (tableTypeFilter !== "all" && day.type !== tableTypeFilter) return false;
-                          if (tableIntensityFilter !== "all" && day.intensity !== tableIntensityFilter) return false;
-                          if (tableSearch.trim()) {
-                            const q = tableSearch.toLowerCase();
-                            const matches =
-                              (rawDate || "").toLowerCase().includes(q) ||
-                              (formattedDate || "").toLowerCase().includes(q) ||
-                              (dayKw ? `kw ${dayKw}` : "").includes(q) ||
-                              (day.dayName || "").toLowerCase().includes(q) ||
-                              (day.focus || "").toLowerCase().includes(q) ||
-                              (day.learningGoal || "").toLowerCase().includes(q) ||
-                              (day.gamePhase || "").toLowerCase().includes(q) ||
-                              (day.principle || "").toLowerCase().includes(q) ||
-                              (day.methodology || "").toLowerCase().includes(q) ||
-                              (day.individualization || "").toLowerCase().includes(q) ||
-                              (week.learningGoal || "").toLowerCase().includes(q) ||
-                              (week.gamePhase || "").toLowerCase().includes(q) ||
-                              (week.principle || "").toLowerCase().includes(q) ||
-                              (week.methodology || "").toLowerCase().includes(q) ||
-                              (week.individualization || "").toLowerCase().includes(q) ||
-                              (week.technicalFocus || "").toLowerCase().includes(q) ||
-                              (week.tacticalFocus || "").toLowerCase().includes(q) ||
-                              (day.notes || "").toLowerCase().includes(q) ||
-                              (week.notes || "").toLowerCase().includes(q) ||
-                              (matchedPhase?.name || "").toLowerCase().includes(q);
-                            if (!matches) return false;
-                          }
-                          return true;
-                        });
-
-                        // If all days in week are filtered out and filters active, don't show the week header
-                        if (filteredDays.length === 0 && (tableSearch || tablePhaseFilter !== "all" || tableTypeFilter !== "all" || tableIntensityFilter !== "all")) {
-                          return null;
-                        }
+                        const filteredDays = days;
 
                         return (
                           <React.Fragment key={`week-group-${week.id}`}>

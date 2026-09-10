@@ -1,4 +1,4 @@
-export const SNAP_DISTANCE = 15;
+export const SNAP_DISTANCE = 8;
 
 export const getGridLines = (fieldType: string, cx: number, cy: number) => {
   const linesX: number[] = [];
@@ -130,56 +130,209 @@ export const getGridLines = (fieldType: string, cx: number, cy: number) => {
   return { linesX, linesY };
 };
 
+export const getPolygonVertices = (shapeType: string, start: {x: number, y: number}, end: {x: number, y: number}): {x: number, y: number}[] | null => {
+  const minX = Math.min(start.x, end.x);
+  const minY = Math.min(start.y, end.y);
+  const maxX = Math.max(start.x, end.x);
+  const maxY = Math.max(start.y, end.y);
+  const w = maxX - minX;
+  const h = maxY - minY;
+
+  if (shapeType === 'rect') {
+    return [
+      { x: minX, y: minY },
+      { x: maxX, y: minY },
+      { x: maxX, y: maxY },
+      { x: minX, y: maxY }
+    ];
+  } else if (shapeType === 'hexagon') {
+    return [
+      { x: minX + w * 0.25, y: minY },
+      { x: maxX - w * 0.25, y: minY },
+      { x: maxX, y: minY + h * 0.5 },
+      { x: maxX - w * 0.25, y: maxY },
+      { x: minX + w * 0.25, y: maxY },
+      { x: minX, y: minY + h * 0.5 }
+    ];
+  } else if (shapeType === 'octagon') {
+    return [
+      { x: minX + w * 0.3, y: minY },
+      { x: maxX - w * 0.3, y: minY },
+      { x: maxX, y: minY + h * 0.3 },
+      { x: maxX, y: maxY - h * 0.3 },
+      { x: maxX - w * 0.3, y: maxY },
+      { x: minX + w * 0.3, y: maxY },
+      { x: minX, y: maxY - h * 0.3 },
+      { x: minX, y: minY + h * 0.3 }
+    ];
+  }
+  return null;
+};
+
+export const getElementPolygonVertices = (el: any): {x: number, y: number}[] | null => {
+  if (el.type !== 'line' || !el.shapeType || el.shapeType === 'line' || el.shapeType === 'circle') return null;
+  if (el.points && el.points.length > 2) return el.points;
+  if (el.points && el.points.length === 2 && ['rect', 'hexagon', 'octagon'].includes(el.shapeType)) {
+    return getPolygonVertices(el.shapeType, el.points[0], el.points[1]);
+  }
+  return null;
+};
+
+const distToSegment = (pos: {x: number, y: number}, p1: {x: number, y: number}, p2: {x: number, y: number}) => {
+  const lineLenSq = (p2.x - p1.x)**2 + (p2.y - p1.y)**2;
+  if (lineLenSq === 0) return Math.hypot(pos.x - p1.x, pos.y - p1.y);
+  let t = ((pos.x - p1.x) * (p2.x - p1.x) + (pos.y - p1.y) * (p2.y - p1.y)) / lineLenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(pos.x - (p1.x + t * (p2.x - p1.x)), pos.y - (p1.y + t * (p2.y - p1.y)));
+};
+
+const isPointInsidePolygon = (pos: {x: number, y: number}, points: {x: number, y: number}[]) => {
+  let inside = false;
+  for (let j = 0, k = points.length - 1; j < points.length; k = j++) {
+    const xi = points[j].x, yi = points[j].y;
+    const xk = points[k].x, yk = points[k].y;
+    const intersect = ((yi > pos.y) !== (yk > pos.y)) && (pos.x < (xk - xi) * (pos.y - yi) / (yk - yi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+};
+
+// Tier 1: Check direct stroke hits, object points, and shape handles/borders
+export const isDirectHit = (el: any, pos: {x: number, y: number}): boolean => {
+  if (el.type === 'line') {
+    const isShape = el.shapeType && el.shapeType !== 'line';
+
+    if (isShape) {
+      const polyPoints = getElementPolygonVertices(el);
+      if (polyPoints && polyPoints.length > 2) {
+        // Check polygon outline segments (edges/lines of shape) first with generous hit zone
+        for (let j = 0; j < polyPoints.length; j++) {
+          const nextJ = (j + 1) % polyPoints.length;
+          if (distToSegment(pos, polyPoints[j], polyPoints[nextJ]) < 18) return true;
+        }
+        // Check polygon vertices (corners)
+        for (const p of polyPoints) {
+          if (Math.hypot(pos.x - p.x, pos.y - p.y) < 16) return true;
+        }
+        return false;
+      }
+
+      if (el.shapeType === 'circle' && el.points && el.points.length >= 2) {
+        const minX = Math.min(el.points[0].x, el.points[1].x);
+        const minY = Math.min(el.points[0].y, el.points[1].y);
+        const w = Math.abs(el.points[1].x - el.points[0].x);
+        const h = Math.abs(el.points[1].y - el.points[0].y);
+        const cx = minX + w / 2;
+        const cy = minY + h / 2;
+        const rx = w / 2;
+        const ry = h / 2;
+        if (rx > 0 && ry > 0) {
+          const normDist = Math.hypot((pos.x - cx) / rx, (pos.y - cy) / ry);
+          const avgR = (rx + ry) / 2;
+          if (Math.abs(normDist - 1) * avgR < 18) return true;
+        }
+        return false;
+      }
+
+      if (el.points && el.points.length >= 2) {
+        const minX = Math.min(el.points[0].x, el.points[1].x);
+        const minY = Math.min(el.points[0].y, el.points[1].y);
+        const maxX = Math.max(el.points[0].x, el.points[1].x);
+        const maxY = Math.max(el.points[0].y, el.points[1].y);
+        const nearX = Math.abs(pos.x - minX) < 18 || Math.abs(pos.x - maxX) < 18;
+        const nearY = Math.abs(pos.y - minY) < 18 || Math.abs(pos.y - maxY) < 18;
+        if ((nearX && pos.y >= minY - 10 && pos.y <= maxY + 10) || (nearY && pos.x >= minX - 10 && pos.x <= maxX + 10)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Regular line (pass, dribble, line)
+    if (!el.points || el.points.length < 2) return false;
+    const p0 = el.points[0];
+    const p1 = el.points[1];
+    if (Math.hypot(pos.x - p0.x, pos.y - p0.y) < 25 || Math.hypot(pos.x - p1.x, pos.y - p1.y) < 25) {
+      return true;
+    }
+
+    if (el.curvePoint) {
+      if (Math.hypot(pos.x - el.curvePoint.x, pos.y - el.curvePoint.y) < 25) return true;
+      const cpX = 2 * el.curvePoint.x - 0.5 * p0.x - 0.5 * p1.x;
+      const cpY = 2 * el.curvePoint.y - 0.5 * p0.y - 0.5 * p1.y;
+      for (let t = 0; t <= 1; t += 0.05) {
+        const px = (1-t)*(1-t)*p0.x + 2*(1-t)*t*cpX + t*t*p1.x;
+        const py = (1-t)*(1-t)*p0.y + 2*(1-t)*t*cpY + t*t*p1.y;
+        if (Math.hypot(pos.x - px, pos.y - py) < 20) return true;
+      }
+      return false;
+    }
+
+    return distToSegment(pos, p0, p1) < 20;
+  } else {
+    // Player, ball, cone, goal, text
+    return Math.hypot(el.x - pos.x, el.y - pos.y) < 30;
+  }
+};
+
+// Tier 2: Check interior surface of shapes (polygons, zones, circles)
+export const isInteriorHit = (el: any, pos: {x: number, y: number}): boolean => {
+  if (el.type !== 'line') return false;
+  if (!el.shapeType || el.shapeType === 'line') return false;
+
+  const polyPoints = getElementPolygonVertices(el);
+  if (polyPoints && polyPoints.length > 2) {
+    return isPointInsidePolygon(pos, polyPoints);
+  }
+
+  if (el.shapeType === 'circle' && el.points && el.points.length >= 2) {
+    const minX = Math.min(el.points[0].x, el.points[1].x);
+    const minY = Math.min(el.points[0].y, el.points[1].y);
+    const w = Math.abs(el.points[1].x - el.points[0].x);
+    const h = Math.abs(el.points[1].y - el.points[0].y);
+    const cx = minX + w / 2;
+    const cy = minY + h / 2;
+    const rx = w / 2;
+    const ry = h / 2;
+    if (rx > 0 && ry > 0) {
+      return ((pos.x - cx)**2 / rx**2 + (pos.y - cy)**2 / ry**2) <= 1;
+    }
+    return false;
+  }
+
+  return false;
+};
+
 export const findElementIndex = (elements: any[], pos: {x: number, y: number}) => {
+  // Pass 1: Foreground objects, line strokes, shape vertices, and shape borders (reverse order)
   for (let i = elements.length - 1; i >= 0; i--) {
-    const el = elements[i];
-    if (el.type === 'line') {
-      const x1 = el.points[0].x, y1 = el.points[0].y, x2 = el.points[1].x, y2 = el.points[1].y;
-      const distStart = Math.sqrt((pos.x - x1)**2 + (pos.y - y1)**2);
-      const distEnd = Math.sqrt((pos.x - x2)**2 + (pos.y - y2)**2);
-      if (distStart < 25 || distEnd < 25) return i;
-      
-      if (el.shapeType && el.shapeType !== 'line') {
-        const minX = Math.min(x1, x2);
-        const minY = Math.min(y1, y2);
-        const maxX = Math.max(x1, x2);
-        const maxY = Math.max(y1, y2);
-        if (pos.x >= minX - 10 && pos.x <= maxX + 10 && pos.y >= minY - 10 && pos.y <= maxY + 10) {
-          return i;
-        }
-      }
-
-      if (el.curvePoint) {
-        const distCurvePoint = Math.sqrt((pos.x - el.curvePoint.x)**2 + (pos.y - el.curvePoint.y)**2);
-        if (distCurvePoint < 25) return i;
-        
-        const cpX = 2 * el.curvePoint.x - 0.5 * x1 - 0.5 * x2;
-        const cpY = 2 * el.curvePoint.y - 0.5 * y1 - 0.5 * y2;
-        let minCurveDist = Infinity;
-        for (let t = 0; t <= 1; t += 0.05) {
-          const px = (1-t)*(1-t)*x1 + 2*(1-t)*t*cpX + t*t*x2;
-          const py = (1-t)*(1-t)*y1 + 2*(1-t)*t*cpY + t*t*y2;
-          const d = Math.sqrt((pos.x - px)**2 + (pos.y - py)**2);
-          if (d < minCurveDist) minCurveDist = d;
-        }
-        if (minCurveDist < 20) return i;
-        continue;
-      }
-
-      const lineLenSq = (x2-x1)**2 + (y2-y1)**2;
-      if (lineLenSq === 0) continue;
-      let t = ((pos.x - x1) * (x2 - x1) + (pos.y - y1) * (y2 - y1)) / lineLenSq;
-      t = Math.max(0, Math.min(1, t));
-      const distLine = Math.sqrt((pos.x - (x1 + t * (x2 - x1)))**2 + (pos.y - (y1 + t * (y2 - y1)))**2);
-      if (distLine < 20) return i;
-    } else {
-      if (Math.sqrt((el.x - pos.x)**2 + (el.y - pos.y)**2) < 30) return i;
+    if (isDirectHit(elements[i], pos)) {
+      return i;
     }
   }
+
+  // Pass 2: Interior area of shapes (reverse order)
+  for (let i = elements.length - 1; i >= 0; i--) {
+    if (isInteriorHit(elements[i], pos)) {
+      return i;
+    }
+  }
+
   return -1;
 };
 
-export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[], fieldType: string, useGrid: boolean, skipIndex: number | null = null) => {
+export const getSnappedPosition = (
+  pos: {x: number, y: number},
+  elements: any[],
+  fieldType: string,
+  useGrid: boolean,
+  skipIndex: number | null = null,
+  options?: { disableSnapping?: boolean }
+) => {
+  if (options?.disableSnapping) {
+    return pos;
+  }
+
   if (useGrid) {
     const { linesX, linesY } = getGridLines(fieldType, 400, 300);
     
@@ -246,72 +399,24 @@ export const getSnappedPosition = (pos: {x: number, y: number}, elements: any[],
     return { x: snappedX, y: snappedY };
   }
 
-  const w = 800;
-  const h = 600;
-  const cx = 400;
-  const cy = 300;
-  const linesX = [cx];
-  const linesY = [];
-
-  if (fieldType === 'full') {
-    linesX.push(40, w - 40, 160, w - 160);
-    linesY.push(30, h - 30, cy - 120, cy + 120);
-  } else if (fieldType === 'half-bottom' || fieldType === 'half' || fieldType === 'half-top') {
-    const scale = 9;
-    const fieldW = 68 * scale;
-    const fieldH = 52.5 * scale;
-    const startX = cx - fieldW / 2;
-    
-    let startY = cy - fieldH / 2;
-    if (fieldType === 'half-bottom' || fieldType === 'half') {
-      startY -= 25;
-    } else if (fieldType === 'half-top') {
-      startY += 25;
-    }
-    
-    const penBoxWide = (16.5 * 2 + 7.32) * scale;
-    const penBoxDeep = 16.5 * scale;
-
-    linesX.push(startX, startX + fieldW, cx - penBoxWide / 2, cx + penBoxWide / 2);
-    linesY.push(startY, startY + fieldH);
-
-    if (fieldType === 'half-bottom' || fieldType === 'half') {
-      linesY.push(startY + fieldH - penBoxDeep);
-    } else {
-      linesY.push(startY + penBoxDeep);
-    }
-  }
-
+  // When useGrid is FALSE:
+  // We do NOT snap to background field lines! The user wants free drawing on the pitch.
+  // We only provide a gentle snap to existing line endpoints if user is very close (< 6px) to allow connecting lines.
   let snappedX = pos.x;
   let snappedY = pos.y;
-  let foundX = false;
-  let foundY = false;
 
   elements.forEach((el, idx) => {
     if (idx === skipIndex) return;
     if (el.type === 'line' && el.points) {
       el.points.forEach((p: any) => {
         const dist = Math.sqrt((pos.x - p.x)**2 + (pos.y - p.y)**2);
-        if (dist < SNAP_DISTANCE) {
+        if (dist < 6) {
           snappedX = p.x;
           snappedY = p.y;
-          foundX = true;
-          foundY = true;
         }
       });
     }
   });
-
-  if (!foundX) {
-    linesX.forEach(lx => {
-      if (Math.abs(pos.x - lx) < SNAP_DISTANCE) snappedX = lx;
-    });
-  }
-  if (!foundY) {
-    linesY.forEach(ly => {
-      if (Math.abs(pos.y - ly) < SNAP_DISTANCE) snappedY = ly;
-    });
-  }
 
   return { x: snappedX, y: snappedY };
 };
@@ -755,35 +860,61 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
                       l.color ? `${l.color}15` : 'rgba(255,255,255,0.08)';
     ctx.fillStyle = fillColor;
 
-    if (l.shapeType === 'rect') {
-      ctx.rect(minX, minY, w, h);
-    } else if (l.shapeType === 'circle') {
+    if (l.shapeType === 'circle') {
+      const minX = Math.min(start.x, end.x);
+      const minY = Math.min(start.y, end.y);
+      const maxX = Math.max(start.x, end.x);
+      const maxY = Math.max(start.y, end.y);
+      const w = maxX - minX;
+      const h = maxY - minY;
       const cx = minX + w / 2;
       const cy = minY + h / 2;
       const rx = w / 2;
       const ry = h / 2;
       ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
-    } else if (l.shapeType === 'hexagon') {
-      ctx.moveTo(minX + w * 0.25, minY);
-      ctx.lineTo(maxX - w * 0.25, minY);
-      ctx.lineTo(maxX, minY + h * 0.5);
-      ctx.lineTo(maxX - w * 0.25, maxY);
-      ctx.lineTo(minX + w * 0.25, maxY);
-      ctx.lineTo(minX, minY + h * 0.5);
+      ctx.fill();
+      ctx.stroke();
+    } else if (l.points && l.points.length > 2) {
+      // Polygon shape with individual adjustable points
+      ctx.moveTo(l.points[0].x, l.points[0].y);
+      for (let i = 1; i < l.points.length; i++) {
+        ctx.lineTo(l.points[i].x, l.points[i].y);
+      }
       ctx.closePath();
-    } else if (l.shapeType === 'octagon') {
-      ctx.moveTo(minX + w * 0.3, minY);
-      ctx.lineTo(maxX - w * 0.3, minY);
-      ctx.lineTo(maxX, minY + h * 0.3);
-      ctx.lineTo(maxX, maxY - h * 0.3);
-      ctx.lineTo(maxX - w * 0.3, maxY);
-      ctx.lineTo(minX + w * 0.3, maxY);
-      ctx.lineTo(minX, maxY - h * 0.3);
-      ctx.lineTo(minX, minY + h * 0.3);
-      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      const minX = Math.min(start.x, end.x);
+      const minY = Math.min(start.y, end.y);
+      const maxX = Math.max(start.x, end.x);
+      const maxY = Math.max(start.y, end.y);
+      const w = maxX - minX;
+      const h = maxY - minY;
+
+      if (l.shapeType === 'rect') {
+        ctx.rect(minX, minY, w, h);
+      } else if (l.shapeType === 'hexagon') {
+        ctx.moveTo(minX + w * 0.25, minY);
+        ctx.lineTo(maxX - w * 0.25, minY);
+        ctx.lineTo(maxX, minY + h * 0.5);
+        ctx.lineTo(maxX - w * 0.25, maxY);
+        ctx.lineTo(minX + w * 0.25, maxY);
+        ctx.lineTo(minX, minY + h * 0.5);
+        ctx.closePath();
+      } else if (l.shapeType === 'octagon') {
+        ctx.moveTo(minX + w * 0.3, minY);
+        ctx.lineTo(maxX - w * 0.3, minY);
+        ctx.lineTo(maxX, minY + h * 0.3);
+        ctx.lineTo(maxX, maxY - h * 0.3);
+        ctx.lineTo(maxX - w * 0.3, maxY);
+        ctx.lineTo(minX + w * 0.3, maxY);
+        ctx.lineTo(minX, maxY - h * 0.3);
+        ctx.lineTo(minX, minY + h * 0.3);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
     }
-    ctx.fill();
-    ctx.stroke();
   } else {
     if (l.variant === 'dribble') {
       const actualDist = Math.sqrt((visualEnd.x - start.x)**2 + (visualEnd.y - start.y)**2);
@@ -823,49 +954,94 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
     ctx.fill();
   }
 
-  if (isSelected && l.curvePoint) {
-    ctx.beginPath();
-    ctx.arc(l.curvePoint.x, l.curvePoint.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.fill();
-    ctx.strokeStyle = 'white';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  if (isSelected && (!l.shapeType || l.shapeType === 'line')) {
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+
+    // Draw start and end point handles
+    [start, end].forEach((pt) => {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    // Draw curve point handle if present
+    if (l.curvePoint) {
+      ctx.beginPath();
+      ctx.arc(l.curvePoint.x, l.curvePoint.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   if (isSelected && l.shapeType && l.shapeType !== 'line') {
     ctx.save();
     ctx.shadowBlur = 0;
     ctx.shadowColor = "transparent";
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    
-    const minX = Math.min(start.x, end.x);
-    const minY = Math.min(start.y, end.y);
-    const w = Math.abs(end.x - start.x);
-    const h = Math.abs(end.y - start.y);
-    
-    ctx.strokeRect(minX, minY, w, h);
-    
-    const corners = [
-      { x: start.x, y: start.y },
-      { x: end.x, y: end.y },
-      { x: end.x, y: start.y },
-      { x: start.x, y: end.y }
-    ];
-    
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1.5;
-    
-    corners.forEach(c => {
+
+    if (l.shapeType === 'circle' || !l.points || l.points.length <= 2) {
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      
+      const minX = Math.min(start.x, end.x);
+      const minY = Math.min(start.y, end.y);
+      const w = Math.abs(end.x - start.x);
+      const h = Math.abs(end.y - start.y);
+      
+      ctx.strokeRect(minX, minY, w, h);
+      
+      const corners = [
+        { x: start.x, y: start.y },
+        { x: end.x, y: end.y },
+        { x: end.x, y: start.y },
+        { x: start.x, y: end.y }
+      ];
+      
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.5;
+      
+      corners.forEach(c => {
+        ctx.beginPath();
+        ctx.rect(c.x - 4, c.y - 4, 8, 8);
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else {
+      // Individual vertex handles for polygon shapes (rect, hexagon, octagon)
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.rect(c.x - 4, c.y - 4, 8, 8);
-      ctx.fill();
+      ctx.moveTo(l.points[0].x, l.points[0].y);
+      for (let i = 1; i < l.points.length; i++) {
+        ctx.lineTo(l.points[i].x, l.points[i].y);
+      }
+      ctx.closePath();
       ctx.stroke();
-    });
+
+      ctx.setLineDash([]);
+      l.points.forEach((c: any) => {
+        ctx.beginPath();
+        ctx.rect(c.x - 4.5, c.y - 4.5, 9, 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
     ctx.restore();
   }
 
@@ -940,8 +1116,12 @@ export const applyAngleSnapping = (
   start: { x: number; y: number },
   cur: { x: number; y: number },
   elements: any[],
-  skipIndex: number | null = null
+  skipIndex: number | null = null,
+  options?: { disableSnapping?: boolean; thresholdRadians?: number }
 ): { x: number; y: number } => {
+  if (options?.disableSnapping) {
+    return cur;
+  }
   const dx = cur.x - start.x;
   const dy = cur.y - start.y;
   const R = Math.sqrt(dx * dx + dy * dy);
@@ -965,13 +1145,13 @@ export const applyAngleSnapping = (
       const d1 = Math.sqrt((p1.x - start.x)**2 + (p1.y - start.y)**2);
       const d2 = Math.sqrt((p2.x - start.x)**2 + (p2.y - start.y)**2);
       
-      if (d1 < 15 && d1 < minEndpointDist) {
+      if (d1 < 10 && d1 < minEndpointDist) {
         minEndpointDist = d1;
         // Angle points along the existing line
         closestLineAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
         foundConnectedLine = true;
       }
-      if (d2 < 15 && d2 < minEndpointDist) {
+      if (d2 < 10 && d2 < minEndpointDist) {
         minEndpointDist = d2;
         // Angle points along the existing line
         closestLineAngle = Math.atan2(p1.y - p2.y, p1.x - p2.x);
@@ -996,8 +1176,9 @@ export const applyAngleSnapping = (
   const targetRelAngle = closestSnapMultiplier * snapIncrement;
   const angleDiff = Math.abs(normalizeAngle(relAngle - targetRelAngle));
   
-  // 12 degrees threshold for angle snapping (approx 0.21 radians)
-  if (angleDiff < 0.21) {
+  // Refined threshold: approx 3.5 degrees (0.06 rad) instead of 12 degrees (0.21 rad)
+  const threshold = options?.thresholdRadians ?? 0.06;
+  if (angleDiff < threshold) {
     const finalAngle = referenceAngle + targetRelAngle;
     return {
       x: start.x + R * Math.cos(finalAngle),

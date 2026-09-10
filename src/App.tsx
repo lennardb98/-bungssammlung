@@ -678,6 +678,8 @@ function AppContent() {
               onNavigateTab={handleTabChange}
               userName={profile?.displayName || user.displayName}
               userRole={profile?.role}
+              onPlanSessionDirect={handlePlanSessionDirect}
+              onEditSessionDirect={handleEditSessionDirect}
             />
           )}
           {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} onCopyGraphic={handleCopyGraphic} />}

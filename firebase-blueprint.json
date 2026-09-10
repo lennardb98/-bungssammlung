@@ -75,10 +75,16 @@
         "title": { "type": "string" },
         "date": { "type": "string" },
         "team": { "type": "string" },
+        "password": { "type": "string", "description": "Optional specific edit password for this session" },
         "notes": { "type": "string" },
         "exerciseIds": { "type": "string", "description": "JSON string representing list of exercises in this session" },
+        "exerciseCoaching": { "type": "string", "description": "JSON string or map of session-specific coaching points per exercise" },
+        "exerciseProcedure": { "type": "string", "description": "JSON string or map of session-specific exercise procedures per exercise" },
         "createdBy": { "type": "string" },
-        "createdAt": { "type": "number" }
+        "createdAt": { "type": "number" },
+        "lastEditedBy": { "type": "string" },
+        "lastEditedByName": { "type": "string" },
+        "updatedAt": { "type": "number" }
       },
       "required": ["title", "date", "exerciseIds", "createdAt"]
     },

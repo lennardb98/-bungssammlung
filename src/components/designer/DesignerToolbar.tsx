@@ -55,6 +55,7 @@ interface DesignerToolbarProps {
   setMarkShape: (s: string) => void;
   undo?: () => void;
   canUndo?: boolean;
+  className?: string;
 }
 
 export function DesignerToolbar({
@@ -72,7 +73,8 @@ export function DesignerToolbar({
   markDashed, setMarkDashed,
   markShape, setMarkShape,
   undo,
-  canUndo = false
+  canUndo = false,
+  className
 }: DesignerToolbarProps) {
   const [showShapePicker, setShowShapePicker] = useState(false);
 
@@ -111,7 +113,7 @@ export function DesignerToolbar({
     }
   };
   return (
-    <div className="bg-white p-2 rounded-3xl shadow-xl mb-6 flex flex-wrap justify-center gap-2 border border-slate-200 items-center w-full max-w-[800px]">
+    <div className={className || "bg-white p-2 rounded-3xl shadow-xl mb-6 flex flex-wrap justify-center gap-2 border border-slate-200 items-center w-full max-w-[800px]"}>
       <div className="flex gap-1 bg-slate-50 p-1 rounded-xl">
         <button onClick={() => setFieldType('full')} title="Ganzfeld" className={`p-2 rounded-lg ${fieldType === 'full' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'}`}><Maximize2 size={18} /></button>
         <div className="relative group flex items-center">

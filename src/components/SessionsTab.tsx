@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -417,6 +417,25 @@ export function SessionsTab({
     } catch (e) {}
     return {};
   });
+  const [exerciseCoaching, setExerciseCoaching] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseCoaching || {};
+      }
+    } catch (e) {}
+    return {};
+  });
+  const [exerciseProcedure, setExerciseProcedure] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).exerciseProcedure || {};
+      }
+    } catch (e) {}
+    return {};
+  });
+  const [expandedExerciseCustomization, setExpandedExerciseCustomization] = useState<Record<string, boolean>>({});
   const [activeSketchTarget, setActiveSketchTarget] = useState<{ id: string; title?: string } | null>(null);
   const [categoryDurations, setCategoryDurations] = useState<CategoryDurations>(() => {
     try {
@@ -508,6 +527,8 @@ export function SessionsTab({
         exerciseCategories,
         exerciseSketches,
         exerciseCanvasStates,
+        exerciseCoaching,
+        exerciseProcedure,
         tempSessionId,
         periodizationLink
       };
@@ -515,7 +536,7 @@ export function SessionsTab({
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, tempSessionId, periodizationLink]);
+  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -655,6 +676,15 @@ export function SessionsTab({
     setDraggedIndex(null);
   };
 
+  const moveExercise = (fromIndex: number, direction: 'up' | 'down') => {
+    const toIndex = direction === 'up' ? fromIndex - 1 : fromIndex + 1;
+    if (toIndex < 0 || toIndex >= selectedExerciseIds.length) return;
+    const newIds = [...selectedExerciseIds];
+    const [movedId] = newIds.splice(fromIndex, 1);
+    newIds.splice(toIndex, 0, movedId);
+    setSelectedExerciseIds(newIds);
+  };
+
   useEffect(() => {
     if (initialPrefill) {
       setIsCreating(true);
@@ -682,6 +712,9 @@ export function SessionsTab({
       setSelectedExerciseIds([]);
       setExerciseNotes({});
       setExerciseDurations({});
+      setExerciseCoaching({});
+      setExerciseProcedure({});
+      setExpandedExerciseCustomization({});
       setPeriodizationLink(initialPrefill.periodizationLink || null);
 
       if (onClearPrefill) {
@@ -694,50 +727,62 @@ export function SessionsTab({
     if (sessionToEditId && sessions.length > 0) {
       const session = sessions.find(s => s.id === sessionToEditId);
       if (session) {
-        setEditId(session.id);
-        setTitle(session.title || "");
-        setDate(session.date || "");
-        setTeam(session.team || "");
-        setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
-        setGamePhase(session.gamePhase || "");
-        setLearningGoal(session.learningGoal || "");
-        setPrinciple(session.principle || "");
-        setDayFunction(session.dayFunction || "");
-        setMethodology(session.methodology || "");
-        setIntensity(session.intensity || "Medium");
-        setCognitiveLoad(session.cognitiveLoad || "Mittel");
-        setVideoInput(session.videoInput || "");
-        setCoachTeam(session.coachTeam || "");
-        setPlayerCount(session.playerCount || "");
-        setPitch(session.pitch || "");
-        setDurationMinutes(session.durationMinutes || 90);
-        setNotes(session.notes || "");
-        setAthleticNotes(session.athleticNotes || session.athletics || "");
-        setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
-        setPeriodizationLink(session.periodizationLink || null);
-        setSelectedExerciseIds(session.exerciseIds || []);
-        setExerciseNotes(session.exerciseNotes || {});
-        setExerciseDurations(session.exerciseDurations || {});
-        setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
-        setExerciseCategories(session.exerciseCategories || {});
-        setExerciseSketches(session.exerciseSketches || {});
-        setExerciseCanvasStates(session.exerciseCanvasStates || {});
-        if (session.categoryDurations) {
-          setCategoryDurations(session.categoryDurations);
-          setIsManualCategoryTimes(true);
-        } else {
-          setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds || [], session.exerciseDurations, exercises, session.exerciseCategories || {}));
-          setIsManualCategoryTimes(false);
-        }
-        setIsCreating(true);
-        setSelectedSession(null);
+        const isAuthor = session.createdBy === user?.uid;
+        if (isAuthor || isSuperuser || isAdmin) {
+          setEditId(session.id);
+          setTitle(session.title || "");
+          setDate(session.date || "");
+          setTeam(session.team || "");
+          setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
+          setGamePhase(session.gamePhase || "");
+          setLearningGoal(session.learningGoal || "");
+          setPrinciple(session.principle || "");
+          setDayFunction(session.dayFunction || "");
+          setMethodology(session.methodology || "");
+          setIntensity(session.intensity || "Medium");
+          setCognitiveLoad(session.cognitiveLoad || "Mittel");
+          setVideoInput(session.videoInput || "");
+          setCoachTeam(session.coachTeam || "");
+          setPlayerCount(session.playerCount || "");
+          setPitch(session.pitch || "");
+          setDurationMinutes(session.durationMinutes || 90);
+          setNotes(session.notes || "");
+          setAthleticNotes(session.athleticNotes || session.athletics || "");
+          setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
+          setPeriodizationLink(session.periodizationLink || null);
+          setSelectedExerciseIds(session.exerciseIds || []);
+          setExerciseNotes(session.exerciseNotes || {});
+          setExerciseDurations(session.exerciseDurations || {});
+          setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
+          setExerciseCategories(session.exerciseCategories || {});
+          setExerciseSketches(session.exerciseSketches || {});
+          setExerciseCanvasStates(session.exerciseCanvasStates || {});
+          setExerciseCoaching(session.exerciseCoaching || {});
+          setExerciseProcedure(session.exerciseProcedure || {});
+          setExpandedExerciseCustomization({});
+          if (session.categoryDurations) {
+            setCategoryDurations(session.categoryDurations);
+            setIsManualCategoryTimes(true);
+          } else {
+            setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds || [], session.exerciseDurations, exercises, session.exerciseCategories || {}));
+            setIsManualCategoryTimes(false);
+          }
+          setIsCreating(true);
+          setSelectedSession(null);
 
-        if (onClearEditSessionId) {
-          onClearEditSessionId();
+          if (onClearEditSessionId) {
+            onClearEditSessionId();
+          }
+        } else {
+          // Passworteingabe für andere Trainer anfordern
+          handleEditClick(session);
+          if (onClearEditSessionId) {
+            onClearEditSessionId();
+          }
         }
       }
     }
-  }, [sessionToEditId, sessions, exercises]);
+  }, [sessionToEditId, sessions, exercises, user?.uid, isSuperuser, isAdmin]);
 
   useEffect(() => {
     const unsubscribeSessions = subscribeToSessions((data) => {
@@ -807,6 +852,11 @@ export function SessionsTab({
         exerciseCategories,
         exerciseSketches,
         exerciseCanvasStates,
+        exerciseCoaching,
+        exerciseProcedure,
+        lastEditedBy: user?.uid,
+        lastEditedByName: user?.displayName || user?.email || undefined,
+        updatedAt: Date.now(),
         ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal } } : {})
       };
 
@@ -886,6 +936,9 @@ export function SessionsTab({
       setExerciseCategories({});
       setExerciseSketches({});
       setExerciseCanvasStates({});
+      setExerciseCoaching({});
+      setExerciseProcedure({});
+      setExpandedExerciseCustomization({});
       setPeriodizationLink(null);
       setIsCreating(false);
       setEditId(null);
@@ -950,6 +1003,9 @@ export function SessionsTab({
     setExerciseCategories({});
     setExerciseSketches({});
     setExerciseCanvasStates({});
+    setExerciseCoaching({});
+    setExerciseProcedure({});
+    setExpandedExerciseCustomization({});
     setPeriodizationLink(null);
     setIsCreating(false);
     setEditId(null);
@@ -982,14 +1038,16 @@ export function SessionsTab({
     }
 
     let expectedPassword = "1912";
-    if (session.team) {
-      const teamObj = teams.find(t => t.name === session.team);
+    if (session.password) {
+      expectedPassword = session.password;
+    } else if (session.team) {
+      const teamObj = teams.find(t => t.name?.trim().toLowerCase() === session.team?.trim().toLowerCase());
       if (teamObj && teamObj.password) {
         expectedPassword = teamObj.password;
       }
     }
 
-    if (deletePassword === expectedPassword) {
+    if (deletePassword.trim() === expectedPassword.trim() || isSuperuser || isAdmin) {
       if (deleteId) {
         try {
           await deleteSession(deleteId);
@@ -1020,14 +1078,16 @@ export function SessionsTab({
     if (!session) return;
 
     let expectedPassword = "1912";
-    if (session.team) {
-      const teamObj = teams.find(t => t.name === session.team);
+    if (session.password) {
+      expectedPassword = session.password;
+    } else if (session.team) {
+      const teamObj = teams.find(t => t.name?.trim().toLowerCase() === session.team?.trim().toLowerCase());
       if (teamObj && teamObj.password) {
         expectedPassword = teamObj.password;
       }
     }
 
-    if (editPassword === expectedPassword) {
+    if (editPassword.trim() === expectedPassword.trim() || isSuperuser || isAdmin) {
       setTitle(session.title);
       setDate(session.date);
       setTeam(session.team || "");
@@ -1055,6 +1115,9 @@ export function SessionsTab({
       setExerciseCategories(session.exerciseCategories || {});
       setExerciseSketches(session.exerciseSketches || {});
       setExerciseCanvasStates(session.exerciseCanvasStates || {});
+      setExerciseCoaching(session.exerciseCoaching || {});
+      setExerciseProcedure(session.exerciseProcedure || {});
+      setExpandedExerciseCustomization({});
       if (session.categoryDurations) {
         setCategoryDurations(session.categoryDurations);
         setIsManualCategoryTimes(true);
@@ -1279,12 +1342,43 @@ export function SessionsTab({
                       </div>
                     )}
                   </div>
-                  {ex.procedure && (
-                    <div>
-                      <span className="text-slate-500 block text-[10px] font-semibold uppercase mb-1">Ablauf</span>
-                      <p className="whitespace-pre-wrap text-slate-700 text-slate-705 text-xs leading-relaxed">{ex.procedure}</p>
-                    </div>
-                  )}
+                  {(() => {
+                    const effectiveProcedure = selectedSession?.exerciseProcedure?.[splitId] !== undefined
+                      ? selectedSession.exerciseProcedure[splitId]
+                      : ex.procedure;
+                    const isCustomProcedure = selectedSession?.exerciseProcedure?.[splitId] !== undefined && selectedSession.exerciseProcedure[splitId] !== ex.procedure;
+                    const effectiveCoaching = selectedSession?.exerciseCoaching?.[splitId] !== undefined
+                      ? selectedSession.exerciseCoaching[splitId]
+                      : ex.coaching;
+                    const isCustomCoaching = selectedSession?.exerciseCoaching?.[splitId] !== undefined && selectedSession.exerciseCoaching[splitId] !== ex.coaching;
+
+                    return (
+                      <div className="space-y-2 mt-2">
+                        {effectiveProcedure && (
+                          <div>
+                            <div className="flex items-center justify-between mb-0.5">
+                              <span className="text-slate-500 block text-[10px] font-semibold uppercase">Ablauf</span>
+                              {isCustomProcedure && (
+                                <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded">Angepasst</span>
+                              )}
+                            </div>
+                            <p className="whitespace-pre-wrap text-slate-700 text-xs leading-relaxed">{effectiveProcedure}</p>
+                          </div>
+                        )}
+                        {effectiveCoaching && (
+                          <div>
+                            <div className="flex items-center justify-between mb-0.5">
+                              <span className="text-slate-500 block text-[10px] font-semibold uppercase">Coachingpunkte</span>
+                              {isCustomCoaching && (
+                                <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded">Angepasst</span>
+                              )}
+                            </div>
+                            <p className="whitespace-pre-wrap text-slate-700 text-xs leading-relaxed">{effectiveCoaching}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -1438,33 +1532,62 @@ export function SessionsTab({
 
           {/* Full Width: Text Areas */}
           <div className="space-y-4">
-            {ex.procedure && (
-              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><ClipboardList className="w-3 h-3" /></div>
-                  Ablauf
-                </h3>
-                <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.procedure}</p>
-              </div>
-            )}
-            {ex.variations && (
-              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
-                  <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">🔄</div>
-                  Variationsmöglichkeiten
-                </h3>
-                <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.variations}</p>
-              </div>
-            )}
-            {ex.coaching && (
-              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
-                  <div className="w-5 h-5 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center"><Megaphone className="w-3 h-3" /></div>
-                  Coachingpunkte
-                </h3>
-                <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.coaching}</p>
-              </div>
-            )}
+            {(() => {
+              const effectiveProcedure = selectedSession?.exerciseProcedure?.[exId] !== undefined
+                ? selectedSession.exerciseProcedure[exId]
+                : ex.procedure;
+              const isCustomProcedure = selectedSession?.exerciseProcedure?.[exId] !== undefined && selectedSession.exerciseProcedure[exId] !== ex.procedure;
+              const effectiveCoaching = selectedSession?.exerciseCoaching?.[exId] !== undefined
+                ? selectedSession.exerciseCoaching[exId]
+                : ex.coaching;
+              const isCustomCoaching = selectedSession?.exerciseCoaching?.[exId] !== undefined && selectedSession.exerciseCoaching[exId] !== ex.coaching;
+
+              return (
+                <>
+                  {effectiveProcedure && (
+                    <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <h3 className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+                          <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><ClipboardList className="w-3 h-3" /></div>
+                          Ablauf
+                        </h3>
+                        {isCustomProcedure && (
+                          <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+                            Für diese Einheit angepasst
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{effectiveProcedure}</p>
+                    </div>
+                  )}
+                  {ex.variations && (
+                    <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                      <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5 text-xs">
+                        <div className="w-5 h-5 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">🔄</div>
+                        Variationsmöglichkeiten
+                      </h3>
+                      <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{ex.variations}</p>
+                    </div>
+                  )}
+                  {effectiveCoaching && (
+                    <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <h3 className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+                          <div className="w-5 h-5 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center"><Megaphone className="w-3 h-3" /></div>
+                          Coachingpunkte
+                        </h3>
+                        {isCustomCoaching && (
+                          <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+                            Für diese Einheit angepasst
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-slate-600 whitespace-pre-wrap text-xs leading-relaxed">{effectiveCoaching}</p>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
@@ -2246,9 +2369,50 @@ export function SessionsTab({
                                 <Users className="w-4 h-4" /> Gruppen-Split
                               </div>
                             </div>
-                            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
-                              <X className="w-4 h-4" />
-                            </Button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <div className="flex items-center bg-white rounded-lg p-0.5 border border-slate-200 shadow-2xs">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-slate-500 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                                  disabled={index === 0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveExercise(index, 'up');
+                                  }}
+                                  title="Nach oben verschieben"
+                                  aria-label="Nach oben verschieben"
+                                >
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-slate-500 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                                  disabled={index === selectedExerciseIds.length - 1}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveExercise(index, 'down');
+                                  }}
+                                  title="Nach unten verschieben"
+                                  aria-label="Nach unten verschieben"
+                                >
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-slate-400 hover:text-red-500 cursor-pointer"
+                                onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
+                                title="Entfernen"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </div>
                           <div className="flex flex-col md:flex-row gap-3 pl-11">
                             {item.map((splitId, splitIdx) => {
@@ -2584,6 +2748,81 @@ export function SessionsTab({
                                           </div>
                                         </div>
                                       )}
+
+                                      {/* Split exercise Ablauf & Coachingpunkte anpassen */}
+                                      {(() => {
+                                        const isCustomProcedure = exerciseProcedure[ex.id] !== undefined && exerciseProcedure[ex.id] !== ex.procedure;
+                                        const isCustomCoaching = exerciseCoaching[ex.id] !== undefined && exerciseCoaching[ex.id] !== ex.coaching;
+                                        const hasCustomFields = isCustomProcedure || isCustomCoaching;
+                                        const isExpanded = !!expandedExerciseCustomization[ex.id];
+
+                                        return (
+                                          <div className="mt-1.5">
+                                            <div className={`border rounded-lg p-1.5 transition-all ${
+                                              hasCustomFields ? 'bg-purple-50/50 border-purple-200' : 'bg-slate-50 border-slate-200'
+                                            }`}>
+                                              <div className="flex items-center justify-between gap-1">
+                                                <span className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
+                                                  <ClipboardList className="w-3 h-3 text-emerald-600" /> Ablauf & Coaching
+                                                  {hasCustomFields && (
+                                                    <span className="text-[8px] font-bold bg-purple-100 text-purple-700 px-1 py-0.2 rounded">Angepasst</span>
+                                                  )}
+                                                </span>
+                                                <Button
+                                                  type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  onClick={() => setExpandedExerciseCustomization(prev => ({ ...prev, [ex.id]: !prev[ex.id] }))}
+                                                  className="h-5 text-[9px] px-1.5 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                                                >
+                                                  {isExpanded ? "Zuklappen" : "Anpassen"}
+                                                  <ChevronDown className={`w-2.5 h-2.5 ml-0.5 ${isExpanded ? 'rotate-180' : ''}`} />
+                                                </Button>
+                                              </div>
+
+                                              {isExpanded && (
+                                                <div className="mt-1.5 pt-1.5 border-t border-slate-200 space-y-1.5">
+                                                  <p className="text-[9px] text-slate-500">Gilt nur für diese Einheit.</p>
+                                                  <div>
+                                                    <span className="text-[9px] font-bold text-slate-600 block mb-0.5">Ablauf:</span>
+                                                    <Textarea
+                                                      rows={2}
+                                                      value={exerciseProcedure[ex.id] !== undefined ? exerciseProcedure[ex.id] : (ex.procedure || "")}
+                                                      onChange={(e) => setExerciseProcedure(prev => ({ ...prev, [ex.id]: e.target.value }))}
+                                                      placeholder="Ablauf..."
+                                                      className="text-[10px] bg-white h-14"
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <span className="text-[9px] font-bold text-slate-600 block mb-0.5">Coachingpunkte:</span>
+                                                    <Textarea
+                                                      rows={2}
+                                                      value={exerciseCoaching[ex.id] !== undefined ? exerciseCoaching[ex.id] : (ex.coaching || "")}
+                                                      onChange={(e) => setExerciseCoaching(prev => ({ ...prev, [ex.id]: e.target.value }))}
+                                                      placeholder="Coaching..."
+                                                      className="text-[10px] bg-white h-14"
+                                                    />
+                                                  </div>
+                                                  {hasCustomFields && (
+                                                    <Button
+                                                      type="button"
+                                                      variant="ghost"
+                                                      size="sm"
+                                                      onClick={() => {
+                                                        setExerciseProcedure(prev => { const n = { ...prev }; delete n[ex.id]; return n; });
+                                                        setExerciseCoaching(prev => { const n = { ...prev }; delete n[ex.id]; return n; });
+                                                      }}
+                                                      className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50 w-full"
+                                                    >
+                                                      Auf Original zurücksetzen
+                                                    </Button>
+                                                  )}
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+                                        );
+                                      })()}
                                     </div>
                                   )}
                                 </div>
@@ -2674,9 +2913,50 @@ export function SessionsTab({
                                 />
                               </div>
                             </div>
-                            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
-                              <X className="w-4 h-4" />
-                            </Button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <div className="flex items-center bg-white rounded-lg p-0.5 border border-slate-200 shadow-2xs">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-slate-500 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                                  disabled={index === 0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveExercise(index, 'up');
+                                  }}
+                                  title="Nach oben verschieben"
+                                  aria-label="Nach oben verschieben"
+                                >
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-slate-500 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                                  disabled={index === selectedExerciseIds.length - 1}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveExercise(index, 'down');
+                                  }}
+                                  title="Nach unten verschieben"
+                                  aria-label="Nach unten verschieben"
+                                >
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-slate-400 hover:text-red-500 cursor-pointer"
+                                onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
+                                title="Entfernen"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </div>
                           <div className="mt-3 pl-12 flex gap-2">
                              <Input
@@ -2784,9 +3064,50 @@ export function SessionsTab({
                               <p className="text-xs text-slate-500">{ex.phase} • {ex.goal}</p>
                             </div>
                           </div>
-                          <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-500" onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}>
-                            <X className="w-4 h-4" />
-                          </Button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center bg-white rounded-lg p-0.5 border border-slate-200 shadow-2xs">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-slate-500 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                                disabled={index === 0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveExercise(index, 'up');
+                                }}
+                                title="Nach oben verschieben"
+                                aria-label="Nach oben verschieben"
+                              >
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-slate-500 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                                disabled={index === selectedExerciseIds.length - 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveExercise(index, 'down');
+                                }}
+                                title="Nach unten verschieben"
+                                aria-label="Nach unten verschieben"
+                              >
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-slate-400 hover:text-red-500 cursor-pointer"
+                              onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
+                              title="Entfernen"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                         <div className="mt-3 pl-12 flex gap-2">
                           <Input
@@ -2908,6 +3229,130 @@ export function SessionsTab({
                             </div>
                           </div>
                         )}
+
+                        {/* Ablauf & Coachingpunkte für diese Einheit anpassen */}
+                        {(() => {
+                          const isCustomProcedure = exerciseProcedure[id] !== undefined && exerciseProcedure[id] !== ex.procedure;
+                          const isCustomCoaching = exerciseCoaching[id] !== undefined && exerciseCoaching[id] !== ex.coaching;
+                          const hasCustomFields = isCustomProcedure || isCustomCoaching;
+                          const isExpanded = !!expandedExerciseCustomization[id];
+
+                          return (
+                            <div className="mt-3 pl-12">
+                              <div className={`border rounded-xl transition-all ${
+                                hasCustomFields 
+                                  ? 'bg-purple-50/40 border-purple-200 shadow-xs' 
+                                  : 'bg-slate-50/60 border-slate-200/90 hover:border-slate-300'
+                              }`}>
+                                <div className="p-2.5 flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                      <ClipboardList className="w-3.5 h-3.5 text-emerald-600" /> Ablauf & Coachingpunkte
+                                    </span>
+                                    {hasCustomFields ? (
+                                      <span className="text-[10px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-pulse"></span>
+                                        Für diese Einheit angepasst
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full font-medium">
+                                        Original aus Sammlung
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 ml-auto">
+                                    {hasCustomFields && (
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          setExerciseProcedure(prev => {
+                                            const next = { ...prev };
+                                            delete next[id];
+                                            return next;
+                                          });
+                                          setExerciseCoaching(prev => {
+                                            const next = { ...prev };
+                                            delete next[id];
+                                            return next;
+                                          });
+                                        }}
+                                        className="h-6 text-[10px] px-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                        title="Auf Original der Übungssammlung zurücksetzen"
+                                      >
+                                        <X className="w-3 h-3 mr-0.5" /> Auf Original zurücksetzen
+                                      </Button>
+                                    )}
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setExpandedExerciseCustomization(prev => ({ ...prev, [id]: !prev[id] }))}
+                                      className={`h-6 text-[11px] px-2.5 rounded-lg border gap-1 cursor-pointer font-medium ${
+                                        hasCustomFields 
+                                          ? 'bg-purple-600 text-white hover:bg-purple-700 border-purple-600' 
+                                          : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+                                      }`}
+                                    >
+                                      <Edit className="w-3 h-3" />
+                                      {isExpanded ? "Zuklappen" : (hasCustomFields ? "Bearbeiten" : "Anpassen")}
+                                      <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                {isExpanded && (
+                                  <div className="px-3 pb-3 pt-1 border-t border-slate-200/60 space-y-3 animate-in fade-in-50 duration-200">
+                                    <div className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-200 flex items-start gap-1.5">
+                                      <span className="text-emerald-600 shrink-0 font-bold">ℹ️</span>
+                                      <span>Änderungen an Ablauf und Coachingpunkten gelten <strong>nur für diese Trainingseinheit</strong> und verändern <strong>nicht</strong> die Original-Übung in der Übungssammlung.</span>
+                                    </div>
+
+                                    {/* Ablauf Field */}
+                                    <div className="space-y-1">
+                                      <div className="flex items-center justify-between">
+                                        <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                                          <ClipboardList className="w-3 h-3 text-emerald-600" /> Ablauf der Übung (für diese Einheit):
+                                        </Label>
+                                        {isCustomProcedure && (
+                                          <span className="text-[9px] text-purple-600 font-bold">● Angepasst für Einheit</span>
+                                        )}
+                                      </div>
+                                      <Textarea
+                                        rows={3}
+                                        value={exerciseProcedure[id] !== undefined ? exerciseProcedure[id] : (ex.procedure || "")}
+                                        onChange={(e) => setExerciseProcedure(prev => ({ ...prev, [id]: e.target.value }))}
+                                        placeholder="Ablauf der Übung für diese Einheit anpassen..."
+                                        className="text-xs bg-white border-slate-200 focus:border-emerald-500 rounded-lg resize-y"
+                                      />
+                                    </div>
+
+                                    {/* Coachingpunkte Field */}
+                                    <div className="space-y-1">
+                                      <div className="flex items-center justify-between">
+                                        <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                                          <Megaphone className="w-3 h-3 text-purple-600" /> Coachingpunkte (für diese Einheit):
+                                        </Label>
+                                        {isCustomCoaching && (
+                                          <span className="text-[9px] text-purple-600 font-bold">● Angepasst für Einheit</span>
+                                        )}
+                                      </div>
+                                      <Textarea
+                                        rows={3}
+                                        value={exerciseCoaching[id] !== undefined ? exerciseCoaching[id] : (ex.coaching || "")}
+                                        onChange={(e) => setExerciseCoaching(prev => ({ ...prev, [id]: e.target.value }))}
+                                        placeholder="Coachingpunkte für diese Einheit anpassen..."
+                                        className="text-xs bg-white border-slate-200 focus:border-purple-500 rounded-lg resize-y"
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     );
                   })}

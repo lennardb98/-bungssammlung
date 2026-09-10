@@ -4,8 +4,84 @@ import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/typ
 import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+
+export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
+
+const getSketchContainerClasses = (size: SketchSizeOption) => {
+  switch (size) {
+    case 'compact':
+      return {
+        cardLayout: 'flex flex-col lg:flex-row print:flex-row',
+        sketchWrapper: 'w-full lg:w-1/4 bg-slate-50 p-2.5 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/4 print:p-1.5 print:border-b-0 print:border-r print:bg-white',
+        customSketchBadge: 'rounded-lg overflow-hidden border border-blue-200 bg-blue-50/50 p-2 inline-flex flex-col items-center w-full max-w-sm',
+        customSketchImg: 'max-w-full max-h-[160px] object-contain print:max-h-[95px] rounded',
+        frameImg: 'max-w-full max-h-[130px] object-contain print:max-h-[85px] mx-auto rounded',
+        standardImg: 'max-w-full max-h-[180px] object-contain print:max-h-[100px]',
+        textWrapper: 'lg:w-3/4 p-5 flex flex-col print:w-3/4 print:p-3',
+      };
+    case 'large':
+      return {
+        cardLayout: 'flex flex-col lg:flex-row print:flex-row',
+        sketchWrapper: 'w-full lg:w-1/2 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/2 print:p-2.5 print:border-b-0 print:border-r print:bg-white',
+        customSketchBadge: 'rounded-xl overflow-hidden border border-blue-200 bg-blue-50/50 p-3 inline-flex flex-col items-center w-full max-w-lg',
+        customSketchImg: 'max-w-full max-h-[300px] object-contain print:max-h-[190px] rounded-lg shadow-2xs',
+        frameImg: 'max-w-full max-h-[240px] object-contain print:max-h-[155px] mx-auto rounded shadow-2xs',
+        standardImg: 'max-w-full max-h-[320px] object-contain print:max-h-[195px] shadow-2xs',
+        textWrapper: 'lg:w-1/2 p-6 flex flex-col print:w-1/2 print:p-4',
+      };
+    case 'fullwidth':
+      return {
+        cardLayout: 'flex flex-col print:flex-col',
+        sketchWrapper: 'w-full bg-slate-50 p-4 sm:p-6 flex flex-col items-center justify-center border-b border-slate-200 print:w-full print:p-3 print:border-b print:bg-white',
+        customSketchBadge: 'rounded-xl overflow-hidden border border-blue-200 bg-blue-50/50 p-3 inline-flex flex-col items-center w-full max-w-2xl',
+        customSketchImg: 'max-w-full max-h-[400px] object-contain print:max-h-[270px] rounded-lg shadow-2xs',
+        frameImg: 'max-w-full max-h-[340px] object-contain print:max-h-[230px] mx-auto rounded shadow-2xs',
+        standardImg: 'max-w-full max-h-[400px] object-contain print:max-h-[270px] rounded-lg shadow-2xs',
+        textWrapper: 'w-full p-6 flex flex-col print:w-full print:p-4',
+      };
+    case 'standard':
+    default:
+      return {
+        cardLayout: 'flex flex-col lg:flex-row print:flex-row',
+        sketchWrapper: 'w-full lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white',
+        customSketchBadge: 'rounded-xl overflow-hidden border border-blue-200 bg-blue-50/50 p-3 inline-flex flex-col items-center',
+        customSketchImg: 'max-w-full max-h-[220px] object-contain print:max-h-[140px] rounded-lg',
+        frameImg: 'max-w-full max-h-[180px] object-contain print:max-h-[110px] mx-auto rounded',
+        standardImg: 'max-w-full max-h-[250px] object-contain print:max-h-[140px]',
+        textWrapper: 'lg:w-2/3 p-6 flex flex-col print:w-2/3 print:p-4',
+      };
+  }
+};
+
+const getSplitSketchImgClasses = (size: SketchSizeOption) => {
+  switch (size) {
+    case 'compact':
+      return 'max-h-[105px] object-contain print:max-h-[70px]';
+    case 'large':
+      return 'max-h-[190px] object-contain print:max-h-[125px]';
+    case 'fullwidth':
+      return 'max-h-[250px] object-contain print:max-h-[165px]';
+    case 'standard':
+    default:
+      return 'max-h-[145px] object-contain print:max-h-[90px]';
+  }
+};
+
+const getTextSketchImgClasses = (size: SketchSizeOption) => {
+  switch (size) {
+    case 'compact':
+      return 'max-h-36 print:max-h-[90px] object-contain rounded-lg';
+    case 'large':
+      return 'max-h-72 print:max-h-[180px] object-contain rounded-lg';
+    case 'fullwidth':
+      return 'max-h-96 print:max-h-[240px] object-contain rounded-lg';
+    case 'standard':
+    default:
+      return 'max-h-56 print:max-h-[140px] object-contain rounded-lg';
+  }
+};
 
 class ErrorBoundary extends React.Component<any, any> {
   state = { hasError: false, error: null as Error | null };
@@ -44,6 +120,70 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [selectedFrames, setSelectedFrames] = useState<Record<string, number | 'all'>>({});
   const [linkedPlan, setLinkedPlan] = useState<PeriodizationPlan | null>(null);
+
+  const [globalSketchSize, setGlobalSketchSize] = useState<SketchSizeOption>(() => {
+    try {
+      return (localStorage.getItem("shared_session_sketch_size") as SketchSizeOption) || 'standard';
+    } catch {
+      return 'standard';
+    }
+  });
+
+  const [customExerciseSketchSizes, setCustomExerciseSketchSizes] = useState<Record<string, SketchSizeOption>>({});
+
+  const handleGlobalSketchSizeChange = (size: SketchSizeOption) => {
+    setGlobalSketchSize(size);
+    try {
+      localStorage.setItem("shared_session_sketch_size", size);
+    } catch {}
+  };
+
+  const getEffectiveSketchSize = (exerciseId: string): SketchSizeOption => {
+    return customExerciseSketchSizes[exerciseId] || globalSketchSize;
+  };
+
+  const hasCustomExerciseOverrides = Object.keys(customExerciseSketchSizes).length > 0;
+
+  const renderExerciseSizeSelector = (exerciseId: string, effectiveSize: SketchSizeOption) => (
+    <div className="flex items-center gap-0.5 bg-slate-100/90 p-0.5 rounded-lg border border-slate-200 text-[10px] print:hidden">
+      <span className="text-slate-400 px-1 font-semibold flex items-center gap-1" title="Skizzengröße für diese Übung anpassen">
+        <Sliders className="w-2.5 h-2.5 text-slate-500" /> Skizze:
+      </span>
+      {(['compact', 'standard', 'large', 'fullwidth'] as const).map((opt) => (
+        <button
+          key={opt}
+          type="button"
+          onClick={() => setCustomExerciseSketchSizes((prev) => ({ ...prev, [exerciseId]: opt }))}
+          className={`px-1.5 py-0.5 rounded font-bold cursor-pointer transition-colors ${
+            effectiveSize === opt
+              ? opt === 'fullwidth'
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'bg-white text-emerald-800 shadow-2xs'
+              : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/50'
+          }`}
+          title={`Skizze auf ${opt === 'compact' ? 'Kompakt (klein)' : opt === 'standard' ? 'Standard (1/3)' : opt === 'large' ? 'Groß (1/2)' : 'Fokus Skizze (Volle Breite oben)'} stellen`}
+        >
+          {opt === 'compact' ? 'Klein' : opt === 'standard' ? 'Std' : opt === 'large' ? 'Groß' : 'Fokus'}
+        </button>
+      ))}
+      {customExerciseSketchSizes[exerciseId] && (
+        <button
+          type="button"
+          onClick={() => {
+            setCustomExerciseSketchSizes((prev) => {
+              const n = { ...prev };
+              delete n[exerciseId];
+              return n;
+            });
+          }}
+          className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-1 py-0.5 rounded cursor-pointer font-bold ml-0.5"
+          title="Auf globale Skizzengröße zurücksetzen"
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
 
   useEffect(() => {
     const planId = session?.periodizationLink?.planId;
@@ -281,7 +421,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
             <Button 
               onClick={handlePrint} 
               variant="outline" 
-              className="flex items-center gap-2 border-slate-250 hover:bg-slate-50 text-slate-705 font-bold rounded-xl h-10 px-4 transition-all"
+              className="flex items-center gap-2 border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-4 transition-all"
             >
               <Printer className="w-4 h-4 text-slate-500" />
               Drucken
@@ -306,6 +446,113 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                 Zurück zur App
               </Button>
             ) : null}
+          </div>
+        </div>
+
+        {/* Print & Layout Control Toolbar */}
+        <div className="bg-white border border-emerald-100 rounded-2xl p-4 shadow-sm print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+              <Sliders className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-bold text-slate-900">Skizzengröße & Drucklayout</span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  Wird direkt mitgedruckt
+                </span>
+                {hasCustomExerciseOverrides && (
+                  <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
+                    Einheiten individuell angepasst
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Passe die Größe und Anordnung der Übungszeichnungen für den Ausdruck oder das Klemmbrett an.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end overflow-hidden">
+            <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/90 gap-1 overflow-x-auto max-w-full pb-1 scrollbar-none">
+              <button
+                type="button"
+                onClick={() => handleGlobalSketchSizeChange('compact')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                  globalSketchSize === 'compact'
+                    ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+                title="Kompakt: Kleine Skizze am Rand – spart Papier und Druckseiten"
+              >
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>Kompakt</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleGlobalSketchSizeChange('standard')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                  globalSketchSize === 'standard'
+                    ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+                title="Standard: Ausgewogene Spaltenansicht (1/3 Skizze, 2/3 Beschreibung)"
+              >
+                <LayoutTemplate className="w-3.5 h-3.5" />
+                <span>Standard</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleGlobalSketchSizeChange('large')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                  globalSketchSize === 'large'
+                    ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+                title="Groß: 1/2 Seitenbreite für die Skizze – Details deutlich besser lesbar"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+                <span>Groß</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleGlobalSketchSizeChange('fullwidth')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                  globalSketchSize === 'fullwidth'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+                title="Fokus Skizze: Maximale Breite oben, Ablauf & Coaching darunter – ideal für Taktik- und Spielformen"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>Fokus Skizze</span>
+              </button>
+            </div>
+
+            {hasCustomExerciseOverrides && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setCustomExerciseSketchSizes({})}
+                className="h-8 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700 px-2 cursor-pointer font-medium"
+                title="Alle individuellen Skizzengrößen zurücksetzen"
+              >
+                Auf Standard zurücksetzen
+              </Button>
+            )}
+
+            <Button
+              onClick={handlePrint}
+              variant="default"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold h-9 px-3.5 rounded-xl shadow-xs gap-1.5 cursor-pointer ml-1"
+            >
+              <Printer className="w-4 h-4" />
+              Jetzt drucken
+            </Button>
           </div>
         </div>
 
@@ -616,15 +863,18 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                       {session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} • ` : ''}Freitext Übung
                                     </p>
                                   </div>
-                                  {session.exerciseDurations?.[splitId] ? (
-                                    <div className="ml-auto bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
-                                      <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
-                                    </div>
-                                  ) : null}
+                                  <div className="flex items-center gap-2 flex-wrap justify-end ml-auto">
+                                    {session.exerciseDurations?.[splitId] ? (
+                                      <div className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
+                                        <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
+                                      </div>
+                                    ) : null}
+                                    {renderExerciseSizeSelector(splitId, getEffectiveSketchSize(splitId))}
+                                  </div>
                                 </div>
                                 {session.exerciseSketches?.[splitId] && (
                                   <div className="mb-3 rounded-lg overflow-hidden border border-blue-100 bg-white p-2 flex justify-center">
-                                    <img src={session.exerciseSketches[splitId]} alt="Skizze" className="max-h-40 object-contain rounded" />
+                                    <img src={session.exerciseSketches[splitId]} alt="Skizze" className={`${getSplitSketchImgClasses(getEffectiveSketchSize(splitId))} rounded`} />
                                   </div>
                                 )}
                                 {session.exerciseNotes?.[splitId] && (
@@ -643,6 +893,9 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                             </div>
                           );
                           const notes = session.exerciseNotes?.[splitId];
+                          const splitEffectiveSize = getEffectiveSketchSize(splitId);
+                          const splitImgClass = getSplitSketchImgClasses(splitEffectiveSize);
+
                           return (
                             <div key={splitIdx} className="md:w-1/2 p-6 flex flex-col print:w-1/2 print:p-4">
                               <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-4 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
@@ -653,11 +906,14 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                     {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
                                   </p>
                                 </div>
-                                {session.exerciseDurations?.[splitId] ? (
-                                  <div className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
-                                    <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
-                                  </div>
-                                ) : null}
+                                <div className="flex items-center gap-2 flex-wrap justify-end">
+                                  {session.exerciseDurations?.[splitId] ? (
+                                    <div className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
+                                      <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
+                                    </div>
+                                  ) : null}
+                                  {renderExerciseSizeSelector(splitId, splitEffectiveSize)}
+                                </div>
                               </div>
                               {session.exerciseSketches?.[splitId] ? (
                                 <div className="mb-4 flex justify-center">
@@ -665,7 +921,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                     <span className="text-[10px] font-bold text-blue-600 mb-1 flex items-center gap-1 print:text-[8px]">
                                       <PenTool size={11} /> Abgewandelte Skizze (Einheit)
                                     </span>
-                                    <img src={session.exerciseSketches[splitId]} alt={ex.name} className="max-h-[140px] object-contain print:max-h-[90px] rounded" />
+                                    <img src={session.exerciseSketches[splitId]} alt={ex.name} className={`${splitImgClass} rounded`} />
                                   </div>
                                 </div>
                               ) : ex.frames && ex.frames.length > 0 ? (
@@ -680,7 +936,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                       return (
                                         <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                           <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
-                                          <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-h-[140px] object-contain print:max-h-[90px] mx-auto rounded" />
+                                          <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={`${splitImgClass} mx-auto rounded`} />
                                         </div>
                                       );
                                     })}
@@ -688,25 +944,50 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                                 </div>
                               ) : (ex.imageCropped || ex.image) ? (
                                 <div className="mb-4 flex justify-center bg-white border border-slate-100 rounded-lg p-2 print:mb-2 print:p-1 print:border-slate-200">
-                                  <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-h-[150px] object-contain print:max-h-[90px]" />
+                                  <img src={ex.imageCropped || ex.image} alt={ex.name} className={splitImgClass} />
                                 </div>
                               ) : null}
-                              {ex.procedure && typeof ex.procedure === 'string' && (
-                                <div className="mb-3 print:mb-1.5">
-                                  <span className="text-xs font-semibold text-slate-500 uppercase mb-1 block print:text-[9px] print:mb-0.5">Ablauf</span>
-                                  <div className="max-h-[120px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap tabular-nums print:text-xs print:text-slate-800">
-                                    {ex.procedure}
-                                  </div>
-                                </div>
-                              )}
-                              {ex.coaching && typeof ex.coaching === 'string' && (
-                                <div className="mb-3 print:mb-1.5">
-                                  <span className="text-xs font-semibold text-emerald-600 uppercase mb-1 block print:text-[9px] print:mb-0.5">Coaching</span>
-                                  <div className="max-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap font-medium border-l-2 border-emerald-100 pl-2 italic print:text-xs print:border-emerald-200 print:text-slate-800">
-                                    {ex.coaching}
-                                  </div>
-                                </div>
-                              )}
+                              {(() => {
+                                const effectiveProcedure = session.exerciseProcedure?.[splitId] !== undefined
+                                  ? session.exerciseProcedure[splitId]
+                                  : ex.procedure;
+                                const isCustomProc = session.exerciseProcedure?.[splitId] !== undefined && session.exerciseProcedure[splitId] !== ex.procedure;
+                                const effectiveCoaching = session.exerciseCoaching?.[splitId] !== undefined
+                                  ? session.exerciseCoaching[splitId]
+                                  : ex.coaching;
+                                const isCustomCoach = session.exerciseCoaching?.[splitId] !== undefined && session.exerciseCoaching[splitId] !== ex.coaching;
+
+                                return (
+                                  <>
+                                    {effectiveProcedure && typeof effectiveProcedure === 'string' && (
+                                      <div className="mb-3 print:mb-1.5">
+                                        <div className="flex items-center justify-between mb-1 print:mb-0.5">
+                                          <span className="text-xs font-semibold text-slate-500 uppercase block print:text-[9px]">Ablauf</span>
+                                          {isCustomProc && (
+                                            <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded print:text-[8px]">Angepasst</span>
+                                          )}
+                                        </div>
+                                        <div className="max-h-[120px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap tabular-nums print:text-xs print:text-slate-800">
+                                          {effectiveProcedure}
+                                        </div>
+                                      </div>
+                                    )}
+                                    {effectiveCoaching && typeof effectiveCoaching === 'string' && (
+                                      <div className="mb-3 print:mb-1.5">
+                                        <div className="flex items-center justify-between mb-1 print:mb-0.5">
+                                          <span className="text-xs font-semibold text-emerald-600 uppercase block print:text-[9px]">Coaching</span>
+                                          {isCustomCoach && (
+                                            <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded print:text-[8px]">Angepasst</span>
+                                          )}
+                                        </div>
+                                        <div className="max-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap font-medium border-l-2 border-emerald-100 pl-2 italic print:text-xs print:border-emerald-200 print:text-slate-800">
+                                          {effectiveCoaching}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()}
                               {notes && typeof notes === 'string' && (
                                 <div className="mt-auto pt-3 border-t border-slate-100 print:pt-1.5 print:border-slate-200">
                                   <span className="text-xs font-semibold text-amber-600 uppercase mb-1 flex items-center gap-1 print:text-[9px] print:mb-0.5"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
@@ -729,6 +1010,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                 if (id.startsWith('text:')) {
                   const customText = id.substring(5);
                   const notes = session.exerciseNotes?.[id];
+                  const textEffectiveSize = getEffectiveSketchSize(id);
                   return (
                     <Card key={`custom-${index}`} className="overflow-hidden border-blue-200 shadow-sm bg-blue-50/10 print:break-inside-avoid print:bg-white print:border-slate-200">
                       <div className="p-6 flex flex-col print:p-4">
@@ -744,16 +1026,19 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                               </p>
                             </div>
                           </div>
-                          {session.exerciseDurations?.[id] ? (
-                            <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-750">
-                              <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
-                            </div>
-                          ) : null}
+                          <div className="flex items-center gap-2 flex-wrap justify-end">
+                            {session.exerciseDurations?.[id] ? (
+                              <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-750">
+                                <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                              </div>
+                            ) : null}
+                            {renderExerciseSizeSelector(id, textEffectiveSize)}
+                          </div>
                         </div>
                         
                         {session.exerciseSketches?.[id] && (
                           <div className="mb-4 rounded-xl overflow-hidden border border-blue-100 bg-white p-3 flex justify-center">
-                            <img src={session.exerciseSketches[id]} alt="Skizze" className="max-h-56 object-contain rounded-lg" />
+                            <img src={session.exerciseSketches[id]} alt="Skizze" className={getTextSketchImgClasses(textEffectiveSize)} />
                           </div>
                         )}
                         
@@ -771,22 +1056,49 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                 const ex = exercises.find(e => e.id === id);
                 if (!ex) return null;
                 const notes = session.exerciseNotes?.[id];
+                const effectiveSize = getEffectiveSketchSize(id);
+                const sizeClasses = getSketchContainerClasses(effectiveSize);
 
                 return (
                   <Card key={`${id}-${index}`} className="overflow-hidden border-slate-200 shadow-sm print:break-inside-avoid print:border-slate-200">
-                    <div className="flex flex-col lg:flex-row print:flex-row">
+                    {/* Top Header bar for fullwidth layout */}
+                    {effectiveSize === 'fullwidth' && (
+                      <div className="p-4 sm:p-5 border-b border-slate-200 bg-white flex flex-col sm:flex-row justify-between items-start gap-3 print:p-3 print:border-b">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
+                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 print:hidden">
+                              Fokus-Skizze (Volle Breite)
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-500 print:text-xs mt-0.5">
+                            {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap justify-end">
+                          {session.exerciseDurations?.[id] ? (
+                            <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-700">
+                              <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                            </div>
+                          ) : null}
+                          {renderExerciseSizeSelector(id, effectiveSize)}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className={sizeClasses.cardLayout}>
                       {session.exerciseSketches?.[id] ? (
-                        <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
-                          <div className="rounded-xl overflow-hidden border border-blue-200 bg-blue-50/50 p-3 inline-flex flex-col items-center">
+                        <div className={sizeClasses.sketchWrapper}>
+                          <div className={sizeClasses.customSketchBadge}>
                             <span className="text-xs font-bold text-blue-600 mb-1.5 flex items-center gap-1.5 print:text-[10px]">
                               <PenTool size={13} /> Abgewandelte Skizze (für diese Einheit)
                             </span>
-                            <img src={session.exerciseSketches[id]} alt={ex.name} className="max-w-full max-h-[220px] object-contain print:max-h-[140px] rounded-lg" />
+                            <img src={session.exerciseSketches[id]} alt={ex.name} className={sizeClasses.customSketchImg} />
                           </div>
                         </div>
                       ) : ex.frames && ex.frames.length > 0 ? (
-                        <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex flex-col gap-3.5 border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
-                          <div className="flex flex-col gap-3.5">
+                        <div className={`${sizeClasses.sketchWrapper} flex-col gap-3.5`}>
+                          <div className="flex flex-col gap-3.5 w-full">
                             {ex.frames.map((frame, fIdx) => {
                               const selectedFrameValue = session.exerciseSelectedFrames?.[id] !== undefined 
                                 ? session.exerciseSelectedFrames[id] 
@@ -796,31 +1108,37 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                               return (
                                 <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                   <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
-                                  <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[180px] object-contain print:max-h-[110px] mx-auto rounded" />
+                                  <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={sizeClasses.frameImg} />
                                 </div>
                               );
                             })}
                           </div>
                         </div>
                       ) : (ex.imageCropped || ex.image) ? (
-                        <div className="w-full lg:w-1/3 bg-slate-50 p-4 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 print:w-1/3 print:p-2 print:border-b-0 print:border-r print:bg-white">
-                          <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[250px] object-contain print:max-h-[140px]" />
+                        <div className={sizeClasses.sketchWrapper}>
+                          <img src={ex.imageCropped || ex.image} alt={ex.name} className={sizeClasses.standardImg} />
                         </div>
                       ) : null}
-                      <div className="lg:w-2/3 p-6 flex flex-col print:w-2/3 print:p-4">
-                        <div className="flex justify-between items-start mb-4 print:mb-2">
-                          <div>
-                            <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
-                            <p className="text-sm text-slate-500 print:text-xs">
-                              {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
-                            </p>
-                          </div>
-                          {session.exerciseDurations?.[id] ? (
-                            <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-700">
-                              <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+
+                      <div className={sizeClasses.textWrapper}>
+                        {effectiveSize !== 'fullwidth' && (
+                          <div className="flex justify-between items-start mb-4 print:mb-2">
+                            <div>
+                              <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
+                              <p className="text-sm text-slate-500 print:text-xs">
+                                {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                              </p>
                             </div>
-                          ) : null}
-                        </div>
+                            <div className="flex items-center gap-2 flex-wrap justify-end">
+                              {session.exerciseDurations?.[id] ? (
+                                <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-700">
+                                  <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                                </div>
+                              ) : null}
+                              {renderExerciseSizeSelector(id, effectiveSize)}
+                            </div>
+                          </div>
+                        )}
 
                         <div className="grid grid-cols-2 gap-4 mb-4 print:gap-2 print:mb-2">
                           {ex.players && typeof ex.players === 'string' && (
@@ -837,23 +1155,60 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
                           )}
                         </div>
 
-                        {ex.procedure && typeof ex.procedure === 'string' && (
-                          <div className="mb-5 print:mb-2.5">
-                            <span className="text-xs font-semibold text-slate-500 uppercase mb-1.5 block print:text-[10px] print:mb-0.5">Ablauf</span>
-                            <div className="max-h-[300px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed tabular-nums print:text-xs print:text-slate-800">
-                              {ex.procedure}
-                            </div>
-                          </div>
-                        )}
+                        {(() => {
+                          const effectiveProcedure = session.exerciseProcedure?.[id] !== undefined
+                            ? session.exerciseProcedure[id]
+                            : ex.procedure;
+                          const isCustomProc = session.exerciseProcedure?.[id] !== undefined && session.exerciseProcedure[id] !== ex.procedure;
+                          const effectiveCoaching = session.exerciseCoaching?.[id] !== undefined
+                            ? session.exerciseCoaching[id]
+                            : ex.coaching;
+                          const isCustomCoach = session.exerciseCoaching?.[id] !== undefined && session.exerciseCoaching[id] !== ex.coaching;
 
-                        {ex.coaching && typeof ex.coaching === 'string' && (
-                          <div className="mb-5 print:mb-2.5">
-                            <span className="text-xs font-semibold text-emerald-600 uppercase mb-1.5 block print:text-[10px] print:mb-0.5">Coaching-Punkte</span>
-                            <div className="max-h-[200px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-medium border-l-4 border-emerald-100 pl-4 italic print:text-xs print:border-emerald-200 print:text-slate-800">
-                              {ex.coaching}
+                          const contentAblauf = effectiveProcedure && typeof effectiveProcedure === 'string' ? (
+                            <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-5 print:mb-2.5'}>
+                              <div className="flex items-center justify-between mb-1.5 print:mb-0.5">
+                                <span className="text-xs font-semibold text-slate-500 uppercase block print:text-[10px]">Ablauf</span>
+                                {isCustomProc && (
+                                  <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
+                                )}
+                              </div>
+                              <div className="max-h-[300px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed tabular-nums print:text-xs print:text-slate-800">
+                                {effectiveProcedure}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          ) : null;
+
+                          const contentCoaching = effectiveCoaching && typeof effectiveCoaching === 'string' ? (
+                            <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-5 print:mb-2.5'}>
+                              <div className="flex items-center justify-between mb-1.5 print:mb-0.5">
+                                <span className="text-xs font-semibold text-emerald-600 uppercase block print:text-[10px]">Coaching-Punkte</span>
+                                {isCustomCoach && (
+                                  <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
+                                )}
+                              </div>
+                              <div className="max-h-[200px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-medium border-l-4 border-emerald-100 pl-4 italic print:text-xs print:border-emerald-200 print:text-slate-800">
+                                {effectiveCoaching}
+                              </div>
+                            </div>
+                          ) : null;
+
+                          if (effectiveSize === 'fullwidth' && (contentAblauf || contentCoaching)) {
+                            return (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print:grid-cols-2 print:gap-3 mb-5 print:mb-2.5">
+                                <div>{contentAblauf}</div>
+                                <div>{contentCoaching}</div>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <>
+                              {contentAblauf}
+                              {contentCoaching}
+                            </>
+                          );
+                        })()}
 
                         {ex.variations && typeof ex.variations === 'string' && (
                           <div className="mb-5 print:mb-2.5">

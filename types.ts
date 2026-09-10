@@ -50,6 +50,7 @@ export interface TrainingSession {
   title?: string;
   date: string;
   team?: string;
+  password?: string;
   gamePhase?: string;
   notes: string;
   athleticNotes?: string;
@@ -62,8 +63,13 @@ export interface TrainingSession {
   exerciseCategories?: Record<string, string>;
   exerciseSketches?: Record<string, string>;
   exerciseCanvasStates?: Record<string, string>;
+  exerciseCoaching?: Record<string, string>;
+  exerciseProcedure?: Record<string, string>;
   createdBy?: string;
   createdAt: number;
+  lastEditedBy?: string;
+  lastEditedByName?: string;
+  updatedAt?: number;
   // Wochendramaturgie-Felder (Synchronisation mit Periodisierungsplan)
   weeklyGoal?: string;
   dayFunction?: string;

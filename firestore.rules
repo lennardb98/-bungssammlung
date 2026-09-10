@@ -134,7 +134,8 @@ service cloud.firestore {
         ))
       );
       allow create: if isApprovedUser();
-      allow update, delete: if isAuthenticated() && (
+      allow update: if isApprovedUser() || isSuperuser() || isAdmin() || (isAuthenticated() && resource.data.createdBy == request.auth.uid);
+      allow delete: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 
         resource.data.createdBy == request.auth.uid
@@ -143,7 +144,8 @@ service cloud.firestore {
 
     match /teams/{teamId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
+      allow create: if isApprovedUser();
+      allow update, delete: if isAuthenticated() && (isSuperuser() || isAdmin());
     }
 
     match /club_settings/{clubId} {
@@ -186,7 +188,8 @@ service cloud.firestore {
         ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
       );
       allow create: if isApprovedUser();
-      allow update, delete: if isAuthenticated() && (
+      allow update: if isApprovedUser() || isSuperuser() || isAdmin() || ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid);
+      allow delete: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 
         ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)

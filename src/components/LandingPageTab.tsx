@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "./AuthProvider";
-import { subscribeToPeriodizationPlans, subscribeToSessions, updateSession, subscribeToClubSettings, subscribeToExercises, savePeriodizationPlan } from "@/lib/db";
-import { PeriodizationPlan, TrainingSession, MesoWeek, ClubSetting, Exercise } from "@/types";
+import { subscribeToPeriodizationPlans, subscribeToSessions, updateSession, subscribeToClubSettings, subscribeToExercises, savePeriodizationPlan, subscribeToTeams } from "@/lib/db";
+import { PeriodizationPlan, TrainingSession, MesoWeek, ClubSetting, Exercise, Team } from "@/types";
 import { findCurrentOrClosestWeekId, getCalculatedDateForDay, getISOWeekNumber, formatDateGerman } from "./PeriodizationTab";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
+import { VereinsAdminCalendarView } from "./VereinsAdminCalendarView";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -41,19 +42,42 @@ interface LandingPageTabProps {
   onNavigateTab: (tab: string) => void;
   userName?: string;
   userRole?: string;
+  onPlanSessionDirect?: (prefillData: any) => void;
+  onEditSessionDirect?: (sessionId: string) => void;
 }
 
 export const LandingPageTab: React.FC<LandingPageTabProps> = ({
   onNavigateTab,
   userName,
   userRole,
+  onPlanSessionDirect,
+  onEditSessionDirect,
 }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, isVereinsadmin, isSuperuser } = useAuth();
   const [plans, setPlans] = useState<PeriodizationPlan[]>([]);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [clubSettings, setClubSettings] = useState<ClubSetting[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Vereinsadmin or Superuser toggle between standard Cockpit and Vereins-Kalender
+  const canSwitchToCalendar = Boolean(isVereinsadmin || isSuperuser || profile?.role === "vereinsadmin");
+
+  const [landingViewMode, setLandingViewMode] = useState<"cockpit" | "calendar">(() => {
+    try {
+      const saved = localStorage.getItem("landing_view_mode_admin");
+      if (saved === "cockpit" || saved === "calendar") return saved;
+    } catch {}
+    return "calendar";
+  });
+
+  const handleViewModeChange = (mode: "cockpit" | "calendar") => {
+    setLandingViewMode(mode);
+    try {
+      localStorage.setItem("landing_view_mode_admin", mode);
+    } catch {}
+  };
 
   // Reflection state
   const [reflectionPositive, setReflectionPositive] = useState("");
@@ -78,12 +102,16 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     const unsubClubSettings = subscribeToClubSettings((loadedSettings) => {
       setClubSettings(loadedSettings);
     });
+    const unsubTeams = subscribeToTeams((loadedTeams) => {
+      setTeams(loadedTeams);
+    });
 
     return () => {
       unsubPlans();
       unsubSessions();
       unsubExercises();
       unsubClubSettings();
+      unsubTeams();
     };
   }, []);
 
@@ -308,9 +336,18 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       }`}>
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">
-              Trainer-Cockpit
+            <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+              canSwitchToCalendar && landingViewMode === "calendar"
+                ? "text-blue-700 bg-blue-50 border-blue-200/80"
+                : "text-emerald-600 bg-emerald-50 border-emerald-200/60"
+            }`}>
+              {canSwitchToCalendar && landingViewMode === "calendar" ? "Mannschafts-Tabellen" : "Trainer-Cockpit"}
             </span>
+            {canSwitchToCalendar && (
+              <span className="text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full">
+                Vereinsadmin
+              </span>
+            )}
             {profile?.team && (
               <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full flex items-center gap-1">
                 ⚽ {profile.team}
@@ -326,12 +363,44 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             Willkommen zurück, {userName || "Trainer"}!
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium">
-            Hier ist deine aktuelle Wochen-Übersicht, der jüngste Einheiten-Rückblick und der Ausblick auf den nächsten Matchday.
+            {canSwitchToCalendar && landingViewMode === "calendar"
+              ? "Tagesaktuelle Übersicht der Wochenziele und der 4-Tage-Trainingsdramaturgie für jede Mannschaft."
+              : "Hier ist deine aktuelle Wochen-Übersicht, der jüngste Einheiten-Rückblick und der Ausblick auf den nächsten Matchday."}
           </p>
         </div>
 
-        {/* Quick Actions */}
+        {/* View Mode Toggle & Quick Actions */}
         <div className="flex flex-wrap items-center gap-2 pt-1 md:pt-0 shrink-0">
+          {/* Toggle for Vereinsadmin */}
+          {canSwitchToCalendar && (
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/90 shadow-2xs mr-1">
+              <button
+                type="button"
+                onClick={() => handleViewModeChange("calendar")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  landingViewMode === "calendar"
+                    ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-blue-600" />
+                <span>Mannschaften</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewModeChange("cockpit")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  landingViewMode === "cockpit"
+                    ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Trainer-Cockpit</span>
+              </button>
+            </div>
+          )}
+
           <Button
             size="sm"
             onClick={() => onNavigateTab("sessions")}
@@ -361,6 +430,25 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         </div>
       </div>
 
+      {/* ========================================================================= */}
+      {/* VEREINSADMIN KALENDER-ANSICHT VS. KLASSISCHES TRAINER-COCKPIT */}
+      {/* ========================================================================= */}
+      {canSwitchToCalendar && landingViewMode === "calendar" ? (
+        <div className="relative z-10">
+          <VereinsAdminCalendarView
+            sessions={sessions}
+            exercises={exercises}
+            plans={plans}
+            teams={teams}
+            userProfile={profile}
+            isSuperuser={isSuperuser}
+            onNavigateTab={onNavigateTab}
+            onPlanSessionDirect={onPlanSessionDirect}
+            onEditSessionDirect={onEditSessionDirect}
+          />
+        </div>
+      ) : (
+        <>
       {/* ========================================================================= */}
       {/* 2. WOCHEN-COCKPIT: NUR WOCHENDRAMATURGIE (BOX E AUS PERIODISIERUNGS-TAB) */}
       {/* ========================================================================= */}
@@ -769,6 +857,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           </div>
         </Card>
       </div>
+      </>
+      )}
 
     </div>
   );

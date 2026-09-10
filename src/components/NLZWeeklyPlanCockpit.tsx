@@ -534,6 +534,61 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   const handleUpdateDay = (idx: number, updates: Partial<WeeklyTrainingDay>) => {
     const copy = [...currentDays];
     if (!copy[idx]) return;
+
+    const isFreiType = updates.type === "rest";
+    const isFreiFunction = updates.dayFunction && (
+      updates.dayFunction.trim().toLowerCase() === "frei" ||
+      updates.dayFunction.trim().toLowerCase() === "frei / regeneration" ||
+      updates.dayFunction.trim().toLowerCase() === "ruhetag / frei" ||
+      updates.dayFunction.trim().toLowerCase() === "spielfrei" ||
+      updates.dayFunction.trim().toLowerCase() === "ruhetag"
+    );
+
+    if (isFreiType) {
+      updates.dayFunction = "";
+      updates.mdType = "";
+      updates.learningGoal = "";
+      updates.dailyGoal = "";
+      updates.focus = "";
+      updates.notes = "";
+      updates.gamePhase = "";
+      updates.principle = "";
+      updates.methodology = "";
+      updates.individualization = "";
+      updates.intensity = "" as any;
+      updates.cognitiveLoad = "" as any;
+      updates.videoInput = "";
+      updates.coachTeam = "";
+      updates.athletics = "";
+      updates.specialistInput = "";
+      updates.specialistCoach = "";
+      updates.goalkeeper = "";
+      updates.playerCount = "";
+      updates.pitch = "";
+      updates.durationMinutes = 0;
+    } else if (isFreiFunction) {
+      updates.type = "rest";
+      updates.learningGoal = "";
+      updates.dailyGoal = "";
+      updates.focus = "";
+      updates.notes = "";
+      updates.gamePhase = "";
+      updates.principle = "";
+      updates.methodology = "";
+      updates.individualization = "";
+      updates.intensity = "" as any;
+      updates.cognitiveLoad = "" as any;
+      updates.videoInput = "";
+      updates.coachTeam = "";
+      updates.athletics = "";
+      updates.specialistInput = "";
+      updates.specialistCoach = "";
+      updates.goalkeeper = "";
+      updates.playerCount = "";
+      updates.pitch = "";
+      updates.durationMinutes = 0;
+    }
+
     const updatedDay = { ...copy[idx], ...updates };
     copy[idx] = updatedDay;
     onUpdateWeek(week.id, { trainingDays: copy });
@@ -548,22 +603,42 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     if (!copy[idx]) return;
     let updatedDay = { ...copy[idx], type: newType };
     if (newType === "rest") {
-      if (!updatedDay.dayFunction || updatedDay.dayFunction.includes("Entwickeln") || updatedDay.dayFunction.includes("Matchday")) {
-        updatedDay.dayFunction = "Regeneration / Ruhetag";
-      }
-      updatedDay.intensity = "Recovery";
-      updatedDay.cognitiveLoad = "Niedrig";
+      // Clear all further input fields when "Frei" is selected
+      updatedDay.dayFunction = "";
+      updatedDay.mdType = "";
+      updatedDay.focus = "";
+      updatedDay.learningGoal = "";
+      updatedDay.dailyGoal = "";
+      updatedDay.gamePhase = "";
+      updatedDay.principle = "";
+      updatedDay.methodology = "";
+      updatedDay.individualization = "";
+      updatedDay.intensity = "" as any;
+      updatedDay.cognitiveLoad = "" as any;
+      updatedDay.videoInput = "";
+      updatedDay.coachTeam = "";
+      updatedDay.athletics = "";
+      updatedDay.specialistInput = "";
+      updatedDay.specialistCoach = "";
+      updatedDay.goalkeeper = "";
+      updatedDay.playerCount = "";
+      updatedDay.pitch = "";
+      updatedDay.durationMinutes = 0;
+      updatedDay.notes = "";
     } else if (newType === "match") {
       if (!updatedDay.dayFunction || updatedDay.dayFunction.includes("Entwickeln") || updatedDay.dayFunction.includes("Regeneration")) {
         updatedDay.dayFunction = "Matchday (Wettkampf)";
       }
       updatedDay.intensity = "High";
     } else if (newType === "training") {
-      if (updatedDay.dayFunction === "Regeneration / Ruhetag" || updatedDay.dayFunction === "Matchday (Wettkampf)") {
+      if (!updatedDay.dayFunction || updatedDay.dayFunction === "Regeneration / Ruhetag" || updatedDay.dayFunction === "Matchday (Wettkampf)") {
         updatedDay.dayFunction = "Entwickeln (Schwerpunkt)";
       }
-      if (updatedDay.intensity === "Recovery") {
+      if (updatedDay.intensity === "Recovery" || !updatedDay.intensity) {
         updatedDay.intensity = "Medium";
+      }
+      if (!updatedDay.durationMinutes) {
+        updatedDay.durationMinutes = 90;
       }
     }
     copy[idx] = updatedDay;
@@ -1591,7 +1666,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             </div>
 
             {/* Quick Meta Badge on Banner */}
-            <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 text-xs">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 text-xs">
               <div className="bg-white/10 backdrop-blur-xs border border-white/20 p-1.5 sm:px-3 sm:py-1.5 rounded-lg text-center">
                 <span className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase block">Team</span>
                 <span className="text-xs sm:text-sm font-black text-white">{planTeam || "U17"}</span>
@@ -1599,10 +1674,6 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               <div className="bg-white/10 backdrop-blur-xs border border-white/20 p-1.5 sm:px-3 sm:py-1.5 rounded-lg text-center">
                 <span className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase block">Woche</span>
                 <span className="text-xs sm:text-sm font-black text-emerald-300">KW {week.calendarWeek || week.weekNumber}</span>
-              </div>
-              <div className="bg-white/10 backdrop-blur-xs border border-white/20 p-1.5 sm:px-3 sm:py-1.5 rounded-lg text-center">
-                <span className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase block">Tage</span>
-                <span className="text-xs sm:text-sm font-black text-white">{currentDays.length} TE</span>
               </div>
             </div>
           </div>
@@ -2622,10 +2693,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             <Clock className="w-3 h-3 text-slate-500" />
                             <input
                               type="number"
-                              value={day.durationMinutes || 90}
+                              value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
+                              placeholder={day.type === "rest" ? "" : "90"}
                               onChange={(e) => {
                                 const copy = [...currentDays];
-                                copy[idx] = { ...copy[idx], durationMinutes: Number(e.target.value) };
+                                copy[idx] = { ...copy[idx], durationMinutes: e.target.value ? Number(e.target.value) : 0 };
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               className="w-8 bg-transparent text-center font-black"
@@ -2724,7 +2796,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 copy[idx] = {
                                   ...copy[idx],
                                   notes: val,
-                                  focus: val || "Ruhetag / Frei",
+                                  focus: val,
                                   learningGoal: val
                                 };
                                 onUpdateWeek(week.id, { trainingDays: copy });
@@ -3400,7 +3472,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(e) => {
                               handleUpdateDay(idx, { dayFunction: e.target.value });
                             }}
-                            placeholder={day.type === "rest" ? "Ruhetag" : isExpanded ? "z.B. Entwickeln / Zweikampf" : "Schwerpunkt..."}
+                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Entwickeln / Zweikampf" : "Schwerpunkt..."}
                             className={`w-full bg-white border border-slate-200 font-bold rounded text-slate-900 focus:ring-1 focus:ring-blue-500 shadow-2xs ${
                               isExpanded ? "text-xs px-2 py-1.5" : "text-[10px] px-1 py-1 truncate"
                             }`}
@@ -3432,21 +3504,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                         >
                           <Textarea
-                            value={day.type === "rest" ? (day.notes || day.learningGoal || day.dailyGoal || day.focus || "") : (day.learningGoal || day.dailyGoal || day.focus || "")}
+                            value={day.learningGoal || day.dailyGoal || day.focus || day.notes || ""}
                             onFocus={() => setActiveDayIndex(idx)}
                             onChange={(e) => {
                               const val = e.target.value;
-                              if (day.type === "rest") {
-                                handleUpdateDay(idx, { notes: val, learningGoal: val, dailyGoal: val, focus: val || "Ruhetag / Frei" });
-                              } else {
-                                handleUpdateDay(idx, { learningGoal: val, dailyGoal: val, focus: val });
-                              }
+                              handleUpdateDay(idx, { notes: val, learningGoal: val, dailyGoal: val, focus: val });
                             }}
-                            placeholder={day.type === "rest" ? "Freie Notiz (Ruhetag)..." : "Trainingsziel..."}
+                            placeholder={day.type === "rest" ? "" : "Trainingsziel..."}
                             className={`rounded leading-tight w-full ${
                               isExpanded ? "text-xs min-h-[75px] p-2" : "text-[10px] min-h-[46px] p-1.5"
                             } ${
-                              day.type === "rest" ? "bg-sky-50/60 border-sky-200 text-slate-900 placeholder:text-slate-400" : "bg-white border-slate-200 text-slate-900"
+                              day.type === "rest" ? "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400" : "bg-white border-slate-200 text-slate-900"
                             }`}
                           />
                         </td>
@@ -3479,8 +3547,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                         >
                           {day.type === "rest" ? (
-                            <div className="text-center text-[10px] font-semibold text-slate-400 py-1 bg-slate-50 border border-slate-200/80 rounded-md truncate">
-                              🧘 Frei
+                            <div className="text-center text-[10px] font-semibold text-slate-400 py-1 bg-slate-50/60 border border-slate-200/80 rounded-md truncate">
+                              –
                             </div>
                           ) : (
                             <GamePhaseSelect
@@ -3523,7 +3591,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(val) => {
                               handleUpdateDay(idx, { principle: val });
                             }}
-                            placeholder={day.type === "rest" ? "– (Frei)" : "Prinzip..."}
+                            placeholder={day.type === "rest" ? "" : "Prinzip..."}
                             variant="table-inline"
                             disabled={day.type === "rest"}
                           />
@@ -3561,7 +3629,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(e) => {
                               handleUpdateDay(idx, { methodology: e.target.value });
                             }}
-                            placeholder={day.type === "rest" ? "– (Frei)" : isExpanded ? "z.B. Spielform / Rondo / 11v11..." : "Methodik..."}
+                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Spielform / Rondo / 11v11..." : "Methodik..."}
                             className={`w-full bg-white border border-slate-200 rounded text-slate-900 ${
                               isExpanded ? "text-xs font-semibold px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
                             }`}
@@ -3593,7 +3661,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} text-center transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                         >
                           <select
-                            value={day.intensity}
+                            value={day.intensity || ""}
                             onFocus={() => setActiveDayIndex(idx)}
                             onChange={(e) => {
                               handleUpdateDay(idx, { intensity: e.target.value as any });
@@ -3607,9 +3675,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 ? "bg-amber-50 text-amber-800 border-amber-300"
                                 : day.intensity === "Recovery"
                                 ? "bg-sky-50 text-sky-800 border-sky-300"
-                                : "bg-emerald-50 text-emerald-800 border-emerald-300"
+                                : day.intensity === "Low"
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                                : "bg-white text-slate-400 border-slate-200"
                             }`}
                           >
+                            <option value="">–</option>
                             <option value="Low">🟢 Gering{isExpanded ? " (Low)" : ""}</option>
                             <option value="Medium">🟡 Mittel{isExpanded ? " (Medium)" : ""}</option>
                             <option value="High">🔴 Hoch{isExpanded ? " (High)" : ""}</option>
@@ -3642,15 +3713,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} text-center transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                         >
                           <select
-                            value={day.cognitiveLoad || "Mittel"}
+                            value={day.cognitiveLoad || ""}
                             onFocus={() => setActiveDayIndex(idx)}
                             onChange={(e) => {
                               handleUpdateDay(idx, { cognitiveLoad: e.target.value as any });
                             }}
-                            className={`w-full bg-slate-50 border border-slate-200 font-bold rounded text-slate-800 ${
+                            className={`w-full bg-white border border-slate-200 font-bold rounded text-slate-800 ${
                               isExpanded ? "text-[11px] p-1.5" : "text-[10px] p-1"
                             }`}
                           >
+                            <option value="">–</option>
                             <option value="Niedrig">🟢 Niedrig</option>
                             <option value="Mittel">🟡 Mittel</option>
                             <option value="Hoch">🔴 Hoch</option>
@@ -3689,7 +3761,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(e) => {
                               handleUpdateDay(idx, { videoInput: e.target.value });
                             }}
-                            placeholder={day.type === "rest" ? "–" : isExpanded ? "z.B. Gegneranalyse 10 Min." : "Video..."}
+                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Gegneranalyse 10 Min." : "Video..."}
                             className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
                               isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
                             }`}
@@ -3727,7 +3799,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(e) => {
                               handleUpdateDay(idx, { coachTeam: e.target.value });
                             }}
-                            placeholder={isExpanded ? "z.B. Cheftrainer + Co-Trainer" : "Trainer..."}
+                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Cheftrainer + Co-Trainer" : "Trainer..."}
                             className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
                               isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
                             }`}
@@ -3765,7 +3837,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(e) => {
                               handleUpdateDay(idx, { athletics: e.target.value, specialistInput: e.target.value });
                             }}
-                            placeholder={day.type === "rest" ? "–" : isExpanded ? "z.B. 15 Min. Schnelligkeit / Warm-up" : "Athletik..."}
+                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. 15 Min. Schnelligkeit / Warm-up" : "Athletik..."}
                             className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
                               isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
                             }`}
@@ -3803,7 +3875,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             onChange={(e) => {
                               handleUpdateDay(idx, { goalkeeper: e.target.value });
                             }}
-                            placeholder={day.type === "rest" ? "–" : isExpanded ? "z.B. TW-Trainer 20 Min. / Spieleröffnung" : "Torwart..."}
+                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. TW-Trainer 20 Min. / Spieleröffnung" : "Torwart..."}
                             className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
                               isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
                             }`}
@@ -3847,7 +3919,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onChange={(e) => {
                                       handleUpdateDay(idx, { playerCount: e.target.value });
                                     }}
-                                    placeholder="z.B. 18+2"
+                                    placeholder={day.type === "rest" ? "" : "z.B. 18+2"}
                                     className="w-full bg-white border border-slate-200 text-[10px] font-bold rounded px-1.5 py-0.5 text-slate-800"
                                   />
                                 </div>
@@ -3861,7 +3933,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onChange={(e) => {
                                       handleUpdateDay(idx, { pitch: e.target.value });
                                     }}
-                                    placeholder="z.B. Platz 1"
+                                    placeholder={day.type === "rest" ? "" : "z.B. Platz 1"}
                                     className="w-full bg-white border border-slate-200 text-[10px] font-bold rounded px-1.5 py-0.5 text-slate-800"
                                   />
                                 </div>
@@ -3871,10 +3943,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   <div className="flex items-center gap-1">
                                     <input
                                       type="number"
-                                      value={day.durationMinutes || (day.type === "rest" ? 0 : 90)}
+                                      value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
+                                      placeholder={day.type === "rest" ? "" : "90"}
                                       onFocus={() => setActiveDayIndex(idx)}
                                       onChange={(e) => {
-                                        handleUpdateDay(idx, { durationMinutes: Number(e.target.value) });
+                                        handleUpdateDay(idx, { durationMinutes: e.target.value ? Number(e.target.value) : 0 });
                                       }}
                                       className="w-14 bg-white border border-slate-200 text-[10px] font-black rounded px-1.5 py-0.5 text-center text-slate-800"
                                     />
@@ -3890,7 +3963,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     value={day.playerCount || ""}
                                     onFocus={() => setActiveDayIndex(idx)}
                                     onChange={(e) => handleUpdateDay(idx, { playerCount: e.target.value })}
-                                    placeholder="Sp."
+                                    placeholder={day.type === "rest" ? "" : "Sp."}
                                     title="Spieleranzahl"
                                     className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[9px] font-bold"
                                   />
@@ -3899,16 +3972,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     value={day.pitch || ""}
                                     onFocus={() => setActiveDayIndex(idx)}
                                     onChange={(e) => handleUpdateDay(idx, { pitch: e.target.value })}
-                                    placeholder="Pl."
+                                    placeholder={day.type === "rest" ? "" : "Pl."}
                                     title="Platz"
                                     className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[9px]"
                                   />
                                   <div className="flex items-center">
                                     <input
                                       type="number"
-                                      value={day.durationMinutes || (day.type === "rest" ? 0 : 90)}
+                                      value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
+                                      placeholder={day.type === "rest" ? "" : "90"}
                                       onFocus={() => setActiveDayIndex(idx)}
-                                      onChange={(e) => handleUpdateDay(idx, { durationMinutes: Number(e.target.value) })}
+                                      onChange={(e) => handleUpdateDay(idx, { durationMinutes: e.target.value ? Number(e.target.value) : 0 })}
                                       title="Dauer in Minuten"
                                       className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[9px] font-bold"
                                     />

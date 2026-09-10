@@ -31,7 +31,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white">
+      <DialogContent className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] xl:max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white rounded-3xl">
         <div className="flex-1 overflow-y-auto print:overflow-visible print:h-auto">
           <div className="flex flex-col bg-white text-slate-900 p-6 print:p-0">
             {/* Print-Only Brand Header */}

@@ -556,6 +556,16 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
                   ` : ''}
 
                   ${session.exerciseDurations?.[splitId] ? `<p style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[splitId]} Min.</p>` : ''}
+                  ${(() => {
+                    const proc = session.exerciseProcedure?.[splitId] !== undefined ? session.exerciseProcedure[splitId] : ex.procedure;
+                    const isCustomProc = session.exerciseProcedure?.[splitId] !== undefined && session.exerciseProcedure[splitId] !== ex.procedure;
+                    return proc ? `<div style="font-size: 0.8rem; margin-top: 0.5rem;"><strong style="color: var(--text-dark);">Ablauf:${isCustomProc ? ' <span style="font-size: 0.65rem; color: #7e22ce; background: #f3e8ff; padding: 0.05rem 0.3rem; border-radius: 4px; font-weight: bold;">(Angepasst)</span>' : ''}</strong> <p style="color: #475569; white-space: pre-wrap; margin-top: 0.15rem;">${proc}</p></div>` : '';
+                  })()}
+                  ${(() => {
+                    const coach = session.exerciseCoaching?.[splitId] !== undefined ? session.exerciseCoaching[splitId] : ex.coaching;
+                    const isCustomCoach = session.exerciseCoaching?.[splitId] !== undefined && session.exerciseCoaching[splitId] !== ex.coaching;
+                    return coach ? `<div style="font-size: 0.8rem; margin-top: 0.5rem;"><strong style="color: var(--text-dark);">Coaching:${isCustomCoach ? ' <span style="font-size: 0.65rem; color: #7e22ce; background: #f3e8ff; padding: 0.05rem 0.3rem; border-radius: 4px; font-weight: bold;">(Angepasst)</span>' : ''}</strong> <p style="color: #475569; white-space: pre-wrap; margin-top: 0.15rem;">${coach}</p></div>` : '';
+                  })()}
                   ${session.exerciseNotes?.[splitId] ? `<div style="background: #f0fdf4; padding: 0.75rem; border-radius: 0.5rem; border-left: 3px solid var(--primary); font-size: 0.85rem; margin-top: 0.75rem; font-style: italic;">${session.exerciseNotes[splitId]}</div>` : ''}
                 </div>
               `;
@@ -631,8 +641,16 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
 
                 ${exImages}
 
-                ${ex.procedure ? `<div style="font-size: 0.9rem; margin-top: 1rem;"><strong style="color: var(--text-dark);">Ablauf:</strong> <p style="color: #475569; white-space: pre-wrap; margin-top: 0.25rem;">${ex.procedure}</p></div>` : ''}
-                ${ex.coaching ? `<div style="font-size: 0.9rem; margin-top: 1rem;"><strong style="color: var(--text-dark);">Coaching:</strong> <p style="color: #475569; white-space: pre-wrap; margin-top: 0.25rem;">${ex.coaching}</p></div>` : ''}
+                ${(() => {
+                  const proc = session.exerciseProcedure?.[item] !== undefined ? session.exerciseProcedure[item] : ex.procedure;
+                  const isCustomProc = session.exerciseProcedure?.[item] !== undefined && session.exerciseProcedure[item] !== ex.procedure;
+                  return proc ? `<div style="font-size: 0.9rem; margin-top: 1rem;"><strong style="color: var(--text-dark);">Ablauf:${isCustomProc ? ' <span style="font-size: 0.75rem; color: #7e22ce; background: #f3e8ff; padding: 0.1rem 0.4rem; border-radius: 9999px; font-weight: bold;">(Für diese Einheit angepasst)</span>' : ''}</strong> <p style="color: #475569; white-space: pre-wrap; margin-top: 0.25rem;">${proc}</p></div>` : '';
+                })()}
+                ${(() => {
+                  const coach = session.exerciseCoaching?.[item] !== undefined ? session.exerciseCoaching[item] : ex.coaching;
+                  const isCustomCoach = session.exerciseCoaching?.[item] !== undefined && session.exerciseCoaching[item] !== ex.coaching;
+                  return coach ? `<div style="font-size: 0.9rem; margin-top: 1rem;"><strong style="color: var(--text-dark);">Coaching:${isCustomCoach ? ' <span style="font-size: 0.75rem; color: #7e22ce; background: #f3e8ff; padding: 0.1rem 0.4rem; border-radius: 9999px; font-weight: bold;">(Für diese Einheit angepasst)</span>' : ''}</strong> <p style="color: #475569; white-space: pre-wrap; margin-top: 0.25rem;">${coach}</p></div>` : '';
+                })()}
 
                 ${session.exerciseNotes?.[item] ? `
                   <div style="background: #f0fdf4; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid var(--primary); font-size: 0.9rem; margin-top: 1rem; font-style: italic;">

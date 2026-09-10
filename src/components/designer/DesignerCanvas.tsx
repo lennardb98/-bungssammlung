@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
-import { drawField, drawGoal, drawPlayer, drawBall, drawCone, drawLine, drawText, getSnappedPosition, findElementIndex, applyAngleSnapping } from '@/lib/canvasUtils';
+import { drawField, drawGoal, drawPlayer, drawBall, drawCone, drawLine, drawText, getSnappedPosition, findElementIndex, applyAngleSnapping, getPolygonVertices } from '@/lib/canvasUtils';
 import { RotateCw, AlertCircle } from 'lucide-react';
 
 interface DesignerCanvasProps {
@@ -15,13 +15,18 @@ interface DesignerCanvasProps {
   markDashed: boolean;
   markShape?: string;
   onSaveHistory?: () => void;
+  fitContainer?: boolean;
 }
 
 export const DesignerCanvas = forwardRef(({
-  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid, markDashed, markShape = 'line', onSaveHistory
+  elements, setElements, selectedTool, coneColor, playerColor, lineColor, goalType, fieldType, useGrid, markDashed, markShape = 'line', onSaveHistory, fitContainer = false
 }: DesignerCanvasProps, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
   const lastMousePosRef = useRef<{ x: number, y: number } | null>(null);
+  const dragStartMousePosRef = useRef<{ x: number, y: number } | null>(null);
+  const dragStartElementsRef = useRef<any[] | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [draggedElementIndex, setDraggedElementIndex] = useState<number | null>(null);
   const [draggedPointIndex, setDraggedPointIndex] = useState<number | null>(null);
@@ -34,6 +39,7 @@ export const DesignerCanvas = forwardRef(({
   const [selectionBox, setSelectionBox] = useState<{ startX: number, startY: number, currentX: number, currentY: number } | null>(null);
   const initialSelectionOnBoxStartRef = useRef<number[]>([]);
   const [copiedElement, setCopiedElement] = useState<any | null>(null);
+  const [canvasCursor, setCanvasCursor] = useState<'default' | 'grab' | 'grabbing' | 'crosshair'>('default');
 
   // Derived single selected element index for backwards compatibility
   const selectedElementIndex = selectedElementIndices.length === 1 ? selectedElementIndices[0] : null;
@@ -270,7 +276,7 @@ export const DesignerCanvas = forwardRef(({
     const rawPos = getMousePos(e);
     lastMousePosRef.current = rawPos;
     
-    const snappedPos = getSnappedPosition(rawPos, elements, fieldType, useGrid);
+    const snappedPos = getSnappedPosition(rawPos, elements, fieldType, useGrid, null, { disableSnapping: e.altKey });
     const placePos = useGrid ? snappedPos : rawPos;
 
     if (selectedTool === 'eraser') {
@@ -286,6 +292,8 @@ export const DesignerCanvas = forwardRef(({
       const index = findElementIndex(elements, rawPos);
       if (index !== -1) {
         onSaveHistory?.();
+        const wasSingleSelected = selectedElementIndices.length === 1 && selectedElementIndices[0] === index;
+
         let newSelected: number[];
         if (e.shiftKey) {
           newSelected = selectedElementIndices.includes(index)
@@ -298,41 +306,100 @@ export const DesignerCanvas = forwardRef(({
         }
         setSelectedElementIndices(newSelected);
         setDraggedElementIndex(index);
+        setCanvasCursor('grabbing');
 
         const el = elements[index];
+        let currentEls = [...elements];
         if (newSelected.length === 1 && el.type === 'line') {
-          const dStart = Math.sqrt((el.points[0].x - rawPos.x)**2 + (el.points[0].y - rawPos.y)**2);
-          const dEnd = Math.sqrt((el.points[1].x - rawPos.x)**2 + (el.points[1].y - rawPos.y)**2);
-          
-          let dCurve = Infinity;
-          if (el.curvePoint) {
-            dCurve = Math.sqrt((el.curvePoint.x - rawPos.x)**2 + (el.curvePoint.y - rawPos.y)**2);
+          // If shape was previously saved with only 2 points, expand to full polygon vertices
+          if (el.shapeType && ['rect', 'hexagon', 'octagon'].includes(el.shapeType) && el.points && el.points.length === 2) {
+            const polyPoints = getPolygonVertices(el.shapeType, el.points[0], el.points[1]);
+            if (polyPoints) {
+              el.points = polyPoints;
+              currentEls[index] = { ...el };
+              setElements(currentEls);
+            }
           }
 
-          let dCornerC = Infinity;
-          let dCornerD = Infinity;
-          const isShape = el.shapeType && el.shapeType !== 'line';
-          if (isShape) {
-            dCornerC = Math.sqrt((el.points[1].x - rawPos.x)**2 + (el.points[0].y - rawPos.y)**2);
-            dCornerD = Math.sqrt((el.points[0].x - rawPos.x)**2 + (el.points[1].y - rawPos.y)**2);
-          }
-
-          if (dCurve < 25 && dCurve < dStart && dCurve < dEnd && dCurve < dCornerC && dCurve < dCornerD) {
-            setDraggedPointIndex(2);
-          } else if (isShape && (dStart < 25 || dEnd < 25 || dCornerC < 25 || dCornerD < 25)) {
-            const minDist = Math.min(dStart, dEnd, dCornerC, dCornerD);
-            if (minDist === dStart) setDraggedPointIndex(0);
-            else if (minDist === dEnd) setDraggedPointIndex(1);
-            else if (minDist === dCornerC) setDraggedPointIndex(4); // Drag (x2, y1)
-            else setDraggedPointIndex(5); // Drag (x1, y2)
-          } else if (dStart < 25 || dEnd < 25) {
-            setDraggedPointIndex(dStart < dEnd ? 0 : 1);
+          // If the element was not already single-selected, grabbing it immediately drags the entire object as a whole
+          if (!wasSingleSelected) {
+            setDraggedPointIndex(-1); // drag entire shape or line
           } else {
-            setDraggedPointIndex(3); // drag entire line
+            // Element was already selected: check if user PRECISELY clicked on a tiny handle (<= 5.5px radius)
+            const isPolygon = el.shapeType && el.shapeType !== 'line' && el.shapeType !== 'circle' && el.points && el.points.length > 2;
+
+            if (isPolygon) {
+              let closestVertexIdx = -1;
+              let minVDist = Infinity;
+              el.points.forEach((p: any, vIdx: number) => {
+                const d = Math.hypot(p.x - rawPos.x, p.y - rawPos.y);
+                // Tight 5.5px radius strictly for corner handles (9x9 box)
+                if (d <= 5.5 && d < minVDist) {
+                  minVDist = d;
+                  closestVertexIdx = vIdx;
+                }
+              });
+
+              // If clicked directly on the corner vertex handle dot, move that single vertex.
+              // Otherwise (clicking on any of the octagon lines/edges or interior surface), MOVE THE ENTIRE SHAPE!
+              if (closestVertexIdx !== -1) {
+                setDraggedPointIndex(closestVertexIdx);
+              } else {
+                setDraggedPointIndex(-1);
+              }
+            } else if (el.shapeType && el.shapeType !== 'line') {
+              // Circle or 2-point shape
+              const corners = [
+                { x: el.points[0].x, y: el.points[0].y },
+                { x: el.points[1].x, y: el.points[1].y },
+                { x: el.points[1].x, y: el.points[0].y },
+                { x: el.points[0].x, y: el.points[1].y }
+              ];
+              let cornerHit = -1;
+              let minCDist = Infinity;
+              corners.forEach((c, cIdx) => {
+                const d = Math.hypot(c.x - rawPos.x, c.y - rawPos.y);
+                if (d <= 5.5 && d < minCDist) {
+                  minCDist = d;
+                  cornerHit = cIdx;
+                }
+              });
+
+              if (cornerHit === 0) setDraggedPointIndex(0);
+              else if (cornerHit === 1) setDraggedPointIndex(1);
+              else if (cornerHit === 2) setDraggedPointIndex(4);
+              else if (cornerHit === 3) setDraggedPointIndex(5);
+              else {
+                setDraggedPointIndex(-1); // Grabbed on circle line or middle -> Move entire shape!
+              }
+            } else {
+              // Regular line (pass, dribble, line)
+              const dStart = Math.hypot(el.points[0].x - rawPos.x, el.points[0].y - rawPos.y);
+              const dEnd = Math.hypot(el.points[1].x - rawPos.x, el.points[1].y - rawPos.y);
+              const dCurve = el.curvePoint ? Math.hypot(el.curvePoint.x - rawPos.x, el.curvePoint.y - rawPos.y) : Infinity;
+
+              if (dCurve <= 7 && dCurve < dStart && dCurve < dEnd) {
+                setDraggedPointIndex(2); // Curve control point handle
+              } else if (dStart <= 7 && dStart <= dEnd) {
+                setDraggedPointIndex(0); // Start endpoint handle
+              } else if (dEnd <= 7) {
+                setDraggedPointIndex(1); // End endpoint handle
+              } else {
+                setDraggedPointIndex(-1); // Grabbed anywhere along the line -> Move entire line!
+              }
+            }
           }
         } else {
-          setDraggedPointIndex(3);
+          setDraggedPointIndex(-1);
         }
+
+        // Store drag start snapshot for continuous, lag-free dragging
+        dragStartMousePosRef.current = rawPos;
+        dragStartElementsRef.current = currentEls.map((item: any) => ({
+          ...item,
+          points: item.points ? item.points.map((pt: any) => ({ ...pt })) : undefined,
+          curvePoint: item.curvePoint ? { ...item.curvePoint } : undefined
+        }));
       } else {
         // Clicked on empty canvas space: initiate marquee selection box
         onSaveHistory?.();
@@ -351,7 +418,7 @@ export const DesignerCanvas = forwardRef(({
     } else if (['line', 'pass', 'mark', 'dribble'].includes(selectedTool)) {
       onSaveHistory?.();
       setIsDrawing(true);
-      const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid);
+      const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, null, { disableSnapping: e.altKey });
       setCurrentPath({
         type: 'line',
         points: [snapped, snapped],
@@ -426,76 +493,158 @@ export const DesignerCanvas = forwardRef(({
       return;
     }
 
-    if (draggedElementIndex !== null && selectedTool === 'select') {
-      if (lastMousePosRef.current) {
-        const dx = rawPos.x - lastMousePosRef.current.x;
-        const dy = rawPos.y - lastMousePosRef.current.y;
+    if (draggedElementIndex !== null && selectedTool === 'select' && dragStartElementsRef.current && dragStartMousePosRef.current) {
+      const startMouse = dragStartMousePosRef.current;
+      const totalDx = rawPos.x - startMouse.x;
+      const totalDy = rawPos.y - startMouse.y;
+      const startEls = dragStartElementsRef.current;
 
-        const newEls = [...elements];
-        if (selectedElementIndices.length > 1) {
-          selectedElementIndices.forEach(idx => {
-            const el = newEls[idx];
-            if (!el) return;
-            if (el.type === 'line') {
-              el.points = el.points.map((p: any) => ({ x: p.x + dx, y: p.y + dy }));
-              if (el.curvePoint) {
-                el.curvePoint = { x: el.curvePoint.x + dx, y: el.curvePoint.y + dy };
+      const newEls = startEls.map((item: any) => ({
+        ...item,
+        points: item.points ? item.points.map((pt: any) => ({ ...pt })) : undefined,
+        curvePoint: item.curvePoint ? { ...item.curvePoint } : undefined
+      }));
+
+      if (selectedElementIndices.length > 1) {
+        selectedElementIndices.forEach(idx => {
+          const el = newEls[idx];
+          if (!el) return;
+          if (el.type === 'line') {
+            el.points = el.points.map((p: any) => ({ x: p.x + totalDx, y: p.y + totalDy }));
+            if (el.curvePoint) {
+              el.curvePoint = { x: el.curvePoint.x + totalDx, y: el.curvePoint.y + totalDy };
+            }
+          } else {
+            el.x += totalDx;
+            el.y += totalDy;
+          }
+        });
+        setElements(newEls);
+      } else if (selectedElementIndices.length === 1) {
+        const indexToMove = selectedElementIndices[0];
+        const el = newEls[indexToMove];
+        if (el) {
+          if (el.type === 'line') {
+            const isPolygon = el.shapeType && el.shapeType !== 'line' && el.shapeType !== 'circle' && el.points && el.points.length > 2;
+
+            if (isPolygon) {
+              if (draggedPointIndex !== null && draggedPointIndex >= 0 && draggedPointIndex < el.points.length) {
+                // Move only this single vertex of the polygon!
+                const snapped = getSnappedPosition(rawPos, startEls, fieldType, useGrid, indexToMove, { disableSnapping: e.altKey });
+                el.points[draggedPointIndex] = snapped;
+              } else {
+                // Move entire polygon!
+                el.points = el.points.map((p: any) => ({
+                  x: p.x + totalDx,
+                  y: p.y + totalDy
+                }));
+              }
+            } else if (el.shapeType && el.shapeType !== 'line') {
+              // 2-point shape or circle
+              if (draggedPointIndex === 0 || draggedPointIndex === 1) {
+                const snapped = getSnappedPosition(rawPos, startEls, fieldType, useGrid, indexToMove, { disableSnapping: e.altKey });
+                el.points[draggedPointIndex] = snapped;
+              } else if (draggedPointIndex === 4) {
+                const snapped = getSnappedPosition(rawPos, startEls, fieldType, useGrid, indexToMove, { disableSnapping: e.altKey });
+                el.points = [{ ...el.points[0], y: snapped.y }, { ...el.points[1], x: snapped.x }];
+              } else if (draggedPointIndex === 5) {
+                const snapped = getSnappedPosition(rawPos, startEls, fieldType, useGrid, indexToMove, { disableSnapping: e.altKey });
+                el.points = [{ ...el.points[0], x: snapped.x }, { ...el.points[1], y: snapped.y }];
+              } else {
+                // Move entire shape!
+                el.points = el.points.map((p: any) => ({
+                  x: p.x + totalDx,
+                  y: p.y + totalDy
+                }));
               }
             } else {
-              el.x += dx;
-              el.y += dy;
-            }
-          });
-          setElements(newEls);
-        } else if (selectedElementIndices.length === 1) {
-          const indexToMove = selectedElementIndices[0];
-          const el = newEls[indexToMove];
-          if (el) {
-            const movePos = useGrid ? getSnappedPosition(rawPos, elements, fieldType, useGrid) : rawPos;
-
-            if (el.type === 'line') {
-              const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, indexToMove);
-              const isShape = el.shapeType && el.shapeType !== 'line';
-
+              // Regular line (pass, dribble, line)
               if (draggedPointIndex === 0 || draggedPointIndex === 1) {
+                const snapped = getSnappedPosition(rawPos, startEls, fieldType, useGrid, indexToMove, { disableSnapping: e.altKey });
                 const fixedPoint = draggedPointIndex === 0 ? el.points[1] : el.points[0];
-                const angleSnapped = isShape
-                  ? snapped
-                  : applyAngleSnapping(fixedPoint, snapped, elements, indexToMove);
+                const angleSnapped = e.altKey ? snapped : applyAngleSnapping(fixedPoint, snapped, startEls, indexToMove);
                 el.points[draggedPointIndex] = angleSnapped;
-              } else if (draggedPointIndex === 4) {
-                el.points[1].x = snapped.x;
-                el.points[0].y = snapped.y;
-              } else if (draggedPointIndex === 5) {
-                el.points[0].x = snapped.x;
-                el.points[1].y = snapped.y;
               } else if (draggedPointIndex === 2) {
+                const snapped = getSnappedPosition(rawPos, startEls, fieldType, useGrid, indexToMove, { disableSnapping: e.altKey });
                 el.curvePoint = snapped;
-              } else if (draggedPointIndex === 3) {
+              } else {
+                // Move entire line!
                 el.points = el.points.map((p: any) => ({
-                  x: p.x + dx,
-                  y: p.y + dy
+                  x: p.x + totalDx,
+                  y: p.y + totalDy
                 }));
                 if (el.curvePoint) {
                   el.curvePoint = {
-                    x: el.curvePoint.x + dx,
-                    y: el.curvePoint.y + dy
+                    x: el.curvePoint.x + totalDx,
+                    y: el.curvePoint.y + totalDy
                   };
                 }
               }
-            } else {
-              el.x = movePos.x;
-              el.y = movePos.y;
             }
-            setElements(newEls);
+          } else {
+            // Player, cone, ball, goal, text
+            el.x += totalDx;
+            el.y += totalDy;
           }
+          setElements(newEls);
         }
       }
     } else if (isDrawing && currentPath) {
-      const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid);
+      const isShape = currentPath.shapeType && currentPath.shapeType !== 'line';
+      const snapped = getSnappedPosition(rawPos, elements, fieldType, useGrid, null, { disableSnapping: e.altKey });
       const startPoint = currentPath.points[0];
-      const angleSnapped = applyAngleSnapping(startPoint, snapped, elements);
-      setCurrentPath((prev: any) => ({ ...prev, points: [prev.points[0], angleSnapped] }));
+      const finalPos = isShape || e.altKey ? snapped : applyAngleSnapping(startPoint, snapped, elements);
+      setCurrentPath((prev: any) => ({ ...prev, points: [prev.points[0], finalPos] }));
+    }
+
+    // Dynamic cursor detection when hovering in select mode
+    if (selectedTool === 'select') {
+      if (draggedElementIndex !== null) {
+        setCanvasCursor('grabbing');
+      } else {
+        let isOverHandle = false;
+        if (selectedElementIndices.length === 1) {
+          const selEl = elements[selectedElementIndices[0]];
+          if (selEl && selEl.type === 'line') {
+            if (selEl.points && selEl.points.length > 2) {
+              for (const p of selEl.points) {
+                if (Math.hypot(p.x - rawPos.x, p.y - rawPos.y) <= 5.5) {
+                  isOverHandle = true;
+                  break;
+                }
+              }
+            } else if (selEl.shapeType && selEl.shapeType !== 'line') {
+              const corners = [
+                { x: selEl.points[0].x, y: selEl.points[0].y },
+                { x: selEl.points[1].x, y: selEl.points[1].y },
+                { x: selEl.points[1].x, y: selEl.points[0].y },
+                { x: selEl.points[0].x, y: selEl.points[1].y }
+              ];
+              for (const c of corners) {
+                if (Math.hypot(c.x - rawPos.x, c.y - rawPos.y) <= 5.5) {
+                  isOverHandle = true;
+                  break;
+                }
+              }
+            } else {
+              const dStart = Math.hypot(selEl.points[0].x - rawPos.x, selEl.points[0].y - rawPos.y);
+              const dEnd = Math.hypot(selEl.points[1].x - rawPos.x, selEl.points[1].y - rawPos.y);
+              const dCurve = selEl.curvePoint ? Math.hypot(selEl.curvePoint.x - rawPos.x, selEl.curvePoint.y - rawPos.y) : Infinity;
+              if (dStart <= 7 || dEnd <= 7 || dCurve <= 7) {
+                isOverHandle = true;
+              }
+            }
+          }
+        }
+
+        if (isOverHandle) {
+          setCanvasCursor('crosshair');
+        } else if (findElementIndex(elements, rawPos) !== -1) {
+          setCanvasCursor('grab');
+        } else {
+          setCanvasCursor('default');
+        }
+      }
     }
 
     lastMousePosRef.current = rawPos;
@@ -506,13 +655,28 @@ export const DesignerCanvas = forwardRef(({
       setSelectionBox(null);
     }
     if (isDrawing) {
-      if (currentPath) setElements([...elements, currentPath]);
+      if (currentPath) {
+        let finalPath = { ...currentPath };
+        // If drawing a polygon shape (rect, hexagon, octagon), convert to individual points so each vertex can be adjusted
+        if (finalPath.type === 'line' && finalPath.shapeType && ['rect', 'hexagon', 'octagon'].includes(finalPath.shapeType)) {
+          const polyPoints = getPolygonVertices(finalPath.shapeType, finalPath.points[0], finalPath.points[1]);
+          if (polyPoints) {
+            finalPath.points = polyPoints;
+          }
+        }
+        setElements([...elements, finalPath]);
+      }
       setIsDrawing(false);
       setCurrentPath(null);
     }
     setDraggedElementIndex(null);
     setDraggedPointIndex(null);
     lastMousePosRef.current = null;
+    dragStartMousePosRef.current = null;
+    dragStartElementsRef.current = null;
+    if (selectedTool === 'select') {
+      setCanvasCursor('default');
+    }
   };
 
   useEffect(() => {
@@ -644,22 +808,96 @@ export const DesignerCanvas = forwardRef(({
     };
   }, [selectedElementIndices, elements, copiedElement, setElements, onSaveHistory]);
 
+  useEffect(() => {
+    if (!fitContainer) return;
+
+    const updateSize = () => {
+      if (!containerRef.current) return;
+      const { clientWidth, clientHeight } = containerRef.current;
+      if (clientWidth <= 0 || clientHeight <= 0) return;
+
+      const bannerOffset = selectedTool === 'eraser' ? 44 : 0;
+      const availW = Math.max(100, Math.min(clientWidth - 16, 1200));
+      const availH = Math.max(75, Math.min(clientHeight - 16 - bannerOffset, 900));
+
+      let w = availW;
+      let h = w * (3 / 4);
+      if (h > availH) {
+        h = availH;
+        w = h * (4 / 3);
+      }
+      setCanvasSize({ width: Math.round(w), height: Math.round(h) });
+    };
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    if (containerRef.current) {
+      ro.observe(containerRef.current);
+    }
+    window.addEventListener('resize', updateSize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
+  }, [fitContainer, selectedTool]);
+
   return (
-    <div className="w-full max-w-[800px] flex flex-col items-center">
+    <div
+      ref={fitContainer ? containerRef : undefined}
+      className={
+        fitContainer
+          ? "w-full h-full min-h-0 min-w-0 flex flex-col items-center justify-center p-1"
+          : "w-full max-w-[800px] flex flex-col items-center"
+      }
+    >
       {selectedTool === 'eraser' && (
-        <div className="mb-4 bg-red-500 text-white px-5 py-2.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-2 z-10 shadow-xl border-2 border-red-400 animate-in fade-in slide-in-from-top-4 duration-300">
-          <AlertCircle size={16} className="animate-pulse" /> 
+        <div className="mb-2 shrink-0 bg-red-500 text-white px-4 py-1.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-2 z-10 shadow-xl border-2 border-red-400 animate-in fade-in slide-in-from-top-2 duration-300">
+          <AlertCircle size={15} className="animate-pulse" /> 
           <span>Elemente anklicken zum Entfernen</span>
-          <div className="ml-2 px-2 py-0.5 bg-white/20 rounded-md text-[9px]">Lösch-Modus aktiv</div>
+          <div className="ml-1 px-1.5 py-0.5 bg-white/20 rounded-md text-[9px]">Lösch-Modus aktiv</div>
         </div>
       )}
       
-      <div className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all w-full aspect-[4/3] overflow-hidden`}>
+      <div
+        className={`relative rounded-xl shadow-2xl border-2 ${selectedTool === 'eraser' ? 'border-red-400' : 'border-slate-200'} transition-all overflow-hidden flex-shrink-0 ${
+          fitContainer ? '' : 'w-full aspect-[4/3]'
+        }`}
+        style={
+          fitContainer
+            ? canvasSize
+              ? {
+                  width: `${canvasSize.width}px`,
+                  height: `${canvasSize.height}px`,
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  aspectRatio: '4 / 3',
+                }
+              : {
+                  width: '100%',
+                  maxWidth: '1200px',
+                  maxHeight: '100%',
+                  aspectRatio: '4 / 3',
+                }
+            : undefined
+        }
+      >
         <canvas
           ref={canvasRef}
           width={800}
           height={600}
-          className={`w-full h-full ${selectedTool === 'eraser' ? 'cursor-not-allowed' : 'cursor-crosshair'}`}
+          className={`w-full h-full ${
+            selectedTool === 'eraser'
+              ? 'cursor-not-allowed'
+              : selectedTool === 'select'
+              ? canvasCursor === 'grabbing'
+                ? 'cursor-grabbing'
+                : canvasCursor === 'grab'
+                ? 'cursor-grab'
+                : canvasCursor === 'crosshair'
+                ? 'cursor-crosshair'
+                : 'cursor-default'
+              : 'cursor-crosshair'
+          }`}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
