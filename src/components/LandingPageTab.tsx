@@ -540,6 +540,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               allWeeks={activePlan.weeks || [currentWeek]}
               initialSelectedModules={["moduleE"]}
               isSharedView={true}
+              onPlanSessionDirect={onPlanSessionDirect}
+              onEditSessionDirect={onEditSessionDirect}
               onSelectWeek={(wId) => setSelectedCockpitWeekId(wId)}
               onUpdateWeek={async (weekId, updates) => {
                 if (!activePlan) return;

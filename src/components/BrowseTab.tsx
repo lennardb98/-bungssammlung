@@ -162,9 +162,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
     const isAssignedTrainer = ex.trainerId === user?.uid;
     const isVisibleViaPermissions = profile?.visibleTrainers?.includes(ex.createdBy || "") ||
       profile?.visibleExerciseCreators?.includes(ex.createdBy || "");
-    const canSeeAll = profile?.canSeeAllExercises;
+    const canSeeAll = isSuperuser || (
+      profile?.canSeeAllExercises !== undefined
+        ? profile.canSeeAllExercises
+        : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer')
+    );
     
-    const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
+    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
     
     if (!canSee) return false;
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans } from "@/lib/db";
+import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
@@ -724,66 +724,75 @@ export function SessionsTab({
     }
   }, [initialPrefill]);
 
-  useEffect(() => {
-    if (sessionToEditId && sessions.length > 0) {
-      const session = sessions.find(s => s.id === sessionToEditId);
-      if (session) {
-        const isAuthor = session.createdBy === user?.uid;
-        if (isAuthor || isSuperuser || isAdmin) {
-          setEditId(session.id);
-          setTitle(session.title || "");
-          setDate(session.date || "");
-          setTeam(session.team || "");
-          setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
-          setGamePhase(session.gamePhase || "");
-          setLearningGoal(session.learningGoal || "");
-          setPrinciple(session.principle || "");
-          setDayFunction(session.dayFunction || "");
-          setMethodology(session.methodology || "");
-          setIntensity(session.intensity || "Medium");
-          setCognitiveLoad(session.cognitiveLoad || "Mittel");
-          setVideoInput(session.videoInput || "");
-          setCoachTeam(session.coachTeam || "");
-          setPlayerCount(session.playerCount || "");
-          setPitch(session.pitch || "");
-          setDurationMinutes(session.durationMinutes || 90);
-          setNotes(session.notes || "");
-          setAthleticNotes(session.athleticNotes || session.athletics || "");
-          setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
-          setPeriodizationLink(session.periodizationLink || null);
-          setSelectedExerciseIds(session.exerciseIds || []);
-          setExerciseNotes(session.exerciseNotes || {});
-          setExerciseDurations(session.exerciseDurations || {});
-          setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
-          setExerciseCategories(session.exerciseCategories || {});
-          setExerciseSketches(session.exerciseSketches || {});
-          setExerciseCanvasStates(session.exerciseCanvasStates || {});
-          setExerciseCoaching(session.exerciseCoaching || {});
-          setExerciseProcedure(session.exerciseProcedure || {});
-          setExpandedExerciseCustomization({});
-          if (session.categoryDurations) {
-            setCategoryDurations(session.categoryDurations);
-            setIsManualCategoryTimes(true);
-          } else {
-            setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds || [], session.exerciseDurations, exercises, session.exerciseCategories || {}));
-            setIsManualCategoryTimes(false);
-          }
-          setIsCreating(true);
-          setSelectedSession(null);
+  const loadSessionIntoEditor = (session: TrainingSession) => {
+    setEditId(session.id);
+    setTitle(session.title || "");
+    setDate(session.date || "");
+    setTeam(session.team || "");
+    setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
+    setGamePhase(session.gamePhase || "");
+    setLearningGoal(session.learningGoal || "");
+    setPrinciple(session.principle || "");
+    setDayFunction(session.dayFunction || "");
+    setMethodology(session.methodology || "");
+    setIntensity(session.intensity || "Medium");
+    setCognitiveLoad(session.cognitiveLoad || "Mittel");
+    setVideoInput(session.videoInput || "");
+    setCoachTeam(session.coachTeam || "");
+    setPlayerCount(session.playerCount || "");
+    setPitch(session.pitch || "");
+    setDurationMinutes(session.durationMinutes || 90);
+    setNotes(session.notes || "");
+    setAthleticNotes(session.athleticNotes || session.athletics || "");
+    setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
+    setPeriodizationLink(session.periodizationLink || null);
+    setSelectedExerciseIds(session.exerciseIds || []);
+    setExerciseNotes(session.exerciseNotes || {});
+    setExerciseDurations(session.exerciseDurations || {});
+    setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
+    setExerciseCategories(session.exerciseCategories || {});
+    setExerciseSketches(session.exerciseSketches || {});
+    setExerciseCanvasStates(session.exerciseCanvasStates || {});
+    setExerciseCoaching(session.exerciseCoaching || {});
+    setExerciseProcedure(session.exerciseProcedure || {});
+    setExpandedExerciseCustomization({});
+    if (session.categoryDurations) {
+      setCategoryDurations(session.categoryDurations);
+      setIsManualCategoryTimes(true);
+    } else {
+      setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds || [], session.exerciseDurations, exercises, session.exerciseCategories || {}));
+      setIsManualCategoryTimes(false);
+    }
+    setIsCreating(true);
+    setSelectedSession(null);
+    setIsEditPasswordModalOpen(false);
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 50);
+  };
 
-          if (onClearEditSessionId) {
-            onClearEditSessionId();
-          }
-        } else {
-          // Passworteingabe für andere Trainer anfordern
-          handleEditClick(session);
-          if (onClearEditSessionId) {
-            onClearEditSessionId();
-          }
+  useEffect(() => {
+    if (!sessionToEditId) return;
+
+    const session = sessions.find(s => s.id === sessionToEditId);
+    if (session) {
+      loadSessionIntoEditor(session);
+      if (onClearEditSessionId) {
+        onClearEditSessionId();
+      }
+      return;
+    }
+
+    // Fallback: Fetch directly from database by id if not yet loaded in local state
+    getSessionByIdAsync(sessionToEditId).then((fetched) => {
+      if (fetched) {
+        loadSessionIntoEditor(fetched);
+        if (onClearEditSessionId) {
+          onClearEditSessionId();
         }
       }
-    }
-  }, [sessionToEditId, sessions, exercises, user?.uid, isSuperuser, isAdmin]);
+    }).catch(err => console.error("Error loading session to edit:", err));
+  }, [sessionToEditId, sessions, exercises]);
 
   useEffect(() => {
     const unsubscribeSessions = subscribeToSessions((data) => {
@@ -1068,10 +1077,7 @@ export function SessionsTab({
   };
 
   const handleEditClick = (session: TrainingSession) => {
-    setEditId(session.id);
-    setEditPassword("");
-    setEditError(false);
-    setIsEditPasswordModalOpen(true);
+    loadSessionIntoEditor(session);
   };
 
   const confirmEditPassword = () => {
@@ -1089,45 +1095,7 @@ export function SessionsTab({
     }
 
     if (editPassword.trim() === expectedPassword.trim() || isSuperuser || isAdmin) {
-      setTitle(session.title);
-      setDate(session.date);
-      setTeam(session.team || "");
-      setWeeklyGoal(session.weeklyGoal || session.periodizationLink?.weeklyGoal || "");
-      setGamePhase(session.gamePhase || "");
-      setLearningGoal(session.learningGoal || "");
-      setPrinciple(session.principle || "");
-      setDayFunction(session.dayFunction || "");
-      setMethodology(session.methodology || "");
-      setIntensity(session.intensity || "Medium");
-      setCognitiveLoad(session.cognitiveLoad || "Mittel");
-      setVideoInput(session.videoInput || "");
-      setCoachTeam(session.coachTeam || "");
-      setPlayerCount(session.playerCount || "");
-      setPitch(session.pitch || "");
-      setDurationMinutes(session.durationMinutes || 90);
-      setNotes(session.notes);
-      setAthleticNotes(session.athleticNotes || session.athletics || "");
-      setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
-      setPeriodizationLink(session.periodizationLink || null);
-      setSelectedExerciseIds(session.exerciseIds || []);
-      setExerciseNotes(session.exerciseNotes || {});
-      setExerciseDurations(session.exerciseDurations || {});
-      setExerciseSelectedFrames(session.exerciseSelectedFrames || {});
-      setExerciseCategories(session.exerciseCategories || {});
-      setExerciseSketches(session.exerciseSketches || {});
-      setExerciseCanvasStates(session.exerciseCanvasStates || {});
-      setExerciseCoaching(session.exerciseCoaching || {});
-      setExerciseProcedure(session.exerciseProcedure || {});
-      setExpandedExerciseCustomization({});
-      if (session.categoryDurations) {
-        setCategoryDurations(session.categoryDurations);
-        setIsManualCategoryTimes(true);
-      } else {
-        setCategoryDurations(calculateCategoryDurationsFromExercises(session.exerciseIds, session.exerciseDurations, exercises, session.exerciseCategories || {}));
-        setIsManualCategoryTimes(false);
-      }
-      setIsCreating(true);
-      setIsEditPasswordModalOpen(false);
+      loadSessionIntoEditor(session);
     } else {
       setEditError(true);
     }
@@ -1198,10 +1166,18 @@ export function SessionsTab({
       const isCreator = session.createdBy === user?.uid;
       const isVisibleViaPermissions = profile?.visibleTrainers?.includes(session.createdBy || "") ||
         profile?.visibleSessionCreators?.includes(session.createdBy || "") ||
-        (!!session.team && (profile?.visibleSessionTeams?.includes(session.team) || session.team === profile?.team));
-      const canSeeAll = profile?.canSeeAllSessions;
+        (!!session.team && (
+          profile?.visibleSessionTeams?.includes(session.team) || 
+          session.team === profile?.team ||
+          profile?.assignedTeams?.includes(session.team)
+        ));
+      const canSeeAll = isSuperuser || (
+        profile?.canSeeAllSessions !== undefined
+          ? profile.canSeeAllSessions
+          : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer')
+      );
 
-      const canSee = isSuperuser || isAdmin || isCheftrainer || canSeeAll || isCreator || isVisibleViaPermissions;
+      const canSee = canSeeAll || isCreator || isVisibleViaPermissions;
 
       if (!canSee) return false;
 
@@ -1777,8 +1753,12 @@ export function SessionsTab({
           <CardHeader className="bg-emerald-50/50 border-b border-emerald-100 pb-4">
             <div className="flex justify-between items-center">
               <div>
-                <CardTitle className="text-xl text-emerald-900">Neue Trainingseinheit</CardTitle>
-                <CardDescription>Erstelle einen neuen Trainingsplan.</CardDescription>
+                <CardTitle className="text-xl text-emerald-900">
+                  {editId ? "Trainingseinheit bearbeiten" : "Neue Trainingseinheit"}
+                </CardTitle>
+                <CardDescription>
+                  {editId ? "Passe die bestehende Trainingseinheit an und speichere deine Änderungen." : "Erstelle einen neuen Trainingsplan."}
+                </CardDescription>
               </div>
               <Button variant="ghost" size="icon" onClick={handleCancel}>
                 <X className="w-5 h-5 text-slate-500" />
@@ -2036,10 +2016,25 @@ export function SessionsTab({
                 <Textarea
                   value={learningGoal}
                   onChange={e => setLearningGoal(e.target.value)}
-                  placeholder="Lernziel des Trainings eingeben (z. B. Tiefenläufe timen, Gegenpressing nach Ballverlust)..."
+                  placeholder="z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."
                   className="min-h-[58px] text-xs sm:text-sm font-semibold text-slate-800 bg-white/95 border-emerald-200/80 focus-visible:ring-emerald-500 leading-relaxed resize-y w-full whitespace-pre-wrap break-words"
                   rows={2}
                 />
+
+                {/* Formulierungshilfe / Schablone */}
+                <div className="bg-white/90 p-2.5 rounded-lg border border-emerald-200/80 text-[11px] text-slate-700 leading-relaxed shadow-2xs space-y-1">
+                  <div className="font-semibold text-emerald-900 flex items-center gap-1">
+                    <span>💡</span>
+                    <span>Formulierungsschablone:</span>
+                    <span className="font-normal text-slate-800">
+                      „Die Spieler <strong className="text-blue-700">[Handlung]</strong>, indem sie <strong className="text-emerald-700">[beobachtbares Verhalten]</strong> in <strong className="text-amber-700">[konkreter Spielsituation]</strong> umsetzen.“
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] text-slate-600 flex flex-wrap gap-x-2 pt-0.5 border-t border-slate-100">
+                    <span className="font-semibold text-slate-700">Beispiel:</span>
+                    <span><em>„Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät.“</em></span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -3952,8 +3947,7 @@ export function SessionsTab({
         isOpen={!!selectedSession}
         onClose={() => setSelectedSession(null)}
         onEditSession={(session) => {
-          handleEditClick(session);
-          setSelectedSession(null);
+          loadSessionIntoEditor(session);
         }}
         onDeleteSession={(sessionId) => {
           setDeleteId(sessionId);

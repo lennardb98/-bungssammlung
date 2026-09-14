@@ -105,6 +105,19 @@ export interface Team {
 
 export type UserRole = 'superuser' | 'admin' | 'vereinsadmin' | 'cheftrainer' | 'trainer' | 'neuanmeldung';
 
+export interface RoleDefaultPermissions {
+  role: UserRole;
+  canSeeAllExercises: boolean;
+  canSeeAllSessions: boolean;
+  canSeeAllPeriodizations: boolean;
+  visibleExerciseCreators?: string[];
+  visibleSessionCreators?: string[];
+  visibleSessionTeams?: string[];
+  visiblePeriodizationCreators?: string[];
+  visiblePeriodizationTeams?: string[];
+  updatedAt?: number;
+}
+
 export interface UserProfile {
   uid: string;
   email: string;

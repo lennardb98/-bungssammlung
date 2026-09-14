@@ -162,6 +162,18 @@ function AppContent() {
     setSessionToEditId(sessionId);
     setActiveTab("sessions");
   };
+
+  useEffect(() => {
+    const handleEditEvent = (e: any) => {
+      if (e.detail?.sessionId) {
+        handleEditSessionDirect(e.detail.sessionId);
+      }
+    };
+    window.addEventListener("coachcanvas:edit-session" as any, handleEditEvent);
+    return () => {
+      window.removeEventListener("coachcanvas:edit-session" as any, handleEditEvent);
+    };
+  }, []);
   
   // Auth Form State
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');

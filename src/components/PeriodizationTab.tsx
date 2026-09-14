@@ -1826,8 +1826,12 @@ export function PeriodizationTab({
   // Filter plans based on user visibility rights and team selection
   const visiblePlansForUser = useMemo(() => {
     const list = plans.filter(p => {
-      // Superusers, Admins, Cheftrainer or users with 'canSeeAllPeriodizations' can see all plans
-      if (isSuperuser || isAdmin || isCheftrainer || profile?.canSeeAllPeriodizations) {
+      const canSeeAll = isSuperuser || (
+        profile?.canSeeAllPeriodizations !== undefined
+          ? profile.canSeeAllPeriodizations
+          : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer')
+      );
+      if (canSeeAll) {
         return true;
       }
       // Creator can see their own plan or plans without createdBy
@@ -1835,7 +1839,10 @@ export function PeriodizationTab({
         return true;
       }
       // User's assigned team is always visible
-      if (profile?.team && p.team === profile.team) {
+      if (
+        (profile?.team && p.team === profile.team) ||
+        (profile?.assignedTeams && p.team && profile.assignedTeams.includes(p.team))
+      ) {
         return true;
       }
       // Match allowed creators
@@ -2573,9 +2580,9 @@ export function PeriodizationTab({
                                         <AutoResizeInput
                                           value={week.learningGoal || ""}
                                           onChange={(e) => handleUpdateWeek(week.id, { learningGoal: e.target.value })}
-                                          placeholder="z. B. Raumkontrolle & Vertikalspiel..."
+                                          placeholder="z. B. Die Spieler bespielen die Tiefe, indem sie hinter die letzte Linie starten, wenn der Ballführende offen spielen kann..."
                                           className="w-full text-xs font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 min-h-[28px] leading-snug"
-                                          title={week.learningGoal || ""}
+                                          title={week.learningGoal || "Schablone: Die Spieler [Handlung], indem sie [Verhalten] in [Spielsituation] umsetzen."}
                                         />
                                       </div>
 
@@ -2880,9 +2887,9 @@ export function PeriodizationTab({
                                         <AutoResizeInput
                                           value={day.learningGoal || day.focus || ""}
                                           onChange={(e) => handleUpdateDay(week.id, day.id, { learningGoal: e.target.value, focus: e.target.value })}
-                                          placeholder={week.learningGoal || "z. B. Raumkontrolle & Vertikalspiel..."}
+                                          placeholder={week.learningGoal || "z. B. Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen..."}
                                           className="min-h-[36px] text-xs font-semibold bg-white border-slate-200 focus:border-emerald-500 rounded-xl px-3 py-2 shadow-2xs w-full text-slate-900 placeholder:text-slate-400 leading-snug"
-                                          title={day.learningGoal || day.focus || ""}
+                                          title={day.learningGoal || day.focus || "Schablone: Die Spieler [Handlung], indem sie [Verhalten] in [Spielsituation] umsetzen."}
                                         />
                                       </div>
                                     ) : (
@@ -4325,16 +4332,22 @@ export function PeriodizationTab({
 
               {/* 1. Lernziel */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
+                  <span className="text-[10px] text-slate-400 font-medium">Schablone: [Handlung], indem sie [Verhalten] in [Situation]...</span>
+                </div>
                 <Input
                   value={editingDayData.day.learningGoal || editingDayData.day.focus || ""}
                   onChange={(e) => setEditingDayData({
                     ...editingDayData,
                     day: { ...editingDayData.day, learningGoal: e.target.value, focus: e.target.value }
                   })}
-                  placeholder="z. B. Raumkontrolle & Vertikalspiel..."
+                  placeholder="z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."
                   className="h-9 text-xs rounded-xl font-medium"
                 />
+                <p className="text-[10px] text-slate-500 italic">
+                  💡 Schablone: Die Spieler <strong>[Handlung]</strong>, indem sie <strong>[Verhalten]</strong> in <strong>[Spielsituation]</strong> umsetzen.
+                </p>
               </div>
 
               {/* 2. Spielphase & 3. Prinzip */}
@@ -4520,13 +4533,19 @@ export function PeriodizationTab({
 
               {/* 1. Lernziel */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
+                  <span className="text-[10px] text-slate-400 font-medium">Schablone: [Handlung], indem sie [Verhalten] in [Situation]...</span>
+                </div>
                 <Input
                   value={newDayForm.learningGoal || newDayForm.focus}
                   onChange={(e) => setNewDayForm({ ...newDayForm, learningGoal: e.target.value, focus: e.target.value })}
-                  placeholder="z.B. Pressing-Auslöser & Zweikampfschulung..."
+                  placeholder="z. B. Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät..."
                   className="h-9 text-xs rounded-xl font-medium"
                 />
+                <p className="text-[10px] text-slate-500 italic">
+                  💡 Schablone: Die Spieler <strong>[Handlung]</strong>, indem sie <strong>[Verhalten]</strong> in <strong>[Spielsituation]</strong> umsetzen.
+                </p>
               </div>
 
               {/* 2. Spielphase & 3. Prinzip */}

@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { UserPlus, Users, Mail, Shield, CheckCircle, Clock, Trash2, ChevronDown, Check, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ClubBrandingManager } from "./ClubBrandingManager";
+import { MultiSelectDropdown } from "./MultiSelectDropdown";
+import { RolePermissionsManager } from "./RolePermissionsManager";
 
 const ROLE_LABELS: Record<string, string> = {
   superuser: "Superuser",
@@ -20,113 +22,6 @@ const ROLE_LABELS: Record<string, string> = {
   trainer: "Trainer",
   neuanmeldung: "Neuanmeldung"
 };
-
-interface MultiSelectDropdownProps {
-  label: string;
-  options: { value: string; label: string }[];
-  selected: string[];
-  onChange: (value: string[]) => void;
-  placeholder?: string;
-}
-
-function MultiSelectDropdown({ label, options, selected, onChange, placeholder = "Auswählen..." }: MultiSelectDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = React.useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const toggleOption = (val: string) => {
-    const isAlreadySelected = selected.includes(val);
-    const updated = isAlreadySelected
-      ? selected.filter(x => x !== val)
-      : [...selected, val];
-    onChange(updated);
-  };
-
-  const handleSelectAll = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChange(options.map(o => o.value));
-  };
-
-  const handleClearAll = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChange([]);
-  };
-
-  return (
-    <div className="relative inline-block w-full text-left" ref={containerRef}>
-      <div>
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex h-9 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer"
-        >
-          <span className="truncate">
-            {selected.length === 0
-              ? placeholder
-              : selected.length === options.length
-              ? "Alle"
-              : `${selected.length} ausg.`}
-          </span>
-          <ChevronDown className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
-        </button>
-      </div>
-
-      {isOpen && (
-        <div className="absolute left-0 top-10 z-50 mt-1 w-56 max-h-60 overflow-y-auto rounded-md border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black ring-opacity-5">
-          <div className="flex items-center justify-between border-b border-slate-100 p-1.5 mb-1 text-[10px] text-slate-400 font-bold uppercase">
-            <span className="truncate max-w-[120px]">{label}</span>
-            <div className="flex gap-2">
-              <button 
-                type="button" 
-                onClick={handleSelectAll} 
-                className="text-emerald-600 hover:text-emerald-700 font-extrabold cursor-pointer hover:underline"
-              >
-                Alle
-              </button>
-              <button 
-                type="button" 
-                onClick={handleClearAll} 
-                className="text-slate-500 hover:text-slate-600 font-extrabold cursor-pointer hover:underline"
-              >
-                Keine
-              </button>
-            </div>
-          </div>
-          <div className="space-y-0.5">
-            {options.map((option) => {
-              const isSelected = selected.includes(option.value);
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => toggleOption(option.value)}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 transition-all text-left font-medium cursor-pointer"
-                >
-                  <span className="truncate pr-2">{option.label}</span>
-                  {isSelected && <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />}
-                </button>
-              );
-            })}
-            {options.length === 0 && (
-              <div className="px-2 py-3 text-center text-xs text-slate-400 italic">
-                Keine Optionen
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function UserManagement() {
   const { isSuperuser, isAdmin, user: currentUser } = useAuth();
@@ -331,11 +226,18 @@ export function UserManagement() {
   };
 
   const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions' | 'periodizations') => {
-    const update = type === 'exercises' 
-      ? { canSeeAllExercises: !targetUser.canSeeAllExercises }
+    const defaultSeeAll = targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer';
+    const currentVal = type === 'exercises' 
+      ? (targetUser.canSeeAllExercises !== undefined ? targetUser.canSeeAllExercises : defaultSeeAll)
       : type === 'sessions'
-      ? { canSeeAllSessions: !targetUser.canSeeAllSessions }
-      : { canSeeAllPeriodizations: !targetUser.canSeeAllPeriodizations };
+      ? (targetUser.canSeeAllSessions !== undefined ? targetUser.canSeeAllSessions : defaultSeeAll)
+      : (targetUser.canSeeAllPeriodizations !== undefined ? targetUser.canSeeAllPeriodizations : defaultSeeAll);
+    
+    const update = type === 'exercises' 
+      ? { canSeeAllExercises: !currentVal }
+      : type === 'sessions'
+      ? { canSeeAllSessions: !currentVal }
+      : { canSeeAllPeriodizations: !currentVal };
     
     await saveUserProfile({
       ...targetUser,
@@ -387,6 +289,9 @@ export function UserManagement() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Role Default Permissions & Bulk Assignment */}
+      <RolePermissionsManager users={users} teams={teams} />
+
       <div className={`grid grid-cols-1 ${isSuperuser ? "md:grid-cols-3" : ""} gap-6`}>
         {isSuperuser && (
           <Card className="md:col-span-1 border-slate-200 shadow-sm">
@@ -643,137 +548,155 @@ export function UserManagement() {
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' ? (
+                      {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
-                          Vollzugriff
+                          Superuser-Vollzugriff
                         </Badge>
-                      ) : u.role === 'neuanmeldung' ? (
-                        <span className="text-xs text-slate-400 italic">Ausstehend</span>
                       ) : (
                         <div className="space-y-2 max-w-[180px]">
-                          <div>
-                            <Badge 
-                              variant={u.canSeeAllExercises ? "default" : "outline"}
-                              className={`cursor-pointer text-[10px] px-2 py-0.5 ${u.canSeeAllExercises ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
-                              onClick={() => toggleSeeAll(u, 'exercises')}
-                            >
-                              {u.canSeeAllExercises ? "Alle Übungen" : "Gewählte Übungen"}
-                            </Badge>
-                          </div>
-                          {!u.canSeeAllExercises && (
-                            <MultiSelectDropdown
-                              label="Übungen von Erstellern sehen"
-                              placeholder="Ersteller wählen..."
-                              options={users.filter(other => other.uid !== u.uid).map(other => ({
-                                value: other.uid,
-                                label: other.displayName || other.email.split('@')[0]
-                              }))}
-                              selected={u.visibleExerciseCreators || u.visibleTrainers || []}
-                              onChange={(nextVal) => handleUpdateExerciseCreators(u, nextVal)}
-                            />
-                          )}
+                          {(() => {
+                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
+                            const canSeeAll = u.canSeeAllExercises !== undefined ? u.canSeeAllExercises : defaultSeeAll;
+                            return (
+                              <>
+                                <div>
+                                  <Badge 
+                                    variant={canSeeAll ? "default" : "outline"}
+                                    className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    onClick={() => toggleSeeAll(u, 'exercises')}
+                                  >
+                                    {canSeeAll ? "Alle Übungen" : "Gewählte Übungen"}
+                                  </Badge>
+                                </div>
+                                {!canSeeAll && (
+                                  <MultiSelectDropdown
+                                    label="Übungen von Erstellern sehen"
+                                    placeholder="Ersteller wählen..."
+                                    options={users.filter(other => other.uid !== u.uid).map(other => ({
+                                      value: other.uid,
+                                      label: other.displayName || other.email.split('@')[0]
+                                    }))}
+                                    selected={u.visibleExerciseCreators || u.visibleTrainers || []}
+                                    onChange={(nextVal) => handleUpdateExerciseCreators(u, nextVal)}
+                                  />
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' ? (
+                      {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
-                          Vollzugriff
+                          Superuser-Vollzugriff
                         </Badge>
-                      ) : u.role === 'neuanmeldung' ? (
-                        <span className="text-xs text-slate-400 italic">Ausstehend</span>
                       ) : (
                         <div className="space-y-3 max-w-[280px]">
-                          <div>
-                            <Badge 
-                              variant={u.canSeeAllSessions ? "default" : "outline"}
-                              className={`cursor-pointer text-[10px] px-2 py-0.5 ${u.canSeeAllSessions ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
-                              onClick={() => toggleSeeAll(u, 'sessions')}
-                            >
-                              {u.canSeeAllSessions ? "Alle Einheiten" : "Gewählte Einheiten"}
-                            </Badge>
-                          </div>
-                          {!u.canSeeAllSessions && (
-                            <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                              <div className="space-y-1">
-                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
-                                <MultiSelectDropdown
-                                  label="Einheiten von Erstellern sehen"
-                                  placeholder="Ersteller wählen..."
-                                  options={users.filter(other => other.uid !== u.uid).map(other => ({
-                                    value: other.uid,
-                                    label: other.displayName || other.email.split('@')[0]
-                                  }))}
-                                  selected={u.visibleSessionCreators || u.visibleTrainers || []}
-                                  onChange={(nextVal) => handleUpdateSessionCreators(u, nextVal)}
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
-                                <MultiSelectDropdown
-                                  label="Mannschaften (Teams) sehen"
-                                  placeholder="Mannschaft wählen..."
-                                  options={teams.map(t => ({
-                                    value: t.name,
-                                    label: t.name
-                                  }))}
-                                  selected={u.visibleSessionTeams || []}
-                                  onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
-                                />
-                              </div>
-                            </div>
-                          )}
+                          {(() => {
+                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
+                            const canSeeAll = u.canSeeAllSessions !== undefined ? u.canSeeAllSessions : defaultSeeAll;
+                            return (
+                              <>
+                                <div>
+                                  <Badge 
+                                    variant={canSeeAll ? "default" : "outline"}
+                                    className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    onClick={() => toggleSeeAll(u, 'sessions')}
+                                  >
+                                    {canSeeAll ? "Alle Einheiten" : "Gewählte Einheiten"}
+                                  </Badge>
+                                </div>
+                                {!canSeeAll && (
+                                  <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
+                                      <MultiSelectDropdown
+                                        label="Einheiten von Erstellern sehen"
+                                        placeholder="Ersteller wählen..."
+                                        options={users.filter(other => other.uid !== u.uid).map(other => ({
+                                          value: other.uid,
+                                          label: other.displayName || other.email.split('@')[0]
+                                        }))}
+                                        selected={u.visibleSessionCreators || u.visibleTrainers || []}
+                                        onChange={(nextVal) => handleUpdateSessionCreators(u, nextVal)}
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
+                                      <MultiSelectDropdown
+                                        label="Mannschaften (Teams) sehen"
+                                        placeholder="Mannschaft wählen..."
+                                        options={teams.map(t => ({
+                                          value: t.name,
+                                          label: t.name
+                                        }))}
+                                        selected={u.visibleSessionTeams || []}
+                                        onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
-                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' ? (
+                      {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
-                          Vollzugriff
+                          Superuser-Vollzugriff
                         </Badge>
-                      ) : u.role === 'neuanmeldung' ? (
-                        <span className="text-xs text-slate-400 italic">Ausstehend</span>
                       ) : (
                         <div className="space-y-3 max-w-[280px]">
-                          <div>
-                            <Badge 
-                              variant={u.canSeeAllPeriodizations ? "default" : "outline"}
-                              className={`cursor-pointer text-[10px] px-2 py-0.5 ${u.canSeeAllPeriodizations ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
-                              onClick={() => toggleSeeAll(u, 'periodizations')}
-                            >
-                              {u.canSeeAllPeriodizations ? "Alle Pläne" : "Gewählte Pläne"}
-                            </Badge>
-                          </div>
-                          {!u.canSeeAllPeriodizations && (
-                            <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                              <div className="space-y-1">
-                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
-                                <MultiSelectDropdown
-                                  label="Pläne von Erstellern sehen"
-                                  placeholder="Ersteller wählen..."
-                                  options={users.filter(other => other.uid !== u.uid).map(other => ({
-                                    value: other.uid,
-                                    label: other.displayName || other.email.split('@')[0]
-                                  }))}
-                                  selected={u.visiblePeriodizationCreators || u.visibleTrainers || []}
-                                  onChange={(nextVal) => handleUpdatePeriodizationCreators(u, nextVal)}
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
-                                <MultiSelectDropdown
-                                  label="Mannschaften (Teams) sehen"
-                                  placeholder="Mannschaft wählen..."
-                                  options={teams.map(t => ({
-                                    value: t.name,
-                                    label: t.name
-                                  }))}
-                                  selected={u.visiblePeriodizationTeams || []}
-                                  onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
-                                />
-                              </div>
-                            </div>
-                          )}
+                          {(() => {
+                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
+                            const canSeeAll = u.canSeeAllPeriodizations !== undefined ? u.canSeeAllPeriodizations : defaultSeeAll;
+                            return (
+                              <>
+                                <div>
+                                  <Badge 
+                                    variant={canSeeAll ? "default" : "outline"}
+                                    className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    onClick={() => toggleSeeAll(u, 'periodizations')}
+                                  >
+                                    {canSeeAll ? "Alle Pläne" : "Gewählte Pläne"}
+                                  </Badge>
+                                </div>
+                                {!canSeeAll && (
+                                  <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
+                                      <MultiSelectDropdown
+                                        label="Pläne von Erstellern sehen"
+                                        placeholder="Ersteller wählen..."
+                                        options={users.filter(other => other.uid !== u.uid).map(other => ({
+                                          value: other.uid,
+                                          label: other.displayName || other.email.split('@')[0]
+                                        }))}
+                                        selected={u.visiblePeriodizationCreators || u.visibleTrainers || []}
+                                        onChange={(nextVal) => handleUpdatePeriodizationCreators(u, nextVal)}
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
+                                      <MultiSelectDropdown
+                                        label="Mannschaften (Teams) sehen"
+                                        placeholder="Mannschaft wählen..."
+                                        options={teams.map(t => ({
+                                          value: t.name,
+                                          label: t.name
+                                        }))}
+                                        selected={u.visiblePeriodizationTeams || []}
+                                        onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                     </TableCell>

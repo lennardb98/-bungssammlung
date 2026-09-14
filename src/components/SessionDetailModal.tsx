@@ -639,21 +639,26 @@ export function SessionDetailModal({
                 <span className="hidden sm:inline">{copiedLink ? "Kopiert!" : "Teilen"}</span>
               </Button>
 
-              {onEditSession && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 md:px-3 text-xs text-slate-600 hover:text-blue-600 hover:bg-blue-50 gap-1 rounded-lg cursor-pointer font-semibold transition-all"
-                  title="Einheit bearbeiten"
-                  onClick={() => {
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2.5 md:px-3 text-xs text-blue-700 bg-blue-50/80 hover:text-blue-800 hover:bg-blue-100/90 gap-1.5 rounded-lg cursor-pointer font-bold transition-all border border-blue-200/80 shadow-2xs"
+                title="Einheit im Editor bearbeiten"
+                onClick={() => {
+                  if (onEditSession) {
                     onEditSession(currentSession);
-                    onClose();
-                  }}
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Bearbeiten</span>
-                </Button>
-              )}
+                  }
+                  window.dispatchEvent(
+                    new CustomEvent("coachcanvas:edit-session", {
+                      detail: { sessionId: currentSession.id },
+                    })
+                  );
+                  onClose();
+                }}
+              >
+                <Edit className="w-3.5 h-3.5 text-blue-600" />
+                <span className="inline">Bearbeiten</span>
+              </Button>
 
               {onDeleteSession && (
                 <Button

@@ -825,8 +825,9 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             copy[idx] = { ...copy[idx], focus: e.target.value, learningGoal: e.target.value };
                             setDraftDays(copy);
                           }}
-                          placeholder="z.B. Gegenpressing & 3-Sekunden-Regel"
+                          placeholder="z. B. Die Spieler lösen sich aus dem Deckungsschatten, wenn der Ballführende unter Druck gerät..."
                           className="min-h-[32px] text-xs bg-white rounded-lg font-bold text-slate-900 border border-slate-200 px-2.5 py-1.5 leading-snug"
+                          title={day.focus || day.learningGoal || "Schablone: Die Spieler [Handlung], indem sie [Verhalten] in [Spielsituation] umsetzen."}
                         />
                       </div>
 

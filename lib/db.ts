@@ -1,6 +1,6 @@
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch } from 'firebase/firestore';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, WeeklyTrainingDay, MesoWeek } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, WeeklyTrainingDay, MesoWeek, RoleDefaultPermissions } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -10,6 +10,7 @@ const SESSIONS_COLLECTION = 'sessions';
 const TEAMS_COLLECTION = 'teams';
 const PLANS_COLLECTION = 'periodization_plans';
 const CLUB_SETTINGS_COLLECTION = 'club_settings';
+const ROLE_PERMISSIONS_COLLECTION = 'role_permissions';
 
 const checkGuestRestricted = () => {
   // Guest write operations are now allowed
@@ -208,12 +209,15 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
       return;
     }
 
-    const canSeeAllExercises = profileData?.canSeeAllExercises;
+    const canSeeAllExercises = role === 'superuser' || (
+      profileData?.canSeeAllExercises !== undefined
+        ? profileData.canSeeAllExercises
+        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+    );
     const visibleExerciseCreators = profileData?.visibleExerciseCreators || profileData?.visibleTrainers || [];
 
     let q;
-    // Superuser, admin, vereinsadmin, cheftrainer, or canSeeAll can list everything
-    if (role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer' || canSeeAllExercises) {
+    if (canSeeAllExercises) {
       q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
     } else {
       // Must construct a targeted query matching our security rules
@@ -385,14 +389,18 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
       return;
     }
 
-    const canSeeAllSessions = profileData?.canSeeAllSessions;
+    const canSeeAllSessions = role === 'superuser' || (
+      profileData?.canSeeAllSessions !== undefined
+        ? profileData.canSeeAllSessions
+        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+    );
     const visibleSessionCreators = profileData?.visibleSessionCreators || profileData?.visibleTrainers || [];
     const visibleSessionTeams = Array.from(new Set([
       ...(profileData?.team ? [profileData.team] : []),
       ...(profileData?.visibleSessionTeams || [])
     ])).filter(Boolean);
 
-    if (role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer' || canSeeAllSessions) {
+    if (canSeeAllSessions) {
       const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
       unsubCreators = onSnapshot(q, (snapshot) => {
         const sessions: TrainingSession[] = [];
@@ -617,6 +625,17 @@ export const createUserWithAuthAndProfile = async (
     const newUid = userCredential.user.uid;
     
     // 2. Create the Firestore User Profile document
+    let roleDefaults: Partial<RoleDefaultPermissions> | null = null;
+    try {
+      const rolePermDoc = await getDoc(doc(db, ROLE_PERMISSIONS_COLLECTION, role));
+      if (rolePermDoc.exists()) {
+        roleDefaults = rolePermDoc.data() as Partial<RoleDefaultPermissions>;
+      }
+    } catch (e) {
+      // ignore
+    }
+
+    const defaultSeeAll = role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer';
     const userDocRef = doc(db, 'users', newUid);
     const profile: UserProfile = {
       uid: newUid,
@@ -625,9 +644,19 @@ export const createUserWithAuthAndProfile = async (
       role: role,
       createdAt: Date.now(),
       visibleTrainers: [],
-      canSeeAllExercises: false,
-      canSeeAllSessions: false,
-      ...(team ? { team, visibleSessionTeams: [team], visiblePeriodizationTeams: [team] } : {}),
+      canSeeAllExercises: roleDefaults?.canSeeAllExercises !== undefined ? roleDefaults.canSeeAllExercises : defaultSeeAll,
+      canSeeAllSessions: roleDefaults?.canSeeAllSessions !== undefined ? roleDefaults.canSeeAllSessions : defaultSeeAll,
+      canSeeAllPeriodizations: roleDefaults?.canSeeAllPeriodizations !== undefined ? roleDefaults.canSeeAllPeriodizations : defaultSeeAll,
+      ...(roleDefaults?.visibleExerciseCreators ? { visibleExerciseCreators: roleDefaults.visibleExerciseCreators } : {}),
+      ...(roleDefaults?.visibleSessionCreators ? { visibleSessionCreators: roleDefaults.visibleSessionCreators } : {}),
+      ...(roleDefaults?.visibleSessionTeams ? { visibleSessionTeams: roleDefaults.visibleSessionTeams } : {}),
+      ...(roleDefaults?.visiblePeriodizationCreators ? { visiblePeriodizationCreators: roleDefaults.visiblePeriodizationCreators } : {}),
+      ...(roleDefaults?.visiblePeriodizationTeams ? { visiblePeriodizationTeams: roleDefaults.visiblePeriodizationTeams } : {}),
+      ...(team ? { 
+        team, 
+        visibleSessionTeams: Array.from(new Set([...(roleDefaults?.visibleSessionTeams || []), team])), 
+        visiblePeriodizationTeams: Array.from(new Set([...(roleDefaults?.visiblePeriodizationTeams || []), team])) 
+      } : {}),
       ...(verein ? { verein } : {})
     };
     await setDoc(userDocRef, profile);
@@ -704,14 +733,18 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
       return;
     }
 
-    const canSeeAllPlans = profileData?.canSeeAllSessions || profileData?.canSeeAllExercises || profileData?.canSeeAllPeriodizations || false;
+    const canSeeAllPlans = role === 'superuser' || (
+      profileData?.canSeeAllPeriodizations !== undefined
+        ? profileData.canSeeAllPeriodizations
+        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+    );
     const visibleTrainers = profileData?.visiblePeriodizationCreators || profileData?.visibleTrainers || [];
     const visibleTeams = Array.from(new Set([
       ...(profileData?.team ? [profileData.team] : []),
       ...(profileData?.visiblePeriodizationTeams || [])
     ])).filter(Boolean);
 
-    if (role === 'superuser' || role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer' || canSeeAllPlans) {
+    if (canSeeAllPlans) {
       const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
       unsubCreators = onSnapshot(q, (snapshot) => {
         const plans: PeriodizationPlan[] = [];
@@ -1137,6 +1170,93 @@ export const deleteClubSetting = async (id: string): Promise<void> => {
     throw error;
   }
 };
+
+/**
+ * Subscribe to configured role default permissions
+ */
+export const subscribeToRolePermissions = (
+  callback: (rolePerms: Record<string, RoleDefaultPermissions>) => void
+) => {
+  return onSnapshot(
+    collection(db, ROLE_PERMISSIONS_COLLECTION),
+    (snapshot) => {
+      const perms: Record<string, RoleDefaultPermissions> = {};
+      snapshot.forEach((docSnap) => {
+        perms[docSnap.id] = { role: docSnap.id as UserRole, ...docSnap.data() } as RoleDefaultPermissions;
+      });
+      callback(perms);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, ROLE_PERMISSIONS_COLLECTION);
+    }
+  );
+};
+
+/**
+ * Save or update default visibility permissions for a specific role
+ */
+export const saveRolePermission = async (
+  permission: RoleDefaultPermissions
+): Promise<void> => {
+  try {
+    const docRef = doc(db, ROLE_PERMISSIONS_COLLECTION, permission.role);
+    const dataToSave = {
+      ...permission,
+      updatedAt: Date.now()
+    };
+    await setDoc(docRef, dataToSave, { merge: true });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${ROLE_PERMISSIONS_COLLECTION}/${permission.role}`);
+    throw error;
+  }
+};
+
+/**
+ * Batch-apply visibility permissions to all existing users with a given role
+ */
+export const applyRolePermissionsToUsersOfRole = async (
+  role: UserRole,
+  permissions: {
+    canSeeAllExercises: boolean;
+    canSeeAllSessions: boolean;
+    canSeeAllPeriodizations: boolean;
+    visibleExerciseCreators?: string[];
+    visibleSessionCreators?: string[];
+    visibleSessionTeams?: string[];
+    visiblePeriodizationCreators?: string[];
+    visiblePeriodizationTeams?: string[];
+  }
+): Promise<number> => {
+  try {
+    const usersSnapshot = await getDocs(
+      query(collection(db, 'users'), where('role', '==', role))
+    );
+    if (usersSnapshot.empty) return 0;
+
+    const batch = writeBatch(db);
+    let count = 0;
+    usersSnapshot.forEach((userDoc) => {
+      batch.update(userDoc.ref, {
+        canSeeAllExercises: permissions.canSeeAllExercises,
+        canSeeAllSessions: permissions.canSeeAllSessions,
+        canSeeAllPeriodizations: permissions.canSeeAllPeriodizations,
+        ...(permissions.visibleExerciseCreators ? { visibleExerciseCreators: permissions.visibleExerciseCreators } : {}),
+        ...(permissions.visibleSessionCreators ? { visibleSessionCreators: permissions.visibleSessionCreators } : {}),
+        ...(permissions.visibleSessionTeams ? { visibleSessionTeams: permissions.visibleSessionTeams } : {}),
+        ...(permissions.visiblePeriodizationCreators ? { visiblePeriodizationCreators: permissions.visiblePeriodizationCreators } : {}),
+        ...(permissions.visiblePeriodizationTeams ? { visiblePeriodizationTeams: permissions.visiblePeriodizationTeams } : {}),
+      });
+      count++;
+    });
+
+    await batch.commit();
+    return count;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users_role_${role}`);
+    throw error;
+  }
+};
+
 
 
 

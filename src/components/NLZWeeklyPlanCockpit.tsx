@@ -2006,11 +2006,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
                 <div className="p-3.5 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
                   {/* B1 WOCHENZIEL BESCHREIBUNG */}
-                  <div className="space-y-2 bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-300">
-                    <label className="text-xs font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                      <Target className="w-4 h-4 text-emerald-700" />
-                      WOCHENZIEL (beobachtbares Verhalten auf dem Platz)
-                    </label>
+                  <div className="space-y-2.5 bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-300">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <label className="text-xs font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
+                        <Target className="w-4 h-4 text-emerald-700" />
+                        WOCHENZIEL (beobachtbares Verhalten auf dem Platz)
+                      </label>
+                      <span className="text-[10px] text-emerald-800 font-semibold bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-200">
+                        Schablone: [Handlung] + [Verhalten] + [Spielsituation]
+                      </span>
+                    </div>
+
                     <Textarea
                       value={currentGoalDetails.goalDescription || ""}
                       onChange={(e) => {
@@ -2021,9 +2027,26 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           weeklyGoalDetails: { ...currentGoalDetails, goalDescription: val }
                         });
                       }}
-                      placeholder="z.B. Am Ende der Woche sollen unsere Spieler besser in der Lage sein, Pressingauslöser gemeinsam zu erkennen, geschlossen anzulaufen und den Gegner im Halbraum zur Balleroberung zu stellen."
-                      className="text-xs sm:text-[13px] font-semibold bg-white rounded-lg border-emerald-300 p-3 min-h-[125px] leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500 resize-y shadow-2xs"
+                      placeholder="z. B. Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät."
+                      className="text-xs sm:text-[13px] font-semibold bg-white rounded-lg border-emerald-300 p-3 min-h-[110px] leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500 resize-y shadow-2xs"
                     />
+
+                    {/* Formulierungsschablone & Beispielsatz aus Leitfaden */}
+                    <div className="bg-white/90 p-2.5 rounded-lg border border-emerald-200/90 text-slate-700 text-[11px] leading-relaxed shadow-2xs space-y-1">
+                      <div className="font-semibold text-emerald-900 flex items-center gap-1">
+                        <span>💡</span>
+                        <span>Formulierungsschablone:</span>
+                        <span className="font-normal text-slate-800">
+                          „Die Spieler <strong className="text-blue-700">[zeigen konkrete Handlung]</strong>, indem sie <strong className="text-emerald-700">[beobachtbares Verhalten]</strong> in <strong className="text-amber-700">[konkreter Spielsituation]</strong> umsetzen.“
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] text-slate-600 flex flex-wrap gap-x-2 pt-0.5 border-t border-slate-100">
+                        <span className="font-semibold text-slate-700">Beispiele:</span>
+                        <span>• <em>Spielaufbau:</em> „... schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät.“</span>
+                        <span>• <em>Gegenpressing:</em> „... erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren.“</span>
+                        <span>• <em>Tiefe:</em> „... bespielen die Tiefe, indem sie hinter die letzte Linie starten, wenn der Ballführende offen nach vorne spielen kann.“</span>
+                      </div>
+                    </div>
                   </div>
 
                   {/* B2 VERANKERUNG IN SPIELKONZEPTION & BEGRÜNDUNG */}
@@ -2345,7 +2368,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   copy[idx] = { ...copy[idx], weeklyGoal: e.target.value };
                                   onUpdateWeek(week.id, { specialistCoaches: copy });
                                 }}
-                                placeholder="Wochenziel des Bereichs ausführlich formulieren..."
+                                placeholder="z. B. Die Spieler bespielen die Tiefe, indem sie hinter die letzte Linie starten, wenn der Ballführende offen nach vorne spielen kann..."
                                 className="w-full bg-transparent px-2 py-1.5 text-xs text-slate-800 min-h-[75px] rounded-md border border-slate-200 hover:border-slate-300 focus:border-blue-500 resize-y leading-relaxed"
                               />
                             </td>

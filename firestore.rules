@@ -153,6 +153,11 @@ service cloud.firestore {
       allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
     }
 
+    match /role_permissions/{roleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
+    }
+
     match /shared_plans/{planId} {
       allow get: if true;
       allow list: if false;
