@@ -143,18 +143,13 @@ service cloud.firestore {
       allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
     }
 
-    match /shared_plans/{planId} {
+    match /shared_plans/{planId=**} {
       allow get: if true;
       allow list: if false;
-      allow create: if isApprovedUser();
-      allow update, delete: if isAuthenticated() && (
-        isSuperuser() || 
-        isAdmin() || 
-        resource.data.createdBy == request.auth.uid
-      );
+      allow write: if isAuthenticated();
     }
 
-    match /periodization_plans/{planId} {
+    match /periodization_plans/{planId=**} {
       allow read, write: if isAuthenticated();
     }
   }
