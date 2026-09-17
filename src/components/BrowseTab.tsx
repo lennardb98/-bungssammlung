@@ -10,11 +10,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
 import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ExerciseRatings } from "./ExerciseRatings";
-import { parseGamePhase, GAME_PHASES_DATA } from "../lib/gamePhases";
+import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase, getGamePhaseFilterLabel } from "../lib/gamePhases";
+import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
+import { PrincipleSelect } from "./PrincipleSelect";
+import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
@@ -26,11 +29,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
   const [searchTerm, setSearchTerm] = useState("");
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   
+  const [filterGamePhases, setFilterGamePhases] = useState<string[]>([]);
   const [filterPhase, setFilterPhase] = useState("all");
   const [filterGoal, setFilterGoal] = useState("all");
   const [filterType, setFilterType] = useState("all");
   const [filterPlayers, setFilterPlayers] = useState("all");
-  const [filterPrinciple, setFilterPrinciple] = useState("all");
+  const [filterPrinciples, setFilterPrinciples] = useState<string[]>([]);
   const [filterTrainer, setFilterTrainer] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
 
@@ -197,26 +201,28 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
       (ex.trainer && ex.trainer.toLowerCase().includes(searchLower))
     );
 
-    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase || (ex.gamePhase && ex.gamePhase.toLowerCase().includes(filterPhase.toLowerCase()));
+    const matchesGamePhase = matchesExerciseGamePhase(ex, filterGamePhases);
+    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase;
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
     const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
-    const matchesPrinciple = filterPrinciple === "all" || (Array.isArray(ex.principle) ? ex.principle.includes(filterPrinciple) : ex.principle?.trim() === filterPrinciple);
+    const matchesPrinciple = matchesExercisePrinciple(ex.principle, filterPrinciples);
     const matchesTrainer = filterTrainer === "all" || getTrainerName(ex) === filterTrainer;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
 
-    return matchesSearch && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
+    return matchesSearch && matchesGamePhase && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
   });
 
-  const hasActiveFilters = filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciple !== "all" || filterTrainer !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciples.length > 0 || filterTrainer !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
+    setFilterGamePhases([]);
     setFilterPhase("all");
     setFilterGoal("all");
     setFilterType("all");
     setFilterPlayers("all");
-    setFilterPrinciple("all");
+    setFilterPrinciples([]);
     setFilterTrainer("all");
     setFilterFavorite(false);
   };
@@ -300,7 +306,32 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
           </Button>
         </div>
         
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 pt-2">
+          <div className="space-y-1.5 col-span-2 sm:col-span-1">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-emerald-800 uppercase tracking-wider ml-1 flex items-center gap-1">
+                <span>⚽</span> Spielphase(n)
+              </label>
+              {filterGamePhases.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilterGamePhases([])}
+                  className="text-[10px] text-slate-400 hover:text-red-600 font-semibold cursor-pointer"
+                >
+                  Alle abwählen ({filterGamePhases.length})
+                </button>
+              )}
+            </div>
+            <GamePhaseSelect
+              multiple
+              selectedValues={filterGamePhases}
+              onValuesChange={setFilterGamePhases}
+              placeholder="Alle Spielphasen (Mehrfachauswahl)"
+              variant="compact"
+              className="bg-slate-50 border-slate-200 min-h-[40px] rounded-lg hover:bg-slate-100 transition-colors w-full font-medium"
+            />
+          </div>
+
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1">Trainingsphase</label>
             <Select value={filterPhase} onValueChange={setFilterPhase}>
@@ -345,15 +376,29 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1">Prinzip</label>
-            <Select value={filterPrinciple} onValueChange={setFilterPrinciple}>
-              <SelectTrigger className="bg-slate-50 border-slate-200 h-10 rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Prinzipien" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Alle Prinzipien</SelectItem>
-                {uniquePrinciples.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <div className="space-y-1.5 col-span-2 sm:col-span-1">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-blue-900 uppercase tracking-wider ml-1 flex items-center gap-1">
+                <span>🎯</span> Prinzip(ien)
+              </label>
+              {filterPrinciples.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilterPrinciples([])}
+                  className="text-[10px] text-slate-400 hover:text-red-600 font-semibold cursor-pointer"
+                >
+                  Alle abwählen ({filterPrinciples.length})
+                </button>
+              )}
+            </div>
+            <PrincipleSelect
+              multiple
+              selectedValues={filterPrinciples}
+              onValuesChange={setFilterPrinciples}
+              placeholder="Alle Prinzipien (Mehrfachauswahl)"
+              variant="compact"
+              className="bg-slate-50 border-slate-200 min-h-[40px] rounded-lg hover:bg-slate-100 transition-colors w-full font-medium"
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -368,6 +413,85 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
           </div>
 
         </div>
+
+        {/* Active Game Phase Badges when game phases are selected */}
+        {filterGamePhases.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100 mt-2 text-xs">
+            <span className="text-slate-500 font-semibold flex items-center gap-1">
+              <span>⚽</span> Aktive Spielphasen ({filterGamePhases.length}):
+            </span>
+            {filterGamePhases.map((phaseItem) => {
+              const info = resolvePhaseInfo(phaseItem);
+              const label = info?.subPhase || phaseItem.replace(/^.*:\s*/, "");
+              const badgeClass = info?.config?.color?.badgePill || "bg-emerald-100 text-emerald-900 border-emerald-300";
+              const icon = info?.config?.icon || "⚽";
+
+              return (
+                <span
+                  key={phaseItem}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold border text-xs shadow-2xs ${badgeClass}`}
+                >
+                  <span className="text-[10px]">{icon}</span>
+                  {info?.config && <span className="opacity-80 font-black text-[9px]">{info.config.shortLabel}:</span>}
+                  <span>{label}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFilterGamePhases((prev) => prev.filter((p) => p !== phaseItem))}
+                    className="ml-1 hover:opacity-75 p-0.5 cursor-pointer text-slate-500 hover:text-red-600 rounded"
+                    title={`„${phaseItem}“ entfernen`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setFilterGamePhases([])}
+              className="text-slate-400 hover:text-red-600 text-xs font-medium ml-1 underline cursor-pointer"
+            >
+              Alle entfernen
+            </button>
+          </div>
+        )}
+
+        {/* Active Principle Badges when principles are selected */}
+        {filterPrinciples.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100 mt-2 text-xs">
+            <span className="text-slate-500 font-semibold flex items-center gap-1">
+              <span>🎯</span> Aktive Prinzipien ({filterPrinciples.length}):
+            </span>
+            {filterPrinciples.map((principle) => {
+              const grp = getPrincipleGroup(principle);
+              return (
+                <span
+                  key={principle}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold border text-xs shadow-2xs ${
+                    grp ? grp.badgeColor : "bg-blue-50 text-blue-800 border-blue-200"
+                  }`}
+                >
+                  {grp && <span className="opacity-80 font-black text-[9px]">{grp.shortPhase}</span>}
+                  <span>{principle}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFilterPrinciples((prev) => prev.filter((p) => p !== principle))}
+                    className="ml-1 hover:opacity-75 p-0.5 cursor-pointer text-slate-500 hover:text-red-600 rounded"
+                    title={`„${principle}“ entfernen`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setFilterPrinciples([])}
+              className="text-slate-400 hover:text-red-600 text-xs font-medium ml-1 underline cursor-pointer"
+            >
+              Alle entfernen
+            </button>
+          </div>
+        )}
       </div>
 
       {exercises.length === 0 ? (

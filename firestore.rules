@@ -117,24 +117,9 @@ service cloud.firestore {
 
     match /sessions/{sessionId} {
       allow get: if true;
-      allow list: if isAuthenticated() && (
-        isSuperuser() || 
-        isAdmin() || 
-        isCheftrainer() ||
-        resource.data.createdBy == request.auth.uid ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
-          ('canSeeAllSessions' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllSessions == true) ||
-          ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers) ||
-          ('visibleSessionCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionCreators) ||
-          ('visibleSessionTeams' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.team in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleSessionTeams)
-        ))
-      );
-      allow create: if isApprovedUser();
-      allow update: if isApprovedUser() || isSuperuser() || isAdmin() || (isAuthenticated() && resource.data.createdBy == request.auth.uid);
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
       allow delete: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 
@@ -170,30 +155,10 @@ service cloud.firestore {
     }
 
     match /periodization_plans/{planId} {
-      allow get: if isAuthenticated() && (
-        isSuperuser() || 
-        isAdmin() || 
-        isCheftrainer() ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
-          ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-           'createdBy' in resource.data &&
-           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers) : false) ||
-        ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
-      );
-      allow list: if isAuthenticated() && (
-        isSuperuser() || 
-        isAdmin() || 
-        isCheftrainer() ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
-          (('canSeeAllSessions' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllSessions == true) ||
-           ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-            'createdBy' in resource.data &&
-            resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers)) : false) ||
-        ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
-      );
-      allow create: if isApprovedUser();
-      allow update: if isApprovedUser() || isSuperuser() || isAdmin() || ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid);
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
       allow delete: if isAuthenticated() && (
         isSuperuser() || 
         isAdmin() || 

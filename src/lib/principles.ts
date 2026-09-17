@@ -246,3 +246,62 @@ export function getPrincipleGroup(principleText: string): GamePhasePrincipleGrou
     )
   );
 }
+
+// Helper to match an exercise against selected principle filter(s)
+export function matchesExercisePrinciple(
+  exercisePrinciple: string | string[] | undefined,
+  filterValue: string | string[] | undefined
+): boolean {
+  if (!filterValue) return true;
+  if (Array.isArray(filterValue)) {
+    const activeFilters = filterValue.map(v => (v || "").trim()).filter(v => v && v !== "all");
+    if (activeFilters.length === 0) return true;
+    if (!exercisePrinciple) return false;
+    // An exercise matches if it satisfies ANY of the selected principles
+    return activeFilters.some(f => matchSinglePrinciple(exercisePrinciple, f));
+  }
+  if (filterValue === "all" || !filterValue.trim()) return true;
+  return matchSinglePrinciple(exercisePrinciple, filterValue);
+}
+
+function matchSinglePrinciple(
+  exercisePrinciple: string | string[] | undefined,
+  targetValue: string
+): boolean {
+  if (!targetValue || targetValue === "all") return true;
+  if (!exercisePrinciple) return false;
+
+  const targetLower = targetValue.trim().toLowerCase();
+  const rawList: string[] = Array.isArray(exercisePrinciple)
+    ? exercisePrinciple
+    : (exercisePrinciple.includes(",") ? exercisePrinciple.split(",").map(s => s.trim()) : [exercisePrinciple]);
+
+  const candidateStrings = rawList
+    .map(p => (p || "").trim().toLowerCase())
+    .filter(Boolean);
+
+  // Exact or contains match on the string
+  if (candidateStrings.some(str => str === targetLower || str.includes(targetLower) || targetLower.includes(str))) {
+    return true;
+  }
+
+  // Also check against principle names/subcategories if targetValue is a fullText
+  for (const group of TACTICAL_PRINCIPLES_DATA) {
+    for (const p of group.principles) {
+      const fullTextLower = p.fullText.toLowerCase();
+      const nameLower = p.name.toLowerCase();
+      const isTargetThisPrinciple = targetLower === fullTextLower || targetLower === nameLower;
+      
+      if (isTargetThisPrinciple) {
+        // Does the exercise match this principle by name or description?
+        const matchesThis = candidateStrings.some(
+          c => c === fullTextLower || c === nameLower || c.includes(nameLower)
+        );
+        if (matchesThis) return true;
+      }
+    }
+  }
+
+  return false;
+}
+

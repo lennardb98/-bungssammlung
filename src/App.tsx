@@ -23,10 +23,11 @@ import { UserManagement } from "./components/UserManagement";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
 import { subscribeToClubSettings } from "@/lib/db";
@@ -47,6 +48,13 @@ function AppContent() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [showLegalModal, setShowLegalModal] = useState<"impressum" | "datenschutz" | null>(null);
   const [editExercise, setEditExercise] = useState<Exercise | null>(null);
+
+  // Periodization unsaved state tracking & navigation guard
+  const [periodizationHasUnsaved, setPeriodizationHasUnsaved] = useState(false);
+  const periodizationSaveRef = useRef<(() => Promise<any>) | null>(null);
+  const [isUnsavedTabModalOpen, setIsUnsavedTabModalOpen] = useState(false);
+  const [pendingTabChange, setPendingTabChange] = useState<string | null>(null);
+  const [savingPeriodizationInTabChange, setSavingPeriodizationInTabChange] = useState(false);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -487,12 +495,61 @@ function AppContent() {
     );
   }
 
-  const handleTabChange = (val: string) => {
+  const executeTabChange = (val: string) => {
     setActiveTab(val);
     setIsMobileMenuOpen(false);
     if (val !== "designer") {
       setEditExercise(null);
     }
+  };
+
+  const handleTabChange = (val: string) => {
+    if (activeTab === "periodization" && periodizationHasUnsaved && val !== "periodization") {
+      setPendingTabChange(val);
+      setIsUnsavedTabModalOpen(true);
+      return;
+    }
+    executeTabChange(val);
+  };
+
+  const handleSaveAndChangeTab = async () => {
+    if (periodizationSaveRef.current) {
+      setSavingPeriodizationInTabChange(true);
+      try {
+        await periodizationSaveRef.current();
+        setPeriodizationHasUnsaved(false);
+        setIsUnsavedTabModalOpen(false);
+        if (pendingTabChange) {
+          executeTabChange(pendingTabChange);
+          setPendingTabChange(null);
+        }
+      } catch (err) {
+        console.error("Error saving periodization before tab change:", err);
+      } finally {
+        setSavingPeriodizationInTabChange(false);
+      }
+    } else {
+      setPeriodizationHasUnsaved(false);
+      setIsUnsavedTabModalOpen(false);
+      if (pendingTabChange) {
+        executeTabChange(pendingTabChange);
+        setPendingTabChange(null);
+      }
+    }
+  };
+
+  const handleDiscardAndChangeTab = () => {
+    setPeriodizationHasUnsaved(false);
+    setIsUnsavedTabModalOpen(false);
+    if (pendingTabChange) {
+      executeTabChange(pendingTabChange);
+      setPendingTabChange(null);
+    }
+  };
+
+  const handleCancelTabChange = () => {
+    setIsUnsavedTabModalOpen(false);
+    setPendingTabChange(null);
   };
 
   const handleEditGraphic = (exercise: Exercise) => {
@@ -707,6 +764,12 @@ function AppContent() {
             <PeriodizationTab 
               onPlanSessionDirect={handlePlanSessionDirect} 
               onEditSessionDirect={handleEditSessionDirect}
+              onUnsavedChangesChange={(dirty, saveFn) => {
+                setPeriodizationHasUnsaved(dirty);
+                if (saveFn) {
+                  periodizationSaveRef.current = saveFn;
+                }
+              }}
             />
           )}
           {activeTab === "changing-teams" && <ChangingTeamsTab />}
@@ -719,6 +782,64 @@ function AppContent() {
           {activeTab === "users" && isSuperuser && <UserManagement />}
         </div>
       </main>
+
+      {/* UNSAVED PERIODIZATION CHANGES BEFORE TAB SWITCH MODAL */}
+      <Dialog open={isUnsavedTabModalOpen} onOpenChange={(open) => { if (!open) handleCancelTabChange(); }}>
+        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
+          <DialogHeader>
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mb-3">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight text-left">
+              Ungespeicherte Änderungen in der Periodisierung!
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600 font-medium text-left leading-relaxed mt-1">
+              Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen, die noch nicht in der Datenbank gespeichert wurden. Möchtest du diese Änderungen jetzt speichern, bevor du den Bereich verlässt?
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="flex-col sm:flex-col gap-2 pt-2 mt-2">
+            <Button
+              type="button"
+              onClick={handleSaveAndChangeTab}
+              disabled={savingPeriodizationInTabChange}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl h-10 px-4 text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 cursor-pointer"
+            >
+              {savingPeriodizationInTabChange ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Speichere Periodisierung...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  Änderungen speichern & weiter
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingPeriodizationInTabChange}
+              onClick={handleDiscardAndChangeTab}
+              className="w-full border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Ohne Speichern wechseln
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={savingPeriodizationInTabChange}
+              onClick={handleCancelTabChange}
+              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen & im Plan bleiben
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <UserProfileModal 
         isOpen={isProfileModalOpen} 

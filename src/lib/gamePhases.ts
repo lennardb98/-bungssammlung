@@ -336,3 +336,143 @@ export function getAllGamePhaseOptions(): string[] {
   }
   return list;
 }
+
+/**
+ * Checks whether an exercise matches a chosen Spielphase / Unterphase filter value.
+ * Supports:
+ * - "all" or empty: returns true
+ * - "main:Mit Ball": matches any exercise in the "Mit Ball" game phase
+ * - "sub:Mit Ball:Aufbau" or "sub:Aufbau": matches any exercise having the "Aufbau" subphase
+ * - Custom or keyword strings: fuzzy / keyword match against mainPhase, subphases, gamePhase, and phase
+ */
+export function matchesExerciseGamePhase(
+  exercise: { gamePhase?: string; phase?: string },
+  filterValue: string | string[] | undefined | null
+): boolean {
+  if (!filterValue) return true;
+  if (Array.isArray(filterValue)) {
+    const activeFilters = filterValue.map(v => (v || "").trim()).filter(v => v && v !== "all");
+    if (activeFilters.length === 0) return true;
+    return activeFilters.some(f => matchSingleGamePhase(exercise, f));
+  }
+  if (filterValue === "all" || !filterValue.trim()) return true;
+  return matchSingleGamePhase(exercise, filterValue);
+}
+
+function matchSingleGamePhase(
+  exercise: { gamePhase?: string; phase?: string },
+  targetValue: string
+): boolean {
+  if (!targetValue || targetValue === "all") return true;
+
+  const raw = `${exercise.gamePhase || ""} ${exercise.phase || ""}`.toLowerCase();
+  const parsed = parseGamePhase(exercise.gamePhase || exercise.phase);
+
+  if (targetValue.startsWith("main:")) {
+    const mainTarget = targetValue.replace("main:", "").trim();
+    const mainTargetLower = mainTarget.toLowerCase();
+
+    if (parsed.mainPhase && parsed.mainPhase.toLowerCase() === mainTargetLower) return true;
+    if (parsed.openPlayPhase && parsed.openPlayPhase.toLowerCase() === mainTargetLower) return true;
+    if (mainTargetLower.includes("standard") && parsed.includeStandards) return true;
+
+    return raw.includes(mainTargetLower);
+  }
+
+  if (targetValue.startsWith("sub:")) {
+    const parts = targetValue.replace("sub:", "").split(":");
+    let subTarget = "";
+    let mainTarget = "";
+
+    if (parts.length >= 2) {
+      mainTarget = parts[0].trim().toLowerCase();
+      subTarget = parts.slice(1).join(":").trim().toLowerCase();
+    } else {
+      subTarget = parts[0].trim().toLowerCase();
+    }
+
+    if (mainTarget) {
+      const mainMatches =
+        (parsed.mainPhase && parsed.mainPhase.toLowerCase() === mainTarget) ||
+        (parsed.openPlayPhase && parsed.openPlayPhase.toLowerCase() === mainTarget) ||
+        (mainTarget.includes("standard") && parsed.includeStandards) ||
+        raw.includes(mainTarget);
+      if (!mainMatches) return false;
+    }
+
+    const allParsedSubs = [
+      ...(parsed.subPhases || []),
+      ...(parsed.openPlaySubPhases || []),
+      ...(parsed.standardSubPhases || [])
+    ].map(s => s.toLowerCase());
+
+    if (allParsedSubs.some(s => s === subTarget || s.includes(subTarget) || subTarget.includes(s))) {
+      return true;
+    }
+
+    return raw.includes(subTarget);
+  }
+
+  // Handle format like "Mit Ball: Aufbau" or "Standardsituationen: Eckball offensiv"
+  if (targetValue.includes(":")) {
+    const [mainPart, ...subParts] = targetValue.split(":");
+    const mainT = mainPart.trim().toLowerCase();
+    const subT = subParts.join(":").trim().toLowerCase();
+
+    const mainMatches =
+      (parsed.mainPhase && parsed.mainPhase.toLowerCase().includes(mainT)) ||
+      (parsed.openPlayPhase && parsed.openPlayPhase.toLowerCase().includes(mainT)) ||
+      (mainT.includes("standard") && parsed.includeStandards) ||
+      raw.includes(mainT);
+
+    const allParsedSubs = [
+      ...(parsed.subPhases || []),
+      ...(parsed.openPlaySubPhases || []),
+      ...(parsed.standardSubPhases || [])
+    ].map(s => s.toLowerCase());
+
+    const subMatches = allParsedSubs.some(s => s.includes(subT) || subT.includes(s)) || raw.includes(subT);
+
+    if (mainMatches && subMatches) return true;
+  }
+
+  // Also check if targetValue matches a main phase
+  for (const mainName of MAIN_GAME_PHASES) {
+    if (mainName.toLowerCase() === targetValue.toLowerCase()) {
+      if (parsed.mainPhase?.toLowerCase() === mainName.toLowerCase()) return true;
+      if (parsed.openPlayPhase?.toLowerCase() === mainName.toLowerCase()) return true;
+      if (mainName === STANDARDS_PHASE && parsed.includeStandards) return true;
+      return raw.includes(mainName.toLowerCase());
+    }
+  }
+
+  const targetLower = targetValue.toLowerCase();
+  if (parsed.mainPhase?.toLowerCase() === targetLower) return true;
+  if (parsed.openPlayPhase?.toLowerCase() === targetLower) return true;
+  if (parsed.subPhases?.some(s => s.toLowerCase().includes(targetLower))) return true;
+  if (parsed.openPlaySubPhases?.some(s => s.toLowerCase().includes(targetLower))) return true;
+  if (parsed.standardSubPhases?.some(s => s.toLowerCase().includes(targetLower))) return true;
+
+  return raw.includes(targetLower);
+}
+
+/**
+ * Returns a human-friendly label for a Spielphase/Unterphase filter selection.
+ */
+export function getGamePhaseFilterLabel(filterValue: string): string {
+  if (!filterValue || filterValue === "all") return "Alle Spielphasen";
+  if (filterValue.startsWith("main:")) {
+    const name = filterValue.replace("main:", "").trim();
+    const cfg = GAME_PHASES_DATA[name];
+    return cfg ? `${cfg.icon} ${name}` : name;
+  }
+  if (filterValue.startsWith("sub:")) {
+    const parts = filterValue.replace("sub:", "").split(":");
+    const sub = parts[parts.length - 1].trim();
+    const main = parts.length > 1 ? parts[0].trim() : "";
+    const cfg = main ? GAME_PHASES_DATA[main] : null;
+    return cfg ? `${cfg.icon} ${sub}` : `↳ ${sub}`;
+  }
+  return filterValue;
+}
+

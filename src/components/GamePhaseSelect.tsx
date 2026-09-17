@@ -1,19 +1,22 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { 
   GAME_PHASES_DATA, 
-  OPEN_PLAY_PHASES,
+  MAIN_GAME_PHASES,
   STANDARDS_PHASE,
   parseGamePhase, 
-  formatGamePhase, 
-  getPhaseItems,
+  formatGamePhase,
   GamePhaseConfig 
 } from "../lib/gamePhases";
-import { ChevronDown, Check, X, Sparkles } from "lucide-react";
+import { ChevronDown, Check, X, Search, Sparkles } from "lucide-react";
 
-interface GamePhaseSelectProps {
+export interface GamePhaseSelectProps {
   value?: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
+  multiple?: boolean;
+  values?: string[];
+  selectedValues?: string[];
+  onValuesChange?: (values: string[]) => void;
   placeholder?: string;
   className?: string;
   variant?: "default" | "compact" | "table-inline";
@@ -21,19 +24,167 @@ interface GamePhaseSelectProps {
   disabled?: boolean;
 }
 
+// Helper to determine which phase a value or subphase belongs to
+export function resolvePhaseInfo(itemText: string): { phaseName: string; subPhase?: string; config: GamePhaseConfig } | null {
+  const trimmed = itemText.trim();
+  if (!trimmed) return null;
+
+  // Format "Mit Ball: Aufbau" or "sub:Mit Ball:Aufbau"
+  if (trimmed.includes(":")) {
+    const parts = trimmed.replace(/^sub:/, "").split(":");
+    const mainKey = parts[0].trim();
+    const subKey = parts.slice(1).join(":").trim();
+
+    for (const [pName, cfg] of Object.entries(GAME_PHASES_DATA)) {
+      if (pName.toLowerCase() === mainKey.toLowerCase()) {
+        return { phaseName: pName, subPhase: subKey, config: cfg };
+      }
+    }
+  }
+
+  // Format "main:Mit Ball" or direct phase name "Mit Ball"
+  const cleanMain = trimmed.replace(/^main:/, "").trim();
+  for (const [pName, cfg] of Object.entries(GAME_PHASES_DATA)) {
+    if (pName.toLowerCase() === cleanMain.toLowerCase()) {
+      return { phaseName: pName, config: cfg };
+    }
+  }
+
+  // Check if it matches a subphase directly
+  for (const [pName, cfg] of Object.entries(GAME_PHASES_DATA)) {
+    for (const sub of cfg.subPhases) {
+      if (sub.toLowerCase() === trimmed.toLowerCase()) {
+        return { phaseName: pName, subPhase: sub, config: cfg };
+      }
+    }
+  }
+
+  return null;
+}
+
+// Helper to parse any string into item identifiers
+function parseValueToItemIdentifiers(val: string): string[] {
+  if (!val || val === "all") return [];
+  const parsed = parseGamePhase(val);
+  const items: string[] = [];
+
+  if (parsed.hasOpenPlay && parsed.openPlayPhase) {
+    if (parsed.openPlaySubPhases.length > 0) {
+      for (const s of parsed.openPlaySubPhases) {
+        items.push(`${parsed.openPlayPhase}: ${s}`);
+      }
+    } else {
+      items.push(parsed.openPlayPhase);
+    }
+  }
+
+  if (parsed.includeStandards) {
+    if (parsed.standardSubPhases.length > 0) {
+      for (const s of parsed.standardSubPhases) {
+        items.push(`Standardsituationen: ${s}`);
+      }
+    } else {
+      items.push("Standardsituationen");
+    }
+  }
+
+  if (items.length === 0 && parsed.mainPhase) {
+    if (parsed.subPhases.length > 0) {
+      for (const s of parsed.subPhases) {
+        items.push(`${parsed.mainPhase}: ${s}`);
+      }
+    } else {
+      items.push(parsed.mainPhase);
+    }
+  }
+
+  if (items.length === 0 && val.trim()) {
+    items.push(val.trim());
+  }
+
+  return items;
+}
+
+// Helper to format identifiers into clean canonical string
+function formatItemsToCanonicalString(items: string[]): string {
+  if (!items || items.length === 0) return "";
+  
+  const phaseMap: Record<string, string[]> = {};
+  const pureMains: string[] = [];
+  const customs: string[] = [];
+
+  for (const item of items) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const info = resolvePhaseInfo(trimmed);
+    if (info) {
+      if (info.subPhase) {
+        if (!phaseMap[info.phaseName]) phaseMap[info.phaseName] = [];
+        if (!phaseMap[info.phaseName].includes(info.subPhase)) {
+          phaseMap[info.phaseName].push(info.subPhase);
+        }
+      } else {
+        if (!pureMains.includes(info.phaseName)) {
+          pureMains.push(info.phaseName);
+        }
+      }
+    } else {
+      customs.push(trimmed);
+    }
+  }
+
+  const parts: string[] = [];
+
+  for (const [phaseName, subs] of Object.entries(phaseMap)) {
+    if (subs.length > 0) {
+      parts.push(`${phaseName}: ${subs.join(", ")}`);
+    } else {
+      parts.push(phaseName);
+    }
+  }
+
+  for (const main of pureMains) {
+    if (!phaseMap[main]) {
+      parts.push(main);
+    }
+  }
+
+  for (const c of customs) {
+    parts.push(c);
+  }
+
+  return parts.join(" + ");
+}
+
 export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
   value = "",
   onChange,
+  multiple = false,
+  values,
+  selectedValues,
+  onValuesChange,
   placeholder = "Spielphase auswählen...",
   className = "",
   variant = "default",
   id,
-  disabled = false
+  disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<string>("all");
+
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Derive active values in multiple mode
+  const currentValues: string[] = multiple
+    ? (
+        selectedValues ??
+        values ??
+        (value && value !== "all" ? parseValueToItemIdentifiers(value) : [])
+      ).filter((v) => Boolean(v) && v !== "all")
+    : (value && value !== "all" ? [value] : []);
 
   // Position state for viewport-safe floating popup
   const [popoverPos, setPopoverPos] = useState<{
@@ -44,58 +195,19 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
   }>({
     top: 0,
     left: 0,
-    width: 440,
+    width: 480,
     maxHeight: 520,
   });
 
-  // Parse current value
-  const parsed = parseGamePhase(value);
-  const [selectedOpenPlay, setSelectedOpenPlay] = useState<string>(
-    parsed.openPlayPhase || (parsed.hasOpenPlay ? parsed.mainPhase : (parsed.includeStandards ? "" : "Mit Ball"))
-  );
-  const [selectedOpenPlaySubs, setSelectedOpenPlaySubs] = useState<string[]>(parsed.openPlaySubPhases || []);
-  const [includeStandards, setIncludeStandards] = useState<boolean>(parsed.includeStandards);
-  const [selectedStandardSubs, setSelectedStandardSubs] = useState<string[]>(parsed.standardSubPhases || []);
-  
-  // Tab for active subphases editor
-  const [activeSubTab, setActiveSubTab] = useState<"openPlay" | "standards">(
-    parsed.includeStandards && !parsed.hasOpenPlay ? "standards" : "openPlay"
-  );
-
-  // Sync state when external value changes
-  useEffect(() => {
-    const p = parseGamePhase(value);
-    if (p.hasOpenPlay) {
-      setSelectedOpenPlay(p.openPlayPhase);
-      setSelectedOpenPlaySubs(p.openPlaySubPhases);
-    } else if (!p.includeStandards) {
-      // default initial selection
-      setSelectedOpenPlay("Mit Ball");
-      setSelectedOpenPlaySubs([]);
-    } else {
-      setSelectedOpenPlay("");
-      setSelectedOpenPlaySubs([]);
-    }
-
-    setIncludeStandards(p.includeStandards);
-    setSelectedStandardSubs(p.standardSubPhases);
-
-    if (p.includeStandards && !p.hasOpenPlay) {
-      setActiveSubTab("standards");
-    } else {
-      setActiveSubTab("openPlay");
-    }
-  }, [value]);
-
-  // Viewport calculation function
+  // Calculate viewport position
   const updatePosition = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const margin = 10;
+    const margin = 12;
 
-    const popoverWidth = Math.min(460, vw - margin * 2);
+    const popoverWidth = Math.min(520, Math.max(360, vw - margin * 2));
 
     let left = rect.left;
     if (left + popoverWidth > vw - margin) {
@@ -107,20 +219,21 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
 
     const spaceBelow = vh - rect.bottom - margin;
     const spaceAbove = rect.top - margin;
+    const minHeightNeeded = 260;
 
-    let top = rect.bottom + 6;
-    let maxHeight = Math.min(540, spaceBelow - 10);
+    let top = rect.bottom + 4;
+    let maxHeight = Math.min(480, spaceBelow);
 
-    if (spaceBelow < 360 && spaceAbove > spaceBelow) {
-      maxHeight = Math.min(540, spaceAbove - 10);
-      top = Math.max(margin, rect.top - maxHeight - 6);
+    if (spaceBelow < minHeightNeeded && spaceAbove > spaceBelow) {
+      maxHeight = Math.min(480, spaceAbove);
+      top = Math.max(margin, rect.top - maxHeight - 4);
     }
 
     setPopoverPos({
       top,
       left,
       width: popoverWidth,
-      maxHeight: Math.max(260, maxHeight),
+      maxHeight: Math.max(220, maxHeight),
     });
   };
 
@@ -128,21 +241,25 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
     if (isOpen) {
       updatePosition();
     }
-  }, [isOpen, selectedOpenPlay, selectedOpenPlaySubs, includeStandards, selectedStandardSubs, activeSubTab]);
+  }, [isOpen]);
 
-  // Click outside listener & scroll/resize repositioning
+  // Click outside and scroll listener
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleScrollOrResize = () => {
+    const handleScrollOrResize = (e: Event) => {
+      if (popoverRef.current && e.target instanceof Node && popoverRef.current.contains(e.target)) {
+        return;
+      }
       updatePosition();
     };
 
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
+    const handleClickOutside = (e: MouseEvent) => {
       if (
-        containerRef.current && !containerRef.current.contains(target) &&
-        popoverRef.current && !popoverRef.current.contains(target)
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(e.target as Node)
       ) {
         setIsOpen(false);
       }
@@ -167,527 +284,512 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
     };
   }, [isOpen]);
 
-  // Handlers
-  const handleSelectOpenPlay = (phase: string) => {
-    if (selectedOpenPlay === phase) {
-      // If standards is active, toggle off open play phase
-      if (includeStandards) {
-        setSelectedOpenPlay("");
-        setSelectedOpenPlaySubs([]);
-        setActiveSubTab("standards");
-        onChange(formatGamePhase("", [], true, selectedStandardSubs));
+  // Check if a specific item or main phase is selected
+  const isItemSelected = (itemIdentifier: string): boolean => {
+    if (multiple) {
+      return currentValues.some((v) => {
+        if (v.toLowerCase() === itemIdentifier.toLowerCase()) return true;
+        // If v is "Mit Ball: Aufbau" and itemIdentifier is "Mit Ball: Aufbau"
+        if (v.includes(":") && itemIdentifier.includes(":")) {
+          return v.toLowerCase() === itemIdentifier.toLowerCase();
+        }
+        return false;
+      });
+    } else {
+      if (!value) return false;
+      if (value.toLowerCase() === itemIdentifier.toLowerCase()) return true;
+      if (value.includes(itemIdentifier)) return true;
+      return false;
+    }
+  };
+
+  // Check if a main phase is active
+  const isMainPhaseSelected = (phaseName: string): boolean => {
+    if (multiple) {
+      return currentValues.some(
+        (v) =>
+          v.toLowerCase() === phaseName.toLowerCase() ||
+          v.toLowerCase() === `main:${phaseName.toLowerCase()}`
+      );
+    } else {
+      if (!value) return false;
+      const parsed = parseGamePhase(value);
+      if (parsed.mainPhase?.toLowerCase() === phaseName.toLowerCase()) return true;
+      if (parsed.openPlayPhase?.toLowerCase() === phaseName.toLowerCase()) return true;
+      if (phaseName === STANDARDS_PHASE && parsed.includeStandards) return true;
+      return value.toLowerCase() === phaseName.toLowerCase();
+    }
+  };
+
+  const handleToggleItem = (itemIdentifier: string) => {
+    if (multiple) {
+      const exists = isItemSelected(itemIdentifier);
+      const next = exists
+        ? currentValues.filter((v) => v.toLowerCase() !== itemIdentifier.toLowerCase())
+        : [...currentValues, itemIdentifier];
+      onValuesChange?.(next);
+      onChange?.(formatItemsToCanonicalString(next));
+    } else {
+      onChange?.(itemIdentifier);
+      setIsOpen(false);
+      setSearchQuery("");
+    }
+  };
+
+  const handleToggleMainPhase = (phaseName: string) => {
+    if (multiple) {
+      const isSelected = isMainPhaseSelected(phaseName);
+      let next: string[];
+      if (isSelected) {
+        // Remove this main phase and all its subphases
+        next = currentValues.filter((v) => {
+          const info = resolvePhaseInfo(v);
+          return info?.phaseName !== phaseName && v.toLowerCase() !== phaseName.toLowerCase();
+        });
+      } else {
+        // Add whole phase
+        next = [...currentValues, phaseName];
       }
-      return;
+      onValuesChange?.(next);
+      onChange?.(formatItemsToCanonicalString(next));
+    } else {
+      onChange?.(phaseName);
+      setIsOpen(false);
+      setSearchQuery("");
     }
-
-    setSelectedOpenPlay(phase);
-    setSelectedOpenPlaySubs([]);
-    setActiveSubTab("openPlay");
-    onChange(formatGamePhase(phase, [], includeStandards, selectedStandardSubs));
   };
 
-  const handleToggleStandards = () => {
-    const nextInclude = !includeStandards;
-    setIncludeStandards(nextInclude);
+  const handleSelectAllSubphasesInPhase = (phaseName: string) => {
+    const cfg = GAME_PHASES_DATA[phaseName];
+    if (!cfg) return;
 
-    if (nextInclude) {
-      setActiveSubTab("standards");
-      onChange(formatGamePhase(selectedOpenPlay, selectedOpenPlaySubs, true, selectedStandardSubs));
-    } else {
-      setSelectedStandardSubs([]);
-      if (selectedOpenPlay) {
-        setActiveSubTab("openPlay");
+    const subIdentifiers = cfg.subPhases.map((s) => `${phaseName}: ${s}`);
+    if (multiple) {
+      const allSelected = subIdentifiers.every((id) => isItemSelected(id));
+      let next: string[];
+      if (allSelected) {
+        // Deselect all subphases of this phase
+        next = currentValues.filter((v) => !subIdentifiers.some((id) => id.toLowerCase() === v.toLowerCase()));
+      } else {
+        // Select all subphases of this phase
+        const toAdd = subIdentifiers.filter((id) => !isItemSelected(id));
+        next = [...currentValues, ...toAdd];
       }
-      onChange(formatGamePhase(selectedOpenPlay, selectedOpenPlaySubs, false, []));
-    }
-  };
-
-  const handleToggleOpenPlaySub = (sub: string) => {
-    let next: string[];
-    if (selectedOpenPlaySubs.includes(sub)) {
-      next = selectedOpenPlaySubs.filter(s => s !== sub);
+      onValuesChange?.(next);
+      onChange?.(formatItemsToCanonicalString(next));
     } else {
-      next = [...selectedOpenPlaySubs, sub];
+      // Single mode: format all subphases
+      const formatted = `${phaseName}: ${cfg.subPhases.join(", ")}`;
+      onChange?.(formatted);
+      setIsOpen(false);
     }
-    setSelectedOpenPlaySubs(next);
-    onChange(formatGamePhase(selectedOpenPlay, next, includeStandards, selectedStandardSubs));
   };
 
-  const handleSelectAllOpenPlaySubs = () => {
-    if (!selectedOpenPlay) return;
-    const allSubs = GAME_PHASES_DATA[selectedOpenPlay]?.subPhases || [];
-    setSelectedOpenPlaySubs(allSubs);
-    onChange(formatGamePhase(selectedOpenPlay, allSubs, includeStandards, selectedStandardSubs));
+  const handleRemove = (itemToRemove: string) => {
+    const next = currentValues.filter((v) => v !== itemToRemove);
+    onValuesChange?.(next);
+    onChange?.(formatItemsToCanonicalString(next));
   };
 
-  const handleClearOpenPlaySubs = () => {
-    setSelectedOpenPlaySubs([]);
-    onChange(formatGamePhase(selectedOpenPlay, [], includeStandards, selectedStandardSubs));
-  };
-
-  const handleToggleStandardSub = (sub: string) => {
-    let next: string[];
-    if (selectedStandardSubs.includes(sub)) {
-      next = selectedStandardSubs.filter(s => s !== sub);
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (multiple) {
+      onValuesChange?.([]);
+      onChange?.("");
     } else {
-      next = [...selectedStandardSubs, sub];
+      onChange?.("");
     }
-    setSelectedStandardSubs(next);
-    onChange(formatGamePhase(selectedOpenPlay, selectedOpenPlaySubs, true, next));
   };
 
-  const handleSelectAllStandardSubs = () => {
-    const allSubs = GAME_PHASES_DATA[STANDARDS_PHASE]?.subPhases || [];
-    setSelectedStandardSubs(allSubs);
-    onChange(formatGamePhase(selectedOpenPlay, selectedOpenPlaySubs, true, allSubs));
+  const handleAddCustom = (customText: string) => {
+    const trimmed = customText.trim();
+    if (!trimmed) return;
+    if (multiple) {
+      if (!currentValues.includes(trimmed)) {
+        const next = [...currentValues, trimmed];
+        onValuesChange?.(next);
+        onChange?.(next.join(", "));
+      }
+    } else {
+      onChange?.(trimmed);
+      setIsOpen(false);
+      setSearchQuery("");
+    }
   };
 
-  const handleClearStandardSubs = () => {
-    setSelectedStandardSubs([]);
-    onChange(formatGamePhase(selectedOpenPlay, selectedOpenPlaySubs, true, []));
-  };
+  // Filter phase groups based on activeTab and searchQuery
+  const filteredPhaseEntries = Object.entries(GAME_PHASES_DATA).map(([phaseName, cfg]) => {
+    if (activeTab !== "all" && activeTab !== phaseName) {
+      return { phaseName, cfg, subPhases: [] };
+    }
 
-  const handleClearAll = () => {
-    setSelectedOpenPlay("");
-    setSelectedOpenPlaySubs([]);
-    setIncludeStandards(false);
-    setSelectedStandardSubs([]);
-    onChange("");
-    setIsOpen(false);
-  };
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) {
+      return { phaseName, cfg, subPhases: cfg.subPhases };
+    }
 
-  const openPlayConfig: GamePhaseConfig | undefined = selectedOpenPlay ? GAME_PHASES_DATA[selectedOpenPlay] : undefined;
-  const standardsConfig: GamePhaseConfig = GAME_PHASES_DATA[STANDARDS_PHASE];
-  const phaseItems = getPhaseItems(value);
+    const phaseMatches = phaseName.toLowerCase().includes(q) || cfg.shortLabel.toLowerCase().includes(q);
+    const filteredSubs = cfg.subPhases.filter((s) => s.toLowerCase().includes(q) || phaseMatches);
 
-  const popoverContent = isOpen && typeof document !== "undefined" ? (
-    <div
-      ref={popoverRef}
-      style={{
-        position: "fixed",
-        top: `${popoverPos.top}px`,
-        left: `${popoverPos.left}px`,
-        width: `${popoverPos.width}px`,
-        maxHeight: `${popoverPos.maxHeight}px`,
-        zIndex: 99999,
-      }}
-      className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden flex flex-col animate-in fade-in-50 zoom-in-95 duration-100 ring-1 ring-black/5"
-    >
-      {/* Header */}
-      <div className="bg-slate-50/95 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="p-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-xs">
-            🔄
-          </span>
-          <div>
-            <h4 className="text-xs font-bold text-slate-900">Spielphase & Mehrfachauswahl</h4>
-            <p className="text-[10px] text-slate-500">Offenes Spiel + Standardsituationen kombinieren</p>
-          </div>
-        </div>
+    return {
+      phaseName,
+      cfg,
+      subPhases: phaseMatches ? cfg.subPhases : filteredSubs,
+    };
+  }).filter((entry) => entry.subPhases.length > 0 || entry.phaseName.toLowerCase().includes(searchQuery.toLowerCase().trim()));
 
-        {value && (
-          <button
-            type="button"
-            onClick={handleClearAll}
-            className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded-md transition-colors cursor-pointer"
-          >
-            Zurücksetzen
-          </button>
-        )}
-      </div>
+  // Trigger button styling
+  const isTableInline = variant === "table-inline";
+  const isCompact = variant === "compact";
 
-      {/* Scrollable Body */}
-      <div className="p-3 overflow-y-auto space-y-3.5 flex-1 overscroll-contain">
-        {/* Step 1: Open Play Phases (4 Options) */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1">
-              <span>1. Haupt-Spielphase</span>
-              <span className="text-slate-400 font-medium">(Offenes Spiel)</span>
-            </span>
-            {selectedOpenPlay && (
-              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                Aktiv
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {OPEN_PLAY_PHASES.map((mainKey) => {
-              const cfg = GAME_PHASES_DATA[mainKey];
-              const isSelected = selectedOpenPlay === mainKey;
-              return (
-                <button
-                  key={mainKey}
-                  type="button"
-                  onClick={() => handleSelectOpenPlay(mainKey)}
-                  className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
-                    isSelected
-                      ? `${cfg.color.badge} ${cfg.color.border} shadow-2xs ring-1 ring-emerald-500/30`
-                      : "bg-slate-50/70 hover:bg-slate-100 text-slate-700 border-slate-200/80"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                    <span className="text-sm shrink-0">{cfg.icon}</span>
-                    <span className="truncate text-[11px] leading-tight">{mainKey}</span>
-                  </div>
-                  {isSelected && (
-                    <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px] shrink-0">
-                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Step 2: Standardsituationen as Combined / Multi-Select Option */}
-        <div className="pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-purple-900 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-purple-600" />
-              <span>2. Mehrfachauswahl-Zusatz</span>
-            </span>
-            <span className="text-[9px] text-purple-600 font-semibold bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
-              Kombinierbar mit Hauptphase
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleToggleStandards}
-            className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-              includeStandards
-                ? `${standardsConfig.color.badge} ${standardsConfig.color.border} ring-1 ring-purple-500/30 shadow-xs`
-                : "bg-slate-50/60 hover:bg-purple-50/40 text-slate-700 border-slate-200 hover:border-purple-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 transition-colors ${
-                includeStandards ? "bg-purple-600 text-white shadow-xs" : "bg-purple-100 text-purple-800"
-              }`}>
-                🎯
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-black text-slate-900">Standardsituationen</span>
-                  {includeStandards && (
-                    <span className="text-[10px] font-bold text-purple-700 bg-purple-100 border border-purple-300 px-1.5 py-0.2 rounded-full">
-                      Hinzugefügt
-                    </span>
-                  )}
-                </div>
-                <p className="text-[10px] text-slate-500 truncate">
-                  Eckbälle, Freistöße & Einwürfe (Offensiv / Defensiv)
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 ml-2">
-              <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
-                includeStandards
-                  ? "bg-purple-600 border-purple-600 text-white"
-                  : "border-slate-300 bg-white"
-              }`}>
-                {includeStandards && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-              </div>
-            </div>
-          </button>
-        </div>
-
-        {/* Step 3: Sub-phases Section (with tabs if both are active) */}
-        {(selectedOpenPlay || includeStandards) && (
-          <div className="pt-2 border-t border-slate-100">
-            {/* Tab Selector if both open-play and standards are active */}
-            {selectedOpenPlay && includeStandards ? (
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSubTab("openPlay")}
-                    className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                      activeSubTab === "openPlay"
-                        ? "bg-white text-emerald-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    <span>{openPlayConfig?.icon || "⚽"}</span>
-                    <span>{selectedOpenPlay}</span>
-                    {selectedOpenPlaySubs.length > 0 && (
-                      <span className="ml-0.5 bg-emerald-100 text-emerald-800 text-[9px] px-1 rounded-full font-extrabold">
-                        {selectedOpenPlaySubs.length}
-                      </span>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveSubTab("standards")}
-                    className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                      activeSubTab === "standards"
-                        ? "bg-white text-purple-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    <span>🎯</span>
-                    <span>Standards</span>
-                    {selectedStandardSubs.length > 0 && (
-                      <span className="ml-0.5 bg-purple-100 text-purple-800 text-[9px] px-1 rounded-full font-extrabold">
-                        {selectedStandardSubs.length}
-                      </span>
-                    )}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1 text-[10px]">
-                  {activeSubTab === "openPlay" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSelectAllOpenPlaySubs}
-                        className="text-emerald-700 hover:text-emerald-900 font-semibold cursor-pointer"
-                      >
-                        Alle
-                      </button>
-                      <span className="text-slate-300">•</span>
-                      <button
-                        type="button"
-                        onClick={handleClearOpenPlaySubs}
-                        className="text-slate-500 hover:text-slate-700 font-semibold cursor-pointer"
-                      >
-                        Keine
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSelectAllStandardSubs}
-                        className="text-purple-700 hover:text-purple-900 font-semibold cursor-pointer"
-                      >
-                        Alle
-                      </button>
-                      <span className="text-slate-300">•</span>
-                      <button
-                        type="button"
-                        onClick={handleClearStandardSubs}
-                        className="text-slate-500 hover:text-slate-700 font-semibold cursor-pointer"
-                      >
-                        Keine
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between mb-1.5">
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 block">
-                    3. Unterphasen ({selectedOpenPlay ? openPlayConfig?.shortLabel : "Standards"})
-                  </span>
-                  <span className="text-[9px] text-slate-400">Mehrfachauswahl möglich</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-[10px]">
-                  {selectedOpenPlay ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSelectAllOpenPlaySubs}
-                        className="text-emerald-700 hover:text-emerald-900 font-semibold cursor-pointer"
-                      >
-                        Alle
-                      </button>
-                      <span className="text-slate-300">•</span>
-                      <button
-                        type="button"
-                        onClick={handleClearOpenPlaySubs}
-                        className="text-slate-500 hover:text-slate-700 font-semibold cursor-pointer"
-                      >
-                        Keine
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSelectAllStandardSubs}
-                        className="text-purple-700 hover:text-purple-900 font-semibold cursor-pointer"
-                      >
-                        Alle
-                      </button>
-                      <span className="text-slate-300">•</span>
-                      <button
-                        type="button"
-                        onClick={handleClearStandardSubs}
-                        className="text-slate-500 hover:text-slate-700 font-semibold cursor-pointer"
-                      >
-                        Keine
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Render active subphases list */}
-            {(!includeStandards || activeSubTab === "openPlay") && openPlayConfig && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto pr-0.5">
-                {openPlayConfig.subPhases.map((sub) => {
-                  const isChecked = selectedOpenPlaySubs.includes(sub);
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      onClick={() => handleToggleOpenPlaySub(sub)}
-                      className={`flex items-center justify-between p-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-left border cursor-pointer ${
-                        isChecked
-                          ? "bg-emerald-50 text-emerald-950 border-emerald-300 font-bold shadow-2xs"
-                          : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
-                      }`}
-                    >
-                      <span className="truncate pr-1 text-[11px] leading-snug">{sub}</span>
-                      <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                        isChecked
-                          ? "bg-emerald-600 border-emerald-600 text-white"
-                          : "border-slate-300 bg-white"
-                      }`}>
-                        {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {(includeStandards && (!selectedOpenPlay || activeSubTab === "standards")) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto pr-0.5">
-                {standardsConfig.subPhases.map((sub) => {
-                  const isChecked = selectedStandardSubs.includes(sub);
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      onClick={() => handleToggleStandardSub(sub)}
-                      className={`flex items-center justify-between p-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-left border cursor-pointer ${
-                        isChecked
-                          ? "bg-purple-50 text-purple-950 border-purple-300 font-bold shadow-2xs"
-                          : "bg-white hover:bg-purple-50/50 text-slate-700 border-slate-200 hover:border-purple-200"
-                      }`}
-                    >
-                      <span className="truncate pr-1 text-[11px] leading-snug">{sub}</span>
-                      <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                        isChecked
-                          ? "bg-purple-600 border-purple-600 text-white"
-                          : "border-slate-300 bg-white"
-                      }`}>
-                        {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Footer Preview & Done */}
-      <div className="bg-slate-50 border-t border-slate-100 p-2.5 px-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex-1 min-w-0">
-          <span className="text-[9px] uppercase font-bold text-slate-400 block">Auswahl</span>
-          <span className="text-xs font-bold text-slate-800 truncate block" title={value || "Keine Spielphase gewählt"}>
-            {value ? (
-              <span className="text-emerald-800 flex items-center gap-1 flex-wrap">
-                {value}
-              </span>
-            ) : (
-              <span className="text-slate-400 italic font-normal text-[11px]">Noch keine Auswahl</span>
-            )}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsOpen(false)}
-          className="px-3.5 py-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
-        >
-          Fertig
-        </button>
-      </div>
-    </div>
-  ) : null;
+  // Formatted preview for single mode
+  const singlePhaseInfo = !multiple && value ? resolvePhaseInfo(value) : null;
 
   return (
-    <div className={`relative inline-block w-full text-left ${className}`} ref={containerRef} id={id}>
-      {/* Trigger Button */}
+    <div ref={containerRef} className={`relative ${isTableInline ? "w-full" : "w-full"}`}>
       <button
         ref={triggerRef}
         type="button"
+        id={id}
         disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between gap-2 border rounded-xl transition-all duration-150 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
-          variant === "table-inline"
-            ? "min-h-[32px] h-auto px-2.5 py-1 text-xs bg-white border-slate-200 hover:border-slate-300 shadow-2xs"
-            : variant === "compact"
-            ? "min-h-[34px] h-auto px-3 py-1 text-xs bg-white border-slate-200 hover:border-slate-300 shadow-xs"
-            : "min-h-[38px] h-auto px-3.5 py-1.5 text-sm bg-white border-slate-200 hover:border-slate-300 shadow-xs"
-        } ${disabled ? "opacity-60 cursor-not-allowed bg-slate-50" : ""}`}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        className={`w-full text-left transition-all flex items-center justify-between gap-1.5 cursor-pointer select-none ${
+          isTableInline
+            ? "min-h-[32px] h-auto px-2.5 py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-emerald-500"
+            : isCompact
+            ? "min-h-[34px] h-auto px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-emerald-500"
+            : "min-h-[38px] h-auto px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-xl shadow-2xs focus:ring-2 focus:ring-emerald-500"
+        } ${disabled ? "opacity-50 cursor-not-allowed bg-slate-50" : ""} ${className}`}
+        title={!multiple ? value || placeholder : undefined}
       >
-        <div className="flex items-center gap-1.5 flex-1 min-w-0 py-0.5">
-          {phaseItems.length > 0 ? (
-            <div className="flex items-center gap-1.5 flex-wrap max-w-full">
-              {phaseItems.map((item, idx) => (
-                <div key={idx} className="inline-flex items-center gap-1 flex-wrap max-w-full">
-                  {idx > 0 && <span className="text-[11px] font-bold text-slate-400">+</span>}
-                  <span className={`inline-flex items-center gap-1 font-bold rounded-lg px-2 py-0.5 border text-xs shrink-0 ${
-                    item.config?.color.badge || "bg-emerald-50 text-emerald-800 border-emerald-200"
-                  }`}>
-                    <span>{item.config?.icon || "🔄"}</span>
-                    <span>{item.phase}</span>
-                  </span>
+        {multiple && currentValues.length > 0 ? (
+          <div className="flex flex-wrap gap-1 items-center flex-1 py-0.5 min-w-0">
+            {currentValues.map((val) => {
+              const info = resolvePhaseInfo(val);
+              const label = info?.subPhase || val.replace(/^.*:\s*/, "");
+              const phaseBadge = info?.config?.color?.badgePill || "bg-emerald-100 text-emerald-900 border-emerald-300";
+              const phaseIcon = info?.config?.icon || "⚽";
 
-                  {item.subPhases.length > 0 && (
-                    <div className="flex items-center gap-1 flex-wrap max-w-full">
-                      {item.subPhases.map((sub, sIdx) => (
-                        <span
-                          key={sIdx}
-                          className="text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md leading-tight whitespace-normal break-words"
-                          title={sub}
-                        >
-                          {sub}
-                        </span>
-                      ))}
-                    </div>
+              return (
+                <span
+                  key={val}
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border max-w-full leading-snug whitespace-normal break-words ${phaseBadge}`}
+                >
+                  <span className="opacity-90 text-[10px] shrink-0">{phaseIcon}</span>
+                  {info?.config && (
+                    <span className="opacity-80 font-black text-[9px] shrink-0">
+                      {info.config.shortLabel}:
+                    </span>
                   )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <span className="text-slate-400 font-normal text-xs whitespace-normal break-words leading-tight">{placeholder}</span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 text-slate-400 shrink-0 self-center">
-          {value && !disabled && (
+                  <span className="break-words leading-tight">{label}</span>
+                  {!disabled && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemove(val);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.stopPropagation();
+                          handleRemove(val);
+                        }
+                      }}
+                      className="text-slate-500 hover:text-red-600 rounded p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5"
+                      title={`„${val}“ entfernen`}
+                    >
+                      <X className="w-3 h-3" />
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1 py-0.5">
+            {!multiple && singlePhaseInfo && (
+              <span
+                className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded font-black border leading-none self-start mt-0.5 sm:mt-0 ${
+                  singlePhaseInfo.config.color.badgePill
+                }`}
+              >
+                {singlePhaseInfo.config.icon} {singlePhaseInfo.config.shortLabel}
+              </span>
+            )}
             <span
-              onClick={(e) => {
-                e.stopPropagation();
-                handleClearAll();
-              }}
-              className="hover:text-slate-700 hover:bg-slate-100 p-0.5 rounded-md transition-colors"
+              className={`whitespace-normal break-words leading-snug text-left ${
+                (multiple ? currentValues.length > 0 : value) ? "text-slate-900 font-bold" : "text-slate-400 font-normal"
+              }`}
+            >
+              {!multiple && value ? value : placeholder}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1 shrink-0 ml-1 self-center">
+          {(multiple ? currentValues.length > 0 : !!value) && !disabled && (
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={handleClear}
+              className="text-slate-400 hover:text-red-500 p-0.5 rounded hover:bg-slate-100 transition-colors"
               title="Auswahl löschen"
             >
               <X className="w-3.5 h-3.5" />
             </span>
           )}
-          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "rotate-180 text-emerald-600" : ""}`} />
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+              isOpen ? "rotate-180 text-emerald-600" : ""
+            }`}
+          />
         </div>
       </button>
 
-      {/* Render via Portal so it is never cut off by parent containers */}
-      {typeof document !== "undefined" && createPortal(popoverContent, document.body)}
+      {/* Floating Popover Portal */}
+      {isOpen &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{
+              position: "fixed",
+              top: `${popoverPos.top}px`,
+              left: `${popoverPos.left}px`,
+              width: `${popoverPos.width}px`,
+              maxHeight: `${popoverPos.maxHeight}px`,
+              zIndex: 99999,
+            }}
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          >
+            {/* Header / Tabs */}
+            <div className="p-2.5 bg-slate-900 text-white flex flex-col gap-2 shrink-0">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-sm">⚽</span>
+                  <span className="text-xs font-black uppercase tracking-wide">
+                    Spielphase & Unterphasen
+                  </span>
+                  {multiple && currentValues.length > 0 && (
+                    <span className="text-[10px] bg-emerald-500/30 text-emerald-300 font-extrabold px-1.5 py-0.5 rounded-full border border-emerald-400/40">
+                      {currentValues.length} gewählt
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {((multiple && currentValues.length > 0) || (!multiple && Boolean(value))) && (
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="text-[11px] text-red-300 hover:text-white underline font-semibold cursor-pointer"
+                      title="Alle ausgewählten Phasen abwählen"
+                    >
+                      Alle abwählen
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="text-white/60 hover:text-white text-xs font-bold p-1 rounded hover:bg-white/10 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* 5 Spielphasen Filter Tabs */}
+              <div className="grid grid-cols-6 gap-1 bg-slate-800/80 p-1 rounded-xl text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("all")}
+                  className={`py-1 px-1 rounded-lg transition-colors text-center truncate ${
+                    activeTab === "all"
+                      ? "bg-emerald-600 text-white shadow-2xs font-extrabold"
+                      : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  Alle (5)
+                </button>
+                {Object.entries(GAME_PHASES_DATA).map(([phaseName, cfg]) => (
+                  <button
+                    key={phaseName}
+                    type="button"
+                    onClick={() => setActiveTab(phaseName)}
+                    className={`py-1 px-1 rounded-lg transition-colors text-center truncate flex items-center justify-center gap-1 ${
+                      activeTab === phaseName
+                        ? "bg-emerald-600 text-white shadow-2xs font-extrabold"
+                        : "text-slate-300 hover:text-white"
+                    }`}
+                    title={phaseName}
+                  >
+                    <span>{cfg.icon}</span>
+                    <span className="truncate">{cfg.shortLabel}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Spielphase oder Unterphase suchen (z. B. Spielaufbau, Pressing, Red Zone)..."
+                  className="w-full bg-slate-800 text-white placeholder:text-slate-400 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-400 font-medium"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* List Content */}
+            <div className="p-2 space-y-3 overflow-y-auto flex-1 scrollbar-thin">
+              {filteredPhaseEntries.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-400 space-y-2">
+                  <p>Keine Spielphase oder Unterphase gefunden für „{searchQuery}“.</p>
+                  {searchQuery.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleAddCustom(searchQuery.trim());
+                        setSearchQuery("");
+                      }}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-bold hover:bg-emerald-100 cursor-pointer"
+                    >
+                      „{searchQuery.trim()}“ als eigene Spielphase übernehmen
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredPhaseEntries.map(({ phaseName, cfg, subPhases }) => {
+                  const isMainSelected = isMainPhaseSelected(phaseName);
+                  const subIdentifiers = cfg.subPhases.map((s) => `${phaseName}: ${s}`);
+                  const allSubsSelected = subIdentifiers.length > 0 && subIdentifiers.every((id) => isItemSelected(id));
+
+                  return (
+                    <div key={phaseName} className="space-y-1.5">
+                      {/* Phase Header with Quick Actions */}
+                      <div
+                        className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-black uppercase tracking-wider ${cfg.color.badge}`}
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-sm shrink-0">{cfg.icon}</span>
+                          <span className="truncate">{phaseName}</span>
+                          <span className="text-[10px] opacity-75 font-normal ml-1">
+                            ({cfg.subPhases.length} Unterphasen)
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleMainPhase(phaseName)}
+                            className={`px-2 py-0.5 rounded transition-all cursor-pointer border ${
+                              isMainSelected
+                                ? "bg-slate-900 text-white border-slate-900 shadow-2xs font-extrabold"
+                                : "bg-white/80 hover:bg-white text-slate-700 border-slate-300/80"
+                            }`}
+                            title={`Ganze Phase „${phaseName}“ auswählen`}
+                          >
+                            Ganze Phase
+                          </button>
+
+                          {multiple && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectAllSubphasesInPhase(phaseName)}
+                              className="px-2 py-0.5 rounded bg-white/70 hover:bg-white text-slate-600 hover:text-slate-900 border border-slate-300/70 transition-all cursor-pointer"
+                              title={allSubsSelected ? "Alle Unterphasen abwählen" : "Alle Unterphasen auswählen"}
+                            >
+                              {allSubsSelected ? "Alle abwählen" : "Alle Unterphasen"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Subphases Grid / List */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pl-1">
+                        {subPhases.map((sub) => {
+                          const itemIdentifier = `${phaseName}: ${sub}`;
+                          const isSelected = isItemSelected(itemIdentifier) || isItemSelected(sub);
+
+                          return (
+                            <button
+                              key={sub}
+                              type="button"
+                              onClick={() => handleToggleItem(itemIdentifier)}
+                              className={`w-full text-left p-2 rounded-xl transition-all flex items-center justify-between gap-2 group cursor-pointer border ${
+                                isSelected
+                                  ? `${cfg.color.activeBg} ${cfg.color.border} ${cfg.color.text} shadow-2xs font-bold`
+                                  : "bg-white border-transparent hover:border-slate-200 hover:bg-slate-50 text-slate-800"
+                              }`}
+                            >
+                              <div className="space-y-0.5 flex-1 min-w-0">
+                                <span className="font-bold text-xs text-slate-900 group-hover:text-emerald-700 transition-colors block truncate">
+                                  {sub}
+                                </span>
+                              </div>
+
+                              <div
+                                className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                                  isSelected
+                                    ? `${cfg.color.bg} border-transparent text-white`
+                                    : "border-slate-300 bg-white"
+                                }`}
+                              >
+                                {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Custom Input Option in Footer */}
+            <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0 gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const custom = prompt(
+                      "Eigene Spielphase oder Unterphase eingeben:",
+                      !multiple ? value : ""
+                    );
+                    if (custom !== null && custom.trim()) {
+                      handleAddCustom(custom.trim());
+                    }
+                  }}
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+                >
+                  + Eigene Unterphase eingeben
+                </button>
+              </div>
+              {multiple ? (
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  <span>Fertig ({currentValues.length})</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                >
+                  Fertig
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

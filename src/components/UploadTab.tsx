@@ -101,7 +101,7 @@ export function UploadTab() {
 
     try {
       await saveExercise({
-        name, trainer, goal: goals, type, players, phase, principle: principles, methods, procedure, variations, coaching, image, isHidden
+        name, trainer, goal: goals, type, players, phase, gamePhase: phase, principle: principles, methods, procedure, variations, coaching, image, isHidden
       });
 
       // Reset form

@@ -10,15 +10,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
 import { SketchModal } from "./designer/SketchModal";
-import { GamePhaseSelect } from "./GamePhaseSelect";
+import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
-import { parseGamePhase, GAME_PHASES_DATA } from "../lib/gamePhases";
+import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../lib/gamePhases";
+import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { SessionDetailModal } from "./SessionDetailModal";
+import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -463,14 +465,18 @@ export function SessionsTab({
 
   // Exercise selection state
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
+  const [previewExerciseForDialog, setPreviewExerciseForDialog] = useState<Exercise | null>(null);
+  const [modalActiveTab, setModalActiveTab] = useState<"recommended" | "all">("recommended");
+  const [recommendedQuickFilter, setRecommendedQuickFilter] = useState<string | null>(null);
   const [splitTarget, setSplitTarget] = useState<{ index: number, splitIdx: number } | null>(null);
   const [exerciseSearch, setExerciseSearch] = useState("");
+  const [exerciseFilterGamePhases, setExerciseFilterGamePhases] = useState<string[]>([]);
   const [exerciseFilterCategory, setExerciseFilterCategory] = useState<string>("all");
   const [exerciseFilterPhase, setExerciseFilterPhase] = useState<string>("all");
   const [exerciseFilterGoal, setExerciseFilterGoal] = useState<string>("all");
   const [exerciseFilterType, setExerciseFilterType] = useState<string>("all");
   const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<string>("all");
-  const [exerciseFilterPrinciple, setExerciseFilterPrinciple] = useState<string>("all");
+  const [exerciseFilterPrinciples, setExerciseFilterPrinciples] = useState<string[]>([]);
 
   const [editId, setEditId] = useState<string | null>(() => {
     try {
@@ -820,7 +826,7 @@ export function SessionsTab({
 
   const performSave = async (teamPasswordToSave?: string) => {
     try {
-      if (team && !teams.find(t => t.name === team)) {
+      if (!editId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
         await saveTeam({ name: team, password: teamPasswordToSave });
       }
 
@@ -975,7 +981,7 @@ export function SessionsTab({
       return;
     }
 
-    if (team && !teams.find(t => t.name === team)) {
+    if (!editId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
       setNewTeamPassword("");
       setIsNewTeamPasswordModalOpen(true);
       return;
@@ -1107,18 +1113,20 @@ export function SessionsTab({
       ex.name.toLowerCase().includes(searchLower) ||
       (Array.isArray(ex.goal) ? ex.goal.join(" ") : ex.goal).toLowerCase().includes(searchLower) ||
       ex.phase.toLowerCase().includes(searchLower) ||
+      (ex.gamePhase || "").toLowerCase().includes(searchLower) ||
       ex.type.toLowerCase().includes(searchLower) ||
       (Array.isArray(ex.principle) ? ex.principle.join(" ") : ex.principle).toLowerCase().includes(searchLower) ||
       (getTrainerName(ex).toLowerCase().includes(searchLower))
     );
+    const matchesGamePhase = matchesExerciseGamePhase(ex, exerciseFilterGamePhases);
     const matchesCategory = exerciseFilterCategory && exerciseFilterCategory !== "all" ? (ex as any).category?.trim() === exerciseFilterCategory : true;
     const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase?.trim() === exerciseFilterPhase : true;
     const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? (Array.isArray(ex.goal) ? ex.goal.includes(exerciseFilterGoal) : ex.goal?.trim() === exerciseFilterGoal) : true;
     const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type?.trim() === exerciseFilterType : true;
     const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players?.trim() === exerciseFilterPlayers : true;
-    const matchesPrinciple = exerciseFilterPrinciple && exerciseFilterPrinciple !== "all" ? (Array.isArray(ex.principle) ? ex.principle.includes(exerciseFilterPrinciple) : ex.principle?.trim() === exerciseFilterPrinciple) : true;
+    const matchesPrinciple = matchesExercisePrinciple(ex.principle, exerciseFilterPrinciples);
 
-    return matchesSearch && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
+    return matchesSearch && matchesGamePhase && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
   });
 
   const uniqueCategories = Array.from(new Set(exercises.map(e => (e as any).category?.trim()).filter(Boolean))) as string[];
@@ -1127,6 +1135,181 @@ export function SessionsTab({
   const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean))) as string[];
   const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean))) as string[];
   const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[];
+
+  const isExerciseSelected = (id: string) => {
+    return selectedExerciseIds.some(item => Array.isArray(item) ? item.includes(id) : item === id);
+  };
+
+  const handleToggleExercise = (ex: Exercise) => {
+    if (splitTarget) {
+      setSelectedExerciseIds(prev => {
+        const newIds = [...prev];
+        const split = [...(newIds[splitTarget.index] as string[])];
+        split[splitTarget.splitIdx] = ex.id;
+        newIds[splitTarget.index] = split;
+        return newIds;
+      });
+      setSplitTarget(null);
+      setIsExerciseModalOpen(false);
+    } else {
+      const alreadySelected = isExerciseSelected(ex.id);
+      if (alreadySelected) {
+        setSelectedExerciseIds(prev => prev.map(item => {
+          if (Array.isArray(item)) return item.map(id => id === ex.id ? "" : id);
+          return item;
+        }).filter(item => item !== ex.id));
+      } else {
+        setSelectedExerciseIds(prev => [...prev, ex.id]);
+      }
+    }
+  };
+
+  interface ScoredExerciseMatch {
+    exercise: Exercise;
+    score: number;
+    reasons: { label: string; text: string; color: string }[];
+  }
+
+  const { scoredRecommendedExercises, hasActiveSessionCriteria } = useMemo(() => {
+    const rawGamePhase = (gamePhase || "").trim().toLowerCase();
+    const rawPrinciple = (principle || "").trim().toLowerCase();
+    const rawGoal = (learningGoal || weeklyGoal || "").trim().toLowerCase();
+    const rawDay = (dayFunction || "").trim().toLowerCase();
+    const quick = (recommendedQuickFilter || "").trim().toLowerCase();
+
+    const hasCriteria = Boolean(rawGamePhase || rawPrinciple || rawGoal || rawDay || exerciseFilterGamePhases.length > 0 || exerciseFilterPrinciples.length > 0);
+
+    const parsedSessionPhase = gamePhase ? parseGamePhase(gamePhase) : null;
+    const sessionMainPhase = (parsedSessionPhase?.mainPhase || "").toLowerCase();
+    const sessionSubPhases = (parsedSessionPhase?.subPhases || []).map(s => s.toLowerCase());
+
+    const scoredList: ScoredExerciseMatch[] = [];
+
+    exercises.forEach(ex => {
+      if (exerciseFilterGamePhases.length > 0 && !matchesExerciseGamePhase(ex, exerciseFilterGamePhases)) {
+        return;
+      }
+      if (exerciseFilterPrinciples.length > 0 && !matchesExercisePrinciple(ex.principle, exerciseFilterPrinciples)) {
+        return;
+      }
+      let score = 0;
+      const reasons: { label: string; text: string; color: string }[] = [];
+
+      const exName = (ex.name || "").toLowerCase();
+      const exPhase = (ex.phase || "").toLowerCase();
+      const exGamePhase = (ex.gamePhase || "").toLowerCase();
+      const exGoals = (Array.isArray(ex.goal) ? ex.goal.join(" ") : (ex.goal || "")).toLowerCase();
+      const exPrinciples = (Array.isArray(ex.principle) ? ex.principle.join(" ") : (ex.principle || "")).toLowerCase();
+      const exType = (ex.type || "").toLowerCase();
+
+      // Quick filter
+      if (quick) {
+        if (quick.includes("offensiv") && (exGamePhase.includes("offensiv") || exGoals.includes("angriff") || exGoals.includes("tor") || exGoals.includes("aufbau") || exPhase.includes("hauptteil"))) {
+          score += 45;
+          reasons.push({ label: "Schwerpunkt", text: "Offensiv / Ballbesitz", color: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+        } else if (quick.includes("defensiv") && (exGamePhase.includes("defensiv") || exGoals.includes("verteidig") || exGoals.includes("press") || exGoals.includes("kompakt"))) {
+          score += 45;
+          reasons.push({ label: "Schwerpunkt", text: "Defensiv / Gegen den Ball", color: "bg-blue-100 text-blue-800 border-blue-300" });
+        } else if (quick.includes("umschalt") && (exGamePhase.includes("umschalt") || exGoals.includes("konter") || exGoals.includes("gegenpress") || exName.includes("umschalt"))) {
+          score += 45;
+          reasons.push({ label: "Schwerpunkt", text: "Umschaltspiel", color: "bg-amber-100 text-amber-800 border-amber-300" });
+        } else if (quick.includes("torschuss") && (exType.includes("torschuss") || exGoals.includes("torschuss") || exGoals.includes("abschluss") || exName.includes("torschuss"))) {
+          score += 45;
+          reasons.push({ label: "Schwerpunkt", text: "Torschuss & Abschluss", color: "bg-rose-100 text-rose-800 border-rose-300" });
+        } else if (quick.includes("pass") && (exType.includes("pass") || exGoals.includes("pass") || exGoals.includes("kombination") || exName.includes("pass"))) {
+          score += 45;
+          reasons.push({ label: "Schwerpunkt", text: "Passspiel & Kombination", color: "bg-teal-100 text-teal-800 border-teal-300" });
+        } else if (quick.includes("spielform") && (exType.includes("spielform") || exName.includes("spiel") || exPhase.includes("hauptteil") || (ex as any).category === "spielen")) {
+          score += 45;
+          reasons.push({ label: "Schwerpunkt", text: "Spielform", color: "bg-purple-100 text-purple-800 border-purple-300" });
+        }
+      }
+
+      // 1. Game Phase Match
+      if (rawGamePhase) {
+        if (exGamePhase && (exGamePhase.includes(rawGamePhase) || rawGamePhase.includes(exGamePhase))) {
+          score += 50;
+          reasons.push({ label: "Spielphase", text: ex.gamePhase || gamePhase, color: "bg-emerald-100 text-emerald-800 border-emerald-200" });
+        } else if (sessionMainPhase && exGamePhase.includes(sessionMainPhase)) {
+          score += 35;
+          reasons.push({ label: "Spielphase", text: parsedSessionPhase?.mainPhase || "Phase", color: "bg-emerald-50 text-emerald-800 border-emerald-200" });
+        } else {
+          const matchedSub = sessionSubPhases.find(sub => sub.length > 3 && (exGamePhase.includes(sub) || exGoals.includes(sub) || exPrinciples.includes(sub)));
+          if (matchedSub) {
+            score += 25;
+            reasons.push({ label: "Unterphase", text: matchedSub, color: "bg-emerald-50 text-emerald-800 border-emerald-200" });
+          }
+        }
+      }
+
+      // 2. Principle Match
+      if (rawPrinciple) {
+        const principleKeywords = rawPrinciple.split(/[,;\n/]+/).map(p => p.trim()).filter(p => p.length > 2);
+        const matched = principleKeywords.find(pk => exPrinciples.includes(pk) || exGoals.includes(pk) || exName.includes(pk));
+        if (matched) {
+          score += 35;
+          reasons.push({ label: "Prinzip", text: matched, color: "bg-amber-100 text-amber-800 border-amber-200" });
+        }
+      }
+
+      // 3. Goal Match
+      if (rawGoal) {
+        const goalWords = rawGoal.split(/\s+/).map(w => w.replace(/[^\w]/g, "")).filter(w => w.length > 3);
+        const matchedWord = goalWords.find(w => exGoals.includes(w) || exName.includes(w));
+        if (matchedWord) {
+          score += 25;
+          reasons.push({ label: "Ziel", text: matchedWord, color: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+        }
+      }
+
+      // 4. Periodization Day Match
+      if (rawDay) {
+        if (rawDay.includes("md-4") || rawDay.includes("kraft")) {
+          if (exType.includes("1v1") || exType.includes("zweikampf") || exName.includes("1v1") || exGoals.includes("zweikampf")) {
+            score += 25;
+            reasons.push({ label: "Periodisierung", text: `${dayFunction} (Kraft / 1v1)`, color: "bg-purple-100 text-purple-800 border-purple-200" });
+          }
+        } else if (rawDay.includes("md-3") || rawDay.includes("ausdauer") || rawDay.includes("groß")) {
+          if (exType.includes("spielform") || exPhase.includes("hauptteil") || (ex as any).category === "spielen") {
+            score += 25;
+            reasons.push({ label: "Periodisierung", text: `${dayFunction} (Belastung / Spielform)`, color: "bg-purple-100 text-purple-800 border-purple-200" });
+          }
+        } else if (rawDay.includes("md-2") || rawDay.includes("schnelligkeit") || rawDay.includes("taktik")) {
+          if (exGamePhase.includes("umschalt") || exGoals.includes("konter") || exGoals.includes("schnelligkeit") || exType.includes("umschalt")) {
+            score += 25;
+            reasons.push({ label: "Periodisierung", text: `${dayFunction} (Schnelligkeit / Taktik)`, color: "bg-purple-100 text-purple-800 border-purple-200" });
+          }
+        } else if (rawDay.includes("md-1") || rawDay.includes("aktivierung") || rawDay.includes("standard")) {
+          if (exType.includes("torschuss") || exGoals.includes("standard") || exName.includes("torschuss") || exName.includes("rondo") || exPhase.includes("aufwärmen")) {
+            score += 25;
+            reasons.push({ label: "Periodisierung", text: `${dayFunction} (Abschluss & Spritzigkeit)`, color: "bg-purple-100 text-purple-800 border-purple-200" });
+          }
+        }
+      }
+
+      // Search filter within recommendations
+      if (exerciseSearch.trim()) {
+        const s = exerciseSearch.toLowerCase();
+        const matchesSearch = exName.includes(s) || exGoals.includes(s) || exPrinciples.includes(s) || exPhase.includes(s);
+        if (matchesSearch) {
+          score += 15;
+        } else {
+          score = 0; // Filtered out
+        }
+      }
+
+      if (score > 0) {
+        scoredList.push({ exercise: ex, score, reasons });
+      }
+    });
+
+    scoredList.sort((a, b) => b.score - a.score);
+
+    return {
+      scoredRecommendedExercises: scoredList,
+      hasActiveSessionCriteria: hasCriteria
+    };
+  }, [exercises, gamePhase, principle, learningGoal, weeklyGoal, dayFunction, recommendedQuickFilter, exerciseSearch, exerciseFilterGamePhases, exerciseFilterPrinciples]);
 
   const [filterTeams, setFilterTeams] = useState<string[]>(() => {
     try {
@@ -1815,6 +1998,7 @@ export function SessionsTab({
                   Spielphase & Unterphasen
                 </Label>
                 <GamePhaseSelect
+                  multiple
                   value={gamePhase}
                   onChange={setGamePhase}
                   placeholder="Spielphase & Unterphasen wählen..."
@@ -1827,6 +2011,7 @@ export function SessionsTab({
                   Prinzipien (4 Spielphasen)
                 </Label>
                 <PrincipleSelect
+                  multiple
                   value={principle}
                   onChange={setPrinciple}
                   placeholder="Taktische Prinzipien nach Spielphasen wählen..."
@@ -2199,143 +2384,625 @@ export function SessionsTab({
                     <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
                       <Plus size={14} /> Übung hinzufügen
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] h-[90vh] max-h-[90vh] flex flex-col overflow-hidden">
-                      <DialogHeader className="shrink-0">
-                        <DialogTitle>Übung auswählen</DialogTitle>
-                      </DialogHeader>
-                    <div className="flex flex-col gap-3 mb-4 shrink-0">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-                        <Input
-                          placeholder="Übungen durchsuchen..."
-                          value={exerciseSearch}
-                          onChange={(e) => setExerciseSearch(e.target.value)}
-                          className="pl-9"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                        <select
-                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          value={exerciseFilterCategory}
-                          onChange={(e) => setExerciseFilterCategory(e.target.value)}
-                        >
-                          <option value="all">Alle Kategorien</option>
-                          {uniqueCategories.map(cat => (
-                            <option key={cat} value={cat}>{cat}</option>
-                          ))}
-                        </select>
-                        <select
-                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          value={exerciseFilterPhase}
-                          onChange={(e) => setExerciseFilterPhase(e.target.value)}
-                        >
-                          <option value="all">Alle Phasen</option>
-                          {uniquePhases.map(phase => (
-                            <option key={phase} value={phase}>{phase}</option>
-                          ))}
-                        </select>
-                        <select
-                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          value={exerciseFilterGoal}
-                          onChange={(e) => setExerciseFilterGoal(e.target.value)}
-                        >
-                          <option value="all">Alle Ziele</option>
-                          {uniqueGoals.map(goal => (
-                            <option key={goal} value={goal}>{goal}</option>
-                          ))}
-                        </select>
-                        <select
-                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          value={exerciseFilterType}
-                          onChange={(e) => setExerciseFilterType(e.target.value)}
-                        >
-                          <option value="all">Alle Typen</option>
-                          {uniqueTypes.map(type => (
-                            <option key={type} value={type}>{type}</option>
-                          ))}
-                        </select>
-                        <select
-                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          value={exerciseFilterPlayers}
-                          onChange={(e) => setExerciseFilterPlayers(e.target.value)}
-                        >
-                          <option value="all">Alle Spieleranzahlen</option>
-                          {uniquePlayers.map(players => (
-                            <option key={players} value={players}>{players}</option>
-                          ))}
-                        </select>
-                        <select
-                          className="px-3 py-2 border border-slate-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          value={exerciseFilterPrinciple}
-                          onChange={(e) => setExerciseFilterPrinciple(e.target.value)}
-                        >
-                          <option value="all">Alle Prinzipien</option>
-                          {uniquePrinciples.map(principle => (
-                            <option key={principle} value={principle}>{principle}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <ScrollArea className="flex-1 -mx-6 px-6 overflow-y-auto">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
-                        {filteredExercises.map(ex => {
-                          const isSelected = splitTarget
-                            ? false
-                            : selectedExerciseIds.some(item => Array.isArray(item) ? item.includes(ex.id) : item === ex.id);
+                    <DialogContent className="sm:max-w-[94vw] md:max-w-[90vw] lg:max-w-[85vw] xl:max-w-6xl w-[95vw] h-[92vh] max-h-[92vh] flex flex-col overflow-hidden p-0 rounded-2xl">
+                      {/* Header */}
+                      <div className="p-4 sm:p-5 border-b border-slate-100 bg-white shrink-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <DialogTitle className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                              Übung zur Einheit hinzufügen
+                              {splitTarget && (
+                                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-semibold">
+                                  Gruppe {splitTarget.splitIdx + 1}
+                                </span>
+                              )}
+                            </DialogTitle>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Nutze smarte Empfehlungen passend zu deiner Einheit oder wähle aus deiner gesamten Sammlung.
+                            </p>
+                          </div>
 
-                          return (
-                          <div
-                            key={ex.id}
-                            className={`border rounded-lg p-3 cursor-pointer transition-all flex gap-3 ${isSelected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-emerald-300'}`}
-                            onClick={() => {
-                              if (splitTarget) {
-                                setSelectedExerciseIds(prev => {
-                                  const newIds = [...prev];
-                                  const split = [...(newIds[splitTarget.index] as string[])];
-                                  split[splitTarget.splitIdx] = ex.id;
-                                  newIds[splitTarget.index] = split;
-                                  return newIds;
-                                });
-                                setSplitTarget(null);
-                                setIsExerciseModalOpen(false);
-                              } else {
-                                if (isSelected) {
-                                  setSelectedExerciseIds(prev => prev.map(item => {
-                                    if (Array.isArray(item)) return item.map(id => id === ex.id ? "" : id);
-                                    return item;
-                                  }).filter(item => item !== ex.id));
-                                } else {
-                                  setSelectedExerciseIds(prev => [...prev, ex.id]);
-                                }
-                              }
-                            }}
-                          >
-                            <div className="w-16 h-16 rounded bg-white border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                              <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <h4 className="font-semibold text-sm text-slate-900 line-clamp-1">{ex.name}</h4>
-                                {ex.isHidden && (
-                                  <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Versteckt</span>
-                                )}
+                          {/* Tabs */}
+                          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto">
+                            <button
+                              type="button"
+                              onClick={() => setModalActiveTab("recommended")}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                modalActiveTab === "recommended"
+                                  ? "bg-white text-emerald-700 shadow-xs border border-slate-200/60"
+                                  : "text-slate-600 hover:text-slate-900"
+                              }`}
+                            >
+                              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                              <span>Smarte Empfehlungen</span>
+                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${modalActiveTab === "recommended" ? "bg-emerald-100 text-emerald-800 font-extrabold" : "bg-slate-200 text-slate-600"}`}>
+                                {scoredRecommendedExercises.length}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setModalActiveTab("all")}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                modalActiveTab === "all"
+                                  ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+                                  : "text-slate-600 hover:text-slate-900"
+                              }`}
+                            >
+                              <span>Alle Übungen</span>
+                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${modalActiveTab === "all" ? "bg-slate-900 text-white font-extrabold" : "bg-slate-200 text-slate-600"}`}>
+                                {filteredExercises.length}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Search & Context Controls */}
+                        <div className="mt-3 flex flex-col gap-2">
+                          <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                            <Input
+                              placeholder="Übungen durchsuchen (Name, Ziel, Trainer, Phase...)..."
+                              value={exerciseSearch}
+                              onChange={(e) => setExerciseSearch(e.target.value)}
+                              className="pl-9 h-9 text-sm bg-slate-50 border-slate-200 rounded-xl"
+                            />
+                            {exerciseSearch && (
+                              <button
+                                type="button"
+                                onClick={() => setExerciseSearch("")}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {modalActiveTab === "recommended" ? (
+                            <div className="flex flex-col gap-2 pt-1">
+                              {hasActiveSessionCriteria && (
+                                <div className="flex flex-wrap items-center gap-2 text-xs bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3 py-2">
+                                  <span className="font-bold text-emerald-900 flex items-center gap-1 shrink-0">
+                                    <Target className="w-3.5 h-3.5 text-emerald-600" />
+                                    Fokus dieser Einheit:
+                                  </span>
+                                  {gamePhase && (
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                      <span className="text-emerald-500 font-bold">Phase:</span> {gamePhase}
+                                    </span>
+                                  )}
+                                  {principle && (
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                      <span className="text-emerald-500 font-bold">Prinzip:</span> {principle}
+                                    </span>
+                                  )}
+                                  {(learningGoal || weeklyGoal) && (
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                      <span className="text-emerald-500 font-bold">Ziel:</span> {learningGoal || weeklyGoal}
+                                    </span>
+                                  )}
+                                  {dayFunction && (
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                      <span className="text-purple-600 font-bold">Tag:</span> {dayFunction}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                               {/* Quick inspiration chips */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                                  <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap flex items-center gap-1">
+                                    <Flame className="w-3 h-3 text-amber-500" />
+                                    Schnell-Filter:
+                                  </span>
+                                  {[
+                                    { id: "offensiv", label: "⚽ Offensiv / Aufbau" },
+                                    { id: "defensiv", label: "🛡️ Defensiv / Pressing" },
+                                    { id: "umschalt", label: "⚡ Umschalten" },
+                                    { id: "torschuss", label: "🎯 Torschuss & Abschluss" },
+                                    { id: "pass", label: "👟 Passspiel & Kombination" },
+                                    { id: "spielform", label: "🏃 Spielformen" }
+                                  ].map(chip => {
+                                    const isActive = recommendedQuickFilter === chip.id;
+                                    return (
+                                      <button
+                                        key={chip.id}
+                                        type="button"
+                                        onClick={() => setRecommendedQuickFilter(isActive ? null : chip.id)}
+                                        className={`px-2.5 py-1 rounded-lg font-medium whitespace-nowrap text-[11px] transition-all cursor-pointer ${
+                                          isActive
+                                            ? "bg-emerald-600 text-white shadow-xs font-bold"
+                                            : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/60"
+                                        }`}
+                                      >
+                                        {chip.label}
+                                      </button>
+                                    );
+                                  })}
+                                  {recommendedQuickFilter && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setRecommendedQuickFilter(null)}
+                                      className="text-[10px] text-slate-500 hover:text-slate-700 underline ml-1 cursor-pointer whitespace-nowrap"
+                                    >
+                                      Filter zurücksetzen
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 min-w-[200px] max-w-[320px]">
+                                  <label className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">⚽ Spielphase(n):</label>
+                                  <GamePhaseSelect
+                                    multiple
+                                    selectedValues={exerciseFilterGamePhases}
+                                    onValuesChange={setExerciseFilterGamePhases}
+                                    placeholder="Alle Spielphasen"
+                                    variant="compact"
+                                    className="border-slate-200 text-xs py-0.5 min-h-[30px]"
+                                  />
+                                </div>
+
+                                <div className="flex items-center gap-1.5 min-w-[200px] max-w-[320px]">
+                                  <label className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">🎯 Prinzip(ien):</label>
+                                  <PrincipleSelect
+                                    multiple
+                                    selectedValues={exerciseFilterPrinciples}
+                                    onValuesChange={setExerciseFilterPrinciples}
+                                    placeholder="Alle Prinzipien"
+                                    variant="compact"
+                                    className="border-slate-200 text-xs py-0.5 min-h-[30px]"
+                                  />
+                                </div>
                               </div>
-                              <p className="text-xs text-slate-500 mt-1 line-clamp-1">
-                                {Array.isArray(ex.goal) ? ex.goal.join(", ") : ex.goal} • {getTrainerName(ex)}
-                              </p>
-                              {isSelected && (
-                                <span className="inline-block mt-1 text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Ausgewählt</span>
+                            </div>
+                          ) : (
+                            /* Filters for All Exercises Tab */
+                            <div className="space-y-1.5">
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 pt-1">
+                                <div className="col-span-2 sm:col-span-1">
+                                  <GamePhaseSelect
+                                    multiple
+                                    selectedValues={exerciseFilterGamePhases}
+                                    onValuesChange={setExerciseFilterGamePhases}
+                                    placeholder="⚽ Alle Spielphasen"
+                                    variant="compact"
+                                    className="border-slate-200 text-xs py-1 min-h-[34px]"
+                                  />
+                                </div>
+                                <select
+                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  value={exerciseFilterCategory}
+                                  onChange={(e) => setExerciseFilterCategory(e.target.value)}
+                                >
+                                  <option value="all">Alle Kategorien</option>
+                                  {uniqueCategories.map(cat => (
+                                    <option key={cat} value={cat}>{cat}</option>
+                                  ))}
+                                </select>
+                                <select
+                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  value={exerciseFilterPhase}
+                                  onChange={(e) => setExerciseFilterPhase(e.target.value)}
+                                >
+                                  <option value="all">Alle Phasen</option>
+                                  {uniquePhases.map(phase => (
+                                    <option key={phase} value={phase}>{phase}</option>
+                                  ))}
+                                </select>
+                                <select
+                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  value={exerciseFilterGoal}
+                                  onChange={(e) => setExerciseFilterGoal(e.target.value)}
+                                >
+                                  <option value="all">Alle Ziele</option>
+                                  {uniqueGoals.map(goal => (
+                                    <option key={goal} value={goal}>{goal}</option>
+                                  ))}
+                                </select>
+                                <select
+                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  value={exerciseFilterType}
+                                  onChange={(e) => setExerciseFilterType(e.target.value)}
+                                >
+                                  <option value="all">Alle Typen</option>
+                                  {uniqueTypes.map(type => (
+                                    <option key={type} value={type}>{type}</option>
+                                  ))}
+                                </select>
+                                <select
+                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  value={exerciseFilterPlayers}
+                                  onChange={(e) => setExerciseFilterPlayers(e.target.value)}
+                                >
+                                  <option value="all">Alle Spieleranzahlen</option>
+                                  {uniquePlayers.map(players => (
+                                    <option key={players} value={players}>{players}</option>
+                                  ))}
+                                </select>
+                                <div className="col-span-2 sm:col-span-1">
+                                  <PrincipleSelect
+                                    multiple
+                                    selectedValues={exerciseFilterPrinciples}
+                                    onValuesChange={setExerciseFilterPrinciples}
+                                    placeholder="Alle Prinzipien"
+                                    variant="compact"
+                                    className="border-slate-200 text-xs py-1 min-h-[34px]"
+                                  />
+                                </div>
+                              </div>
+
+                              {(exerciseFilterGamePhases.length > 0 || exerciseFilterCategory !== "all" || exerciseFilterPhase !== "all" || exerciseFilterGoal !== "all" || exerciseFilterType !== "all" || exerciseFilterPlayers !== "all" || exerciseFilterPrinciples.length > 0) && (
+                                <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                                  {exerciseFilterGamePhases.length > 0 && exerciseFilterGamePhases.map((phaseItem) => {
+                                    const info = resolvePhaseInfo(phaseItem);
+                                    const label = info?.subPhase || phaseItem.replace(/^.*:\s*/, "");
+                                    const badgeClass = info?.config?.color?.badgePill || "bg-emerald-100 text-emerald-800 border-emerald-200";
+                                    return (
+                                      <span
+                                        key={phaseItem}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-semibold border ${badgeClass}`}
+                                      >
+                                        <span>⚽</span>
+                                        {info?.config ? `${info.config.shortLabel}: ` : ""}{label}
+                                        <button
+                                          type="button"
+                                          onClick={() => setExerciseFilterGamePhases((prev) => prev.filter((item) => item !== phaseItem))}
+                                          className="hover:opacity-75 p-0.5 cursor-pointer"
+                                        >
+                                          <X className="w-3 h-3" />
+                                        </button>
+                                      </span>
+                                    );
+                                  })}
+                                  {exerciseFilterPrinciples.length > 0 && exerciseFilterPrinciples.map((p) => {
+                                    const grp = getPrincipleGroup(p);
+                                    return (
+                                      <span
+                                        key={p}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-semibold border ${
+                                          grp ? grp.badgeColor : "bg-blue-100 text-blue-800 border-blue-200"
+                                        }`}
+                                      >
+                                        <span>🎯</span>
+                                        {grp ? `${grp.shortPhase}: ` : ""}{p}
+                                        <button
+                                          type="button"
+                                          onClick={() => setExerciseFilterPrinciples((prev) => prev.filter((item) => item !== p))}
+                                          className="hover:opacity-75 p-0.5 cursor-pointer"
+                                        >
+                                          <X className="w-3 h-3" />
+                                        </button>
+                                      </span>
+                                    );
+                                  })}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExerciseFilterGamePhases([]);
+                                      setExerciseFilterCategory("all");
+                                      setExerciseFilterPhase("all");
+                                      setExerciseFilterGoal("all");
+                                      setExerciseFilterType("all");
+                                      setExerciseFilterPlayers("all");
+                                      setExerciseFilterPrinciples([]);
+                                      setExerciseSearch("");
+                                    }}
+                                    className="text-xs text-slate-500 hover:text-slate-800 underline ml-auto cursor-pointer"
+                                  >
+                                    Alle Filter zurücksetzen
+                                  </button>
+                                </div>
                               )}
                             </div>
-                          </div>
-                        )})}
+                          )}
+                        </div>
                       </div>
-                    </ScrollArea>
-                    <DialogFooter className="pt-4 border-t">
-                      <Button onClick={() => setIsExerciseModalOpen(false)}>Fertig</Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+
+                      {/* Exercises Grid */}
+                      <ScrollArea className="flex-1 p-4 sm:p-5 overflow-y-auto bg-slate-50/50">
+                        {modalActiveTab === "recommended" ? (
+                          scoredRecommendedExercises.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center p-8 bg-white border border-slate-200 rounded-2xl text-center max-w-md mx-auto my-6">
+                              <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mb-3">
+                                <Sparkles className="w-6 h-6 text-amber-500" />
+                              </div>
+                              <h4 className="font-bold text-slate-800 text-base mb-1">Keine direkten Treffer gefunden</h4>
+                              <p className="text-xs text-slate-500 mb-4">
+                                Wähle oben einen der Schnell-Filter aus (z.B. Offensiv, Defensiv, Torschuss) oder wechsle zu "Alle Übungen".
+                              </p>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setModalActiveTab("all")}
+                                className="rounded-xl font-semibold cursor-pointer"
+                              >
+                                Alle {filteredExercises.length} Übungen durchsuchen
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 pb-4">
+                              {scoredRecommendedExercises.map(({ exercise: ex, reasons }) => {
+                                const isSelected = splitTarget
+                                  ? false
+                                  : isExerciseSelected(ex.id);
+                                const imgUrl = (ex.frames && ex.frames.length > 0)
+                                  ? (ex.frames[0].imageCropped || ex.frames[0].image)
+                                  : (ex.imageCropped || ex.image);
+
+                                return (
+                                  <div
+                                    key={ex.id}
+                                    className={`group relative border rounded-2xl p-3.5 transition-all flex flex-col justify-between gap-3 bg-white ${
+                                      isSelected
+                                        ? 'border-emerald-500 bg-emerald-50/40 shadow-xs ring-1 ring-emerald-500/20'
+                                        : 'border-slate-200 hover:border-emerald-300 hover:shadow-xs'
+                                    }`}
+                                  >
+                                    <div className="flex gap-3 items-start">
+                                      <div
+                                        className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group/thumb shadow-2xs"
+                                        onClick={() => setPreviewExerciseForDialog(ex)}
+                                        title="Klicken für Vorschau"
+                                      >
+                                        <img
+                                          src={imgUrl}
+                                          alt={ex.name}
+                                          className="max-w-full max-h-full object-contain p-1 transition-transform group-hover/thumb:scale-105"
+                                        />
+                                        <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                          <Eye className="w-5 h-5 drop-shadow" />
+                                        </div>
+                                      </div>
+
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-start justify-between gap-1.5">
+                                          <div className="min-w-0">
+                                            <h4 className="font-bold text-sm text-slate-900 leading-snug line-clamp-1 group-hover:text-emerald-700 transition-colors">
+                                              {ex.name}
+                                            </h4>
+                                            <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                                              {Array.isArray(ex.goal) ? ex.goal.join(", ") : ex.goal}
+                                            </p>
+                                          </div>
+                                          {ex.isHidden && (
+                                            <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold uppercase shrink-0">
+                                              Versteckt
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        {reasons && reasons.length > 0 && (
+                                          <div className="flex flex-wrap gap-1 mt-2">
+                                            {reasons.slice(0, 2).map((r, i) => (
+                                              <span
+                                                key={i}
+                                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border flex items-center gap-1 ${r.color}`}
+                                              >
+                                                <Sparkles className="w-2.5 h-2.5 shrink-0 text-amber-600" />
+                                                <span className="truncate max-w-[130px]">{r.text}</span>
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] text-slate-500">
+                                          {ex.gamePhase ? (
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium truncate max-w-[120px]">
+                                              {ex.gamePhase}
+                                            </span>
+                                          ) : ex.phase ? (
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                                              {ex.phase}
+                                            </span>
+                                          ) : null}
+                                          {ex.type && (
+                                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                                              {ex.type}
+                                            </span>
+                                          )}
+                                          <span className="text-slate-400">• {getTrainerName(ex)}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 mt-1">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setPreviewExerciseForDialog(ex);
+                                        }}
+                                        className="h-7 px-2 text-[11px] font-semibold text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg flex items-center gap-1.5 cursor-pointer"
+                                        title="Übungsvorschau öffnen"
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                                        <span>Vorschau</span>
+                                      </Button>
+
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleToggleExercise(ex);
+                                        }}
+                                        className={`h-7 px-3 text-[11px] font-bold rounded-lg transition-all shadow-2xs cursor-pointer ${
+                                          isSelected
+                                            ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
+                                            : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                        }`}
+                                      >
+                                        {isSelected ? (
+                                          <>
+                                            <Check className="w-3 h-3 mr-1 text-amber-700" />
+                                            Entfernen
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Plus className="w-3 h-3 mr-1" />
+                                            {splitTarget ? "In Gruppe einsetzen" : "Hinzufügen"}
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )
+                        ) : (
+                          /* All Exercises Grid */
+                          filteredExercises.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center p-8 bg-white border border-slate-200 rounded-2xl text-center max-w-md mx-auto my-6">
+                              <h4 className="font-bold text-slate-800 text-base mb-1">Keine Übungen gefunden</h4>
+                              <p className="text-xs text-slate-500 mb-2">
+                                Bitte passe deine Such- oder Filterkriterien an.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 pb-4">
+                              {filteredExercises.map(ex => {
+                                const isSelected = splitTarget
+                                  ? false
+                                  : isExerciseSelected(ex.id);
+                                const imgUrl = (ex.frames && ex.frames.length > 0)
+                                  ? (ex.frames[0].imageCropped || ex.frames[0].image)
+                                  : (ex.imageCropped || ex.image);
+
+                                return (
+                                  <div
+                                    key={ex.id}
+                                    className={`group relative border rounded-2xl p-3.5 transition-all flex flex-col justify-between gap-3 bg-white ${
+                                      isSelected
+                                        ? 'border-emerald-500 bg-emerald-50/40 shadow-xs ring-1 ring-emerald-500/20'
+                                        : 'border-slate-200 hover:border-emerald-300 hover:shadow-xs'
+                                    }`}
+                                  >
+                                    <div className="flex gap-3 items-start">
+                                      <div
+                                        className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group/thumb shadow-2xs"
+                                        onClick={() => setPreviewExerciseForDialog(ex)}
+                                        title="Klicken für Vorschau"
+                                      >
+                                        <img
+                                          src={imgUrl}
+                                          alt={ex.name}
+                                          className="max-w-full max-h-full object-contain p-1 transition-transform group-hover/thumb:scale-105"
+                                        />
+                                        <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                          <Eye className="w-5 h-5 drop-shadow" />
+                                        </div>
+                                      </div>
+
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-start justify-between gap-1.5">
+                                          <div className="min-w-0">
+                                            <h4 className="font-bold text-sm text-slate-900 leading-snug line-clamp-1 group-hover:text-emerald-700 transition-colors">
+                                              {ex.name}
+                                            </h4>
+                                            <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                                              {Array.isArray(ex.goal) ? ex.goal.join(", ") : ex.goal}
+                                            </p>
+                                          </div>
+                                          {ex.isHidden && (
+                                            <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold uppercase shrink-0">
+                                              Versteckt
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] text-slate-500">
+                                          {ex.gamePhase ? (
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium truncate max-w-[120px]">
+                                              {ex.gamePhase}
+                                            </span>
+                                          ) : ex.phase ? (
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                                              {ex.phase}
+                                            </span>
+                                          ) : null}
+                                          {ex.type && (
+                                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                                              {ex.type}
+                                            </span>
+                                          )}
+                                          <span className="text-slate-400">• {getTrainerName(ex)}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 mt-1">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setPreviewExerciseForDialog(ex);
+                                        }}
+                                        className="h-7 px-2 text-[11px] font-semibold text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg flex items-center gap-1.5 cursor-pointer"
+                                        title="Übungsvorschau öffnen"
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                                        <span>Vorschau</span>
+                                      </Button>
+
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleToggleExercise(ex);
+                                        }}
+                                        className={`h-7 px-3 text-[11px] font-bold rounded-lg transition-all shadow-2xs cursor-pointer ${
+                                          isSelected
+                                            ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
+                                            : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                        }`}
+                                      >
+                                        {isSelected ? (
+                                          <>
+                                            <Check className="w-3 h-3 mr-1 text-amber-700" />
+                                            Entfernen
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Plus className="w-3 h-3 mr-1" />
+                                            {splitTarget ? "In Gruppe einsetzen" : "Hinzufügen"}
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )
+                        )}
+                      </ScrollArea>
+
+                      {/* Footer */}
+                      <DialogFooter className="p-3 sm:p-4 border-t bg-white shrink-0 flex sm:justify-between items-center gap-2">
+                        <div className="text-xs text-slate-500 hidden sm:block">
+                          {selectedExerciseIds.length} Übung{selectedExerciseIds.length === 1 ? "" : "en"} in dieser Einheit ausgewählt
+                        </div>
+                        <Button onClick={() => setIsExerciseModalOpen(false)} className="rounded-xl px-5 font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+                          Fertig
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+
+                  <ExercisePreviewDialog
+                    exercise={previewExerciseForDialog}
+                    isOpen={!!previewExerciseForDialog}
+                    onClose={() => setPreviewExerciseForDialog(null)}
+                    isSelected={previewExerciseForDialog ? isExerciseSelected(previewExerciseForDialog.id) : false}
+                    onToggleSelect={handleToggleExercise}
+                  />
                 </div>
               </div>
 

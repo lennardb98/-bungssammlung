@@ -3,7 +3,8 @@ import { useAuth } from "./AuthProvider";
 import { subscribeToPeriodizationPlans, subscribeToSessions, updateSession, subscribeToClubSettings, subscribeToExercises, savePeriodizationPlan, subscribeToTeams } from "@/lib/db";
 import { PeriodizationPlan, TrainingSession, MesoWeek, ClubSetting, Exercise, Team } from "@/types";
 import { findCurrentOrClosestWeekId, getCalculatedDateForDay, getISOWeekNumber, formatDateGerman } from "./PeriodizationTab";
-import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
+import { ReadOnlyWeeklyDramaturgyTable } from "./ReadOnlyWeeklyDramaturgyTable";
+import { SessionDetailModal } from "./SessionDetailModal";
 import { VereinsAdminCalendarView } from "./VereinsAdminCalendarView";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +86,9 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
   const [reflectionTakeaway, setReflectionTakeaway] = useState("");
   const [isSavingReflection, setIsSavingReflection] = useState(false);
   const [reflectionSavedSuccess, setReflectionSavedSuccess] = useState(false);
+
+  // Session detail modal state
+  const [selectedSessionForDetail, setSelectedSessionForDetail] = useState<TrainingSession | null>(null);
 
   // Subscriptions
   useEffect(() => {
@@ -526,34 +530,21 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           </div>
         </div>
 
-        {/* Cockpit Module E View */}
+        {/* Wochendramaturgie Nicht-bearbeitbare Tabelle */}
         {activePlan && currentWeek ? (
           <div className="w-full">
-            <NLZWeeklyPlanCockpit
+            <ReadOnlyWeeklyDramaturgyTable
               week={currentWeek}
               planTitle={activePlan.title}
               planTeam={activePlan.team || ""}
               planStartDate={activePlan.startDate}
-              planPhases={activePlan.phases || []}
-              allExercises={exercises}
+              planId={activePlan.id}
+              calculatedIsoKw={currentKW}
               allSessions={sessions}
-              allWeeks={activePlan.weeks || [currentWeek]}
-              initialSelectedModules={["moduleE"]}
-              isSharedView={true}
               onPlanSessionDirect={onPlanSessionDirect}
               onEditSessionDirect={onEditSessionDirect}
-              onSelectWeek={(wId) => setSelectedCockpitWeekId(wId)}
-              onUpdateWeek={async (weekId, updates) => {
-                if (!activePlan) return;
-                const updatedWeeks = (activePlan.weeks || []).map((w) =>
-                  w.id === weekId ? { ...w, ...updates } : w
-                );
-                await savePeriodizationPlan({
-                  ...activePlan,
-                  weeks: updatedWeeks,
-                  updatedAt: new Date().toISOString()
-                });
-              }}
+              onViewSession={(s) => setSelectedSessionForDetail(s)}
+              onOpenInPeriodizationTab={() => onNavigateTab("periodization")}
             />
           </div>
         ) : (
@@ -860,6 +851,21 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         </Card>
       </div>
       </>
+      )}
+
+      {/* Session Detail Modal for clicked sessions */}
+      {selectedSessionForDetail && (
+        <SessionDetailModal
+          session={selectedSessionForDetail}
+          isOpen={Boolean(selectedSessionForDetail)}
+          onClose={() => setSelectedSessionForDetail(null)}
+          onEditSession={(s) => {
+            setSelectedSessionForDetail(null);
+            onEditSessionDirect?.(s.id);
+          }}
+          exercises={exercises}
+          plans={plans}
+        />
       )}
 
     </div>

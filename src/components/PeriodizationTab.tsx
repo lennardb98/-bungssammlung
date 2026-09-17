@@ -745,7 +745,8 @@ const PLAN_PRESETS: PeriodizationPlan[] = [
 
 export function PeriodizationTab({
   onPlanSessionDirect,
-  onEditSessionDirect
+  onEditSessionDirect,
+  onUnsavedChangesChange
 }: {
   onPlanSessionDirect?: (prefill: {
     title: string;
@@ -780,6 +781,7 @@ export function PeriodizationTab({
     };
   }) => void;
   onEditSessionDirect?: (sessionId: string) => void;
+  onUnsavedChangesChange?: (dirty: boolean, saveFn?: () => Promise<void>) => void;
 }) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
 
@@ -816,6 +818,11 @@ export function PeriodizationTab({
     isDirtyRef.current = isDirty;
   }, [isDirty]);
   const [savingPlan, setSavingPlan] = useState(false);
+
+  // Unsaved changes confirmation modal before navigating to session planning or session editing
+  const [isUnsavedSessionModalOpen, setIsUnsavedSessionModalOpen] = useState(false);
+  const [pendingSessionPrefill, setPendingSessionPrefill] = useState<any>(null);
+  const [pendingEditSessionId, setPendingEditSessionId] = useState<string | null>(null);
 
   // CRUD & Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -1028,40 +1035,38 @@ export function PeriodizationTab({
 
     const initialNotes = day.notes || "";
 
-    if (onPlanSessionDirect) {
-      onPlanSessionDirect({
-        title: autoTitle,
-        date: computedDate,
-        team: teamVal,
-        gamePhase: day.gamePhase || week.gamePhase || "",
-        learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
-        principle: day.principle || week.principle || "",
-        dayFunction: day.dayFunction || "",
-        methodology: day.methodology || week.methodology || "",
-        intensity: day.intensity || "Medium",
-        cognitiveLoad: day.cognitiveLoad || "Mittel",
-        videoInput: day.videoInput || "",
-        coachTeam: day.coachTeam || "",
-        athletics: day.athletics || day.specialistInput || "",
-        goalkeeper: day.goalkeeper || "",
-        playerCount: day.playerCount || "",
-        pitch: day.pitch || "",
-        durationMinutes: day.durationMinutes || (day.type === "rest" ? 0 : 90),
-        athleticNotes: day.athletics || day.specialistInput || "",
-        goalkeeperNotes: day.goalkeeper || "",
-        notes: initialNotes,
-        weeklyGoal: (week as any).weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
-        periodizationLink: {
-          planId: activePlan?.id || "",
-          weekId: week.id,
-          dayId: day.id,
-          weekNumber: week.weekNumber,
-          calendarWeek: week.calendarWeek ? String(week.calendarWeek) : undefined,
-          dayName: day.dayName,
-          weeklyGoal: (week as any).weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
-        }
-      });
-    }
+    handlePlanSessionWithUnsavedCheck({
+      title: autoTitle,
+      date: computedDate,
+      team: teamVal,
+      gamePhase: day.gamePhase || week.gamePhase || "",
+      learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
+      principle: day.principle || week.principle || "",
+      dayFunction: day.dayFunction || "",
+      methodology: day.methodology || week.methodology || "",
+      intensity: day.intensity || "Medium",
+      cognitiveLoad: day.cognitiveLoad || "Mittel",
+      videoInput: day.videoInput || "",
+      coachTeam: day.coachTeam || "",
+      athletics: day.athletics || day.specialistInput || "",
+      goalkeeper: day.goalkeeper || "",
+      playerCount: day.playerCount || "",
+      pitch: day.pitch || "",
+      durationMinutes: day.durationMinutes || (day.type === "rest" ? 0 : 90),
+      athleticNotes: day.athletics || day.specialistInput || "",
+      goalkeeperNotes: day.goalkeeper || "",
+      notes: initialNotes,
+      weeklyGoal: (week as any).weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
+      periodizationLink: {
+        planId: activePlan?.id || "",
+        weekId: week.id,
+        dayId: day.id,
+        weekNumber: week.weekNumber,
+        calendarWeek: week.calendarWeek ? String(week.calendarWeek) : undefined,
+        dayName: day.dayName,
+        weeklyGoal: (week as any).weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
+      }
+    });
   };
 
 
@@ -1823,6 +1828,97 @@ export function PeriodizationTab({
     setIsDirty(false);
   };
 
+  // Inform parent container (e.g. App.tsx) about unsaved changes and provide save callback
+  useEffect(() => {
+    if (onUnsavedChangesChange) {
+      onUnsavedChangesChange(isDirty, handleSaveActivePlan);
+    }
+    return () => {
+      if (onUnsavedChangesChange) {
+        onUnsavedChangesChange(false);
+      }
+    };
+  }, [isDirty, activePlan, onUnsavedChangesChange]);
+
+  // Window beforeunload listener: warn coach if leaving or reloading the page while edits are unsaved
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "Du hast ungespeicherte Änderungen in deiner Periodisierung.";
+        return e.returnValue;
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isDirty]);
+
+  // Intercept direct session planning if there are unsaved changes
+  const handlePlanSessionWithUnsavedCheck = (prefillData: any) => {
+    if (isDirty) {
+      setPendingSessionPrefill(prefillData);
+      setPendingEditSessionId(null);
+      setIsUnsavedSessionModalOpen(true);
+    } else {
+      onPlanSessionDirect?.(prefillData);
+    }
+  };
+
+  // Intercept direct session editing if there are unsaved changes
+  const handleEditSessionWithUnsavedCheck = (sessionId: string) => {
+    if (isDirty) {
+      setPendingEditSessionId(sessionId);
+      setPendingSessionPrefill(null);
+      setIsUnsavedSessionModalOpen(true);
+    } else {
+      onEditSessionDirect?.(sessionId);
+    }
+  };
+
+  // User confirms saving before transitioning to session planning / editing
+  const handleSaveAndProceedToSession = async () => {
+    if (!activePlan) return;
+    setSavingPlan(true);
+    try {
+      await savePeriodizationPlan(activePlan);
+      setIsDirty(false);
+      setIsUnsavedSessionModalOpen(false);
+      if (pendingSessionPrefill && onPlanSessionDirect) {
+        onPlanSessionDirect(pendingSessionPrefill);
+      } else if (pendingEditSessionId && onEditSessionDirect) {
+        onEditSessionDirect(pendingEditSessionId);
+      }
+      setPendingSessionPrefill(null);
+      setPendingEditSessionId(null);
+    } catch (err: any) {
+      console.error("Error saving plan:", err);
+      alert("Fehler beim Speichern des Plans: " + err.message);
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
+  // User explicitly wants to proceed to session planning / editing without saving
+  const handleDiscardAndProceedToSession = () => {
+    setIsUnsavedSessionModalOpen(false);
+    if (pendingSessionPrefill && onPlanSessionDirect) {
+      onPlanSessionDirect(pendingSessionPrefill);
+    } else if (pendingEditSessionId && onEditSessionDirect) {
+      onEditSessionDirect(pendingEditSessionId);
+    }
+    setPendingSessionPrefill(null);
+    setPendingEditSessionId(null);
+  };
+
+  // User cancels and stays on the current periodization plan
+  const handleCancelProceedToSession = () => {
+    setIsUnsavedSessionModalOpen(false);
+    setPendingSessionPrefill(null);
+    setPendingEditSessionId(null);
+  };
+
   // Filter plans based on user visibility rights and team selection
   const visiblePlansForUser = useMemo(() => {
     const list = plans.filter(p => {
@@ -2035,8 +2131,8 @@ export function PeriodizationTab({
             </select>
           </div>
 
-          {/* Plan selector (switches immediately between plans) */}
-          {filteredPlans.length > 0 ? (
+          {/* Plan selector (nur angezeigt wenn für das ausgewählte Team mehrere Pläne existieren) */}
+          {filteredPlans.length > 1 && (
             <div className="flex items-center gap-2 bg-slate-50 border border-slate-100 p-1.5 rounded-2xl">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-2">Plan:</span>
               <select
@@ -2054,10 +2150,6 @@ export function PeriodizationTab({
                 ))}
               </select>
             </div>
-          ) : (
-            <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-500 font-bold text-xs px-2.5 py-1 rounded-xl">
-              0 Pläne angelegt
-            </Badge>
           )}
 
           {activePlan && (
@@ -2404,8 +2496,8 @@ export function PeriodizationTab({
                           onSelectWeek={(wId) => setCockpitWeekId(wId)}
                           planId={activePlan.id}
                           onUpdateWeek={(wId, updates) => handleUpdateWeek(wId, updates)}
-                          onPlanSessionDirect={onPlanSessionDirect}
-                          onEditSessionDirect={onEditSessionDirect}
+                          onPlanSessionDirect={handlePlanSessionWithUnsavedCheck}
+                          onEditSessionDirect={handleEditSessionWithUnsavedCheck}
                           onViewSession={(s) => setViewingSession(s)}
                         />
                       </div>
@@ -3130,42 +3222,51 @@ export function PeriodizationTab({
                                     {allSessions.length > 0 ? (
                                       <div className="space-y-1">
                                         {allSessions.map(s => (
-                                          <button
-                                            key={s.id}
-                                            type="button"
-                                            onClick={() => {
-                                              const enriched: TrainingSession = {
-                                                ...s,
-                                                dayFunction: s.dayFunction || day.dayFunction,
-                                                learningGoal: s.learningGoal || day.learningGoal || (day as any).dailyGoal || (day as any).focus || week.learningGoal || week.tacticalFocus,
-                                                gamePhase: s.gamePhase || day.gamePhase || week.gamePhase,
-                                                principle: s.principle || day.principle || week.principle || (Array.isArray(week.weeklyGoalDetails?.principles) ? week.weeklyGoalDetails.principles.join(", ") : undefined),
-                                                methodology: s.methodology || day.methodology || week.methodology,
-                                                intensity: s.intensity || day.intensity,
-                                                cognitiveLoad: s.cognitiveLoad || day.cognitiveLoad,
-                                                videoInput: s.videoInput || day.videoInput,
-                                                coachTeam: s.coachTeam || day.coachTeam,
-                                                athletics: s.athletics || day.athletics || (day as any).specialistInput,
-                                                goalkeeper: s.goalkeeper || day.goalkeeper,
-                                                playerCount: s.playerCount || day.playerCount,
-                                                pitch: s.pitch || day.pitch,
-                                                durationMinutes: s.durationMinutes || day.durationMinutes || 90,
-                                                periodizationLink: s.periodizationLink || {
-                                                  planId: activePlan?.id || "",
-                                                  weekId: week.id,
-                                                  dayId: day.id,
-                                                  weekNumber: week.weekNumber,
-                                                  calendarWeek: week.calendarWeek ? String(week.calendarWeek) : undefined,
-                                                  dayName: day.dayName
-                                                }
-                                              };
-                                              setViewingSession(enriched);
-                                            }}
-                                            className="text-left font-bold text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-lg block truncate max-w-[135px] transition-colors cursor-pointer"
-                                            title={`Klicken für Vorschau: ${s.team ? `${s.team} Training` : (s.title || "Einheit")}`}
-                                          >
-                                            ⚽ {s.team ? `${s.team} Training` : (s.title || "Einheit")}
-                                          </button>
+                                          <div key={s.id} className="flex items-center gap-1">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const enriched: TrainingSession = {
+                                                  ...s,
+                                                  dayFunction: s.dayFunction || day.dayFunction,
+                                                  learningGoal: s.learningGoal || day.learningGoal || (day as any).dailyGoal || (day as any).focus || week.learningGoal || week.tacticalFocus,
+                                                  gamePhase: s.gamePhase || day.gamePhase || week.gamePhase,
+                                                  principle: s.principle || day.principle || week.principle || (Array.isArray(week.weeklyGoalDetails?.principles) ? week.weeklyGoalDetails.principles.join(", ") : undefined),
+                                                  methodology: s.methodology || day.methodology || week.methodology,
+                                                  intensity: s.intensity || day.intensity,
+                                                  cognitiveLoad: s.cognitiveLoad || day.cognitiveLoad,
+                                                  videoInput: s.videoInput || day.videoInput,
+                                                  coachTeam: s.coachTeam || day.coachTeam,
+                                                  athletics: s.athletics || day.athletics || (day as any).specialistInput,
+                                                  goalkeeper: s.goalkeeper || day.goalkeeper,
+                                                  playerCount: s.playerCount || day.playerCount,
+                                                  pitch: s.pitch || day.pitch,
+                                                  durationMinutes: s.durationMinutes || day.durationMinutes || 90,
+                                                  periodizationLink: s.periodizationLink || {
+                                                    planId: activePlan?.id || "",
+                                                    weekId: week.id,
+                                                    dayId: day.id,
+                                                    weekNumber: week.weekNumber,
+                                                    calendarWeek: week.calendarWeek ? String(week.calendarWeek) : undefined,
+                                                    dayName: day.dayName
+                                                  }
+                                                };
+                                                setViewingSession(enriched);
+                                              }}
+                                              className="text-left font-bold text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-lg truncate max-w-[110px] transition-colors cursor-pointer"
+                                              title={`Klicken für Vorschau: ${s.team ? `${s.team} Training` : (s.title || "Einheit")}`}
+                                            >
+                                              ⚽ {s.team ? `${s.team} Training` : (s.title || "Einheit")}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleEditSessionWithUnsavedCheck(s.id)}
+                                              className="p-1 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded transition-colors cursor-pointer"
+                                              title="Einheit direkt im Editor bearbeiten & speichern"
+                                            >
+                                              <Pencil className="w-2.5 h-2.5" />
+                                            </button>
+                                          </div>
                                         ))}
                                         <button
                                           type="button"
@@ -3304,24 +3405,6 @@ export function PeriodizationTab({
                   </Button>
                 </div>
               </div>
-
-              {/* Floating Save Reminder Pill when isDirty */}
-              {isDirty && (
-                <div className="fixed bottom-6 right-6 z-40 bg-slate-900 text-white p-3 px-4 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-200 print:hidden">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span className="font-bold">Ungespeicherte Änderungen</span>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={handleSaveActivePlan}
-                    disabled={savingPlan}
-                    className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs h-8 px-3 rounded-xl cursor-pointer shadow-md"
-                  >
-                    {savingPlan ? "Speichert..." : "Jetzt speichern"}
-                  </Button>
-                </div>
-              )}
 
             </div>
 
@@ -4631,9 +4714,7 @@ export function PeriodizationTab({
         isOpen={!!viewingSession}
         onClose={() => setViewingSession(null)}
         onEditSession={(session) => {
-          if (onEditSessionDirect) {
-            onEditSessionDirect(session.id);
-          }
+          handleEditSessionWithUnsavedCheck(session.id);
           setViewingSession(null);
         }}
         exercises={exercises}
@@ -4691,6 +4772,85 @@ export function PeriodizationTab({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* UNSAVED CHANGES BEFORE SESSION PLANNING/EDITING MODAL */}
+      <Dialog open={isUnsavedSessionModalOpen} onOpenChange={(open) => { if (!open) handleCancelProceedToSession(); }}>
+        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
+          <DialogHeader>
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mb-3">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight text-left">
+              Ungespeicherte Änderungen in der Periodisierung!
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600 font-medium text-left leading-relaxed mt-1">
+              Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen (z.&nbsp;B. Wochenziele, Tagesziele oder Trainingsschwerpunkte), die noch nicht in der Datenbank gespeichert wurden.
+            </DialogDescription>
+          </DialogHeader>
+
+          {pendingSessionPrefill && (
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 my-2 text-left">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Geplante Trainingseinheit:
+              </div>
+              <div className="text-xs font-bold text-slate-800 line-clamp-1">
+                {pendingSessionPrefill.title || "Trainingseinheit"}
+              </div>
+              <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                <span>📅 {pendingSessionPrefill.date || "Datum offen"}</span>
+                {pendingSessionPrefill.team && (
+                  <span>• ⚽ {pendingSessionPrefill.team}</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="text-xs text-slate-600 font-medium text-left mb-2">
+            Möchtest du den Periodisierungsplan vor dem Wechsel in die Trainingsplanung speichern?
+          </div>
+
+          <DialogFooter className="flex-col sm:flex-col gap-2 pt-2">
+            <Button
+              type="button"
+              onClick={handleSaveAndProceedToSession}
+              disabled={savingPlan}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl h-10 px-4 text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 cursor-pointer"
+            >
+              {savingPlan ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Speichere Periodisierung...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  Änderungen speichern & zur Trainingsplanung
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingPlan}
+              onClick={handleDiscardAndProceedToSession}
+              className="w-full border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Ohne Speichern zur Trainingsplanung
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={savingPlan}
+              onClick={handleCancelProceedToSession}
+              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen & im Plan bleiben
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

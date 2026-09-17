@@ -46,8 +46,16 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
 
   // Derive active values in multiple mode
   const currentValues: string[] = multiple
-    ? (selectedValues ?? values ?? (value ? [value] : []))
-    : (value ? [value] : []);
+    ? (
+        selectedValues ??
+        values ??
+        (value && value !== "all"
+          ? (value.includes(",")
+              ? value.split(",").map((s) => s.trim()).filter(Boolean)
+              : [value.trim()])
+          : [])
+      ).filter((v) => Boolean(v) && v !== "all")
+    : (value && value !== "all" ? [value] : []);
 
   // Position state for viewport-safe floating popup
   const [popoverPos, setPopoverPos] = useState<{
@@ -166,6 +174,26 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
 
   const handleRemove = (itemToRemove: string) => {
     const next = currentValues.filter((v) => v !== itemToRemove);
+    onValuesChange?.(next);
+    onChange?.(next.join(", "));
+  };
+
+  const handleToggleAllInGroup = (groupItems: PrincipleItem[]) => {
+    if (!multiple) {
+      if (groupItems.length > 0) {
+        handleSelect(groupItems[0].fullText);
+      }
+      return;
+    }
+    const fullTexts = groupItems.map((p) => p.fullText);
+    const allSelected = fullTexts.length > 0 && fullTexts.every((t) => currentValues.includes(t));
+    let next: string[];
+    if (allSelected) {
+      next = currentValues.filter((v) => !fullTexts.includes(v));
+    } else {
+      const toAdd = fullTexts.filter((t) => !currentValues.includes(t));
+      next = [...currentValues, ...toAdd];
+    }
     onValuesChange?.(next);
     onChange?.(next.join(", "));
   };
@@ -331,7 +359,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
             {/* Header / Tabs */}
             <div className="p-2.5 bg-slate-900 text-white flex flex-col gap-2 shrink-0">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                   <span className="text-xs font-black uppercase tracking-wide">
                     Taktische Prinzipien
@@ -342,13 +370,25 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="text-white/60 hover:text-white text-xs font-bold p-1 rounded hover:bg-white/10"
-                >
-                  ✕
-                </button>
+                <div className="flex items-center gap-2">
+                  {multiple && currentValues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="text-[11px] text-red-300 hover:text-white underline font-semibold cursor-pointer"
+                      title="Alle ausgewählten Prinzipien abwählen"
+                    >
+                      Alle abwählen
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="text-white/60 hover:text-white text-xs font-bold p-1 rounded hover:bg-white/10 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
 
               {/* 4 Spielphasen Filter Tabs */}
@@ -419,13 +459,34 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                   <div key={group.phase} className="space-y-1.5">
                     {/* Category Header */}
                     <div
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-black uppercase tracking-wider ${group.bgColor} ${group.textColor} ${group.borderColor}`}
+                      className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-black uppercase tracking-wider ${group.bgColor} ${group.textColor} ${group.borderColor}`}
                     >
-                      <span>{group.icon}</span>
-                      <span>{group.phase}</span>
-                      <span className="text-[10px] opacity-70 font-normal ml-auto">
-                        {group.principles.length} Prinzipien
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm shrink-0">{group.icon}</span>
+                        <span className="truncate">{group.phase}</span>
+                        <span className="text-[10px] opacity-75 font-normal ml-1">
+                          ({group.principles.length} Prinzipien)
+                        </span>
+                      </div>
+
+                      {multiple && (
+                        <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold">
+                          {(() => {
+                            const fullTexts = group.principles.map((p) => p.fullText);
+                            const allSelected = fullTexts.length > 0 && fullTexts.every((t) => currentValues.includes(t));
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAllInGroup(group.principles)}
+                                className="px-2 py-0.5 rounded bg-white/80 hover:bg-white text-slate-700 hover:text-slate-900 border border-slate-300/80 transition-all cursor-pointer shadow-2xs"
+                                title={allSelected ? "Alle Prinzipien dieser Phase abwählen" : "Alle Prinzipien dieser Phase auswählen"}
+                              >
+                                {allSelected ? "Alle abwählen" : "Alle auswählen"}
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      )}
                     </div>
 
                     {/* Principles Grid / List */}

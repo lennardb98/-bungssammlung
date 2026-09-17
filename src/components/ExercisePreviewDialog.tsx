@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Exercise } from '@/types';
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from '../lib/shareUtils';
-import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check } from 'lucide-react';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExerciseRatings } from './ExerciseRatings';
 import { parseGamePhase, GAME_PHASES_DATA } from '../lib/gamePhases';
@@ -11,9 +11,12 @@ interface ExercisePreviewDialogProps {
   exercise: Exercise | null;
   isOpen: boolean;
   onClose: () => void;
+  onToggleSelect?: (exercise: Exercise) => void;
+  isSelected?: boolean;
+  selectLabel?: string;
 }
 
-export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePreviewDialogProps) {
+export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelect, isSelected, selectLabel }: ExercisePreviewDialogProps) {
   if (!exercise) return null;
 
   const [copied, setCopied] = useState(false);
@@ -31,7 +34,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] xl:max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white rounded-3xl">
+      <DialogContent className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] xl:max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white rounded-3xl z-[70]">
         <div className="flex-1 overflow-y-auto print:overflow-visible print:h-auto">
           <div className="flex flex-col bg-white text-slate-900 p-6 print:p-0">
             {/* Print-Only Brand Header */}
@@ -194,32 +197,59 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose }: ExercisePre
             </div>
           </div>
         </div>
-        <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex justify-end gap-3 print:hidden">
-          <Button onClick={onClose} variant="outline" className="rounded-xl font-semibold">Schließen</Button>
-          <Button 
-            onClick={() => {
-              const html = generateExerciseHtml(exercise);
-              downloadStandaloneHtml(`${exercise.name.replace(/\s+/g, "_")}.html`, html);
-            }} 
-            variant="outline" 
-            className="flex items-center gap-2 border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-xl transition-all h-10 px-4"
-            title="Als eigenständige, offline-fähige HTML-Datei herunterladen"
-          >
-            <span className="text-sm">📥</span> HTML exportieren
-          </Button>
-          <Button onClick={handleShare} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
-            {copied ? (
-              <>
-                <Check className="w-4 h-4" />
-                Link kopiert!
-              </>
-            ) : (
-              <>
-                <Share2 className="w-4 h-4" />
-                Übung teilen
-              </>
+        <div className="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div>
+            {onToggleSelect && (
+              <Button
+                type="button"
+                onClick={() => onToggleSelect(exercise)}
+                className={`flex items-center gap-2 font-bold rounded-xl transition-all h-10 px-4 cursor-pointer ${
+                  isSelected
+                    ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
+                    : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md"
+                }`}
+              >
+                {isSelected ? (
+                  <>
+                    <Check className="w-4 h-4 text-amber-700" />
+                    In Einheit enthalten (Klicken zum Entfernen)
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    {selectLabel || "In Einheit übernehmen"}
+                  </>
+                )}
+              </Button>
             )}
-          </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={onClose} variant="outline" className="rounded-xl font-semibold">Schließen</Button>
+            <Button 
+              onClick={() => {
+                const html = generateExerciseHtml(exercise);
+                downloadStandaloneHtml(`${exercise.name.replace(/\s+/g, "_")}.html`, html);
+              }} 
+              variant="outline" 
+              className="flex items-center gap-2 border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-xl transition-all h-10 px-4"
+              title="Als eigenständige, offline-fähige HTML-Datei herunterladen"
+            >
+              <span className="text-sm">📥</span> HTML exportieren
+            </Button>
+            <Button onClick={handleShare} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all">
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  Link kopiert!
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-4 h-4" />
+                  Übung teilen
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
