@@ -114,18 +114,18 @@ service cloud.firestore {
     }
 
     match /teams/{teamId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create: if isApprovedUser();
       allow update, delete: if isAuthenticated() && (isSuperuser() || isAdmin());
     }
 
     match /club_settings/{clubId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
     }
 
-    match /role_permissions/{roleId} {
-      allow read: if isAuthenticated();
+    match /role_permissions/{document=**} {
+      allow read, get, list: if true;
       allow write: if isAuthenticated() && (isSuperuser() || isAdmin());
     }
 

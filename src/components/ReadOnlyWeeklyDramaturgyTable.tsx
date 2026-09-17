@@ -567,15 +567,20 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     } transition-all cursor-pointer`}
                   >
                     {principle && day.type !== "rest" ? (
-                      <span
-                        className={`inline-block font-extrabold rounded-lg border truncate ${
-                          isEnlarged
-                            ? "bg-slate-100 text-slate-900 border-slate-300 px-2.5 py-1 text-xs shadow-2xs"
-                            : "bg-slate-50 text-slate-700 border-slate-200 px-1.5 py-0.5 text-[10px] max-w-full"
-                        }`}
-                      >
-                        📐 {principle}
-                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {principle.split(",").map((p, pIdx) => (
+                          <span
+                            key={pIdx}
+                            className={`inline-block font-extrabold rounded-lg border leading-snug whitespace-normal break-words ${
+                              isEnlarged
+                                ? "bg-slate-100 text-slate-900 border-slate-300 px-2 py-0.5 text-xs shadow-2xs"
+                                : "bg-slate-50 text-slate-700 border-slate-200 px-1.5 py-0.5 text-[10px] max-w-full"
+                            }`}
+                          >
+                            📐 {p.trim()}
+                          </span>
+                        ))}
+                      </div>
                     ) : (
                       <span className="text-slate-400 font-medium text-[10px]">–</span>
                     )}

@@ -5,7 +5,7 @@ import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
 import { getSessionShareLink } from '../lib/shareUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { parseGamePhase, GAME_PHASES_DATA } from '../lib/gamePhases';
 
@@ -112,8 +112,25 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
-function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] }; onClose?: () => void }) {
-  const { user } = useAuth();
+export interface SharedSessionViewProps {
+  key?: React.Key;
+  sessionId?: string;
+  sessionData?: TrainingSession & { exercises?: Exercise[] };
+  onClose?: () => void;
+  onEditSession?: (session: TrainingSession) => void;
+  onDeleteSession?: (sessionId: string) => void;
+  isModal?: boolean;
+}
+
+function SharedSessionContent({ 
+  sessionId, 
+  sessionData, 
+  onClose,
+  onEditSession,
+  onDeleteSession,
+  isModal = false
+}: SharedSessionViewProps) {
+  const { user, isSuperuser } = useAuth();
   const [session, setSession] = useState<TrainingSession | null>(sessionData || null);
   const [exercises, setExercises] = useState<Exercise[]>(sessionData?.exercises || []);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
@@ -285,8 +302,33 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   useEffect(() => {
     if (sessionData) {
       setSession(sessionData);
-      setExercises(sessionData.exercises || []);
-      setLoading(false);
+      const allExIds = (sessionData.exerciseIds || []).flatMap(item => 
+        Array.isArray(item) ? item : [item]
+      ).filter(id => typeof id === 'string' && !id.startsWith('text:')) as string[];
+
+      if (sessionData.exercises && sessionData.exercises.length > 0) {
+        setExercises(sessionData.exercises);
+        setLoading(false);
+      } else if (allExIds.length > 0) {
+        setLoading(true);
+        getExercisesByIdsAsync(allExIds)
+          .then((foundExercises) => {
+            setExercises(foundExercises);
+            const trainerIds = Array.from(new Set(foundExercises.map(ex => ex.trainerId).filter(Boolean))) as string[];
+            if (trainerIds.length > 0) {
+              getUserProfilesByIdsAsync(trainerIds).then(setAllUsers).catch(() => {});
+            }
+          })
+          .catch((exErr) => {
+            console.error("Error loading exercises for sessionData:", exErr);
+          })
+          .finally(() => {
+            setLoading(false);
+          });
+      } else {
+        setExercises([]);
+        setLoading(false);
+      }
       return;
     }
     if (!sessionId) return;
@@ -397,7 +439,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   }, 0);
 
   return (
-    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8 print:p-0 print:bg-white">
+    <div className="min-h-full w-full bg-emerald-50/30 p-4 md:p-8 print:p-0 print:bg-white">
       <div className="max-w-4xl mx-auto space-y-8 print:space-y-4">
         
         {/* Top Header */}
@@ -411,11 +453,35 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
             />
             <div>
               <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-slate-500 font-medium hidden sm:block">Geteilte Trainingseinheit</p>
+              <p className="text-slate-500 font-medium hidden sm:block">
+                {isModal ? "Detailansicht Trainingseinheit" : "Geteilte Trainingseinheit"}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {onEditSession && session && (
+              <Button 
+                onClick={() => onEditSession(session)}
+                variant="default"
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4 cursor-pointer"
+              >
+                <Pencil className="w-4 h-4" />
+                Einheit bearbeiten
+              </Button>
+            )}
+
+            {onDeleteSession && session && isSuperuser && (
+              <Button 
+                onClick={() => onDeleteSession(session.id)}
+                variant="outline"
+                className="flex items-center gap-2 border-red-200 bg-red-50/80 hover:bg-red-100 text-red-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
+                title="Einheit löschen"
+              >
+                <Trash2 className="w-4 h-4 text-red-600" />
+              </Button>
+            )}
+
             <Button 
               onClick={handleShareClick}
               variant="default"
@@ -438,7 +504,7 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
               <Button 
                 variant="outline"
                 onClick={onClose}
-                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl h-10 px-3.5 transition-all cursor-pointer"
               >
                 <X className="w-4 h-4 text-slate-500" />
                 Schließen
@@ -1339,10 +1405,24 @@ function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?:
   );
 }
 
-export function SharedSessionView({ sessionId, sessionData, onClose }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] }; onClose?: () => void }) {
+export function SharedSessionView({ 
+  sessionId, 
+  sessionData, 
+  onClose,
+  onEditSession,
+  onDeleteSession,
+  isModal
+}: SharedSessionViewProps) {
   return (
     <ErrorBoundary>
-      <SharedSessionContent sessionId={sessionId} sessionData={sessionData} onClose={onClose} />
+      <SharedSessionContent 
+        sessionId={sessionId} 
+        sessionData={sessionData} 
+        onClose={onClose}
+        onEditSession={onEditSession}
+        onDeleteSession={onDeleteSession}
+        isModal={isModal}
+      />
     </ErrorBoundary>
   );
 }

@@ -142,18 +142,21 @@ export function SessionsTab({
   initialPrefill,
   onClearPrefill,
   sessionToEditId,
-  onClearEditSessionId
+  onClearEditSessionId,
+  onNavigateToPeriodization
 }: {
   initialPrefill?: SessionPrefillData | null;
   onClearPrefill?: () => void;
   sessionToEditId?: string | null;
   onClearEditSessionId?: () => void;
+  onNavigateToPeriodization?: (target?: { planId?: string; weekId?: string }) => void;
 } = {}) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [periodizationPlans, setPeriodizationPlans] = useState<PeriodizationPlan[]>([]);
+  const [openedFromPeriodization, setOpenedFromPeriodization] = useState(false);
   const [periodizationLink, setPeriodizationLink] = useState<{
     planId: string;
     weekId: string;
@@ -723,12 +726,24 @@ export function SessionsTab({
       setExerciseProcedure({});
       setExpandedExerciseCustomization({});
       setPeriodizationLink(initialPrefill.periodizationLink || null);
+      if (initialPrefill.periodizationLink) {
+        setOpenedFromPeriodization(true);
+      }
 
       if (onClearPrefill) {
         onClearPrefill();
       }
     }
   }, [initialPrefill]);
+
+  const handleBackToDramaturgy = () => {
+    if (onNavigateToPeriodization) {
+      onNavigateToPeriodization({
+        planId: periodizationLink?.planId,
+        weekId: periodizationLink?.weekId
+      });
+    }
+  };
 
   const loadSessionIntoEditor = (session: TrainingSession) => {
     setEditId(session.id);
@@ -752,6 +767,9 @@ export function SessionsTab({
     setAthleticNotes(session.athleticNotes || session.athletics || "");
     setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
     setPeriodizationLink(session.periodizationLink || null);
+    if (session.periodizationLink) {
+      setOpenedFromPeriodization(true);
+    }
     setSelectedExerciseIds(session.exerciseIds || []);
     setExerciseNotes(session.exerciseNotes || {});
     setExerciseDurations(session.exerciseDurations || {});
@@ -956,6 +974,7 @@ export function SessionsTab({
       setExerciseProcedure({});
       setExpandedExerciseCustomization({});
       setPeriodizationLink(null);
+      setOpenedFromPeriodization(false);
       setIsCreating(false);
       setEditId(null);
       setTempSessionId("");
@@ -1023,6 +1042,7 @@ export function SessionsTab({
     setExerciseProcedure({});
     setExpandedExerciseCustomization({});
     setPeriodizationLink(null);
+    setOpenedFromPeriodization(false);
     setIsCreating(false);
     setEditId(null);
     setTempSessionId("");
@@ -1904,10 +1924,32 @@ export function SessionsTab({
         )}
       </div>
 
+      {isCreating && (periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleBackToDramaturgy}
+            className="gap-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 hover:text-slate-900 border-slate-300 shadow-2xs rounded-xl cursor-pointer h-9 px-3.5"
+            id="btn-back-to-wochendramaturgie-top"
+          >
+            <ChevronLeft className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Zurück zur Wochendramaturgie</span>
+            {periodizationLink && (
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-extrabold ml-1">
+                KW {periodizationLink.calendarWeek || periodizationLink.weekNumber}
+                {periodizationLink.dayName ? ` • ${periodizationLink.dayName}` : ""}
+              </span>
+            )}
+          </Button>
+        </div>
+      )}
+
       {isCreating ? (
         <Card className="border-emerald-200 shadow-md">
           <CardHeader className="bg-emerald-50/50 border-b border-emerald-100 pb-4">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
                 <CardTitle className="text-xl text-emerald-900">
                   {editId ? "Trainingseinheit bearbeiten" : "Neue Trainingseinheit"}
@@ -1916,29 +1958,57 @@ export function SessionsTab({
                   {editId ? "Passe die bestehende Trainingseinheit an und speichere deine Änderungen." : "Erstelle einen neuen Trainingsplan."}
                 </CardDescription>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleCancel}>
-                <X className="w-5 h-5 text-slate-500" />
-              </Button>
+              <div className="flex items-center gap-2 self-end sm:self-center">
+                {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleBackToDramaturgy}
+                    className="gap-1.5 text-xs font-bold text-emerald-900 border-emerald-300 bg-white hover:bg-emerald-50 shadow-2xs rounded-xl cursor-pointer h-8 px-3"
+                    id="btn-back-to-dramaturgy-header"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Zurück zur Wochendramaturgie</span>
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={handleCancel} title="Schließen">
+                  <X className="w-5 h-5 text-slate-500" />
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-6 pt-6">
             {periodizationLink && (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 p-3.5 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs">
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold shadow-xs">
                 <div className="flex items-center gap-2.5">
                   <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     Vorbefüllt aus Periodisierungsplan (<strong className="font-extrabold text-emerald-800">KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} • {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
                   </span>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-[11px] text-emerald-700 hover:text-emerald-900 font-extrabold cursor-pointer hover:bg-emerald-100/60 rounded-xl"
-                  onClick={() => setPeriodizationLink(null)}
-                >
-                  Verknüpfung auflösen
-                </Button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    className="h-7 text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold gap-1.5 cursor-pointer rounded-xl shadow-2xs"
+                    onClick={handleBackToDramaturgy}
+                    id="btn-back-to-dramaturgy-banner"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    Zurück zur Wochendramaturgie
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-[11px] text-emerald-700 hover:text-emerald-900 font-extrabold cursor-pointer hover:bg-emerald-100/60 rounded-xl"
+                    onClick={() => setPeriodizationLink(null)}
+                  >
+                    Verknüpfung auflösen
+                  </Button>
+                </div>
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -3996,11 +4066,27 @@ export function SessionsTab({
               )}
             </div>
 
-            <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
-              <Button variant="outline" onClick={handleCancel}>Abbrechen</Button>
-              <Button onClick={handleSave} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                Einheit speichern
-              </Button>
+            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBackToDramaturgy}
+                    className="gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-50 cursor-pointer rounded-xl h-9"
+                    id="btn-back-to-dramaturgy-footer"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-emerald-600" />
+                    Zurück zur Wochendramaturgie
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <Button variant="outline" onClick={handleCancel}>Abbrechen</Button>
+                <Button onClick={handleSave} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                  Einheit speichern
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>

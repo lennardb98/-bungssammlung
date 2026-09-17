@@ -862,6 +862,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                           }}
                           placeholder="z.B. Rest, Linie Brechen, Gierig..."
                           variant="compact"
+                          multiple={true}
                         />
                       </div>
 

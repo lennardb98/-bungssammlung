@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
 import { RolePermissionsManager } from "./RolePermissionsManager";
+import { TeamRenamingManager } from "./TeamRenamingManager";
 
 const ROLE_LABELS: Record<string, string> = {
   superuser: "Superuser",
@@ -289,6 +290,9 @@ export function UserManagement() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Team Renaming Manager */}
+      <TeamRenamingManager />
+
       {/* Role Default Permissions & Bulk Assignment */}
       <RolePermissionsManager users={users} teams={teams} />
 

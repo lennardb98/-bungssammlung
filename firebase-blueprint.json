@@ -135,6 +135,24 @@
         "updatedAt": { "type": "number" }
       },
       "required": ["verein", "updatedAt"]
+    },
+    "RoleDefaultPermissions": {
+      "title": "RoleDefaultPermissions",
+      "description": "Default visibility settings for roles",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string" },
+        "canSeeAllExercises": { "type": "boolean" },
+        "canSeeAllSessions": { "type": "boolean" },
+        "canSeeAllPeriodizations": { "type": "boolean" },
+        "visibleExerciseCreators": { "type": "array" },
+        "visibleSessionCreators": { "type": "array" },
+        "visibleSessionTeams": { "type": "array" },
+        "visiblePeriodizationCreators": { "type": "array" },
+        "visiblePeriodizationTeams": { "type": "array" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["role", "canSeeAllExercises", "canSeeAllSessions", "canSeeAllPeriodizations"]
     }
   },
   "firestore": {
@@ -161,6 +179,10 @@
     "/club_settings/{clubId}": {
       "schema": "ClubSetting",
       "description": "Club branding and background settings"
+    },
+    "/role_permissions/{roleId}": {
+      "schema": "RoleDefaultPermissions",
+      "description": "Role default permissions"
     },
     "/periodization_plans/{planId}": {
       "schema": "PeriodizationPlan",

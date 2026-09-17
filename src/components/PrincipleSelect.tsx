@@ -270,12 +270,14 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               return (
                 <span
                   key={val}
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border max-w-full leading-snug whitespace-normal break-words ${
+                  className={`inline-flex items-center gap-1 font-bold rounded-md border max-w-full leading-snug whitespace-normal break-words ${
+                    isTableInline ? "text-[10px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
+                  } ${
                     grp ? grp.badgeColor : "bg-slate-100 text-slate-800 border-slate-200"
                   }`}
                 >
                   {grp && (
-                    <span className="opacity-80 font-black text-[9px] shrink-0">{grp.shortPhase}</span>
+                    <span className="opacity-80 font-black text-[8.5px] shrink-0">{grp.shortPhase}</span>
                   )}
                   <span className="break-words leading-tight">{val}</span>
                   {!disabled && (
@@ -292,10 +294,10 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                           handleRemove(val);
                         }
                       }}
-                      className="text-slate-400 hover:text-red-600 rounded p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5"
+                      className="text-slate-400 hover:text-red-600 rounded p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5 print:hidden"
                       title={`„${val}“ entfernen`}
                     >
-                      <X className="w-3 h-3" />
+                      <X className={`${isTableInline ? "w-2.5 h-2.5" : "w-3 h-3"}`} />
                     </span>
                   )}
                 </span>
@@ -321,7 +323,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
           </div>
         )}
 
-        <div className="flex items-center gap-1 shrink-0 ml-1 self-center">
+        <div className="flex items-center gap-1 shrink-0 ml-1 self-center print:hidden">
           {(multiple ? currentValues.length > 0 : !!value) && !disabled && (
             <span
               role="button"

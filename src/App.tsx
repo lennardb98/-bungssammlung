@@ -161,9 +161,26 @@ function AppContent() {
     return clubSettings.find((s) => Boolean(s.backgroundImage)) || null;
   }, [clubSettings, profile?.verein]);
 
+  const [targetPeriodizationPlanId, setTargetPeriodizationPlanId] = useState<string | null>(null);
+  const [targetPeriodizationWeekId, setTargetPeriodizationWeekId] = useState<string | null>(null);
+
   const handlePlanSessionDirect = (prefillData: any) => {
     setSessionPrefill(prefillData);
+    if (prefillData?.periodizationLink) {
+      setTargetPeriodizationPlanId(prefillData.periodizationLink.planId || null);
+      setTargetPeriodizationWeekId(prefillData.periodizationLink.weekId || null);
+    }
     setActiveTab("sessions");
+  };
+
+  const handleBackToPeriodization = (target?: { planId?: string; weekId?: string }) => {
+    if (target?.planId) {
+      setTargetPeriodizationPlanId(target.planId);
+    }
+    if (target?.weekId) {
+      setTargetPeriodizationWeekId(target.weekId);
+    }
+    handleTabChange("periodization");
   };
 
   const handleEditSessionDirect = (sessionId: string) => {
@@ -758,12 +775,19 @@ function AppContent() {
               onClearPrefill={() => setSessionPrefill(null)} 
               sessionToEditId={sessionToEditId}
               onClearEditSessionId={() => setSessionToEditId(null)}
+              onNavigateToPeriodization={handleBackToPeriodization}
             />
           )}
           {activeTab === "periodization" && (
             <PeriodizationTab 
               onPlanSessionDirect={handlePlanSessionDirect} 
               onEditSessionDirect={handleEditSessionDirect}
+              targetPlanId={targetPeriodizationPlanId}
+              targetWeekId={targetPeriodizationWeekId}
+              onClearTarget={() => {
+                setTargetPeriodizationPlanId(null);
+                setTargetPeriodizationWeekId(null);
+              }}
               onUnsavedChangesChange={(dirty, saveFn) => {
                 setPeriodizationHasUnsaved(dirty);
                 if (saveFn) {

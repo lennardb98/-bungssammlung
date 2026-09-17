@@ -746,7 +746,10 @@ const PLAN_PRESETS: PeriodizationPlan[] = [
 export function PeriodizationTab({
   onPlanSessionDirect,
   onEditSessionDirect,
-  onUnsavedChangesChange
+  onUnsavedChangesChange,
+  targetPlanId,
+  targetWeekId,
+  onClearTarget
 }: {
   onPlanSessionDirect?: (prefill: {
     title: string;
@@ -782,6 +785,9 @@ export function PeriodizationTab({
   }) => void;
   onEditSessionDirect?: (sessionId: string) => void;
   onUnsavedChangesChange?: (dirty: boolean, saveFn?: () => Promise<void>) => void;
+  targetPlanId?: string | null;
+  targetWeekId?: string | null;
+  onClearTarget?: () => void;
 }) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
 
@@ -1313,6 +1319,33 @@ export function PeriodizationTab({
       }
     }
   }, [activePlan?.id, activePlan?.startDate]);
+
+  // Navigate directly to target plan and target week (e.g. from "Zurück zur Wochendramaturgie" in session planning)
+  useEffect(() => {
+    if (!targetPlanId && !targetWeekId) return;
+
+    if (targetPlanId && plans.length > 0) {
+      const matched = plans.find(p => p.id === targetPlanId);
+      if (matched) {
+        setActivePlan(matched);
+        setSelectedTeam(matched.team || "all");
+        if (targetWeekId) {
+          setCockpitWeekId(targetWeekId);
+        } else {
+          const currentWeekId = findCurrentOrClosestWeekId(matched);
+          if (currentWeekId) setCockpitWeekId(currentWeekId);
+        }
+        setDayOverviewMode("cockpit");
+      }
+    } else if (targetWeekId && activePlan) {
+      setCockpitWeekId(targetWeekId);
+      setDayOverviewMode("cockpit");
+    }
+
+    if (onClearTarget) {
+      onClearTarget();
+    }
+  }, [targetPlanId, targetWeekId, plans, activePlan]);
 
   // Set active plan
   const handleSelectPlan = (plan: PeriodizationPlan) => {
@@ -2677,6 +2710,7 @@ export function PeriodizationTab({
                                           onChange={(val) => handleUpdateWeek(week.id, { principle: val })}
                                           placeholder="Prinzip definieren..."
                                           variant="compact"
+                                          multiple={true}
                                         />
                                       </div>
 
@@ -3017,12 +3051,21 @@ export function PeriodizationTab({
                                           onChange={(val) => handleUpdateDay(week.id, day.id, { principle: val })}
                                           placeholder={week.principle || "Prinzip wählen..."}
                                           variant="compact"
+                                          multiple={true}
                                         />
                                       </div>
                                     ) : (
-                                      <span className="text-[11px] font-semibold text-blue-900 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/70 inline-block leading-tight" title={day.principle || week.principle}>
-                                        {day.principle || week.principle || <span className="text-slate-400 font-normal italic">–</span>}
-                                      </span>
+                                      <div className="flex flex-wrap gap-1" title={day.principle || week.principle}>
+                                        {(day.principle || week.principle) ? (
+                                          (day.principle || week.principle)!.split(",").map((p, pIdx) => (
+                                            <span key={pIdx} className="text-[11px] font-semibold text-blue-900 bg-blue-50/80 px-2 py-0.5 rounded-lg border border-blue-200/70 inline-block leading-tight">
+                                              {p.trim()}
+                                            </span>
+                                          ))
+                                        ) : (
+                                          <span className="text-slate-400 font-normal italic">–</span>
+                                        )}
+                                      </div>
                                     )}
                                   </td>
 
@@ -3763,6 +3806,7 @@ export function PeriodizationTab({
                           }}
                           placeholder="z.B. Rest, Linie Brechen, Gierig..."
                           variant="compact"
+                          multiple={true}
                         />
                       </div>
 
@@ -4434,6 +4478,7 @@ export function PeriodizationTab({
                     })}
                     placeholder="Prinzip wählen..."
                     variant="compact"
+                    multiple={true}
                   />
                 </div>
               </div>
@@ -4626,6 +4671,7 @@ export function PeriodizationTab({
                     onChange={(val) => setNewDayForm({ ...newDayForm, principle: val })}
                     placeholder="Prinzip definieren..."
                     variant="compact"
+                    multiple={true}
                   />
                 </div>
               </div>

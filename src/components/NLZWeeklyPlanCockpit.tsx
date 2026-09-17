@@ -2093,18 +2093,19 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         <div>
                           <span className="text-[10px] font-bold text-slate-500 block uppercase mb-0.5">Prinzipien (Auswahl)</span>
                           <PrincipleSelect
-                            value={week.principle || currentGoalDetails.principles?.[0] || ""}
+                            value={week.principle || (currentGoalDetails.principles && currentGoalDetails.principles.join(", ")) || ""}
                             onChange={(val) => {
                               onUpdateWeek(week.id, {
                                 principle: val,
                                 weeklyGoalDetails: {
                                   ...currentGoalDetails,
-                                  principles: val ? [val] : []
+                                  principles: val ? val.split(",").map((s) => s.trim()).filter(Boolean) : []
                                 }
                               });
                             }}
                             placeholder="z.B. Sofortiger Zugriff (3-Sek.-Regel)"
                             variant="compact"
+                            multiple={true}
                           />
                         </div>
                       </div>
@@ -2861,6 +2862,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               }}
                               placeholder="z.B. Rest, Linie Brechen, Gierig..."
                               variant="compact"
+                              multiple={true}
                             />
                           </div>
 
@@ -3618,6 +3620,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             placeholder={day.type === "rest" ? "" : "Prinzip..."}
                             variant="table-inline"
                             disabled={day.type === "rest"}
+                            multiple={true}
                           />
                         </td>
                       );

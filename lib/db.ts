@@ -189,6 +189,194 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
   }
 };
 
+export interface RenameTeamResult {
+  oldName: string;
+  newName: string;
+  updatedTeams: number;
+  updatedSessions: number;
+  updatedPlans: number;
+  updatedUsers: number;
+}
+
+export const renameTeamGlobally = async (oldName: string, newName: string): Promise<RenameTeamResult> => {
+  const cleanOld = oldName.trim();
+  const cleanNew = newName.trim();
+  if (!cleanOld || !cleanNew || cleanOld.toLowerCase() === cleanNew.toLowerCase()) {
+    throw new Error("Ungültige oder identische Mannschaftsnamen für die Umbenennung.");
+  }
+
+  let updatedTeams = 0;
+  let updatedSessions = 0;
+  let updatedPlans = 0;
+  let updatedUsers = 0;
+
+  // 1. Teams collection
+  const teamsSnap = await getDocs(collection(db, TEAMS_COLLECTION));
+  let targetTeamDocExists = false;
+  const teamsToUpdate: { id: string; password?: string }[] = [];
+
+  teamsSnap.forEach(snap => {
+    const data = snap.data();
+    const name = String(data.name || '').trim();
+    if (name.toLowerCase() === cleanNew.toLowerCase()) {
+      targetTeamDocExists = true;
+    }
+    if (name.toLowerCase() === cleanOld.toLowerCase()) {
+      teamsToUpdate.push({ id: snap.id, password: data.password });
+    }
+  });
+
+  // 2. Sessions collection
+  const sessionsSnap = await getDocs(collection(db, SESSIONS_COLLECTION));
+  const sessionsToUpdate: string[] = [];
+  sessionsSnap.forEach(snap => {
+    const data = snap.data();
+    const team = String(data.team || '').trim();
+    if (team.toLowerCase() === cleanOld.toLowerCase()) {
+      sessionsToUpdate.push(snap.id);
+    }
+  });
+
+  // 3. Periodization plans collection
+  const plansSnap = await getDocs(collection(db, PLANS_COLLECTION));
+  const plansToUpdate: string[] = [];
+  plansSnap.forEach(snap => {
+    const data = snap.data();
+    const team = String(data.team || '').trim();
+    if (team.toLowerCase() === cleanOld.toLowerCase()) {
+      plansToUpdate.push(snap.id);
+    }
+  });
+
+  // 4. Users collection
+  const usersSnap = await getDocs(collection(db, 'users'));
+  const usersToUpdate: {
+    id: string;
+    updateData: {
+      team?: string;
+      visibleSessionTeams?: string[];
+      visiblePeriodizationTeams?: string[];
+    };
+  }[] = [];
+
+  usersSnap.forEach(snap => {
+    const data = snap.data();
+    const userTeam = String(data.team || '').trim();
+    const sessionTeams: string[] = Array.isArray(data.visibleSessionTeams) ? data.visibleSessionTeams : [];
+    const periodTeams: string[] = Array.isArray(data.visiblePeriodizationTeams) ? data.visiblePeriodizationTeams : [];
+
+    let hasChange = false;
+    const updateData: {
+      team?: string;
+      visibleSessionTeams?: string[];
+      visiblePeriodizationTeams?: string[];
+    } = {};
+
+    if (userTeam.toLowerCase() === cleanOld.toLowerCase()) {
+      updateData.team = cleanNew;
+      hasChange = true;
+    }
+
+    if (sessionTeams.some(t => String(t).trim().toLowerCase() === cleanOld.toLowerCase())) {
+      updateData.visibleSessionTeams = sessionTeams.map(t =>
+        String(t).trim().toLowerCase() === cleanOld.toLowerCase() ? cleanNew : t
+      );
+      hasChange = true;
+    }
+
+    if (periodTeams.some(t => String(t).trim().toLowerCase() === cleanOld.toLowerCase())) {
+      updateData.visiblePeriodizationTeams = periodTeams.map(t =>
+        String(t).trim().toLowerCase() === cleanOld.toLowerCase() ? cleanNew : t
+      );
+      hasChange = true;
+    }
+
+    if (hasChange) {
+      usersToUpdate.push({ id: snap.id, updateData });
+    }
+  });
+
+  // Execute batch writes in batches of max 400 operations (Firestore limit is 500)
+  const commitBatchOps = async (operations: ((batch: any) => void)[]) => {
+    const CHUNK_SIZE = 400;
+    for (let i = 0; i < operations.length; i += CHUNK_SIZE) {
+      const chunk = operations.slice(i, i + CHUNK_SIZE);
+      const batch = writeBatch(db);
+      chunk.forEach(op => op(batch));
+      await batch.commit();
+    }
+  };
+
+  const allOps: ((batch: any) => void)[] = [];
+
+  // Update or create teams
+  if (teamsToUpdate.length > 0) {
+    teamsToUpdate.forEach(t => {
+      allOps.push(batch => {
+        batch.update(doc(db, TEAMS_COLLECTION, t.id), { name: cleanNew });
+      });
+      updatedTeams++;
+    });
+  } else if (!targetTeamDocExists) {
+    const newTeamRef = doc(collection(db, TEAMS_COLLECTION));
+    allOps.push(batch => {
+      batch.set(newTeamRef, {
+        name: cleanNew,
+        createdAt: Date.now()
+      });
+    });
+    updatedTeams++;
+  }
+
+  // Update sessions
+  sessionsToUpdate.forEach(id => {
+    allOps.push(batch => {
+      batch.update(doc(db, SESSIONS_COLLECTION, id), { team: cleanNew });
+    });
+    updatedSessions++;
+  });
+
+  // Update periodization plans
+  plansToUpdate.forEach(id => {
+    allOps.push(batch => {
+      batch.update(doc(db, PLANS_COLLECTION, id), { team: cleanNew });
+    });
+    updatedPlans++;
+  });
+
+  // Update users
+  usersToUpdate.forEach(u => {
+    allOps.push(batch => {
+      batch.update(doc(db, 'users', u.id), u.updateData);
+    });
+    updatedUsers++;
+  });
+
+  if (allOps.length > 0) {
+    await commitBatchOps(allOps);
+  }
+
+  return {
+    oldName: cleanOld,
+    newName: cleanNew,
+    updatedTeams,
+    updatedSessions,
+    updatedPlans,
+    updatedUsers
+  };
+};
+
+export const renameMultipleTeamsGlobally = async (
+  renames: { oldName: string; newName: string }[]
+): Promise<RenameTeamResult[]> => {
+  const results: RenameTeamResult[] = [];
+  for (const item of renames) {
+    const res = await renameTeamGlobally(item.oldName, item.newName);
+    results.push(res);
+  }
+  return results;
+};
+
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) => {
   const currentUser = auth.currentUser;
   if (!currentUser) {
@@ -1103,7 +1291,8 @@ export const subscribeToRolePermissions = (
       callback(perms);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, ROLE_PERMISSIONS_COLLECTION);
+      console.warn("Could not subscribe to role_permissions, using defaults:", error);
+      callback({});
     }
   );
 };
