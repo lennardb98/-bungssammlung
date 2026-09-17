@@ -1919,42 +1919,9 @@ export function PeriodizationTab({
     setPendingEditSessionId(null);
   };
 
-  // Filter plans based on user visibility rights and team selection
+  // All plans are accessible and editable for any logged-in user
   const visiblePlansForUser = useMemo(() => {
-    const list = plans.filter(p => {
-      const canSeeAll = isSuperuser || (
-        profile?.canSeeAllPeriodizations !== undefined
-          ? profile.canSeeAllPeriodizations
-          : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer')
-      );
-      if (canSeeAll) {
-        return true;
-      }
-      // Creator can see their own plan or plans without createdBy
-      if (!p.createdBy || p.createdBy === user?.uid) {
-        return true;
-      }
-      // User's assigned team is always visible
-      const planTeamLower = (p.team || '').trim().toLowerCase();
-      if (
-        (profile?.team && profile.team.trim().toLowerCase() === planTeamLower) ||
-        (profile?.assignedTeams && profile.assignedTeams.some(t => t.trim().toLowerCase() === planTeamLower))
-      ) {
-        return true;
-      }
-      // Match allowed creators
-      const allowedCreators = profile?.visiblePeriodizationCreators || profile?.visibleTrainers || [];
-      if (allowedCreators.includes(p.createdBy)) {
-        return true;
-      }
-      // Match allowed teams
-      const allowedTeams = profile?.visiblePeriodizationTeams || [];
-      if (allowedTeams.some(t => t.trim().toLowerCase() === planTeamLower)) {
-        return true;
-      }
-
-      return false;
-    });
+    const list = [...plans];
 
     // Sort so user's team plans appear first!
     return list.sort((a, b) => {
@@ -1967,7 +1934,7 @@ export function PeriodizationTab({
       }
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
-  }, [plans, isSuperuser, isAdmin, isCheftrainer, profile, user?.uid]);
+  }, [plans, profile?.team]);
 
   const filteredPlans = visiblePlansForUser.filter(p => {
     if (selectedTeam === "all") return true;

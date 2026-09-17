@@ -717,78 +717,20 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     return () => {};
   }
 
-  const userProfileRef = doc(db, 'users', currentUser.uid);
-  let unsubCreators: (() => void) | null = null;
-  let unsubTeams: (() => void) | null = null;
-
-  const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCreators) unsubCreators();
-    if (unsubTeams) unsubTeams();
-
-    const profileData = docSnap.data();
-    const role = profileData?.role;
-
-    if (role === 'neuanmeldung') {
-      callback([]);
-      return;
-    }
-
-    const canSeeAllPlans = role === 'superuser' || (
-      profileData?.canSeeAllPeriodizations !== undefined
-        ? profileData.canSeeAllPeriodizations
-        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
-    );
-    const visibleTrainers = profileData?.visiblePeriodizationCreators || profileData?.visibleTrainers || [];
-    const visibleTeams = Array.from(new Set([
-      ...(profileData?.team ? [profileData.team] : []),
-      ...(profileData?.assignedTeams || []),
-      ...(profileData?.visiblePeriodizationTeams || [])
-    ])).filter(Boolean);
-
-    const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
-    unsubCreators = onSnapshot(q, (snapshot) => {
-      const allPlans: PeriodizationPlan[] = [];
-      snapshot.forEach((doc) => {
-        allPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
-      });
-
-      if (canSeeAllPlans) {
-        callback(allPlans);
-        return;
-      }
-
-      const filtered = allPlans.filter((p) => {
-        // Creator can see their own plan or plans without createdBy
-        if (!p.createdBy || p.createdBy === currentUser.uid) {
-          return true;
-        }
-        // Match allowed creators from user management
-        if (visibleTrainers.includes(p.createdBy)) {
-          return true;
-        }
-        // Match allowed teams (assigned team, additional assigned teams, or visible teams from user management)
-        const planTeamLower = (p.team || '').trim().toLowerCase();
-        if (planTeamLower) {
-          const matchesTeam = visibleTeams.some(
-            (vt) => vt.trim().toLowerCase() === planTeamLower
-          );
-          if (matchesTeam) return true;
-        }
-        return false;
-      });
-
-      callback(filtered);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+  // Every logged-in user can access and edit all periodization plans
+  const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+  const unsub = onSnapshot(q, (snapshot) => {
+    const allPlans: PeriodizationPlan[] = [];
+    snapshot.forEach((doc) => {
+      allPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
     });
+    callback(allPlans);
   }, (error) => {
-    console.error("Error fetching user profile for plans subscription:", error);
+    handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
   });
 
   return () => {
-    unsubProfile();
-    if (unsubCreators) unsubCreators();
-    if (unsubTeams) unsubTeams();
+    unsub();
   };
 };
 
