@@ -86,32 +86,19 @@ service cloud.firestore {
 
     match /exercises/{exerciseId} {
       allow get: if true;
-      allow list: if isAuthenticated() && (
-        isSuperuser() || 
-        isAdmin() || 
-        isCheftrainer() ||
-        resource.data.createdBy == request.auth.uid ||
-        resource.data.trainerId == request.auth.uid ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
-          ('canSeeAllExercises' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.canSeeAllExercises == true) ||
-          ('visibleTrainers' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleTrainers) ||
-          ('visibleExerciseCreators' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && 
-           resource.data.createdBy in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.visibleExerciseCreators)
-        ))
-      );
+      allow list: if isAuthenticated();
       allow create: if isApprovedUser();
       allow update: if isAuthenticated() && (
         isSuperuser() || 
-        isAdmin() || 
+        isAdmin() ||
         resource.data.createdBy == request.auth.uid ||
+        resource.data.trainerId == request.auth.uid ||
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratings'])
       );
       allow delete: if isAuthenticated() && (
         isSuperuser() || 
-        isAdmin() || 
-        resource.data.createdBy == request.auth.uid
+        resource.data.createdBy == request.auth.uid ||
+        resource.data.trainerId == request.auth.uid
       );
     }
 
@@ -122,7 +109,6 @@ service cloud.firestore {
       allow update: if isAuthenticated();
       allow delete: if isAuthenticated() && (
         isSuperuser() || 
-        isAdmin() || 
         resource.data.createdBy == request.auth.uid
       );
     }
@@ -150,7 +136,12 @@ service cloud.firestore {
     }
 
     match /periodization_plans/{planId=**} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAuthenticated() && (
+        isSuperuser() || 
+        resource.data.createdBy == request.auth.uid
+      );
     }
   }
 }

@@ -1035,50 +1035,23 @@ export function SessionsTab({
 
   const confirmDelete = async () => {
     const session = sessions.find(s => s.id === deleteId);
-    if (!session) return;
+    if (!session || !deleteId) return;
 
-    if (isSuperuser) {
-      if (deleteId) {
-        try {
-          await deleteSession(deleteId);
-          setDeleteId(null);
-          setDeletePassword("");
-          setDeleteError(false);
-          setDeleteErrorMsg("");
-        } catch (error: any) {
-          console.error("Error deleting session:", error);
-          setDeleteErrorMsg("Du musst der Ersteller dieser Einheit sein oder Administrator-Rechte besitzen.");
-        }
-      }
+    const canDelete = isSuperuser || (user?.uid && session.createdBy === user.uid);
+    if (!canDelete) {
+      setDeleteErrorMsg("Nur der Ersteller dieser Einheit und der Superuser dürfen sie löschen.");
       return;
     }
 
-    let expectedPassword = "1912";
-    if (session.password) {
-      expectedPassword = session.password;
-    } else if (session.team) {
-      const teamObj = teams.find(t => t.name?.trim().toLowerCase() === session.team?.trim().toLowerCase());
-      if (teamObj && teamObj.password) {
-        expectedPassword = teamObj.password;
-      }
-    }
-
-    if (deletePassword.trim() === expectedPassword.trim() || isSuperuser || isAdmin) {
-      if (deleteId) {
-        try {
-          await deleteSession(deleteId);
-          setDeleteId(null);
-          setDeletePassword("");
-          setDeleteError(false);
-          setDeleteErrorMsg("");
-        } catch (error: any) {
-          console.error("Error deleting session:", error);
-          setDeleteErrorMsg("Du musst der Ersteller dieser Einheit sein oder Administrator-Rechte besitzen.");
-        }
-      }
-    } else {
-      setDeleteError(true);
+    try {
+      await deleteSession(deleteId);
+      setDeleteId(null);
+      setDeletePassword("");
+      setDeleteError(false);
       setDeleteErrorMsg("");
+    } catch (error: any) {
+      console.error("Error deleting session:", error);
+      setDeleteErrorMsg("Fehler beim Löschen der Einheit.");
     }
   };
 
@@ -4467,9 +4440,11 @@ export function SessionsTab({
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600" onClick={() => handleEditClick(session)}>
                         <Edit className="w-4 h-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500" onClick={() => setDeleteId(session.id)}>
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {(isSuperuser || (user?.uid && session.createdBy === user.uid)) && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500" onClick={() => setDeleteId(session.id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
@@ -4536,29 +4511,43 @@ export function SessionsTab({
       <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{isSuperuser ? "Einheit löschen" : "Fehler: Keine Berechtigung"}</DialogTitle>
+            <DialogTitle>Trainingseinheit löschen</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {isSuperuser ? (
-              <p className="text-sm text-slate-600">Bist du sicher, dass du diese Trainingseinheit endgültig löschen möchtest?</p>
-            ) : (
-              <div className="space-y-4">
+            {(() => {
+              const sessionToDelete = sessions.find(s => s.id === deleteId);
+              const canDelete = isSuperuser || (user?.uid && sessionToDelete?.createdBy === user.uid);
+              if (canDelete) {
+                return (
+                  <p className="text-sm text-slate-600">
+                    Bist du sicher, dass du diese Trainingseinheit endgültig löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
+                  </p>
+                );
+              }
+              return (
                 <p className="text-sm text-red-500 font-semibold bg-red-50 border border-red-100 p-3 rounded-xl leading-relaxed">
-                  Nur der Superuser ist berechtigt, Trainingseinheiten zu löschen.
+                  Nur der Ersteller dieser Einheit und der Superuser sind berechtigt, diese zu löschen.
                 </p>
-              </div>
-            )}
+              );
+            })()}
             {deleteErrorMsg && <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
           </div>
           <DialogFooter>
-            {isSuperuser ? (
-              <>
-                <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
-                <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
-              </>
-            ) : (
-              <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
-            )}
+            {(() => {
+              const sessionToDelete = sessions.find(s => s.id === deleteId);
+              const canDelete = isSuperuser || (user?.uid && sessionToDelete?.createdBy === user.uid);
+              if (canDelete) {
+                return (
+                  <>
+                    <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
+                    <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+                  </>
+                );
+              }
+              return (
+                <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
+              );
+            })()}
           </DialogFooter>
         </DialogContent>
       </Dialog>

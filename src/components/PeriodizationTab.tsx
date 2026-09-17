@@ -1496,6 +1496,12 @@ export function PeriodizationTab({
 
   const confirmDeletePlan = async () => {
     if (!planToDeleteId) return;
+    const planToDelete = plans.find(p => p.id === planToDeleteId);
+    const canDelete = isSuperuser || (user?.uid && planToDelete?.createdBy === user.uid);
+    if (!canDelete) {
+      alert("Nur der Ersteller dieses Plans und der Superuser dürfen ihn löschen.");
+      return;
+    }
     try {
       await deletePeriodizationPlan(planToDeleteId);
       if (activePlan?.id === planToDeleteId) {
@@ -2144,7 +2150,7 @@ export function PeriodizationTab({
           </Button>
 
           {/* Reset all plans to 0 button */}
-          {(isSuperuser || isAdmin || isCheftrainer) && plans.length > 0 && (
+          {isSuperuser && plans.length > 0 && (
             <Button
               onClick={handleResetAllZero}
               variant="outline"
@@ -2252,14 +2258,16 @@ export function PeriodizationTab({
                 {sharing ? "Generiere Link..." : "Plan per Link teilen"}
               </Button>
 
-              <Button
-                onClick={() => handleDeletePlan(activePlan.id)}
-                variant="ghost"
-                className="text-red-500 hover:bg-red-50 hover:text-red-400 font-bold rounded-xl gap-1.5 cursor-pointer text-xs h-9 px-3"
-              >
-                <Trash2 className="w-4 h-4" />
-                Plan löschen
-              </Button>
+              {(isSuperuser || (user?.uid && activePlan.createdBy === user.uid)) && (
+                <Button
+                  onClick={() => handleDeletePlan(activePlan.id)}
+                  variant="ghost"
+                  className="text-red-500 hover:bg-red-50 hover:text-red-400 font-bold rounded-xl gap-1.5 cursor-pointer text-xs h-9 px-3"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Plan löschen
+                </Button>
+              )}
             </div>
           </div>
 

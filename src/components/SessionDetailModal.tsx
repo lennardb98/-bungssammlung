@@ -26,6 +26,7 @@ import { parseGamePhase, GAME_PHASES_DATA } from "../lib/gamePhases";
 import { getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
 import { subscribeToExercises, subscribeToPeriodizationPlans, updateSession } from "@/lib/db";
 import { getTeamQuestions } from "./SessionsTab";
+import { useAuth } from "./AuthProvider";
 
 export interface SessionDetailModalProps {
   session: TrainingSession | null;
@@ -46,6 +47,7 @@ export function SessionDetailModal({
   exercises: propExercises,
   plans: propPlans,
 }: SessionDetailModalProps) {
+  const { user, isSuperuser } = useAuth();
   const [currentSession, setCurrentSession] = useState<TrainingSession | null>(session);
   const [sessionDetailTab, setSessionDetailTab] = useState<"exercises" | "questions">("exercises");
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
@@ -684,7 +686,7 @@ export function SessionDetailModal({
                 <span className="inline">Bearbeiten</span>
               </Button>
 
-              {onDeleteSession && (
+              {onDeleteSession && (isSuperuser || (user?.uid && currentSession.createdBy === user.uid)) && (
                 <Button
                   variant="ghost"
                   size="sm"

@@ -438,10 +438,10 @@ export function UserManagement() {
                 <TableRow>
                   <TableHead className="w-[180px]">Nutzer</TableHead>
                   <TableHead className="w-[110px]">Rolle</TableHead>
-                  <TableHead className="w-[150px]">Zuletzt angemeldet</TableHead>
-                  <TableHead className="w-[180px]">Übungen (Sichtbarkeit)</TableHead>
-                  <TableHead className="w-[220px]">Einheiten (Sichtbarkeit)</TableHead>
-                  <TableHead className="w-[220px]">Periodisierungen (Sichtbarkeit)</TableHead>
+                  <TableHead className="w-[140px]">Zuletzt angemeldet</TableHead>
+                  <TableHead className="w-[190px]">Übungen (nach Erstellern)</TableHead>
+                  <TableHead className="w-[190px]">Einheiten (nach Mannschaft)</TableHead>
+                  <TableHead className="w-[190px]">Periodisierungspläne (nach Mannschaft)</TableHead>
                   <TableHead className="text-right w-[80px]">Aktionen</TableHead>
                 </TableRow>
               </TableHeader>
@@ -553,7 +553,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : (
-                        <div className="space-y-2 max-w-[180px]">
+                        <div className="space-y-2 max-w-[190px]">
                           {(() => {
                             const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
                             const canSeeAll = u.canSeeAllExercises !== undefined ? u.canSeeAllExercises : defaultSeeAll;
@@ -565,7 +565,7 @@ export function UserManagement() {
                                     className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'exercises')}
                                   >
-                                    {canSeeAll ? "Alle Übungen" : "Gewählte Übungen"}
+                                    {canSeeAll ? "Alle Übungen" : "Gewählte Ersteller"}
                                   </Badge>
                                 </div>
                                 {!canSeeAll && (
@@ -580,6 +580,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdateExerciseCreators(u, nextVal)}
                                   />
                                 )}
+                                <p className="text-[10px] text-slate-400 italic">Eigene Übungen immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -592,7 +593,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : (
-                        <div className="space-y-3 max-w-[280px]">
+                        <div className="space-y-2 max-w-[190px]">
                           {(() => {
                             const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
                             const canSeeAll = u.canSeeAllSessions !== undefined ? u.canSeeAllSessions : defaultSeeAll;
@@ -604,39 +605,22 @@ export function UserManagement() {
                                     className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'sessions')}
                                   >
-                                    {canSeeAll ? "Alle Einheiten" : "Gewählte Einheiten"}
+                                    {canSeeAll ? "Alle Einheiten" : "Gewählte Mannschaften"}
                                   </Badge>
                                 </div>
                                 {!canSeeAll && (
-                                  <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
-                                      <MultiSelectDropdown
-                                        label="Einheiten von Erstellern sehen"
-                                        placeholder="Ersteller wählen..."
-                                        options={users.filter(other => other.uid !== u.uid).map(other => ({
-                                          value: other.uid,
-                                          label: other.displayName || other.email.split('@')[0]
-                                        }))}
-                                        selected={u.visibleSessionCreators || u.visibleTrainers || []}
-                                        onChange={(nextVal) => handleUpdateSessionCreators(u, nextVal)}
-                                      />
-                                    </div>
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
-                                      <MultiSelectDropdown
-                                        label="Mannschaften (Teams) sehen"
-                                        placeholder="Mannschaft wählen..."
-                                        options={teams.map(t => ({
-                                          value: t.name,
-                                          label: t.name
-                                        }))}
-                                        selected={u.visibleSessionTeams || []}
-                                        onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
-                                      />
-                                    </div>
-                                  </div>
+                                  <MultiSelectDropdown
+                                    label="Mannschaften (Teams) sehen"
+                                    placeholder="Mannschaft wählen..."
+                                    options={teams.map(t => ({
+                                      value: t.name,
+                                      label: t.name
+                                    }))}
+                                    selected={u.visibleSessionTeams || []}
+                                    onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
+                                  />
                                 )}
+                                <p className="text-[10px] text-slate-400 italic">Eigene Einheiten immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -649,7 +633,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : (
-                        <div className="space-y-3 max-w-[280px]">
+                        <div className="space-y-2 max-w-[190px]">
                           {(() => {
                             const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
                             const canSeeAll = u.canSeeAllPeriodizations !== undefined ? u.canSeeAllPeriodizations : defaultSeeAll;
@@ -661,39 +645,22 @@ export function UserManagement() {
                                     className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'periodizations')}
                                   >
-                                    {canSeeAll ? "Alle Pläne" : "Gewählte Pläne"}
+                                    {canSeeAll ? "Alle Pläne" : "Gewählte Mannschaften"}
                                   </Badge>
                                 </div>
                                 {!canSeeAll && (
-                                  <div className="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Von Erstellern:</span>
-                                      <MultiSelectDropdown
-                                        label="Pläne von Erstellern sehen"
-                                        placeholder="Ersteller wählen..."
-                                        options={users.filter(other => other.uid !== u.uid).map(other => ({
-                                          value: other.uid,
-                                          label: other.displayName || other.email.split('@')[0]
-                                        }))}
-                                        selected={u.visiblePeriodizationCreators || u.visibleTrainers || []}
-                                        onChange={(nextVal) => handleUpdatePeriodizationCreators(u, nextVal)}
-                                      />
-                                    </div>
-                                    <div className="space-y-1">
-                                      <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">Für Mannschaften:</span>
-                                      <MultiSelectDropdown
-                                        label="Mannschaften (Teams) sehen"
-                                        placeholder="Mannschaft wählen..."
-                                        options={teams.map(t => ({
-                                          value: t.name,
-                                          label: t.name
-                                        }))}
-                                        selected={u.visiblePeriodizationTeams || []}
-                                        onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
-                                      />
-                                    </div>
-                                  </div>
+                                  <MultiSelectDropdown
+                                    label="Mannschaften (Teams) sehen"
+                                    placeholder="Mannschaft wählen..."
+                                    options={teams.map(t => ({
+                                      value: t.name,
+                                      label: t.name
+                                    }))}
+                                    selected={u.visiblePeriodizationTeams || []}
+                                    onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
+                                  />
                                 )}
+                                <p className="text-[10px] text-slate-400 italic">Eigene Pläne immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}

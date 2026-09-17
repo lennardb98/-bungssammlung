@@ -214,30 +214,26 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
         ? profileData.canSeeAllExercises
         : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
     );
-    const visibleExerciseCreators = profileData?.visibleExerciseCreators || profileData?.visibleTrainers || [];
+    const visibleExerciseCreators = (profileData?.visibleExerciseCreators || profileData?.visibleTrainers || []).map((id: string) => String(id).trim());
 
-    let q;
-    if (canSeeAllExercises) {
-      q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
-    } else {
-      // Must construct a targeted query matching our security rules
-      const allowedCreators = [currentUser.uid, ...visibleExerciseCreators];
-      q = query(
-        collection(db, COLLECTION_NAME),
-        where('createdBy', 'in', allowedCreators)
-      );
-    }
+    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
 
     unsubCollection = onSnapshot(q, (snapshot) => {
       const exercises: Exercise[] = [];
+      const allowedCreatorsSet = new Set([currentUser.uid, ...visibleExerciseCreators]);
       snapshot.forEach((doc) => {
          const data = doc.data();
-         exercises.push({ 
-           id: doc.id, 
-           ...data,
-           goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
-           principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
-         } as Exercise);
+         const isOwn = data.createdBy === currentUser.uid || data.trainerId === currentUser.uid;
+         const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
+         
+         if (canSeeAllExercises || isOwn || isVisibleCreator) {
+           exercises.push({ 
+             id: doc.id, 
+             ...data,
+             goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
+             principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
+           } as Exercise);
+         }
       });
       exercises.sort((a, b) => b.createdAt - a.createdAt);
       callback(exercises);
@@ -349,8 +345,7 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
 
   const userProfileRef = doc(db, 'users', currentUser.uid);
   let unsubProfile: (() => void) | null = null;
-  let unsubCreators: (() => void) | null = null;
-  let unsubTeams: (() => void) | null = null;
+  let unsubCollection: (() => void) | null = null;
 
   const parseDocToSession = (docSnap: any): TrainingSession => {
     const data = docSnap.data();
@@ -378,8 +373,7 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
   };
 
   unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCreators) unsubCreators();
-    if (unsubTeams) unsubTeams();
+    if (unsubCollection) unsubCollection();
 
     const profileData = docSnap.data();
     const role = profileData?.role;
@@ -394,78 +388,39 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
         ? profileData.canSeeAllSessions
         : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
     );
-    const visibleSessionCreators = profileData?.visibleSessionCreators || profileData?.visibleTrainers || [];
-    const visibleSessionTeams = Array.from(new Set([
+
+    const allowedTeams = Array.from(new Set([
       ...(profileData?.team ? [profileData.team] : []),
-      ...(profileData?.visibleSessionTeams || [])
-    ])).filter(Boolean);
+      ...(Array.isArray(profileData?.assignedTeams) ? profileData.assignedTeams : []),
+      ...(Array.isArray(profileData?.visibleSessionTeams) ? profileData.visibleSessionTeams : [])
+    ])).map((t: string) => String(t).trim().toLowerCase()).filter(Boolean);
+    const allowedTeamsSet = new Set(allowedTeams);
 
-    if (canSeeAllSessions) {
-      const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
-      unsubCreators = onSnapshot(q, (snapshot) => {
-        const sessions: TrainingSession[] = [];
-        snapshot.forEach((doc) => {
-          sessions.push(parseDocToSession(doc));
-        });
-        callback(sessions);
-      }, (error) => {
-        handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
+    const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
+    unsubCollection = onSnapshot(q, (snapshot) => {
+      const sessions: TrainingSession[] = [];
+      snapshot.forEach((doc) => {
+        const s = parseDocToSession(doc);
+        const isOwn = s.createdBy === currentUser.uid;
+        const sTeam = (s.team || "").trim().toLowerCase();
+        const matchesTeam = sTeam !== "" && allowedTeamsSet.has(sTeam);
+
+        if (canSeeAllSessions || isOwn || matchesTeam) {
+          sessions.push(s);
+        }
       });
-    } else {
-      const allowedCreators = [currentUser.uid, ...visibleSessionCreators];
-      let creatorSessions: TrainingSession[] = [];
-      let teamSessions: TrainingSession[] = [];
-
-      const emitCombined = () => {
-        const map = new Map<string, TrainingSession>();
-        creatorSessions.forEach(s => map.set(s.id, s));
-        teamSessions.forEach(s => map.set(s.id, s));
-        const combined = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
-        callback(combined);
-      };
-
-      const qCreators = query(
-        collection(db, SESSIONS_COLLECTION),
-        where('createdBy', 'in', allowedCreators)
-      );
-
-      unsubCreators = onSnapshot(qCreators, (snapshot) => {
-        creatorSessions = [];
-        snapshot.forEach((doc) => {
-          creatorSessions.push(parseDocToSession(doc));
-        });
-        emitCombined();
-      }, (error) => {
-        handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
-      });
-
-      if (visibleSessionTeams.length > 0) {
-        const qTeams = query(
-          collection(db, SESSIONS_COLLECTION),
-          where('team', 'in', visibleSessionTeams)
-        );
-        unsubTeams = onSnapshot(qTeams, (snapshot) => {
-          teamSessions = [];
-          snapshot.forEach((doc) => {
-            teamSessions.push(parseDocToSession(doc));
-          });
-          emitCombined();
-        }, (error) => {
-          handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
-        });
-      } else {
-        teamSessions = [];
-        emitCombined();
-      }
-    }
+      sessions.sort((a, b) => b.createdAt - a.createdAt);
+      callback(sessions);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
+    });
   }, (error) => {
     console.error("Error fetching user profile for sessions subscription:", error);
   });
 
   return () => {
     if (unsubProfile) unsubProfile();
-    if (unsubCreators) unsubCreators();
-    if (unsubTeams) unsubTeams();
+    if (unsubCollection) unsubCollection();
   };
 };
 
@@ -717,20 +672,58 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     return () => {};
   }
 
-  // Every logged-in user can access and edit all periodization plans
-  const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
-  const unsub = onSnapshot(q, (snapshot) => {
-    const allPlans: PeriodizationPlan[] = [];
-    snapshot.forEach((doc) => {
-      allPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+  const userProfileRef = doc(db, 'users', currentUser.uid);
+  let unsubProfile: (() => void) | null = null;
+  let unsubCollection: (() => void) | null = null;
+
+  unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
+    if (unsubCollection) unsubCollection();
+
+    const profileData = docSnap.data();
+    const role = profileData?.role;
+
+    if (role === 'neuanmeldung') {
+      callback([]);
+      return;
+    }
+
+    const canSeeAllPeriodizations = role === 'superuser' || (
+      profileData?.canSeeAllPeriodizations !== undefined
+        ? profileData.canSeeAllPeriodizations
+        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+    );
+
+    const allowedTeams = Array.from(new Set([
+      ...(profileData?.team ? [profileData.team] : []),
+      ...(Array.isArray(profileData?.assignedTeams) ? profileData.assignedTeams : []),
+      ...(Array.isArray(profileData?.visiblePeriodizationTeams) ? profileData.visiblePeriodizationTeams : [])
+    ])).map((t: string) => String(t).trim().toLowerCase()).filter(Boolean);
+    const allowedTeamsSet = new Set(allowedTeams);
+
+    const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+    unsubCollection = onSnapshot(q, (snapshot) => {
+      const plans: PeriodizationPlan[] = [];
+      snapshot.forEach((doc) => {
+        const p = { id: doc.id, ...doc.data() } as PeriodizationPlan;
+        const isOwn = p.createdBy === currentUser.uid;
+        const pTeam = (p.team || "").trim().toLowerCase();
+        const matchesTeam = pTeam !== "" && allowedTeamsSet.has(pTeam);
+
+        if (canSeeAllPeriodizations || isOwn || matchesTeam) {
+          plans.push(p);
+        }
+      });
+      callback(plans);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
     });
-    callback(allPlans);
   }, (error) => {
-    handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+    console.error("Error fetching user profile for periodization subscription:", error);
   });
 
   return () => {
-    unsub();
+    if (unsubProfile) unsubProfile();
+    if (unsubCollection) unsubCollection();
   };
 };
 

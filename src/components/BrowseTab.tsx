@@ -99,22 +99,26 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
   }, []);
 
   const confirmDelete = async () => {
-    if (deletePassword === "1912") {
-      if (deleteId) {
-        try {
-          await deleteExercise(deleteId);
-          setDeleteId(null);
-          setDeletePassword("");
-          setDeleteError(false);
-          setDeleteErrorMsg("");
-        } catch (error: any) {
-          console.error("Error deleting:", error);
-          setDeleteErrorMsg("Du musst der Ersteller dieser Übung sein oder Administrator-Rechte besitzen.");
-        }
-      }
-    } else {
+    if (!deleteId) return;
+    const ex = exercises.find(e => e.id === deleteId);
+    const canDelete = isSuperuser || (user?.uid && (ex?.createdBy === user.uid || ex?.trainerId === user.uid));
+    
+    if (!canDelete) {
       setDeleteError(true);
-      setDeleteErrorMsg("Falsches Bestätigungspasswort.");
+      setDeleteErrorMsg("Nur der Ersteller dieser Übung und der Superuser dürfen sie löschen.");
+      return;
+    }
+
+    try {
+      await deleteExercise(deleteId);
+      setDeleteId(null);
+      setDeletePassword("");
+      setDeleteError(false);
+      setDeleteErrorMsg("");
+    } catch (error: any) {
+      console.error("Error deleting:", error);
+      setDeleteError(true);
+      setDeleteErrorMsg("Fehler beim Löschen der Übung.");
     }
   };
 
@@ -813,7 +817,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
                 >
                   <Edit className="w-4 h-4" />
                 </Button>
-                {(isSuperuser || isAdmin) && (
+                {(isSuperuser || (user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid))) && (
                   <Button 
                     variant="destructive" 
                     size="icon" 
@@ -844,28 +848,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
           </DialogHeader>
           <div className="space-y-4 py-4">
             <p className="text-sm text-slate-600 font-semibold leading-relaxed">
-              Bist du sicher, dass du diese Übung unwiderruflich löschen möchtest?
+              Bist du sicher, dass du diese Übung unwiderruflich löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
             </p>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Bestätigungspasswort eingeben:
-              </label>
-              <Input 
-                type="password" 
-                placeholder="Passwort eingeben" 
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && confirmDelete()}
-                className="rounded-xl border-slate-200"
-                autoFocus
-              />
-            </div>
-            {deleteError && (
-              <p className="text-sm text-red-500 font-semibold bg-red-50 border border-red-100 p-3 rounded-xl">
-                Falsches Bestätigungspasswort. Bitte versuche es erneut.
-              </p>
-            )}
-            {deleteErrorMsg && !deleteError && (
+            {deleteErrorMsg && (
               <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">
                 {deleteErrorMsg}
               </p>

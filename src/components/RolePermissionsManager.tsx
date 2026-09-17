@@ -315,40 +315,27 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  Teams / Ersteller
+                  Nach Mannschaften
                 </button>
               </div>
 
               {!activeConfig.canSeeAllSessions && (
-                <div className="space-y-3 pt-1">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 block">
-                      Für Mannschaften (Teams):
-                    </span>
-                    <MultiSelectDropdown
-                      label="Mannschaften"
-                      placeholder="Mannschaften auswählen..."
-                      options={teamOptions}
-                      selected={activeConfig.visibleSessionTeams || []}
-                      onChange={(val) =>
-                        setActiveConfig((prev) => ({ ...prev, visibleSessionTeams: val }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 block">
-                      Von bestimmten Erstellern:
-                    </span>
-                    <MultiSelectDropdown
-                      label="Einheiten-Ersteller"
-                      placeholder="Ersteller auswählen..."
-                      options={creatorOptions}
-                      selected={activeConfig.visibleSessionCreators || []}
-                      onChange={(val) =>
-                        setActiveConfig((prev) => ({ ...prev, visibleSessionCreators: val }))
-                      }
-                    />
-                  </div>
+                <div className="space-y-2 pt-1">
+                  <span className="text-[11px] font-semibold text-slate-600 block">
+                    Für Mannschaften (Teams):
+                  </span>
+                  <MultiSelectDropdown
+                    label="Mannschaften"
+                    placeholder="Mannschaften auswählen..."
+                    options={teamOptions}
+                    selected={activeConfig.visibleSessionTeams || []}
+                    onChange={(val) =>
+                      setActiveConfig((prev) => ({ ...prev, visibleSessionTeams: val }))
+                    }
+                  />
+                  <p className="text-[10px] text-slate-400 italic">
+                    Eigene erstellte Einheiten bleiben stets für den Trainer sichtbar & bearbeitbar.
+                  </p>
                 </div>
               )}
             </div>
@@ -400,40 +387,27 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  Teams / Ersteller
+                  Nach Mannschaften
                 </button>
               </div>
 
               {!activeConfig.canSeeAllPeriodizations && (
-                <div className="space-y-3 pt-1">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 block">
-                      Für Mannschaften (Teams):
-                    </span>
-                    <MultiSelectDropdown
-                      label="Mannschaften"
-                      placeholder="Mannschaften auswählen..."
-                      options={teamOptions}
-                      selected={activeConfig.visiblePeriodizationTeams || []}
-                      onChange={(val) =>
-                        setActiveConfig((prev) => ({ ...prev, visiblePeriodizationTeams: val }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 block">
-                      Von bestimmten Erstellern:
-                    </span>
-                    <MultiSelectDropdown
-                      label="Plan-Ersteller"
-                      placeholder="Ersteller auswählen..."
-                      options={creatorOptions}
-                      selected={activeConfig.visiblePeriodizationCreators || []}
-                      onChange={(val) =>
-                        setActiveConfig((prev) => ({ ...prev, visiblePeriodizationCreators: val }))
-                      }
-                    />
-                  </div>
+                <div className="space-y-2 pt-1">
+                  <span className="text-[11px] font-semibold text-slate-600 block">
+                    Für Mannschaften (Teams):
+                  </span>
+                  <MultiSelectDropdown
+                    label="Mannschaften"
+                    placeholder="Mannschaften auswählen..."
+                    options={teamOptions}
+                    selected={activeConfig.visiblePeriodizationTeams || []}
+                    onChange={(val) =>
+                      setActiveConfig((prev) => ({ ...prev, visiblePeriodizationTeams: val }))
+                    }
+                  />
+                  <p className="text-[10px] text-slate-400 italic">
+                    Eigene erstellte Pläne bleiben stets für den Trainer sichtbar & bearbeitbar.
+                  </p>
                 </div>
               )}
             </div>
