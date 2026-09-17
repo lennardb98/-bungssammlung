@@ -1,14 +1,13 @@
 import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
-import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync, updateSession } from '@/lib/db';
+import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
 import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
-import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from '../lib/shareUtils';
+import { getSessionShareLink } from '../lib/shareUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Edit, Trash2, Download } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { parseGamePhase, GAME_PHASES_DATA } from '../lib/gamePhases';
-import { getTeamQuestions } from './SessionsTab';
 
 export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
 
@@ -113,69 +112,16 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
-export interface SharedSessionViewProps {
-  sessionId?: string;
-  sessionData?: TrainingSession & { exercises?: Exercise[] };
-  initialExercises?: Exercise[];
-  plans?: PeriodizationPlan[];
-  onClose?: () => void;
-  onEditSession?: (session: TrainingSession) => void;
-  onDeleteSession?: (sessionId: string) => void;
-  isModal?: boolean;
-  showQuestionsTab?: boolean;
-}
-
-function SharedSessionContent({
-  sessionId,
-  sessionData,
-  initialExercises,
-  plans,
-  onClose,
-  onEditSession,
-  onDeleteSession,
-  isModal = false,
-  showQuestionsTab = false,
-}: SharedSessionViewProps) {
+function SharedSessionContent({ sessionId, sessionData, onClose }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] }; onClose?: () => void }) {
   const { user } = useAuth();
   const [session, setSession] = useState<TrainingSession | null>(sessionData || null);
-  const [exercises, setExercises] = useState<Exercise[]>(sessionData?.exercises || initialExercises || []);
+  const [exercises, setExercises] = useState<Exercise[]>(sessionData?.exercises || []);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(!sessionData);
   const [copied, setCopied] = useState(false);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [selectedFrames, setSelectedFrames] = useState<Record<string, number | 'all'>>({});
   const [linkedPlan, setLinkedPlan] = useState<PeriodizationPlan | null>(null);
-
-  // Tab state for questions & feedback
-  const [activeTab, setActiveTab] = useState<'exercises' | 'questions'>('exercises');
-  const [isEditingQs, setIsEditingQs] = useState(false);
-  const [customQuestions, setCustomQuestions] = useState<string[]>(() => {
-    const team = sessionData?.team || "Allgemein";
-    const saved = typeof window !== 'undefined' ? localStorage.getItem(`team_questions_${team}`) : null;
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {}
-    }
-    return getTeamQuestions(team);
-  });
-  const [tempQs, setTempQs] = useState<string[]>(customQuestions);
-
-  useEffect(() => {
-    const team = session?.team || sessionData?.team || "Allgemein";
-    const saved = typeof window !== 'undefined' ? localStorage.getItem(`team_questions_${team}`) : null;
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setCustomQuestions(parsed);
-        setTempQs(parsed);
-        return;
-      } catch (e) {}
-    }
-    const def = getTeamQuestions(team);
-    setCustomQuestions(def);
-    setTempQs(def);
-  }, [session?.team, sessionData?.team]);
 
   const [globalSketchSize, setGlobalSketchSize] = useState<SketchSizeOption>(() => {
     try {
@@ -243,25 +189,16 @@ function SharedSessionContent({
 
   useEffect(() => {
     const planId = session?.periodizationLink?.planId;
-    if (planId) {
-      if (plans && plans.length > 0) {
-        const found = plans.find((p) => p.id === planId);
-        if (found) {
-          setLinkedPlan(found);
-          return;
-        }
-      }
-      if (!linkedPlan) {
-        getPeriodizationPlanDocByIdAsync(planId)
-          .then((p) => {
-            if (p) setLinkedPlan(p);
-          })
-          .catch(() => {
-            // Graceful fallback if unauthenticated guest or permission denied
-          });
-      }
+    if (planId && !linkedPlan) {
+      getPeriodizationPlanDocByIdAsync(planId)
+        .then((p) => {
+          if (p) setLinkedPlan(p);
+        })
+        .catch(() => {
+          // Graceful fallback if unauthenticated guest or permission denied
+        });
     }
-  }, [session?.periodizationLink?.planId, linkedPlan, plans]);
+  }, [session?.periodizationLink?.planId, linkedPlan]);
 
   // Resolve linked week & day if periodization link is present
   const linkedWeek = useMemo(() => {
@@ -348,33 +285,8 @@ function SharedSessionContent({
   useEffect(() => {
     if (sessionData) {
       setSession(sessionData);
-      const allExIds = (sessionData.exerciseIds || []).flatMap(item => 
-        Array.isArray(item) ? item : [item]
-      ).filter(id => typeof id === 'string' && !id.startsWith('text:')) as string[];
-
-      if (sessionData.exercises && sessionData.exercises.length > 0) {
-        setExercises(sessionData.exercises);
-        setLoading(false);
-      } else if (initialExercises && initialExercises.length > 0) {
-        const matched = allExIds.map(id => initialExercises.find(ex => ex.id === id)).filter(Boolean) as Exercise[];
-        if (matched.length > 0 || allExIds.length === 0) {
-          setExercises(matched);
-          setLoading(false);
-        } else {
-          getExercisesByIdsAsync(allExIds).then(res => {
-            setExercises(res);
-            setLoading(false);
-          }).catch(() => setLoading(false));
-        }
-      } else if (allExIds.length > 0) {
-        getExercisesByIdsAsync(allExIds).then(res => {
-          setExercises(res);
-          setLoading(false);
-        }).catch(() => setLoading(false));
-      } else {
-        setExercises([]);
-        setLoading(false);
-      }
+      setExercises(sessionData.exercises || []);
+      setLoading(false);
       return;
     }
     if (!sessionId) return;
@@ -421,7 +333,7 @@ function SharedSessionContent({
     };
 
     loadSessionData();
-  }, [sessionId, sessionData, initialExercises]);
+  }, [sessionId, sessionData]);
 
   const getTrainerName = (ex: Exercise) => {
     const user = allUsers.find(u => u.uid === ex.trainerId);
@@ -437,13 +349,6 @@ function SharedSessionContent({
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownloadOfflineHtml = () => {
-    if (!session) return;
-    const html = generateSessionHtml(session, exercises);
-    const safeFilename = `${(session.team || "Training").replace(/\s+/g, "_")}_${session.date || "Einheit"}.html`;
-    downloadStandaloneHtml(safeFilename, html);
   };
 
   const handlePrint = () => {
@@ -492,281 +397,65 @@ function SharedSessionContent({
   }, 0);
 
   return (
-    <div className="min-h-screen bg-emerald-50/30 p-3 sm:p-4 md:p-8 print:p-0 print:bg-white">
-      <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 print:space-y-4">
+    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8 print:p-0 print:bg-white">
+      <div className="max-w-4xl mx-auto space-y-8 print:space-y-4">
         
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-8 print:hidden">
-          <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 print:hidden">
+          <div className="flex items-center gap-4">
             <img 
               src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
               alt="CoachCanvas Logo" 
-              className="h-12 sm:h-14 w-auto object-contain rounded-xl"
+              className="h-14 w-auto object-contain rounded-xl"
               referrerPolicy="no-referrer"
             />
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-slate-500 font-medium text-xs sm:text-sm">
-                {isModal ? "Trainingseinheit Details" : "Geteilte Trainingseinheit"}
-              </p>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+              <p className="text-slate-500 font-medium hidden sm:block">Geteilte Trainingseinheit</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {onEditSession && session && (
-              <Button 
-                onClick={() => {
-                  onEditSession(session);
-                  window.dispatchEvent(
-                    new CustomEvent("coachcanvas:edit-session", {
-                      detail: { sessionId: session.id },
-                    })
-                  );
-                  if (onClose) onClose();
-                }}
-                variant="default"
-                className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs transition-all h-9 sm:h-10 px-3 sm:px-4 cursor-pointer text-xs sm:text-sm"
-                title="Trainingseinheit bearbeiten"
-              >
-                <Edit className="w-4 h-4" />
-                <span>Bearbeiten</span>
-              </Button>
-            )}
-
             <Button 
               onClick={handleShareClick}
               variant="default"
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs transition-all h-9 sm:h-10 px-3 sm:px-4 cursor-pointer text-xs sm:text-sm"
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4"
             >
               {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-              <span>{copied ? "Kopiert!" : "Teilen"}</span>
-            </Button>
-
-            <Button 
-              onClick={handleDownloadOfflineHtml}
-              variant="outline"
-              className="flex items-center gap-1.5 border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 sm:h-10 px-3 transition-all cursor-pointer text-xs sm:text-sm"
-              title="Als eigenständige, offline-fähige HTML Datei herunterladen"
-            >
-              <Download className="w-4 h-4 text-slate-500" />
-              <span className="hidden sm:inline">Offline HTML</span>
+              {copied ? "Link kopiert!" : "Einheit teilen"}
             </Button>
 
             <Button 
               onClick={handlePrint} 
               variant="outline" 
-              className="flex items-center gap-1.5 border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 sm:h-10 px-3 transition-all cursor-pointer text-xs sm:text-sm"
+              className="flex items-center gap-2 border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-4 transition-all"
             >
               <Printer className="w-4 h-4 text-slate-500" />
-              <span>Drucken</span>
+              Drucken
             </Button>
-
-            {onDeleteSession && session && (
-              <Button 
-                variant="ghost"
-                onClick={() => {
-                  if (window.confirm(`Möchtest du die Trainingseinheit "${session.title || 'Training'}" wirklich löschen?`)) {
-                    onDeleteSession(session.id);
-                    if (onClose) onClose();
-                  }
-                }}
-                className="flex items-center gap-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 font-bold rounded-xl h-9 sm:h-10 px-3 transition-all cursor-pointer text-xs sm:text-sm"
-                title="Trainingseinheit löschen"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Löschen</span>
-              </Button>
-            )}
 
             {onClose ? (
               <Button 
                 variant="outline"
                 onClick={onClose}
-                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl h-9 sm:h-10 px-3 transition-all cursor-pointer text-xs sm:text-sm"
+                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
               >
                 <X className="w-4 h-4 text-slate-500" />
-                <span>Schließen</span>
+                Schließen
               </Button>
             ) : user ? (
               <Button 
                 variant="outline"
                 onClick={() => window.location.search = ''}
-                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 sm:h-10 px-3 transition-all cursor-pointer text-xs sm:text-sm"
+                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-                <span>Zurück zur App</span>
+                Zurück zur App
               </Button>
             ) : null}
           </div>
         </div>
 
-        {/* Optional Tab Switcher for Questions / Feedback */}
-        {showQuestionsTab && (
-          <div className="flex items-center gap-2 mb-4 print:hidden">
-            <button
-              type="button"
-              onClick={() => setActiveTab("exercises")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === "exercises"
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "bg-white text-slate-700 hover:bg-emerald-50/50 border border-slate-200"
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Ablauf & Übungen</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("questions")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === "questions"
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "bg-white text-slate-700 hover:bg-emerald-50/50 border border-slate-200"
-              }`}
-            >
-              <ClipboardList className="w-3.5 h-3.5" />
-              <span>Team-Fragen & Feedback</span>
-            </button>
-          </div>
-        )}
-
-        {activeTab === "questions" ? (
-          <div className="space-y-6">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  📋 Fragenkatalog für {session.team || "Allgemein"}
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">Hier kannst du team-spezifische Feedbackfragen und Antworten zu dieser Trainingseinheit verwalten.</p>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                {!isEditingQs ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-xs h-8 cursor-pointer"
-                    onClick={() => {
-                      setTempQs(customQuestions);
-                      setIsEditingQs(true);
-                    }}
-                  >
-                    Fragen anpassen
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-xs h-8 cursor-pointer"
-                      onClick={() => setIsEditingQs(false)}
-                    >
-                      Abbrechen
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
-                      onClick={() => {
-                        const defaultQs = getTeamQuestions(session.team);
-                        if (typeof window !== 'undefined') {
-                          localStorage.removeItem(`team_questions_${session.team || "Allgemein"}`);
-                        }
-                        setCustomQuestions(defaultQs);
-                        setTempQs(defaultQs);
-                        setIsEditingQs(false);
-                      }}
-                    >
-                      Zurücksetzen
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-                      onClick={() => {
-                        if (typeof window !== 'undefined') {
-                          localStorage.setItem(`team_questions_${session.team || "Allgemein"}`, JSON.stringify(tempQs));
-                        }
-                        setCustomQuestions(tempQs);
-                        setIsEditingQs(false);
-                      }}
-                    >
-                      Speichern
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {isEditingQs ? (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Fragen definieren:</h4>
-                {tempQs.map((q, idx) => (
-                  <div key={idx} className="flex gap-3 items-center">
-                    <span className="text-xs font-bold text-slate-400 w-5">#{idx + 1}</span>
-                    <input
-                      type="text"
-                      value={q}
-                      onChange={(e) => {
-                        const next = [...tempQs];
-                        next[idx] = e.target.value;
-                        setTempQs(next);
-                      }}
-                      placeholder={`Frage ${idx + 1}`}
-                      className="flex-1 text-sm border border-slate-200 p-2 rounded-xl focus:border-emerald-500 hover:border-slate-300 outline-none transition-all"
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {customQuestions.map((q, idx) => {
-                  if (!q || !q.trim()) return null;
-                  const currentAnswers = (session as any).teamAnswers || {};
-                  return (
-                    <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 hover:border-slate-300 transition-all font-sans">
-                      <label className="block text-sm font-bold text-slate-800 leading-snug">
-                        <span className="text-emerald-600 mr-1.5 font-mono">Q{idx + 1}.</span>
-                        {q}
-                      </label>
-                      <textarea
-                        rows={3}
-                        placeholder="Deine Antwort, Erkenntnisse oder Notiz hier eintragen... (wird beim Verlassen des Feldes automatisch gespeichert)"
-                        defaultValue={currentAnswers[q] || ""}
-                        onBlur={async (e) => {
-                          const nextAnswers = {
-                            ...currentAnswers,
-                            [q]: e.target.value
-                          };
-
-                          const nextSession = {
-                            ...session,
-                            teamAnswers: nextAnswers
-                          };
-                          setSession(nextSession);
-
-                          try {
-                            await updateSession(session.id, {
-                              teamAnswers: nextAnswers
-                            } as any);
-                          } catch (err) {
-                            console.error("Antwort konnte nicht gespeichert werden:", err);
-                          }
-                        }}
-                        className="w-full text-slate-700 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:bg-white text-sm p-3 rounded-xl outline-none transition-all resize-none font-medium leading-relaxed shadow-inner"
-                      />
-                    </div>
-                  );
-                })}
-
-                {customQuestions.filter(q => q && q.trim()).length === 0 && (
-                  <div className="text-center py-12 bg-white rounded-xl border border-slate-200 italic text-slate-400 select-none">
-                    Keine Fragen definiert. Klicke oben auf "Fragen anpassen", um welche hinzuzufügen.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <>
         {/* Print & Layout Control Toolbar */}
         <div className="bg-white border border-emerald-100 rounded-2xl p-4 shadow-sm print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -1645,18 +1334,15 @@ function SharedSessionContent({
             </div>
           </CardContent>
         </Card>
-        </>
-        )}
       </div>
     </div>
   );
 }
 
-export function SharedSessionView(props: SharedSessionViewProps) {
+export function SharedSessionView({ sessionId, sessionData, onClose }: { sessionId?: string; sessionData?: TrainingSession & { exercises?: Exercise[] }; onClose?: () => void }) {
   return (
     <ErrorBoundary>
-      <SharedSessionContent {...props} />
+      <SharedSessionContent sessionId={sessionId} sessionData={sessionData} onClose={onClose} />
     </ErrorBoundary>
   );
 }
-

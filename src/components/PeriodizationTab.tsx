@@ -1935,9 +1935,10 @@ export function PeriodizationTab({
         return true;
       }
       // User's assigned team is always visible
+      const planTeamLower = (p.team || '').trim().toLowerCase();
       if (
-        (profile?.team && p.team === profile.team) ||
-        (profile?.assignedTeams && p.team && profile.assignedTeams.includes(p.team))
+        (profile?.team && profile.team.trim().toLowerCase() === planTeamLower) ||
+        (profile?.assignedTeams && profile.assignedTeams.some(t => t.trim().toLowerCase() === planTeamLower))
       ) {
         return true;
       }
@@ -1948,7 +1949,7 @@ export function PeriodizationTab({
       }
       // Match allowed teams
       const allowedTeams = profile?.visiblePeriodizationTeams || [];
-      if (allowedTeams.includes(p.team)) {
+      if (allowedTeams.some(t => t.trim().toLowerCase() === planTeamLower)) {
         return true;
       }
 
@@ -1958,8 +1959,8 @@ export function PeriodizationTab({
     // Sort so user's team plans appear first!
     return list.sort((a, b) => {
       if (profile?.team) {
-        const aIsMyTeam = a.team === profile.team ? 1 : 0;
-        const bIsMyTeam = b.team === profile.team ? 1 : 0;
+        const aIsMyTeam = a.team?.trim().toLowerCase() === profile.team.trim().toLowerCase() ? 1 : 0;
+        const bIsMyTeam = b.team?.trim().toLowerCase() === profile.team.trim().toLowerCase() ? 1 : 0;
         if (aIsMyTeam !== bIsMyTeam) {
           return bIsMyTeam - aIsMyTeam;
         }
@@ -1970,15 +1971,15 @@ export function PeriodizationTab({
 
   const filteredPlans = visiblePlansForUser.filter(p => {
     if (selectedTeam === "all") return true;
-    return p.team === selectedTeam;
+    return (p.team || '').trim().toLowerCase() === selectedTeam.trim().toLowerCase();
   });
 
-  // Unique Teams from the team registrations + existing plans, with user's team at top
+  // Unique Teams from the team registrations + existing visible plans, with user's team at top
   const planTeams = useMemo(() => {
     const raw = Array.from(new Set([
       ...(profile?.team ? [profile.team] : []),
       ...teams.map(t => t.name),
-      ...plans.map(p => p.team)
+      ...visiblePlansForUser.map(p => p.team)
     ])).filter(Boolean) as string[];
 
     return raw.sort((a, b) => {
@@ -1988,7 +1989,7 @@ export function PeriodizationTab({
       }
       return a.localeCompare(b, "de");
     });
-  }, [teams, plans, profile?.team]);
+  }, [teams, visiblePlansForUser, profile?.team]);
 
   const handleTeamSelectChange = (newTeam: string) => {
     userHasManuallyChangedTeamRef.current = true;
@@ -1996,19 +1997,19 @@ export function PeriodizationTab({
     selectedTeamRef.current = newTeam;
 
     if (newTeam === "all") {
-      if (plans.length > 0) {
-        if (!activePlan || !plans.some(p => p.id === activePlan.id)) {
+      if (visiblePlansForUser.length > 0) {
+        if (!activePlan || !visiblePlansForUser.some(p => p.id === activePlan.id)) {
           // If user has a team, prioritize their team plan
           const myTeamPlan = profile?.team
-            ? plans.find(p => p.team?.toLowerCase().trim() === profile.team?.toLowerCase().trim())
+            ? visiblePlansForUser.find(p => p.team?.toLowerCase().trim() === profile.team?.toLowerCase().trim())
             : null;
-          handleSelectPlan(myTeamPlan || plans[0]);
+          handleSelectPlan(myTeamPlan || visiblePlansForUser[0]);
         }
       } else {
         setActivePlan(null);
       }
     } else {
-      const matching = plans.filter(p => p.team?.toLowerCase().trim() === newTeam.toLowerCase().trim());
+      const matching = visiblePlansForUser.filter(p => p.team?.toLowerCase().trim() === newTeam.toLowerCase().trim());
       if (matching.length > 0) {
         if (activePlan && matching.some(p => p.id === activePlan.id)) {
           // keep activePlan
@@ -2118,10 +2119,10 @@ export function PeriodizationTab({
               onChange={(e) => handleTeamSelectChange(e.target.value)}
               className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer min-w-[160px]"
             >
-              <option value="all">Alle Mannschaften ({plans.length})</option>
+              <option value="all">Alle Mannschaften ({visiblePlansForUser.length})</option>
               {planTeams.map((teamName) => {
-                const teamPlanCount = plans.filter(p => p.team?.toLowerCase().trim() === teamName.toLowerCase().trim()).length;
-                const isMyTeam = profile?.team && teamName.toLowerCase().trim() === profile.team.toLowerCase().trim();
+                const teamPlanCount = visiblePlansForUser.filter(p => (p.team || '').trim().toLowerCase() === teamName.trim().toLowerCase()).length;
+                const isMyTeam = profile?.team && teamName.trim().toLowerCase() === profile.team.trim().toLowerCase();
                 return (
                   <option key={teamName} value={teamName}>
                     {teamName}{isMyTeam ? " ★ (Mein Team)" : ""} ({teamPlanCount} {teamPlanCount === 1 ? "Plan" : "Pläne"})
@@ -2138,7 +2139,7 @@ export function PeriodizationTab({
               <select
                 value={activePlan?.id || ""}
                 onChange={(e) => {
-                  const chosen = plans.find(p => p.id === e.target.value);
+                  const chosen = visiblePlansForUser.find(p => p.id === e.target.value);
                   if (chosen) handleSelectPlan(chosen);
                 }}
                 className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer max-w-[220px] truncate"

@@ -327,6 +327,8 @@ export interface PeriodizationPlan {
   customWeeklyTemplates?: CustomWeeklyTemplate[];
   createdAt: number;
   createdBy?: string;
+  lastEditedBy?: string;
+  lastEditedByName?: string;
   updatedAt?: number;
 }
 

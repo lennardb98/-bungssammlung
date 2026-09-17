@@ -741,67 +741,46 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     const visibleTrainers = profileData?.visiblePeriodizationCreators || profileData?.visibleTrainers || [];
     const visibleTeams = Array.from(new Set([
       ...(profileData?.team ? [profileData.team] : []),
+      ...(profileData?.assignedTeams || []),
       ...(profileData?.visiblePeriodizationTeams || [])
     ])).filter(Boolean);
 
-    if (canSeeAllPlans) {
-      const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
-      unsubCreators = onSnapshot(q, (snapshot) => {
-        const plans: PeriodizationPlan[] = [];
-        snapshot.forEach((doc) => {
-          plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
-        });
-        callback(plans);
-      }, (error) => {
-        handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
-      });
-    } else {
-      const allowedCreators = [currentUser.uid, ...visibleTrainers];
-      let creatorPlans: PeriodizationPlan[] = [];
-      let teamPlans: PeriodizationPlan[] = [];
-
-      const emitCombined = () => {
-        const map = new Map<string, PeriodizationPlan>();
-        creatorPlans.forEach(p => map.set(p.id, p));
-        teamPlans.forEach(p => map.set(p.id, p));
-        const combined = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        callback(combined);
-      };
-
-      const qCreators = query(
-        collection(db, PLANS_COLLECTION),
-        where('createdBy', 'in', allowedCreators)
-      );
-
-      unsubCreators = onSnapshot(qCreators, (snapshot) => {
-        creatorPlans = [];
-        snapshot.forEach((doc) => {
-          creatorPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
-        });
-        emitCombined();
-      }, (error) => {
-        handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+    const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+    unsubCreators = onSnapshot(q, (snapshot) => {
+      const allPlans: PeriodizationPlan[] = [];
+      snapshot.forEach((doc) => {
+        allPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
       });
 
-      if (visibleTeams.length > 0) {
-        const qTeams = query(
-          collection(db, PLANS_COLLECTION),
-          where('team', 'in', visibleTeams)
-        );
-        unsubTeams = onSnapshot(qTeams, (snapshot) => {
-          teamPlans = [];
-          snapshot.forEach((doc) => {
-            teamPlans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
-          });
-          emitCombined();
-        }, (error) => {
-          handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
-        });
-      } else {
-        teamPlans = [];
-        emitCombined();
+      if (canSeeAllPlans) {
+        callback(allPlans);
+        return;
       }
-    }
+
+      const filtered = allPlans.filter((p) => {
+        // Creator can see their own plan or plans without createdBy
+        if (!p.createdBy || p.createdBy === currentUser.uid) {
+          return true;
+        }
+        // Match allowed creators from user management
+        if (visibleTrainers.includes(p.createdBy)) {
+          return true;
+        }
+        // Match allowed teams (assigned team, additional assigned teams, or visible teams from user management)
+        const planTeamLower = (p.team || '').trim().toLowerCase();
+        if (planTeamLower) {
+          const matchesTeam = visibleTeams.some(
+            (vt) => vt.trim().toLowerCase() === planTeamLower
+          );
+          if (matchesTeam) return true;
+        }
+        return false;
+      });
+
+      callback(filtered);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
+    });
   }, (error) => {
     console.error("Error fetching user profile for plans subscription:", error);
   });
@@ -820,11 +799,13 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
     const rawPlanId = plan.id || `plan-${Date.now()}`;
     // Sanitize document ID so it contains no forward slashes or invalid Firestore path characters
     const planId = rawPlanId.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const planData = {
+    const planData: PeriodizationPlan = {
       ...plan,
       id: planId,
       createdBy: creator,
       createdAt: plan.createdAt || Date.now(),
+      lastEditedBy: auth.currentUser?.uid || 'anonymous',
+      lastEditedByName: auth.currentUser?.displayName || auth.currentUser?.email || undefined,
       updatedAt: Date.now()
     };
     // Strip undefined properties deeply to guarantee clean Firestore write
