@@ -41,6 +41,10 @@ export function SketchModal({
 
   useEffect(() => {
     if (isOpen) {
+      setShowConePicker(false);
+      setShowPlayerPicker(false);
+      setShowGoalPicker(false);
+      setShowLinePicker(false);
       if (initialCanvasState) {
         try {
           const parsed = JSON.parse(initialCanvasState);
@@ -103,9 +107,9 @@ export function SketchModal({
         </DialogHeader>
 
         <div className="flex-1 min-h-0 min-w-0 flex flex-col py-1 gap-2 overflow-visible relative">
-          <div className="shrink-0 relative z-30 flex justify-center w-full overflow-visible">
+          <div className="shrink-0 relative z-40 flex justify-center w-full overflow-visible">
             <DesignerToolbar
-              className="bg-white p-1.5 sm:p-2 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap justify-center gap-1 sm:gap-2 items-center w-full max-w-[1150px] mb-0 relative z-30"
+              className="bg-white p-1.5 sm:p-2 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap justify-center gap-1 sm:gap-2 items-center w-full max-w-[1150px] mb-0 relative z-40"
               fieldType={fieldType} setFieldType={setFieldType}
               useGrid={useGrid} setUseGrid={setUseGrid}
               selectedTool={selectedTool} setSelectedTool={setSelectedTool}

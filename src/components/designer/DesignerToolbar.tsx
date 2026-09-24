@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   MousePointer2, 
   Eraser, 
@@ -98,6 +98,7 @@ export function DesignerToolbar({
 }: DesignerToolbarProps) {
   const [showShapePicker, setShowShapePicker] = useState(false);
   const [showHalfMenu, setShowHalfMenu] = useState(false);
+  const toolbarContainerRef = useRef<HTMLDivElement>(null);
 
   const closeAllPickers = () => {
     setShowConePicker(false);
@@ -109,6 +110,31 @@ export function DesignerToolbar({
   };
 
   const isAnyPickerOpen = showConePicker || showPlayerPicker || showGoalPicker || showLinePicker || showShapePicker || showHalfMenu;
+
+  useEffect(() => {
+    if (!isAnyPickerOpen) return;
+
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (toolbarContainerRef.current && !toolbarContainerRef.current.contains(e.target as Node)) {
+        closeAllPickers();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isAnyPickerOpen]);
+
+  const handleToggleHalfMenu = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const next = !showHalfMenu;
+    closeAllPickers();
+    setShowHalfMenu(next);
+  };
 
   const handleTogglePlayerPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -182,18 +208,10 @@ export function DesignerToolbar({
 
   return (
     <div className="relative w-full flex justify-center">
-      {/* Click-outside backdrop to dismiss any open picker */}
-      {isAnyPickerOpen && (
-        <div 
-          className="fixed inset-0 z-40 bg-transparent" 
-          onClick={(e) => {
-            e.stopPropagation();
-            closeAllPickers();
-          }} 
-        />
-      )}
-
-      <div className={className || "bg-white p-2 rounded-3xl shadow-xl mb-3 flex flex-wrap justify-center gap-1.5 sm:gap-2 border border-slate-200 items-center w-full max-w-[850px] relative z-40"}>
+      <div 
+        ref={toolbarContainerRef} 
+        className={className || "bg-white p-2 rounded-3xl shadow-xl mb-3 flex flex-wrap justify-center gap-1.5 sm:gap-2 border border-slate-200 items-center w-full max-w-[850px] relative z-40"}
+      >
         {/* Spielfeld-Layout */}
         <div className="flex gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200/60 shrink-0">
           <button 
@@ -208,18 +226,25 @@ export function DesignerToolbar({
           <div className="relative flex items-center">
             <button 
               type="button"
-              onClick={() => setShowHalfMenu(!showHalfMenu)} 
+              onClick={handleToggleHalfMenu} 
               title="Halbfeld (Klicken zum Umschalten)" 
               className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType.startsWith('half') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
             >
               <Square size={17} />
             </button>
             {showHalfMenu && (
-              <div className="absolute top-full left-0 mt-2 bg-white p-1.5 rounded-xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 whitespace-nowrap min-w-[130px] animate-in fade-in slide-in-from-top-1 duration-150">
+              <div 
+                onClick={(e) => e.stopPropagation()} 
+                className="absolute top-full left-0 mt-2 bg-white p-1.5 rounded-xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 whitespace-nowrap min-w-[130px] animate-in fade-in slide-in-from-top-1 duration-150"
+              >
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-2 py-0.5">Halbfeld</span>
                 <button 
                   type="button"
-                  onClick={() => { setFieldType('half-top'); setShowHalfMenu(false); }} 
+                  onClick={(e) => { 
+                    e.stopPropagation(); 
+                    setFieldType('half-top'); 
+                    closeAllPickers(); 
+                  }} 
                   className={`text-xs px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between ${fieldType === 'half-top' ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   <span>Obere Hälfte</span>
@@ -227,7 +252,11 @@ export function DesignerToolbar({
                 </button>
                 <button 
                   type="button"
-                  onClick={() => { setFieldType('half-bottom'); setShowHalfMenu(false); }} 
+                  onClick={(e) => { 
+                    e.stopPropagation(); 
+                    setFieldType('half-bottom'); 
+                    closeAllPickers(); 
+                  }} 
                   className={`text-xs px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between ${fieldType === 'half-bottom' ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   <span>Untere Hälfte</span>
@@ -319,7 +348,8 @@ export function DesignerToolbar({
                       key={c}
                       type="button"
                       title={label}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setPlayerColor(c);
                         closeAllPickers();
                         setSelectedTool('player');
@@ -375,7 +405,8 @@ export function DesignerToolbar({
                       key={c}
                       type="button"
                       title={label}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setConeColor(c);
                         closeAllPickers();
                         setSelectedTool('cone');
@@ -426,7 +457,8 @@ export function DesignerToolbar({
                 <button
                   key={v}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setGoalType(v);
                     closeAllPickers();
                     setSelectedTool('goal');
@@ -499,7 +531,8 @@ export function DesignerToolbar({
                     key={c} 
                     type="button"
                     title={label}
-                    onClick={() => { 
+                    onClick={(e) => { 
+                      e.stopPropagation();
                       setLineColor(c); 
                       closeAllPickers(); 
                     }} 
@@ -536,7 +569,7 @@ export function DesignerToolbar({
               <span className="text-[10px] font-bold text-slate-400 px-2 py-0.5 border-b border-slate-100 mb-0.5 uppercase tracking-wider block">Feld-Form</span>
               <button 
                 type="button"
-                onClick={() => { setMarkShape('line'); setSelectedTool('mark'); closeAllPickers(); }} 
+                onClick={(e) => { e.stopPropagation(); setMarkShape('line'); setSelectedTool('mark'); closeAllPickers(); }} 
                 className={`flex items-center justify-between text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${markShape === 'line' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center gap-2">
@@ -546,7 +579,7 @@ export function DesignerToolbar({
               </button>
               <button 
                 type="button"
-                onClick={() => { setMarkShape('rect'); setSelectedTool('mark'); closeAllPickers(); }} 
+                onClick={(e) => { e.stopPropagation(); setMarkShape('rect'); setSelectedTool('mark'); closeAllPickers(); }} 
                 className={`flex items-center justify-between text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${markShape === 'rect' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center gap-2">
@@ -556,7 +589,7 @@ export function DesignerToolbar({
               </button>
               <button 
                 type="button"
-                onClick={() => { setMarkShape('circle'); setSelectedTool('mark'); closeAllPickers(); }} 
+                onClick={(e) => { e.stopPropagation(); setMarkShape('circle'); setSelectedTool('mark'); closeAllPickers(); }} 
                 className={`flex items-center justify-between text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${markShape === 'circle' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center gap-2">
@@ -566,7 +599,7 @@ export function DesignerToolbar({
               </button>
               <button 
                 type="button"
-                onClick={() => { setMarkShape('hexagon'); setSelectedTool('mark'); closeAllPickers(); }} 
+                onClick={(e) => { e.stopPropagation(); setMarkShape('hexagon'); setSelectedTool('mark'); closeAllPickers(); }} 
                 className={`flex items-center justify-between text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${markShape === 'hexagon' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center gap-2">
@@ -576,7 +609,7 @@ export function DesignerToolbar({
               </button>
               <button 
                 type="button"
-                onClick={() => { setMarkShape('octagon'); setSelectedTool('mark'); closeAllPickers(); }} 
+                onClick={(e) => { e.stopPropagation(); setMarkShape('octagon'); setSelectedTool('mark'); closeAllPickers(); }} 
                 className={`flex items-center justify-between text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${markShape === 'octagon' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center gap-2">
