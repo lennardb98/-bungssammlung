@@ -310,7 +310,7 @@ function AppContent() {
   }, [loading, user, sharedSessionId, sharedPeriodizationId, sharedExerciseId]);
 
   useEffect(() => {
-    if (isStandardAbo && activeTab !== 'browse' && activeTab !== 'designer') {
+    if (isStandardAbo && activeTab !== 'browse' && activeTab !== 'designer' && activeTab !== 'periodization') {
       setActiveTab('browse');
     }
   }, [isStandardAbo, activeTab]);
@@ -533,7 +533,7 @@ function AppContent() {
   }
 
   const executeTabChange = (val: string) => {
-    if (isStandardAbo && val !== 'browse' && val !== 'designer') {
+    if (isStandardAbo && val !== 'browse' && val !== 'designer' && val !== 'periodization') {
       setActiveTab('browse');
       setIsMobileMenuOpen(false);
       setEditExercise(null);
@@ -547,7 +547,7 @@ function AppContent() {
   };
 
   const handleTabChange = (val: string) => {
-    if (isStandardAbo && val !== 'browse' && val !== 'designer') {
+    if (isStandardAbo && val !== 'browse' && val !== 'designer' && val !== 'periodization') {
       return;
     }
     if (activeTab === "periodization" && periodizationHasUnsaved && val !== "periodization") {
@@ -666,6 +666,7 @@ function AppContent() {
           {isStandardAbo ? (
             <>
               <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
             </>
           ) : (
@@ -771,6 +772,7 @@ function AppContent() {
           {isStandardAbo ? (
             <>
               <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Übungssammlung" large />
+              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
             </>
           ) : (
@@ -874,7 +876,7 @@ function AppContent() {
               onNavigateToPeriodization={handleBackToPeriodization}
             />
           )}
-          {!isStandardAbo && activeTab === "periodization" && (
+          {activeTab === "periodization" && (
             <PeriodizationTab 
               onPlanSessionDirect={handlePlanSessionDirect} 
               onEditSessionDirect={handleEditSessionDirect}

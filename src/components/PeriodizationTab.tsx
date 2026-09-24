@@ -2208,22 +2208,20 @@ export function PeriodizationTab({
             Neuer Plan
           </Button>
 
-          {/* Restore standard presets button if no plans exist or if superuser */}
-          {(plans.length === 0 || isSuperuser) && (
-            <Button
-              onClick={handleResetPresets}
-              variant="outline"
-              size="sm"
-              className="border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
-              title="Standard-Periodisierungspläne (Muster-Vorlagen) laden"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              Musterpläne laden
-            </Button>
-          )}
+          {/* Restore standard presets button */}
+          <Button
+            onClick={handleResetPresets}
+            variant="outline"
+            size="sm"
+            className="border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
+            title="Standard-Periodisierungspläne (Muster-Vorlagen) laden"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+            Musterpläne laden
+          </Button>
 
           {/* Reset all plans to 0 button */}
-          {isSuperuser && plans.length > 0 && (
+          {plans.length > 0 && (
             <Button
               onClick={handleResetAllZero}
               variant="outline"
