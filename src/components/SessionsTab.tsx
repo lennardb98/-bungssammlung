@@ -889,9 +889,9 @@ export function SessionsTab({
         exerciseCoaching,
         exerciseProcedure,
         lastEditedBy: user?.uid,
-        lastEditedByName: user?.displayName || user?.email || undefined,
+        lastEditedByName: user?.displayName || user?.email || "Trainer",
         updatedAt: Date.now(),
-        ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal } } : {})
+        ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal || "" } } : {})
       };
 
       if (editId) {

@@ -21,6 +21,7 @@ import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
 import { UserProfileModal } from "./components/UserProfileModal";
+import { DailyExerciseFeedbackModal } from "./components/DailyExerciseFeedbackModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
 import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink } from "lucide-react";
@@ -964,6 +965,8 @@ function AppContent() {
         isOpen={isProfileModalOpen} 
         onClose={() => setIsProfileModalOpen(false)} 
       />
+
+      <DailyExerciseFeedbackModal />
     </div>
   );
 }

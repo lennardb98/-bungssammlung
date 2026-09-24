@@ -634,9 +634,13 @@ export const updateSession = async (id: string, session: Partial<Omit<TrainingSe
   try {
     const dataToUpdate: any = { ...session };
     if (session.exerciseIds) {
-      dataToUpdate.exerciseIds = JSON.stringify(session.exerciseIds);
+      dataToUpdate.exerciseIds = typeof session.exerciseIds === 'string' 
+        ? session.exerciseIds 
+        : JSON.stringify(session.exerciseIds);
     }
-    await updateDoc(doc(db, SESSIONS_COLLECTION, id), dataToUpdate);
+    // Deeply strip undefined properties to ensure Firestore updateDoc never fails with 'Unsupported field value: undefined'
+    const cleanedData = JSON.parse(JSON.stringify(dataToUpdate));
+    await updateDoc(doc(db, SESSIONS_COLLECTION, id), cleanedData);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `${SESSIONS_COLLECTION}/${id}`);
   }
