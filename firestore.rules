@@ -135,8 +135,11 @@ service cloud.firestore {
       allow write: if isAuthenticated();
     }
 
-    match /periodization_plans/{planId=**} {
-      allow read, write: if isAuthenticated();
+    match /periodization_plans/{planId} {
+      allow read, create, update, delete: if isAuthenticated();
+    }
+    match /periodization_plans/{planId}/{document=**} {
+      allow read, create, update, delete: if isAuthenticated();
     }
   }
 }

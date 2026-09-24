@@ -1545,6 +1545,254 @@ export function PeriodizationTab({
     }
   };
 
+  const [isSyncingFromSessions, setIsSyncingFromSessions] = useState(false);
+
+  // Re-sync / restore periodization and weekly dramaturgy from sessions
+  const handleSyncFromSessions = async () => {
+    const targetTeam = activePlan?.team || (selectedTeam !== "all" ? selectedTeam : null);
+    if (!targetTeam) {
+      alert("Bitte wähle zuerst oben eine Mannschaft aus, um deren Wochendramaturgie und Periodisierung aus der Einheitenplanung zu aktualisieren.");
+      return;
+    }
+
+    try {
+      setIsSyncingFromSessions(true);
+
+      const teamSessions = sessions.filter(s => {
+        const sTeam = (s.team || '').trim().toLowerCase();
+        const tTeam = targetTeam.trim().toLowerCase();
+        return sTeam === tTeam || sTeam.includes(tTeam) || tTeam.includes(sTeam);
+      });
+
+      if (teamSessions.length === 0) {
+        alert(`Keine Trainingseinheiten für die Mannschaft "${targetTeam}" in der Einheitenplanung gefunden.`);
+        return;
+      }
+
+      // Group sessions by KW
+      const weeksMap: Record<number, { kw: number; weeklyGoal: string; sessions: TrainingSession[] }> = {};
+
+      teamSessions.forEach(s => {
+        let kw = s.periodizationLink?.calendarWeek ? Number(s.periodizationLink.calendarWeek) : null;
+        if (!kw && s.date) {
+          const d = new Date(s.date);
+          if (!isNaN(d.getTime())) {
+            const target = new Date(d.valueOf());
+            const dayNr = (d.getDay() + 6) % 7;
+            target.setDate(target.getDate() - dayNr + 3);
+            const firstThursday = target.valueOf();
+            target.setMonth(0, 1);
+            if (target.getDay() !== 4) target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
+            kw = 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000);
+          }
+        }
+        if (!kw) return;
+
+        if (!weeksMap[kw]) {
+          weeksMap[kw] = {
+            kw,
+            weeklyGoal: s.periodizationLink?.weeklyGoal || s.weeklyGoal || '',
+            sessions: []
+          };
+        }
+        if ((s.periodizationLink?.weeklyGoal || s.weeklyGoal) && !weeksMap[kw].weeklyGoal) {
+          weeksMap[kw].weeklyGoal = s.periodizationLink?.weeklyGoal || s.weeklyGoal;
+        }
+        weeksMap[kw].sessions.push(s);
+      });
+
+      const sortedKws = Object.keys(weeksMap).map(Number).sort((a, b) => a - b);
+      if (sortedKws.length === 0) {
+        alert("Für die vorhandenen Einheiten konnte keine Kalenderwoche ermittelt werden.");
+        return;
+      }
+
+      const existingPlan = activePlan && (activePlan.team?.trim().toLowerCase() === targetTeam.trim().toLowerCase())
+        ? activePlan
+        : plans.find(p => p.team?.trim().toLowerCase() === targetTeam.trim().toLowerCase());
+
+      const planId = existingPlan?.id || `plan-${targetTeam.replace(/[^a-zA-Z0-9_-]/g, "_")}-${Date.now()}`;
+      const mesoWeeks: MesoWeek[] = [];
+      const daysOfWeek = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+
+      let weekIdx = 1;
+      for (const kw of sortedKws) {
+        const kwData = weeksMap[kw];
+        const existingWeek = existingPlan?.weeks?.find(w => Number(w.calendarWeek) === kw || w.weekNumber === weekIdx);
+        const weekId = existingWeek?.id || kwData.sessions.find(s => s.periodizationLink?.weekId)?.periodizationLink?.weekId || `week-${kw}-${Date.now()}-${weekIdx}`;
+
+        // Generate the 7 days of this KW
+        const year = 2026;
+        const jan4 = new Date(year, 0, 4);
+        const jan4Day = (jan4.getDay() + 6) % 7;
+        const mondayWeek1 = new Date(jan4.getTime() - jan4Day * 86400000);
+        const targetMonday = new Date(mondayWeek1.getTime() + (kw - 1) * 7 * 86400000);
+
+        const fullDays: WeeklyTrainingDay[] = [];
+        for (let i = 0; i < 7; i++) {
+          const dayDate = new Date(targetMonday.getTime() + i * 86400000);
+          const dateStr = dayDate.toISOString().split('T')[0];
+          const dayName = daysOfWeek[i];
+
+          const matched = kwData.sessions.filter(s => s.date === dateStr || (s.periodizationLink && s.periodizationLink.dayName === dayName));
+          const primary = matched[0];
+          const existingDay = existingWeek?.trainingDays?.find(d => d.date === dateStr || d.dayName === dayName);
+          const dayId = primary?.periodizationLink?.dayId || existingDay?.id || `day-kw${kw}-${i}-${Math.random().toString(36).substring(2, 7)}`;
+          const allSessionIds = Array.from(new Set([...(existingDay?.sessionIds || []), ...matched.map(s => s.id)]));
+
+          if (primary) {
+            fullDays.push({
+              id: dayId,
+              dayName,
+              type: dayName === 'Sonntag' || primary.title?.toLowerCase().includes('spiel') ? 'match' : (dayName === 'Samstag' ? 'rest' : 'training'),
+              focus: primary.learningGoal || (primary as any).focus || primary.title || `${dayName} Training`,
+              learningGoal: primary.learningGoal || existingDay?.learningGoal || '',
+              dailyGoal: primary.learningGoal || existingDay?.dailyGoal || '',
+              gamePhase: primary.gamePhase || existingDay?.gamePhase || '',
+              principle: primary.principle || existingDay?.principle || '',
+              methodology: primary.methodology || existingDay?.methodology || '',
+              intensity: primary.intensity || existingDay?.intensity || 'Medium',
+              dayFunction: primary.dayFunction || existingDay?.dayFunction || '',
+              cognitiveLoad: primary.cognitiveLoad || existingDay?.cognitiveLoad || 'Mittel',
+              notes: primary.notes || (primary.title ? `Einheit: ${primary.title}` : (existingDay?.notes || '')),
+              date: dateStr,
+              sessionIds: allSessionIds,
+              pitch: primary.pitch || existingDay?.pitch || '',
+              playerCount: primary.playerCount || existingDay?.playerCount || '',
+              durationMinutes: primary.durationMinutes || existingDay?.durationMinutes || 90,
+              athletics: primary.athletics || existingDay?.athletics || '',
+              goalkeeper: primary.goalkeeper || existingDay?.goalkeeper || ''
+            });
+          } else if (existingDay) {
+            fullDays.push({ ...existingDay, id: dayId, date: dateStr, sessionIds: allSessionIds });
+          } else {
+            fullDays.push({
+              id: dayId,
+              dayName,
+              type: dayName === 'Sonntag' ? 'match' : (dayName === 'Samstag' ? 'rest' : 'training'),
+              focus: dayName === 'Sonntag' ? 'Wettkampf / Punktspiel' : (dayName === 'Samstag' ? 'Ruhetag' : `${dayName} Training`),
+              learningGoal: '',
+              dailyGoal: '',
+              gamePhase: dayName === 'Sonntag' ? 'Wettkampf' : '',
+              principle: '',
+              methodology: '',
+              intensity: dayName === 'Sonntag' ? 'High' : (dayName === 'Freitag' ? 'Low' : 'Medium'),
+              dayFunction: dayName === 'Montag' ? 'Regeneration' : (dayName === 'Dienstag' ? 'Entwickeln' : (dayName === 'Mittwoch' ? 'Aktivieren' : (dayName === 'Donnerstag' ? 'Belasten' : (dayName === 'Freitag' ? 'Abschlusstraining' : '')))),
+              cognitiveLoad: 'Mittel',
+              notes: '',
+              date: dateStr,
+              sessionIds: [],
+              pitch: '',
+              playerCount: '',
+              durationMinutes: 90,
+              athletics: '',
+              goalkeeper: ''
+            });
+          }
+        }
+
+        let weeklyGoal = kwData.weeklyGoal || existingWeek?.learningGoal || existingWeek?.tacticalFocus || '';
+        if (!weeklyGoal) {
+          const sWithGoal = kwData.sessions.find(s => s.learningGoal || s.title);
+          weeklyGoal = sWithGoal?.learningGoal || sWithGoal?.title || `Schwerpunkt KW ${kw}`;
+        }
+
+        const firstDate = fullDays[0].date;
+        const lastDate = fullDays[6].date;
+        const dateRange = `${firstDate.substring(8, 10)}.${firstDate.substring(5, 7)}. - ${lastDate.substring(8, 10)}.${lastDate.substring(5, 7)}.2026`;
+        const mainGamePhase = kwData.sessions.find(s => s.gamePhase)?.gamePhase || existingWeek?.gamePhase || 'Ballbesitz / Spielaufbau';
+        const mainPrinciple = kwData.sessions.find(s => s.principle)?.principle || existingWeek?.principle || '';
+
+        mesoWeeks.push({
+          id: weekId,
+          weekNumber: weekIdx,
+          calendarWeek: kw,
+          phaseId: 'ph1',
+          tacticalFocus: weeklyGoal,
+          technicalFocus: mainPrinciple || 'Technisch-taktische Grundformen',
+          learningGoal: weeklyGoal,
+          gamePhase: mainGamePhase,
+          principle: mainPrinciple,
+          methodology: 'Spielformen & Schwerpunkttraining',
+          physicalLoad: 'Medium',
+          notes: `Aus Einheitenplanung synchronisiert (KW ${kw})`,
+          dateRange,
+          clubName: existingWeek?.clubName || 'NLZ EMSLAND / SV MEPPEN',
+          headCoach: existingWeek?.headCoach || '',
+          motto: existingWeek?.motto || 'WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER.',
+          exerciseIds: existingWeek?.exerciseIds || [],
+          sessionIds: Array.from(new Set([...(existingWeek?.sessionIds || []), ...kwData.sessions.map(s => s.id)])),
+          trainingDays: fullDays,
+          weeklyGoalDetails: {
+            goalDescription: weeklyGoal,
+            gamePhase: mainGamePhase,
+            principles: mainPrinciple ? [mainPrinciple] : []
+          }
+        });
+
+        weekIdx++;
+      }
+
+      const updatedPlan: PeriodizationPlan = {
+        id: planId,
+        title: existingPlan?.title || `Periodisierung ${targetTeam}`,
+        team: targetTeam,
+        startDate: mesoWeeks[0]?.trainingDays?.[0]?.date || existingPlan?.startDate || '2026-08-01',
+        endDate: mesoWeeks[mesoWeeks.length - 1]?.trainingDays?.[6]?.date || existingPlan?.endDate || '2026-10-31',
+        description: existingPlan?.description || `Wochendramaturgie und Periodisierungsplan für ${targetTeam}, synchronisiert mit der Einheitenplanung.`,
+        phases: existingPlan?.phases?.length ? existingPlan.phases : [
+          {
+            id: 'ph1',
+            name: 'Hauptrunde / Meisterschaftsphase',
+            tacticalTheme: `${targetTeam} Periodisierungsverlauf`,
+            startWeek: 1,
+            endWeek: mesoWeeks.length,
+            goals: 'Fortlaufende Wochendramaturgie und Periodisierung',
+            color: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500/30 text-emerald-600 bg-emerald-50/50 hover:bg-emerald-50'
+          }
+        ],
+        weeks: mesoWeeks,
+        createdAt: existingPlan?.createdAt || Date.now(),
+        updatedAt: Date.now(),
+        createdBy: existingPlan?.createdBy || user?.uid || 'user',
+        lastEditedBy: user?.uid || 'user',
+        lastEditedByName: user?.displayName || user?.email || 'Trainer'
+      };
+
+      await savePeriodizationPlan(updatedPlan);
+      setActivePlan(updatedPlan);
+      setIsDirty(false);
+
+      // Also ensure session periodizationLinks are updated
+      for (const w of mesoWeeks) {
+        for (const d of w.trainingDays) {
+          if (d.sessionIds && d.sessionIds.length > 0) {
+            for (const sId of d.sessionIds) {
+              await updateSession(sId, {
+                periodizationLink: {
+                  planId: updatedPlan.id,
+                  weekId: w.id,
+                  dayId: d.id,
+                  weekNumber: w.weekNumber,
+                  calendarWeek: String(w.calendarWeek),
+                  dayName: d.dayName,
+                  weeklyGoal: w.learningGoal || w.tacticalFocus
+                }
+              }).catch(() => {});
+            }
+          }
+        }
+      }
+
+      alert(`Wochendramaturgie und Periodisierung für ${targetTeam} erfolgreich aus ${teamSessions.length} Trainingseinheiten aktualisiert!`);
+    } catch (err: any) {
+      console.error("Fehler beim Synchronisieren aus Einheiten:", err);
+      alert("Fehler beim Synchronisieren: " + (err.message || "Unbekannter Fehler"));
+    } finally {
+      setIsSyncingFromSessions(false);
+    }
+  };
+
   const handleCreateDefaultPlanForTeam = handleStartTeamPeriodization;
 
   // Delete plan
@@ -2206,6 +2454,19 @@ export function PeriodizationTab({
           >
             <Plus className="w-3.5 h-3.5" />
             Neuer Plan
+          </Button>
+
+          {/* Sync / restore from sessions button */}
+          <Button
+            onClick={handleSyncFromSessions}
+            disabled={isSyncingFromSessions}
+            variant="outline"
+            size="sm"
+            className="border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
+            title="Wochendramaturgie & Periodisierung aus den Daten der Einheitenplanung aktualisieren"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isSyncingFromSessions ? 'animate-spin' : ''}`} />
+            {isSyncingFromSessions ? "Synchronisiere..." : "Aus Einheiten aktualisieren"}
           </Button>
 
           {/* Restore standard presets button */}
