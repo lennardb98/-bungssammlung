@@ -879,31 +879,12 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
       return;
     }
 
-    const canSeeAllPeriodizations = role === 'superuser' || (
-      profileData?.canSeeAllPeriodizations !== undefined
-        ? profileData.canSeeAllPeriodizations
-        : true
-    );
-
-    const allowedTeams = Array.from(new Set([
-      ...(profileData?.team ? [profileData.team] : []),
-      ...(Array.isArray(profileData?.assignedTeams) ? profileData.assignedTeams : []),
-      ...(Array.isArray(profileData?.visiblePeriodizationTeams) ? profileData.visiblePeriodizationTeams : [])
-    ])).map((t: string) => String(t).trim().toLowerCase()).filter(Boolean);
-    const allowedTeamsSet = new Set(allowedTeams);
-
+    // All active trainers who have access to the tab can see, edit and save all periodization plans
     const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
     unsubCollection = onSnapshot(q, (snapshot) => {
       const plans: PeriodizationPlan[] = [];
       snapshot.forEach((doc) => {
-        const p = { id: doc.id, ...doc.data() } as PeriodizationPlan;
-        const isOwn = p.createdBy === currentUser.uid;
-        const pTeam = (p.team || "").trim().toLowerCase();
-        const matchesTeam = pTeam !== "" && allowedTeamsSet.has(pTeam);
-
-        if (canSeeAllPeriodizations || isOwn || matchesTeam) {
-          plans.push(p);
-        }
+        plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
       });
       callback(plans);
     }, (error) => {

@@ -136,12 +136,7 @@ service cloud.firestore {
     }
 
     match /periodization_plans/{planId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated();
-      allow delete: if isAuthenticated() && (
-        isSuperuser() || 
-        resource.data.createdBy == request.auth.uid
-      );
+      allow read, write: if isAuthenticated();
     }
   }
 }
