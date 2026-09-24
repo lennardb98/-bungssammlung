@@ -23,7 +23,7 @@ import { UserManagement } from "./components/UserManagement";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2 } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,9 +40,22 @@ export default function App() {
   );
 }
 
+function formatUserRole(role?: string) {
+  switch (role) {
+    case 'standard_abo': return 'Standard-Abo';
+    case 'superuser': return 'Superuser';
+    case 'admin': return 'Admin';
+    case 'vereinsadmin': return 'Vereinsadmin';
+    case 'cheftrainer': return 'Cheftrainer';
+    case 'trainer': return 'Trainer';
+    case 'neuanmeldung': return 'Neuanmeldung';
+    default: return role || 'Trainer';
+  }
+}
+
 function AppContent() {
-  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState("overview");
+  const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isStandardAbo } = useAuth();
+  const [activeTab, setActiveTab] = useState(() => (profile?.role === 'standard_abo' ? 'browse' : 'overview'));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -295,6 +308,12 @@ function AppContent() {
     }
   }, [loading, user, sharedSessionId, sharedPeriodizationId, sharedExerciseId]);
 
+  useEffect(() => {
+    if (isStandardAbo && activeTab !== 'browse' && activeTab !== 'designer') {
+      setActiveTab('browse');
+    }
+  }, [isStandardAbo, activeTab]);
+
   if (loading || isGuestLoggingIn) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 font-sans">
@@ -513,6 +532,12 @@ function AppContent() {
   }
 
   const executeTabChange = (val: string) => {
+    if (isStandardAbo && val !== 'browse' && val !== 'designer') {
+      setActiveTab('browse');
+      setIsMobileMenuOpen(false);
+      setEditExercise(null);
+      return;
+    }
     setActiveTab(val);
     setIsMobileMenuOpen(false);
     if (val !== "designer") {
@@ -521,6 +546,9 @@ function AppContent() {
   };
 
   const handleTabChange = (val: string) => {
+    if (isStandardAbo && val !== 'browse' && val !== 'designer') {
+      return;
+    }
     if (activeTab === "periodization" && periodizationHasUnsaved && val !== "periodization") {
       setPendingTabChange(val);
       setIsUnsavedTabModalOpen(true);
@@ -634,22 +662,48 @@ function AppContent() {
         </div>
 
         <nav className="flex-1 space-y-2">
-          <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={20} />} label="Übersicht" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-          <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
-          {isSuperuser && (
-            <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
+          {isStandardAbo ? (
+            <>
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
+            </>
+          ) : (
+            <>
+              <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={20} />} label="Übersicht" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
+              {isSuperuser && (
+                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
+              )}
+              <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
+            </>
           )}
-          <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
         </nav>
 
-        <div className="pt-6 mt-6 border-t border-slate-100">
+        <div className="pt-4 mt-auto border-t border-slate-100 flex flex-col gap-2">
+          {/* Feedback Button */}
+          <a
+            href="https://forms.gle/vTEZJmD2ZYjgAAELA"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2 rounded-xl text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/60 transition-all font-semibold text-xs group cursor-pointer`}
+            title="Feedback geben"
+          >
+            <MessageSquareHeart size={18} className="text-emerald-600 shrink-0" />
+            {!isSidebarCollapsed && (
+              <div className="flex items-center justify-between w-full">
+                <span>Feedback geben</span>
+                <ExternalLink size={12} className="text-emerald-600 opacity-60 group-hover:opacity-100 transition-opacity" />
+              </div>
+            )}
+          </a>
+
           <div 
             onClick={() => setIsProfileModalOpen(true)}
-            className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} mb-3 px-2 py-2 rounded-xl hover:bg-slate-100/70 transition-all cursor-pointer group select-none`}
+            className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} px-2 py-2 rounded-xl hover:bg-slate-100/70 transition-all cursor-pointer group select-none`}
             title="Mein Profil bearbeiten"
           >
             <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold shrink-0 ring-2 ring-emerald-500/20 group-hover:ring-emerald-500/40 transition-all">
@@ -662,7 +716,7 @@ function AppContent() {
                   <Settings size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                 </div>
                 <div className="flex items-center gap-1.5 truncate">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 shrink-0">{profile?.role}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 shrink-0">{formatUserRole(profile?.role)}</span>
                   {profile?.team && (
                     <span className="text-[10px] font-bold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded truncate">
                       ⚽ {profile.team}
@@ -678,10 +732,15 @@ function AppContent() {
           </Button>
 
           {!isSidebarCollapsed && (
-            <div className="mt-4 flex items-center justify-center gap-3 text-[10px] text-slate-400 font-bold border-t border-slate-100 pt-3">
+            <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-bold border-t border-slate-100 pt-2.5 flex-wrap">
               <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+              <span>•</span>
+              <a href="https://forms.gle/vTEZJmD2ZYjgAAELA" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-600 transition-colors cursor-pointer inline-flex items-center gap-1">
+                Feedback
+                <ExternalLink size={10} />
+              </a>
             </div>
           )}
         </div>
@@ -708,21 +767,51 @@ function AppContent() {
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
-          <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={24} />} label="Übersicht" large />
-          <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
-          <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
-          <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
-          <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
-          {isSuperuser && (
-            <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
+          {isStandardAbo ? (
+            <>
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Übungssammlung" large />
+              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
+            </>
+          ) : (
+            <>
+              <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={24} />} label="Übersicht" large />
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
+              <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
+              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
+              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
+              <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
+              {isSuperuser && (
+                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
+              )}
+              <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
+            </>
           )}
-          <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
+          
+          {/* Mobile Feedback Button */}
+          <a
+            href="https://forms.gle/vTEZJmD2ZYjgAAELA"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="flex items-center justify-between w-full p-3 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 font-bold hover:bg-emerald-100 transition-colors cursor-pointer shadow-xs mt-1"
+          >
+            <div className="flex items-center gap-2.5">
+              <MessageSquareHeart size={20} className="text-emerald-600" />
+              <span className="text-sm">Feedback geben</span>
+            </div>
+            <ExternalLink size={16} className="text-emerald-600" />
+          </a>
           
           <div className="mt-auto pt-6 border-t border-slate-100">
-            <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mb-4">
+            <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mb-4 flex-wrap">
               <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+              <span>•</span>
+              <a href="https://forms.gle/vTEZJmD2ZYjgAAELA" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-600 transition-colors cursor-pointer inline-flex items-center gap-1">
+                Feedback
+                <ExternalLink size={12} />
+              </a>
             </div>
             <div className="flex items-center justify-between">
               <div 
@@ -735,7 +824,7 @@ function AppContent() {
                 <div className="flex flex-col">
                   <span className="font-bold text-slate-900">{profile?.displayName || user.displayName}</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{profile?.role}</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{formatUserRole(profile?.role)}</span>
                     {profile?.team && (
                       <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">⚽ {profile.team}</span>
                     )}
@@ -759,7 +848,7 @@ function AppContent() {
             ? "max-w-7xl 2xl:max-w-[1750px]"
             : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
         }`}>
-          {activeTab === "overview" && (
+          {!isStandardAbo && activeTab === "overview" && (
             <LandingPageTab 
               onNavigateTab={handleTabChange}
               userName={profile?.displayName || user.displayName}
@@ -768,8 +857,14 @@ function AppContent() {
               onEditSessionDirect={handleEditSessionDirect}
             />
           )}
-          {activeTab === "browse" && <BrowseTab onEditGraphic={handleEditGraphic} onCopyGraphic={handleCopyGraphic} />}
-          {activeTab === "sessions" && (
+          {activeTab === "browse" && (
+            <BrowseTab 
+              onEditGraphic={handleEditGraphic} 
+              onCopyGraphic={handleCopyGraphic} 
+              onNavigateToDesigner={() => handleTabChange("designer")}
+            />
+          )}
+          {!isStandardAbo && activeTab === "sessions" && (
             <SessionsTab 
               initialPrefill={sessionPrefill} 
               onClearPrefill={() => setSessionPrefill(null)} 
@@ -778,7 +873,7 @@ function AppContent() {
               onNavigateToPeriodization={handleBackToPeriodization}
             />
           )}
-          {activeTab === "periodization" && (
+          {!isStandardAbo && activeTab === "periodization" && (
             <PeriodizationTab 
               onPlanSessionDirect={handlePlanSessionDirect} 
               onEditSessionDirect={handleEditSessionDirect}
@@ -796,14 +891,14 @@ function AppContent() {
               }}
             />
           )}
-          {activeTab === "changing-teams" && <ChangingTeamsTab />}
+          {!isStandardAbo && activeTab === "changing-teams" && <ChangingTeamsTab />}
           {activeTab === "designer" && (
-            <div className="hidden md:block">
+            <div className="w-full">
               <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
             </div>
           )}
-          {activeTab === "upload" && <UploadTab />}
-          {activeTab === "users" && isSuperuser && <UserManagement />}
+          {!isStandardAbo && activeTab === "upload" && <UploadTab />}
+          {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
         </div>
       </main>
 

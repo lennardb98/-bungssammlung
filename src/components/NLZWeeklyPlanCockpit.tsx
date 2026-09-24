@@ -49,7 +49,7 @@ import {
 import { exportElementToPdf } from "../lib/pdfExport";
 import { getWeeklyPlanShareLink } from "../lib/shareUtils";
 import { MesoWeek, WeeklyTrainingDay, NLZIndividualInsight, NLZIndividualDevelopment, NLZSpecialistCoach, Exercise, TrainingSession, CustomWeeklyTemplate } from "@/types";
-import { syncPeriodizationDayToSessions } from "@/lib/db";
+import { syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -514,21 +514,132 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   const GERMAN_WEEKDAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
   // Helper to reorder days in week, keeping weekday names fixed to their respective column positions
-  const handleReorderDays = (fromIdx: number, toIdx: number) => {
+  // and ensuring planned sessions move with their respective day and have their date & link updated in Firestore.
+  const handleReorderDays = async (fromIdx: number, toIdx: number) => {
     if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= currentDays.length || toIdx >= currentDays.length) return;
     const columnDayNames = currentDays.map(d => d.dayName);
+
+    // 1. Calculate target date for each column position in the week
+    const columnDates: string[] = currentDays.map((_, colIdx) => {
+      const colWeekday = columnDayNames[colIdx] || GERMAN_WEEKDAY_NAMES[colIdx % 7] || "Montag";
+      if (planStartDate && week.weekNumber) {
+        const calc = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, colWeekday);
+        if (calc) return calc;
+      }
+      for (const d of currentDays) {
+        if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+          const dObj = new Date(d.date);
+          if (!isNaN(dObj.getTime())) {
+            const dayOfWeek = dObj.getDay();
+            const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            const monday = new Date(dObj);
+            monday.setDate(dObj.getDate() + mondayOffset);
+            const target = new Date(monday);
+            target.setDate(monday.getDate() + colIdx);
+            return target.toISOString().split("T")[0];
+          }
+        }
+      }
+      return currentDays[colIdx]?.date || "";
+    });
+
+    // 2. Map all currently linked sessions for each day prior to reordering
+    const daySessionsMap = new Map<string, TrainingSession[]>();
+    for (const d of currentDays) {
+      const dayCalcDate = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, d.dayName);
+      const matchingSessions = (allSessions || []).filter(s => {
+        if (planTeam && planTeam.trim() !== "" && planTeam.toLowerCase() !== "all") {
+          const pTeamClean = planTeam.trim().toLowerCase();
+          const sTeamClean = (s.team || "").trim().toLowerCase();
+          if (sTeamClean !== pTeamClean) return false;
+        }
+        if (d.sessionIds && d.sessionIds.includes(s.id)) return true;
+        if ((d as any).linkedSessionIds && (d as any).linkedSessionIds.includes(s.id)) return true;
+        if (s.periodizationLink) {
+          if (s.periodizationLink.dayId && s.periodizationLink.dayId === d.id) return true;
+          if (s.periodizationLink.weekId === week.id && s.periodizationLink.dayName === d.dayName) return true;
+          if (s.periodizationLink.weekNumber === week.weekNumber && s.periodizationLink.dayName === d.dayName) return true;
+        }
+        if (d.date && s.date && d.date === s.date) return true;
+        if (dayCalcDate && s.date && dayCalcDate === s.date) return true;
+        return false;
+      });
+      daySessionsMap.set(d.id, matchingSessions);
+    }
+
+    // 3. Shift the days in copy
     const copy = [...currentDays];
     const [movedDay] = copy.splice(fromIdx, 1);
     copy.splice(toIdx, 0, movedDay);
 
-    // Keep the weekday name in the same column and shift the rest of the column data
-    const updated = copy.map((d, i) => ({
-      ...d,
-      dayName: columnDayNames[i] || GERMAN_WEEKDAY_NAMES[i % 7] || d.dayName
-    }));
+    // 4. Update the training days array: each day takes the weekday name and date of its new column
+    const updated = copy.map((d, i) => {
+      const newDayName = columnDayNames[i] || GERMAN_WEEKDAY_NAMES[i % 7] || d.dayName;
+      const newDate = columnDates[i] || d.date;
+      const existingLinked = daySessionsMap.get(d.id) || [];
+      const mergedSessionIds = Array.from(new Set([...(d.sessionIds || []), ...existingLinked.map(s => s.id)]));
+      return {
+        ...d,
+        dayName: newDayName,
+        date: newDate,
+        sessionIds: mergedSessionIds
+      };
+    });
 
+    // 5. Update local state and parent state
     onUpdateWeek(week.id, { trainingDays: updated });
     setActiveDayIndex(toIdx);
+
+    // 6. Update sessions in Firestore for all days in the week whose position changed
+    for (let i = 0; i < copy.length; i++) {
+      const origDay = copy[i];
+      const updatedDay = updated[i];
+      const oldDayName = origDay.dayName;
+      const newDayName = updatedDay.dayName;
+      const newDate = updatedDay.date;
+      const sessions = daySessionsMap.get(origDay.id) || [];
+
+      if (sessions.length > 0) {
+        for (const s of sessions) {
+          const sessionUpdates: any = {};
+          if (newDate) {
+            sessionUpdates.date = newDate;
+          }
+          sessionUpdates["periodizationLink.dayId"] = updatedDay.id;
+          sessionUpdates["periodizationLink.dayName"] = newDayName;
+          sessionUpdates["periodizationLink.weekId"] = week.id;
+          sessionUpdates["periodizationLink.weekNumber"] = week.weekNumber;
+          if (planId) {
+            sessionUpdates["periodizationLink.planId"] = planId;
+          }
+          if (calculatedIsoKw) {
+            sessionUpdates["periodizationLink.calendarWeek"] = String(calculatedIsoKw);
+          } else if (week.calendarWeek) {
+            sessionUpdates["periodizationLink.calendarWeek"] = String(week.calendarWeek);
+          }
+
+          if (s.title && s.title.startsWith(`${oldDayName} – `)) {
+            sessionUpdates.title = `${newDayName} – ${s.title.substring(oldDayName.length + 3)}`;
+          }
+
+          try {
+            await updateSession(s.id, sessionUpdates);
+          } catch (err) {
+            console.error(`Error updating session ${s.id} on day reorder:`, err);
+          }
+        }
+
+        try {
+          await syncPeriodizationDayToSessions(updatedDay, week, planTeam, {
+            previousDayName: oldDayName,
+            targetDate: newDate,
+            planId: planId
+          });
+        } catch (err) {
+          console.error("Error syncing periodization day to sessions on reorder:", err);
+        }
+      }
+    }
   };
 
   // Generic helper to update a day's fields and immediately sync linked sessions in Firestore
@@ -590,11 +701,24 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       updates.durationMinutes = 0;
     }
 
-    const updatedDay = { ...copy[idx], ...updates };
+    const matchingSessions = getDaySessions(copy[idx]);
+    const mergedSessionIds = Array.from(new Set([...(copy[idx].sessionIds || []), ...matchingSessions.map(s => s.id)]));
+    const updatedDay = { ...copy[idx], sessionIds: mergedSessionIds, ...updates };
     copy[idx] = updatedDay;
     onUpdateWeek(week.id, { trainingDays: copy });
     if (updatedDay.sessionIds && updatedDay.sessionIds.length > 0) {
-      syncPeriodizationDayToSessions(updatedDay, week, planTeam);
+      syncPeriodizationDayToSessions(updatedDay, week, planTeam, {
+        planId: planId,
+        targetDate: updatedDay.date
+      });
+      // If date was updated, explicitly update session dates as well
+      if (updates.date) {
+        for (const s of matchingSessions) {
+          updateSession(s.id, { date: updates.date }).catch(err => {
+            console.error(`Error updating session date for ${s.id}:`, err);
+          });
+        }
+      }
     }
   };
 
@@ -661,7 +785,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   };
 
   // Helper to delete a day (reliably working in iframe; weekday remains in the same column and rest shifts)
-  const handleDeleteDay = (idx: number, e?: React.MouseEvent) => {
+  const handleDeleteDay = async (idx: number, e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -670,17 +794,109 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     if (!day) return;
 
     const columnDayNames = currentDays.map(d => d.dayName);
+    const columnDates: string[] = currentDays.map((_, colIdx) => {
+      const colWeekday = columnDayNames[colIdx] || GERMAN_WEEKDAY_NAMES[colIdx % 7] || "Montag";
+      if (planStartDate && week.weekNumber) {
+        const calc = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, colWeekday);
+        if (calc) return calc;
+      }
+      for (const d of currentDays) {
+        if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+          const dObj = new Date(d.date);
+          if (!isNaN(dObj.getTime())) {
+            const dayOfWeek = dObj.getDay();
+            const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            const monday = new Date(dObj);
+            monday.setDate(dObj.getDate() + mondayOffset);
+            const target = new Date(monday);
+            target.setDate(monday.getDate() + colIdx);
+            return target.toISOString().split("T")[0];
+          }
+        }
+      }
+      return currentDays[colIdx]?.date || "";
+    });
+
+    const daySessionsMap = new Map<string, TrainingSession[]>();
+    for (const d of currentDays) {
+      const dayCalcDate = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, d.dayName);
+      const matchingSessions = (allSessions || []).filter(s => {
+        if (planTeam && planTeam.trim() !== "" && planTeam.toLowerCase() !== "all") {
+          const pTeamClean = planTeam.trim().toLowerCase();
+          const sTeamClean = (s.team || "").trim().toLowerCase();
+          if (sTeamClean !== pTeamClean) return false;
+        }
+        if (d.sessionIds && d.sessionIds.includes(s.id)) return true;
+        if ((d as any).linkedSessionIds && (d as any).linkedSessionIds.includes(s.id)) return true;
+        if (s.periodizationLink) {
+          if (s.periodizationLink.dayId && s.periodizationLink.dayId === d.id) return true;
+          if (s.periodizationLink.weekId === week.id && s.periodizationLink.dayName === d.dayName) return true;
+          if (s.periodizationLink.weekNumber === week.weekNumber && s.periodizationLink.dayName === d.dayName) return true;
+        }
+        if (d.date && s.date && d.date === s.date) return true;
+        if (dayCalcDate && s.date && dayCalcDate === s.date) return true;
+        return false;
+      });
+      daySessionsMap.set(d.id, matchingSessions);
+    }
+
     const shifted = currentDays.filter((_, i) => i !== idx);
 
     // Keep the weekday name in the same column position and shift the rest of the column data
-    const updated = shifted.map((d, i) => ({
-      ...d,
-      dayName: columnDayNames[i] || GERMAN_WEEKDAY_NAMES[i % 7] || d.dayName
-    }));
+    const updated = shifted.map((d, i) => {
+      const newDayName = columnDayNames[i] || GERMAN_WEEKDAY_NAMES[i % 7] || d.dayName;
+      const newDate = columnDates[i] || d.date;
+      const existingLinked = daySessionsMap.get(d.id) || [];
+      const mergedSessionIds = Array.from(new Set([...(d.sessionIds || []), ...existingLinked.map(s => s.id)]));
+      return {
+        ...d,
+        dayName: newDayName,
+        date: newDate,
+        sessionIds: mergedSessionIds
+      };
+    });
 
     onUpdateWeek(week.id, { trainingDays: updated });
     if (activeDayIndex >= updated.length) {
       setActiveDayIndex(Math.max(0, updated.length - 1));
+    }
+
+    for (let i = idx; i < updated.length; i++) {
+      const origDay = shifted[i];
+      const updatedDay = updated[i];
+      const oldDayName = origDay.dayName;
+      const newDayName = updatedDay.dayName;
+      const newDate = updatedDay.date;
+      const sessions = daySessionsMap.get(origDay.id) || [];
+
+      if (sessions.length > 0) {
+        for (const s of sessions) {
+          const sessionUpdates: any = {};
+          if (newDate) sessionUpdates.date = newDate;
+          sessionUpdates["periodizationLink.dayId"] = updatedDay.id;
+          sessionUpdates["periodizationLink.dayName"] = newDayName;
+          sessionUpdates["periodizationLink.weekId"] = week.id;
+          sessionUpdates["periodizationLink.weekNumber"] = week.weekNumber;
+          if (planId) sessionUpdates["periodizationLink.planId"] = planId;
+          if (s.title && s.title.startsWith(`${oldDayName} – `)) {
+            sessionUpdates.title = `${newDayName} – ${s.title.substring(oldDayName.length + 3)}`;
+          }
+          try {
+            await updateSession(s.id, sessionUpdates);
+          } catch (err) {
+            console.error(`Error updating session ${s.id} on day delete:`, err);
+          }
+        }
+        try {
+          await syncPeriodizationDayToSessions(updatedDay, week, planTeam, {
+            previousDayName: oldDayName,
+            targetDate: newDate,
+            planId: planId
+          });
+        } catch (err) {
+          console.error("Error syncing periodization day to sessions on day delete:", err);
+        }
+      }
     }
   };
 

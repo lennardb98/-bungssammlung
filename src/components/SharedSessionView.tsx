@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from './AuthProvider';
-import { parseGamePhase, GAME_PHASES_DATA } from '../lib/gamePhases';
+import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
 
 export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
 
@@ -650,16 +650,31 @@ function SharedSessionContent({
                     </span>
                   )}
                   {gamePhase && (() => {
-                    const parsed = parseGamePhase(gamePhase);
-                    const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
+                    const items = getPhaseItems(gamePhase);
+                    if (items.length === 0) {
+                      return (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-md shadow-2xs">
+                          <span>{gamePhase}</span>
+                        </span>
+                      );
+                    }
                     return (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-md shadow-2xs">
-                        {phaseData?.icon && <span>{phaseData.icon}</span>}
-                        <span>{parsed.mainPhase || gamePhase}</span>
-                        {parsed.subPhases.length > 0 && (
-                          <span className="text-blue-700 font-medium">› {parsed.subPhases.join(", ")}</span>
-                        )}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {items.map((item, idx) => (
+                          <span
+                            key={idx}
+                            className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-md shadow-2xs border ${
+                              item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/80"
+                            }`}
+                          >
+                            {item.config?.icon && <span>{item.config.icon}</span>}
+                            <span>{item.phase}</span>
+                            {item.subPhases.length > 0 && (
+                              <span className="opacity-90 font-medium">› {item.subPhases.join(", ")}</span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
                     );
                   })()}
                 </div>
@@ -754,15 +769,30 @@ function SharedSessionContent({
                           Spielphase & Schwerpunkt
                         </div>
                         {(() => {
-                          const parsed = parseGamePhase(gamePhase);
-                          const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
+                          const items = getPhaseItems(gamePhase);
+                          if (items.length === 0) {
+                            return (
+                              <div className="text-xs text-blue-950 font-bold">
+                                <span>{gamePhase}</span>
+                              </div>
+                            );
+                          }
                           return (
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-blue-950 font-bold">
-                              {phaseData?.icon && <span>{phaseData.icon}</span>}
-                              <span>{parsed.mainPhase || gamePhase}</span>
-                              {parsed.subPhases.length > 0 && (
-                                <span className="text-blue-700 font-semibold">› {parsed.subPhases.join(", ")}</span>
-                              )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {items.map((item, idx) => (
+                                <div
+                                  key={idx}
+                                  className={`inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-lg border ${
+                                    item.config?.color?.badgePill || "text-blue-950 bg-blue-50 border-blue-200/80"
+                                  }`}
+                                >
+                                  {item.config?.icon && <span>{item.config.icon}</span>}
+                                  <span>{item.phase}</span>
+                                  {item.subPhases.length > 0 && (
+                                    <span className="opacity-90 font-semibold">› {item.subPhases.join(", ")}</span>
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           );
                         })()}
@@ -1011,14 +1041,28 @@ function SharedSessionContent({
                                   {(ex.gamePhase || ex.principle) && (
                                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
                                       {ex.gamePhase && (() => {
-                                        const parsed = parseGamePhase(ex.gamePhase);
-                                        const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
-                                        return (
-                                          <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-1.5 py-0.5 rounded">
-                                            {phaseData?.icon && <span>{phaseData.icon}</span>}
-                                            {parsed.mainPhase}
+                                        const items = getPhaseItems(ex.gamePhase);
+                                        if (items.length === 0) {
+                                          return (
+                                            <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-1.5 py-0.5 rounded text-[11px]">
+                                              {ex.gamePhase}
+                                            </span>
+                                          );
+                                        }
+                                        return items.map((item, idx) => (
+                                          <span
+                                            key={idx}
+                                            className={`inline-flex items-center gap-1 font-semibold px-1.5 py-0.5 rounded border text-[11px] ${
+                                              item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/60"
+                                            }`}
+                                          >
+                                            {item.config?.icon && <span>{item.config.icon}</span>}
+                                            <span>{item.phase}</span>
+                                            {item.subPhases.length > 0 && (
+                                              <span className="opacity-80 font-normal">› {item.subPhases.join(", ")}</span>
+                                            )}
                                           </span>
-                                        );
+                                        ));
                                       })()}
                                       {ex.principle && (
                                         <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-1.5 py-0.5 rounded">
@@ -1200,15 +1244,28 @@ function SharedSessionContent({
                           {(ex.gamePhase || ex.principle) && (
                             <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
                               {ex.gamePhase && (() => {
-                                const parsed = parseGamePhase(ex.gamePhase);
-                                const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
-                                return (
-                                  <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md">
-                                    {phaseData?.icon && <span>{phaseData.icon}</span>}
-                                    {parsed.mainPhase}
-                                    {parsed.subPhases.length > 0 && <span className="text-blue-700 font-normal">› {parsed.subPhases.join(", ")}</span>}
+                                const items = getPhaseItems(ex.gamePhase);
+                                if (items.length === 0) {
+                                  return (
+                                    <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md">
+                                      {ex.gamePhase}
+                                    </span>
+                                  );
+                                }
+                                return items.map((item, idx) => (
+                                  <span
+                                    key={idx}
+                                    className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md border ${
+                                      item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/60"
+                                    }`}
+                                  >
+                                    {item.config?.icon && <span>{item.config.icon}</span>}
+                                    <span>{item.phase}</span>
+                                    {item.subPhases.length > 0 && (
+                                      <span className="opacity-80 font-normal">› {item.subPhases.join(", ")}</span>
+                                    )}
                                   </span>
-                                );
+                                ));
                               })()}
                               {ex.principle && (
                                 <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md">
@@ -1275,15 +1332,28 @@ function SharedSessionContent({
                               {(ex.gamePhase || ex.principle) && (
                                 <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
                                   {ex.gamePhase && (() => {
-                                    const parsed = parseGamePhase(ex.gamePhase);
-                                    const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
-                                    return (
-                                      <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md">
-                                        {phaseData?.icon && <span>{phaseData.icon}</span>}
-                                        {parsed.mainPhase}
-                                        {parsed.subPhases.length > 0 && <span className="text-blue-700 font-normal">› {parsed.subPhases.join(", ")}</span>}
+                                    const items = getPhaseItems(ex.gamePhase);
+                                    if (items.length === 0) {
+                                      return (
+                                        <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md">
+                                          {ex.gamePhase}
+                                        </span>
+                                      );
+                                    }
+                                    return items.map((item, idx) => (
+                                      <span
+                                        key={idx}
+                                        className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md border ${
+                                          item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/60"
+                                        }`}
+                                      >
+                                        {item.config?.icon && <span>{item.config.icon}</span>}
+                                        <span>{item.phase}</span>
+                                        {item.subPhases.length > 0 && (
+                                          <span className="opacity-80 font-normal">› {item.subPhases.join(", ")}</span>
+                                        )}
                                       </span>
-                                    );
+                                    ));
                                   })()}
                                   {ex.principle && (
                                     <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md">

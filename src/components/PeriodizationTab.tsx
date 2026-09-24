@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
-import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync, deleteAllPeriodizationPlansAsync } from "@/lib/db";
+import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync, deleteAllPeriodizationPlansAsync, syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay, CustomWeeklyTemplate } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
@@ -1155,6 +1155,9 @@ export function PeriodizationTab({
 
   const handleUpdateDay = (weekId: string, dayId: string, updates: Partial<WeeklyTrainingDay>) => {
     if (!activePlan) return;
+    const targetWeek = activePlan.weeks.find(w => w.id === weekId);
+    const targetDay = targetWeek?.trainingDays?.find(d => d.id === dayId);
+
     const updatedWeeks = activePlan.weeks.map(w => {
       if (w.id !== weekId) return w;
       const updatedDays = (w.trainingDays || []).map(d => {
@@ -1163,8 +1166,31 @@ export function PeriodizationTab({
       });
       return { ...w, trainingDays: updatedDays };
     });
-    setActivePlan({ ...activePlan, weeks: updatedWeeks });
+    const updatedPlan = { ...activePlan, weeks: updatedWeeks };
+    setActivePlan(updatedPlan);
     setIsDirty(true);
+
+    if (targetWeek && targetDay) {
+      const mergedDay = { ...targetDay, ...updates };
+      const daySessions = (sessions || []).filter(s => {
+        if (mergedDay.sessionIds?.includes(s.id)) return true;
+        if (s.periodizationLink?.dayId === dayId) return true;
+        if (s.periodizationLink?.weekId === weekId && s.periodizationLink?.dayName === targetDay.dayName) return true;
+        return false;
+      });
+      mergedDay.sessionIds = Array.from(new Set([...(mergedDay.sessionIds || []), ...daySessions.map(s => s.id)]));
+      syncPeriodizationDayToSessions(mergedDay, targetWeek, activePlan.team, {
+        previousDayName: targetDay.dayName,
+        targetDate: mergedDay.date,
+        planId: activePlan.id
+      }).catch(e => console.error("Error syncing day updates to sessions:", e));
+
+      if (updates.date) {
+        for (const s of daySessions) {
+          updateSession(s.id, { date: updates.date }).catch(e => console.error("Error updating session date:", e));
+        }
+      }
+    }
   };
 
   const handleDeleteDay = (weekId: string, dayId: string) => {
@@ -1597,7 +1623,7 @@ export function PeriodizationTab({
     }
   };
 
-  // Update a single week fields (Local only, marks as dirty)
+  // Update a single week fields (Local only, marks as dirty; auto-saves if trainingDays changed)
   const handleUpdateWeek = (weekId: string, updates: Partial<MesoWeek>) => {
     if (!activePlan) return;
 
@@ -1611,6 +1637,12 @@ export function PeriodizationTab({
     const updatedPlan = { ...activePlan, weeks: updatedWeeks };
     setActivePlan(updatedPlan);
     setIsDirty(true);
+
+    if (updates.trainingDays) {
+      savePeriodizationPlan(updatedPlan).catch(err => {
+        console.error("Error auto-saving plan after trainingDays update:", err);
+      });
+    }
   };
 
   // Open Add Phase Modal

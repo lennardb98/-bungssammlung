@@ -18,6 +18,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isVereinsadmin: boolean;
   isCheftrainer: boolean;
+  isStandardAbo: boolean;
   isGuest: boolean;
 }
 
@@ -204,10 +205,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isVereinsadmin = profile?.role === 'vereinsadmin';
   const isAdmin = isSuperuser || profile?.role === 'admin' || isVereinsadmin;
   const isCheftrainer = profile?.role === 'cheftrainer';
+  const isStandardAbo = profile?.role === 'standard_abo';
   const isGuest = user?.email === 'gast@coachcanvas.de';
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isVereinsadmin, isCheftrainer, isGuest }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isVereinsadmin, isCheftrainer, isStandardAbo, isGuest }}>
       {children}
     </AuthContext.Provider>
   );

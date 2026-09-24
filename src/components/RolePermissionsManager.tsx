@@ -15,6 +15,7 @@ interface RolePermissionsManagerProps {
 const MANAGED_ROLES: { id: UserRole; title: string; subtitle: string }[] = [
   { id: "cheftrainer", title: "Cheftrainer", subtitle: "Sportliche Leitung & NLZ-Konzepte" },
   { id: "trainer", title: "Trainer", subtitle: "Jahrgangs- & Mannschaftstrainer" },
+  { id: "standard_abo", title: "Standard-Abo", subtitle: "Nur Übungssammlung & Grafik erstellen" },
   { id: "vereinsadmin", title: "Vereinsadmin", subtitle: "Vereinsverwaltung & Organisation" },
   { id: "admin", title: "Admin", subtitle: "System- & Plattformadministrator" },
   { id: "neuanmeldung", title: "Neuanmeldung", subtitle: "Neu registrierte, unbestätigte Nutzer" },
@@ -54,12 +55,12 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
       setActiveConfig({ ...existing });
     } else {
       // Default fallbacks if not yet explicitly saved in DB
-      const defaultSeeAll = selectedRole === "admin" || selectedRole === "vereinsadmin" || selectedRole === "cheftrainer";
+      const isAllStandard = selectedRole === "admin" || selectedRole === "vereinsadmin" || selectedRole === "cheftrainer";
       setActiveConfig({
         role: selectedRole,
-        canSeeAllExercises: defaultSeeAll,
-        canSeeAllSessions: defaultSeeAll,
-        canSeeAllPeriodizations: defaultSeeAll,
+        canSeeAllExercises: isAllStandard || selectedRole === "standard_abo",
+        canSeeAllSessions: isAllStandard,
+        canSeeAllPeriodizations: isAllStandard,
         visibleExerciseCreators: [],
         visibleSessionCreators: [],
         visibleSessionTeams: [],

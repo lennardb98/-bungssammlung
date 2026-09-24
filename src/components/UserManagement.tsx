@@ -21,6 +21,7 @@ const ROLE_LABELS: Record<string, string> = {
   vereinsadmin: "Vereinsadmin",
   cheftrainer: "Cheftrainer",
   trainer: "Trainer",
+  standard_abo: "Standard-Abo",
   neuanmeldung: "Neuanmeldung"
 };
 
@@ -227,7 +228,7 @@ export function UserManagement() {
   };
 
   const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions' | 'periodizations') => {
-    const defaultSeeAll = targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer';
+    const defaultSeeAll = targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer' || (type === 'exercises' && targetUser.role === 'standard_abo');
     const currentVal = type === 'exercises' 
       ? (targetUser.canSeeAllExercises !== undefined ? targetUser.canSeeAllExercises : defaultSeeAll)
       : type === 'sessions'
@@ -394,6 +395,7 @@ export function UserManagement() {
                     <SelectItem value="vereinsadmin">Vereinsadmin (Vollzugriff)</SelectItem>
                     <SelectItem value="cheftrainer">Cheftrainer (Vollzugriff)</SelectItem>
                     <SelectItem value="trainer">Trainer (Eingeschränkt)</SelectItem>
+                    <SelectItem value="standard_abo">Standard-Abo (Nur Übungen & Grafik)</SelectItem>
                     <SelectItem value="neuanmeldung">Neuanmeldung (Ausstehend)</SelectItem>
                   </SelectContent>
                 </Select>
@@ -506,6 +508,7 @@ export function UserManagement() {
                             <SelectItem value="vereinsadmin">Vereinsadmin</SelectItem>
                             <SelectItem value="cheftrainer">Cheftrainer</SelectItem>
                             <SelectItem value="trainer">Trainer</SelectItem>
+                            <SelectItem value="standard_abo">Standard-Abo</SelectItem>
                             <SelectItem value="neuanmeldung">Neuanmeldung</SelectItem>
                           </SelectContent>
                         </Select>
@@ -559,7 +562,7 @@ export function UserManagement() {
                       ) : (
                         <div className="space-y-2 max-w-[190px]">
                           {(() => {
-                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
+                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer' || u.role === 'standard_abo';
                             const canSeeAll = u.canSeeAllExercises !== undefined ? u.canSeeAllExercises : defaultSeeAll;
                             return (
                               <>
@@ -595,6 +598,10 @@ export function UserManagement() {
                       {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Superuser-Vollzugriff
+                        </Badge>
+                      ) : u.role === 'standard_abo' ? (
+                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[10px] font-medium">
+                          Kein Zugriff (Standard-Abo)
                         </Badge>
                       ) : (
                         <div className="space-y-2 max-w-[190px]">
@@ -635,6 +642,10 @@ export function UserManagement() {
                       {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Superuser-Vollzugriff
+                        </Badge>
+                      ) : u.role === 'standard_abo' ? (
+                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[10px] font-medium">
+                          Kein Zugriff (Standard-Abo)
                         </Badge>
                       ) : (
                         <div className="space-y-2 max-w-[190px]">
@@ -817,6 +828,7 @@ export function UserManagement() {
                         <SelectItem value="vereinsadmin">Vereinsadmin (Vollzugriff)</SelectItem>
                         <SelectItem value="cheftrainer">Cheftrainer (Vollzugriff auf Übungen & Einheiten)</SelectItem>
                         <SelectItem value="trainer">Trainer (Eingeschränkte Sichtbarkeit)</SelectItem>
+                        <SelectItem value="standard_abo">Standard-Abo (Nur Übungssammlung & Grafik)</SelectItem>
                         <SelectItem value="neuanmeldung">Neuanmeldung (Ausstehende Freischaltung)</SelectItem>
                       </SelectContent>
                     </Select>

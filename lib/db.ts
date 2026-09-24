@@ -1126,7 +1126,12 @@ export const syncSessionToPeriodizationDay = async (
 export const syncPeriodizationDayToSessions = async (
   day: WeeklyTrainingDay,
   week?: MesoWeek,
-  planTeam?: string
+  planTeam?: string,
+  extraOptions?: {
+    previousDayName?: string;
+    targetDate?: string;
+    planId?: string;
+  }
 ): Promise<void> => {
   if (!day.sessionIds || day.sessionIds.length === 0) return;
   try {
@@ -1154,7 +1159,23 @@ export const syncPeriodizationDayToSessions = async (
       if (day.playerCount !== undefined) updates.playerCount = day.playerCount;
       if (day.pitch !== undefined) updates.pitch = day.pitch;
       if (day.durationMinutes !== undefined) updates.durationMinutes = day.durationMinutes;
-      if (day.date) updates.date = day.date;
+
+      const effectiveDate = day.date || extraOptions?.targetDate;
+      if (effectiveDate) updates.date = effectiveDate;
+
+      if (week) {
+        updates["periodizationLink.dayId"] = day.id;
+        updates["periodizationLink.dayName"] = day.dayName;
+        updates["periodizationLink.weekId"] = week.id;
+        updates["periodizationLink.weekNumber"] = week.weekNumber;
+        if (extraOptions?.planId) {
+          updates["periodizationLink.planId"] = extraOptions.planId;
+        }
+        if (week.calendarWeek) {
+          updates["periodizationLink.calendarWeek"] = String(week.calendarWeek);
+        }
+      }
+
       if (planTeam && !updates.team) updates.team = planTeam;
 
       await updateSession(sid, updates);

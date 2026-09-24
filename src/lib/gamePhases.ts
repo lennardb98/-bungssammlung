@@ -126,14 +126,20 @@ export const OPEN_PLAY_PHASES = [
 
 export const STANDARDS_PHASE = "Standardsituationen";
 
+export interface ParsedPhaseEntry {
+  mainPhase: string;
+  subPhases: string[];
+}
+
 export interface ParsedGamePhase {
-  mainPhase: string;            // e.g. "Mit Ball", or "Standardsituationen" if only standards
+  mainPhase: string;            // e.g. "Mit Ball", or first selected phase
   subPhases: string[];          // subphases of mainPhase
   includeStandards: boolean;    // true if Standardsituationen is selected
   standardSubPhases: string[];  // subphases of Standardsituationen
   hasOpenPlay: boolean;         // true if an open play phase is active
   openPlayPhase: string;        // open play phase name (if any)
   openPlaySubPhases: string[];  // subphases of open play phase
+  phases: ParsedPhaseEntry[];   // ALL selected game phases and their respective subphases
 }
 
 function normalizePhaseName(raw: string): string {
@@ -161,7 +167,7 @@ function normalizePhaseName(raw: string): string {
 
 /**
  * Parses any string into a structured representation of open-play phase and standards phase.
- * Supports multiple selection combining open play phases and standards (e.g. "Mit Ball: Aufbau + Standardsituationen: Eckball offensiv").
+ * Supports multiple selection combining open play phases and standards (e.g. "Mit Ball: Aufbau + Gegen den Ball: Pressing + Standardsituationen: Eckball").
  */
 export function parseGamePhase(value: string | undefined | null): ParsedGamePhase {
   const result: ParsedGamePhase = {
@@ -171,7 +177,8 @@ export function parseGamePhase(value: string | undefined | null): ParsedGamePhas
     standardSubPhases: [],
     hasOpenPlay: false,
     openPlayPhase: "",
-    openPlaySubPhases: []
+    openPlaySubPhases: [],
+    phases: []
   };
 
   if (!value || typeof value !== "string" || !value.trim()) {
@@ -182,7 +189,9 @@ export function parseGamePhase(value: string | undefined | null): ParsedGamePhas
 
   // Split on delimiters like " + ", " | ", "; ", " & "
   const rawParts = rawStr.split(/\s*(?:\+|\band\b|;|&|\|)\s*(?=(?:Mit Ball|Gegen den Ball|Umschalten|Standardsituationen|Standard|1\.|2\.|3\.|4\.|5\.))/i);
-  const parts = rawParts.length > 1 ? rawParts : [rawStr];
+  let parts = rawParts.length > 1 ? rawParts : (rawStr.includes(" + ") ? rawStr.split(/\s+\+\s+/) : [rawStr]);
+
+  const phaseMap = new Map<string, string[]>();
 
   for (const part of parts) {
     const trimmedPart = part.trim();
@@ -216,23 +225,46 @@ export function parseGamePhase(value: string | undefined | null): ParsedGamePhas
       }
     }
 
+    if (!partMain) continue;
+
+    if (!phaseMap.has(partMain)) {
+      phaseMap.set(partMain, []);
+    }
+    const existing = phaseMap.get(partMain)!;
+    for (const s of partSubs) {
+      if (!existing.includes(s)) existing.push(s);
+    }
+
     if (partMain === STANDARDS_PHASE || partMain.toLowerCase().includes("standard")) {
       result.includeStandards = true;
       result.standardSubPhases = Array.from(new Set([...result.standardSubPhases, ...partSubs]));
-    } else if (partMain) {
+    } else {
       result.hasOpenPlay = true;
-      result.openPlayPhase = partMain;
-      result.openPlaySubPhases = Array.from(new Set([...result.openPlaySubPhases, ...partSubs]));
+      if (!result.openPlayPhase) {
+        result.openPlayPhase = partMain;
+        result.openPlaySubPhases = partSubs;
+      } else {
+        result.openPlaySubPhases = Array.from(new Set([...result.openPlaySubPhases, ...partSubs]));
+      }
     }
   }
 
-  // Set top-level backwards-compatible mainPhase and subPhases
+  // Populate phases array in order of appearance
+  result.phases = Array.from(phaseMap.entries()).map(([mainPhase, subPhases]) => ({
+    mainPhase,
+    subPhases
+  }));
+
+  // Backwards compatibility for single mainPhase / subPhases
   if (result.hasOpenPlay) {
     result.mainPhase = result.openPlayPhase;
     result.subPhases = result.openPlaySubPhases;
   } else if (result.includeStandards) {
     result.mainPhase = STANDARDS_PHASE;
     result.subPhases = result.standardSubPhases;
+  } else if (result.phases.length > 0) {
+    result.mainPhase = result.phases[0].mainPhase;
+    result.subPhases = result.phases[0].subPhases;
   }
 
   return result;
@@ -292,6 +324,19 @@ export interface ParsedPhaseItem {
 export function getPhaseItems(value: string | undefined | null): ParsedPhaseItem[] {
   const p = parseGamePhase(value);
   const items: ParsedPhaseItem[] = [];
+
+  if (p.phases && p.phases.length > 0) {
+    for (const phaseEntry of p.phases) {
+      const isStd = phaseEntry.mainPhase === STANDARDS_PHASE || phaseEntry.mainPhase.toLowerCase().includes("standard");
+      items.push({
+        phase: phaseEntry.mainPhase,
+        config: GAME_PHASES_DATA[phaseEntry.mainPhase],
+        subPhases: phaseEntry.subPhases,
+        isStandard: isStd
+      });
+    }
+    return items;
+  }
 
   if (p.hasOpenPlay && p.openPlayPhase) {
     items.push({
@@ -374,6 +419,7 @@ function matchSingleGamePhase(
 
     if (parsed.mainPhase && parsed.mainPhase.toLowerCase() === mainTargetLower) return true;
     if (parsed.openPlayPhase && parsed.openPlayPhase.toLowerCase() === mainTargetLower) return true;
+    if (parsed.phases && parsed.phases.some(p => p.mainPhase.toLowerCase() === mainTargetLower)) return true;
     if (mainTargetLower.includes("standard") && parsed.includeStandards) return true;
 
     return raw.includes(mainTargetLower);
@@ -395,6 +441,7 @@ function matchSingleGamePhase(
       const mainMatches =
         (parsed.mainPhase && parsed.mainPhase.toLowerCase() === mainTarget) ||
         (parsed.openPlayPhase && parsed.openPlayPhase.toLowerCase() === mainTarget) ||
+        (parsed.phases && parsed.phases.some(p => p.mainPhase.toLowerCase() === mainTarget)) ||
         (mainTarget.includes("standard") && parsed.includeStandards) ||
         raw.includes(mainTarget);
       if (!mainMatches) return false;
@@ -403,7 +450,8 @@ function matchSingleGamePhase(
     const allParsedSubs = [
       ...(parsed.subPhases || []),
       ...(parsed.openPlaySubPhases || []),
-      ...(parsed.standardSubPhases || [])
+      ...(parsed.standardSubPhases || []),
+      ...(parsed.phases ? parsed.phases.flatMap(p => p.subPhases) : [])
     ].map(s => s.toLowerCase());
 
     if (allParsedSubs.some(s => s === subTarget || s.includes(subTarget) || subTarget.includes(s))) {
@@ -422,13 +470,15 @@ function matchSingleGamePhase(
     const mainMatches =
       (parsed.mainPhase && parsed.mainPhase.toLowerCase().includes(mainT)) ||
       (parsed.openPlayPhase && parsed.openPlayPhase.toLowerCase().includes(mainT)) ||
+      (parsed.phases && parsed.phases.some(p => p.mainPhase.toLowerCase().includes(mainT))) ||
       (mainT.includes("standard") && parsed.includeStandards) ||
       raw.includes(mainT);
 
     const allParsedSubs = [
       ...(parsed.subPhases || []),
       ...(parsed.openPlaySubPhases || []),
-      ...(parsed.standardSubPhases || [])
+      ...(parsed.standardSubPhases || []),
+      ...(parsed.phases ? parsed.phases.flatMap(p => p.subPhases) : [])
     ].map(s => s.toLowerCase());
 
     const subMatches = allParsedSubs.some(s => s.includes(subT) || subT.includes(s)) || raw.includes(subT);
@@ -441,6 +491,7 @@ function matchSingleGamePhase(
     if (mainName.toLowerCase() === targetValue.toLowerCase()) {
       if (parsed.mainPhase?.toLowerCase() === mainName.toLowerCase()) return true;
       if (parsed.openPlayPhase?.toLowerCase() === mainName.toLowerCase()) return true;
+      if (parsed.phases && parsed.phases.some(p => p.mainPhase.toLowerCase() === mainName.toLowerCase())) return true;
       if (mainName === STANDARDS_PHASE && parsed.includeStandards) return true;
       return raw.includes(mainName.toLowerCase());
     }

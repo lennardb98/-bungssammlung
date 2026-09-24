@@ -21,9 +21,10 @@ import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
+  onNavigateToDesigner?: () => void;
 }
 
-export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {}) {
+export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }: BrowseTabProps = {}) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -173,7 +174,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
     const canSeeAll = isSuperuser || (
       profile?.canSeeAllExercises !== undefined
         ? profile.canSeeAllExercises
-        : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer')
+        : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer' || profile?.role === 'standard_abo')
     );
     
     const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
@@ -282,12 +283,24 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic }: BrowseTabProps = {})
             </div>
           </div>
           
-          {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 h-9 rounded-lg">
-              <X className="w-4 h-4 mr-2" />
-              Filter zurücksetzen
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {onNavigateToDesigner && (
+              <Button 
+                onClick={onNavigateToDesigner}
+                size="sm"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 font-semibold shadow-xs transition-all cursor-pointer"
+              >
+                <PenTool className="w-4 h-4" />
+                <span>Neue Übung erstellen</span>
+              </Button>
+            )}
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 h-9 rounded-lg">
+                <X className="w-4 h-4 mr-2" />
+                Filter zurücksetzen
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col md:flex-row gap-4">

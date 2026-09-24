@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Shield, Building2, Users2, Check } from "lucide-react";
+import { User, Shield, Building2, Users2, Check, MessageSquareHeart, ExternalLink } from "lucide-react";
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -86,7 +86,17 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             <Label className="text-xs font-semibold text-slate-700">Rolle</Label>
             <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50/60 border border-emerald-200 rounded-lg text-emerald-800 text-xs font-bold">
               <Shield className="w-4 h-4 text-emerald-600" />
-              <span className="capitalize">{profile?.role || "Trainer"}</span>
+              <span className="capitalize">
+                {profile?.role === 'standard_abo' 
+                  ? 'Standard-Abo' 
+                  : profile?.role === 'superuser'
+                  ? 'Superuser'
+                  : profile?.role === 'vereinsadmin'
+                  ? 'Vereinsadmin'
+                  : profile?.role === 'cheftrainer'
+                  ? 'Cheftrainer'
+                  : profile?.role || "Trainer"}
+              </span>
             </div>
           </div>
 
@@ -156,6 +166,28 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
               {successMessage}
             </div>
           )}
+
+          {/* Feedback Link Box */}
+          <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
+                <MessageSquareHeart className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-slate-800 truncate">Feedback oder Wünsche?</p>
+                <p className="text-[11px] text-slate-500 truncate">Hilf uns, CoachCanvas weiter zu verbessern.</p>
+              </div>
+            </div>
+            <a
+              href="https://forms.gle/vTEZJmD2ZYjgAAELA"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs shadow-xs transition-colors shrink-0 cursor-pointer"
+            >
+              <span>Feedback</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
 
           <DialogFooter className="pt-2 flex justify-end gap-2">
             <Button

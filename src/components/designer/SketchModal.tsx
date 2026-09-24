@@ -89,7 +89,7 @@ export function SketchModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[96vw] sm:max-w-[96vw] md:max-w-[92vw] lg:max-w-[1240px] xl:max-w-[1360px] h-[94vh] max-h-[95vh] flex flex-col p-3 sm:p-4 bg-slate-50 overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl">
+      <DialogContent className="w-[98vw] sm:max-w-[98vw] md:max-w-[96vw] lg:max-w-[1320px] xl:max-w-[1440px] h-[95vh] max-h-[96vh] flex flex-col p-3 sm:p-4 bg-slate-50 overflow-visible rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200">
         <DialogHeader className="shrink-0 flex flex-row items-center justify-between pb-2 border-b border-slate-200 pr-8">
           <div>
             <DialogTitle className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -102,10 +102,10 @@ export function SketchModal({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 min-w-0 flex flex-col py-1.5 gap-2 overflow-hidden">
-          <div className="shrink-0 relative z-30 flex justify-center w-full">
+        <div className="flex-1 min-h-0 min-w-0 flex flex-col py-1 gap-2 overflow-visible relative">
+          <div className="shrink-0 relative z-30 flex justify-center w-full overflow-visible">
             <DesignerToolbar
-              className="bg-white p-1.5 sm:p-2 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap justify-center gap-1 sm:gap-2 items-center w-full max-w-[1100px] mb-0"
+              className="bg-white p-1.5 sm:p-2 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap justify-center gap-1 sm:gap-2 items-center w-full max-w-[1150px] mb-0 relative z-30"
               fieldType={fieldType} setFieldType={setFieldType}
               useGrid={useGrid} setUseGrid={setUseGrid}
               selectedTool={selectedTool} setSelectedTool={setSelectedTool}
@@ -124,7 +124,7 @@ export function SketchModal({
             />
           </div>
 
-          <div className="flex-1 min-h-0 min-w-0 bg-white border border-slate-200 rounded-2xl overflow-hidden relative flex items-center justify-center p-2 shadow-inner">
+          <div className="flex-1 min-h-0 min-w-0 bg-white border border-slate-200 rounded-2xl overflow-hidden relative flex items-center justify-center p-2 shadow-inner z-10">
             <DesignerCanvas
               fitContainer={true}
               elements={elements}
@@ -146,15 +146,15 @@ export function SketchModal({
         </div>
 
         <DialogFooter className="shrink-0 pt-2 flex flex-row items-center justify-between gap-2 border-t border-slate-200">
-          <Button variant="ghost" size="sm" onClick={handleClear} className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5" disabled={elements.length === 0}>
+          <Button variant="ghost" size="sm" onClick={handleClear} className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5 cursor-pointer" disabled={elements.length === 0}>
             <Trash2 size={16} /> Alles löschen
           </Button>
 
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onClose}>
+            <Button variant="outline" size="sm" onClick={onClose} className="cursor-pointer">
               Abbrechen
             </Button>
-            <Button size="sm" onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+            <Button size="sm" onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 cursor-pointer">
               <Check size={16} /> Skizze übernehmen
             </Button>
           </div>

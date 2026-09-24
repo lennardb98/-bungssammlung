@@ -103,7 +103,7 @@ export interface Team {
   createdAt: number;
 }
 
-export type UserRole = 'superuser' | 'admin' | 'vereinsadmin' | 'cheftrainer' | 'trainer' | 'neuanmeldung';
+export type UserRole = 'superuser' | 'admin' | 'vereinsadmin' | 'cheftrainer' | 'trainer' | 'standard_abo' | 'neuanmeldung';
 
 export interface RoleDefaultPermissions {
   role: UserRole;

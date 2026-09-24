@@ -50,7 +50,7 @@ service cloud.firestore {
     function isApprovedUser() {
       return isAuthenticated() && (
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer']
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer', 'standard_abo']
       );
     }
 
@@ -60,7 +60,7 @@ service cloud.firestore {
 
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'email', 'role']) &&
-             data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer', 'neuanmeldung'];
+             data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer', 'standard_abo', 'neuanmeldung'];
     }
 
     // Rules
