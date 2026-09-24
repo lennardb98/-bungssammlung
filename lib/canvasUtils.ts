@@ -178,7 +178,7 @@ export const getElementPolygonVertices = (el: any): {x: number, y: number}[] | n
   return null;
 };
 
-const distToSegment = (pos: {x: number, y: number}, p1: {x: number, y: number}, p2: {x: number, y: number}) => {
+export const distToSegment = (pos: {x: number, y: number}, p1: {x: number, y: number}, p2: {x: number, y: number}) => {
   const lineLenSq = (p2.x - p1.x)**2 + (p2.y - p1.y)**2;
   if (lineLenSq === 0) return Math.hypot(pos.x - p1.x, pos.y - p1.y);
   let t = ((pos.x - p1.x) * (p2.x - p1.x) + (pos.y - p1.y) * (p2.y - p1.y)) / lineLenSq;
@@ -186,7 +186,7 @@ const distToSegment = (pos: {x: number, y: number}, p1: {x: number, y: number}, 
   return Math.hypot(pos.x - (p1.x + t * (p2.x - p1.x)), pos.y - (p1.y + t * (p2.y - p1.y)));
 };
 
-const isPointInsidePolygon = (pos: {x: number, y: number}, points: {x: number, y: number}[]) => {
+export const isPointInsidePolygon = (pos: {x: number, y: number}, points: {x: number, y: number}[]) => {
   let inside = false;
   for (let j = 0, k = points.length - 1; j < points.length; k = j++) {
     const xi = points[j].x, yi = points[j].y;
@@ -1019,9 +1019,9 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
         ctx.stroke();
       });
     } else {
-      // Individual vertex handles for polygon shapes (rect, hexagon, octagon)
-      ctx.strokeStyle = 'rgba(59, 130, 246, 0.6)';
-      ctx.lineWidth = 1;
+      // Individual vertex handles and edge handles for polygon shapes (rect, hexagon, octagon)
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)';
+      ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(l.points[0].x, l.points[0].y);
@@ -1032,13 +1032,31 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
       ctx.stroke();
 
       ctx.setLineDash([]);
+
+      // 1. Subtle edge midpoint handles (shows that clicking/dragging edges is interactive!)
+      const numPts = l.points.length;
+      for (let i = 0; i < numPts; i++) {
+        const p1 = l.points[i];
+        const p2 = l.points[(i + 1) % numPts];
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2;
+        ctx.beginPath();
+        ctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // 2. Corner vertex handles (square handles for vertices)
       l.points.forEach((c: any) => {
         ctx.beginPath();
-        ctx.rect(c.x - 4.5, c.y - 4.5, 9, 9);
+        ctx.rect(c.x - 5, c.y - 5, 10, 10);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.strokeStyle = '#2563eb';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2;
         ctx.stroke();
       });
     }

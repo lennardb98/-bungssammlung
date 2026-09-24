@@ -228,12 +228,14 @@ export function UserManagement() {
   };
 
   const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions' | 'periodizations') => {
-    const defaultSeeAll = targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer' || (type === 'exercises' && targetUser.role === 'standard_abo');
+    const defaultSeeAll = type === 'periodizations' 
+      ? true 
+      : (targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer' || (type === 'exercises' && targetUser.role === 'standard_abo'));
     const currentVal = type === 'exercises' 
       ? (targetUser.canSeeAllExercises !== undefined ? targetUser.canSeeAllExercises : defaultSeeAll)
       : type === 'sessions'
       ? (targetUser.canSeeAllSessions !== undefined ? targetUser.canSeeAllSessions : defaultSeeAll)
-      : (targetUser.canSeeAllPeriodizations !== undefined ? targetUser.canSeeAllPeriodizations : defaultSeeAll);
+      : (targetUser.canSeeAllPeriodizations !== undefined ? targetUser.canSeeAllPeriodizations : true);
     
     const update = type === 'exercises' 
       ? { canSeeAllExercises: !currentVal }
@@ -650,7 +652,7 @@ export function UserManagement() {
                       ) : (
                         <div className="space-y-2 max-w-[190px]">
                           {(() => {
-                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
+                            const defaultSeeAll = true;
                             const canSeeAll = u.canSeeAllPeriodizations !== undefined ? u.canSeeAllPeriodizations : defaultSeeAll;
                             return (
                               <>

@@ -793,7 +793,7 @@ export const createUserWithAuthAndProfile = async (
       visibleTrainers: [],
       canSeeAllExercises: roleDefaults?.canSeeAllExercises !== undefined ? roleDefaults.canSeeAllExercises : defaultSeeAll,
       canSeeAllSessions: roleDefaults?.canSeeAllSessions !== undefined ? roleDefaults.canSeeAllSessions : defaultSeeAll,
-      canSeeAllPeriodizations: roleDefaults?.canSeeAllPeriodizations !== undefined ? roleDefaults.canSeeAllPeriodizations : defaultSeeAll,
+      canSeeAllPeriodizations: roleDefaults?.canSeeAllPeriodizations !== undefined ? roleDefaults.canSeeAllPeriodizations : true,
       ...(roleDefaults?.visibleExerciseCreators ? { visibleExerciseCreators: roleDefaults.visibleExerciseCreators } : {}),
       ...(roleDefaults?.visibleSessionCreators ? { visibleSessionCreators: roleDefaults.visibleSessionCreators } : {}),
       ...(roleDefaults?.visibleSessionTeams ? { visibleSessionTeams: roleDefaults.visibleSessionTeams } : {}),
@@ -882,7 +882,7 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     const canSeeAllPeriodizations = role === 'superuser' || (
       profileData?.canSeeAllPeriodizations !== undefined
         ? profileData.canSeeAllPeriodizations
-        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+        : true
     );
 
     const allowedTeams = Array.from(new Set([
