@@ -265,14 +265,15 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
         // 3. Fallback: match by calendar week or closest week helper
         if (!activeWeek) {
           if (currentKW) {
+            const normalizedCurrentKW = String(currentKW).replace(/^KW\s*/i, "").trim();
             activeWeek =
-              teamPlan.weeks.find(
-                (w) =>
-                  w.calendarWeek === currentKW ||
-                  w.calendarWeek === `KW ${currentKW}` ||
-                  w.calendarWeek === `KW${currentKW}` ||
-                  w.weekNumber === Number(currentKW)
-              ) || null;
+              teamPlan.weeks.find((w) => {
+                if (w.calendarWeek != null) {
+                  const wKw = String(w.calendarWeek).replace(/^KW\s*/i, "").trim();
+                  if (wKw === normalizedCurrentKW) return true;
+                }
+                return String(w.weekNumber) === normalizedCurrentKW;
+              }) || null;
           }
         }
 
@@ -341,12 +342,17 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
             }
           }
 
-          // 3. Fallback: day with same weekday name in the activeWeek
+          // 3. Fallback: day with same weekday name in the activeWeek (only if dayInfo falls into activeWeek)
           if (!matchedDay && activeWeek && activeWeek.trainingDays) {
-            matchedDay =
-              activeWeek.trainingDays.find(
-                (td) => td.dayName.toLowerCase() === dayInfo.dayName.toLowerCase()
-              ) || null;
+            const mon = teamPlan.startDate ? getCalculatedDateForDay(teamPlan.startDate, activeWeek.weekNumber, "Montag") : "";
+            const sun = teamPlan.startDate ? getCalculatedDateForDay(teamPlan.startDate, activeWeek.weekNumber, "Sonntag") : "";
+            const isInWeek = (!mon || !sun) || (dayInfo.isoDate >= mon && dayInfo.isoDate <= sun);
+            if (isInWeek) {
+              matchedDay =
+                activeWeek.trainingDays.find(
+                  (td) => td.dayName.toLowerCase() === dayInfo.dayName.toLowerCase()
+                ) || null;
+            }
           }
         }
 
@@ -356,7 +362,11 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
             return false;
           }
           const sDate = normalizeDateStr(s.date);
-          if (sDate && sDate === dayInfo.isoDate) return true;
+          if (sDate) {
+            // Strict date match when date is specified
+            return sDate === dayInfo.isoDate;
+          }
+          // Fallback if session has no date set
           if (matchedDay?.sessionIds && matchedDay.sessionIds.includes(s.id)) return true;
           if (s.periodizationLink?.dayId && matchedDay?.id && s.periodizationLink.dayId === matchedDay.id) {
             return true;
@@ -370,11 +380,11 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
         let schwerpunkttag = "";
         let schwerpunktType: "training" | "match" | "rest" | "other" = "other";
 
-        if (matchedDay?.dayFunction?.trim()) {
+        if (typeof matchedDay?.dayFunction === "string" && matchedDay.dayFunction.trim()) {
           schwerpunkttag = matchedDay.dayFunction.trim();
-        } else if (primarySession?.dayFunction?.trim()) {
+        } else if (typeof primarySession?.dayFunction === "string" && primarySession.dayFunction.trim()) {
           schwerpunkttag = primarySession.dayFunction.trim();
-        } else if (matchedDay?.focus?.trim()) {
+        } else if (typeof matchedDay?.focus === "string" && matchedDay.focus.trim()) {
           schwerpunkttag = matchedDay.focus.trim();
         } else if (matchedDay?.type === "match") {
           schwerpunkttag = "Matchday (Wettkampf)";
@@ -382,7 +392,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
         } else if (matchedDay?.type === "rest") {
           schwerpunkttag = "Regeneration / Ruhetag";
           schwerpunktType = "rest";
-        } else if (primarySession?.topic?.trim()) {
+        } else if (typeof primarySession?.topic === "string" && primarySession.topic.trim()) {
           schwerpunkttag = primarySession.topic.trim();
         } else if (primarySession) {
           schwerpunkttag = "Trainingstag (Einheit angesetzt)";
@@ -391,31 +401,32 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
           schwerpunkttag = "Kein Schwerpunkt hinterlegt";
         }
 
-        if (matchedDay?.type === "match" || schwerpunkttag.toLowerCase().includes("match") || schwerpunkttag.toLowerCase().includes("spiel")) {
+        const schwerpunktLower = String(schwerpunkttag).toLowerCase();
+        if (matchedDay?.type === "match" || schwerpunktLower.includes("match") || schwerpunktLower.includes("spiel")) {
           schwerpunktType = "match";
-        } else if (matchedDay?.type === "rest" || schwerpunkttag.toLowerCase().includes("regen") || schwerpunkttag.toLowerCase().includes("frei")) {
+        } else if (matchedDay?.type === "rest" || schwerpunktLower.includes("regen") || schwerpunktLower.includes("frei")) {
           schwerpunktType = "rest";
-        } else if (primarySession || matchedDay?.type === "training" || schwerpunkttag.toLowerCase().includes("schwerpunkt")) {
+        } else if (primarySession || matchedDay?.type === "training" || schwerpunktLower.includes("schwerpunkt")) {
           schwerpunktType = "training";
         }
 
         // Determine Tagesziel
         let tagesziel = "";
-        if (matchedDay?.dailyGoal?.trim()) {
+        if (typeof matchedDay?.dailyGoal === "string" && matchedDay.dailyGoal.trim()) {
           tagesziel = matchedDay.dailyGoal.trim();
-        } else if (matchedDay?.learningGoal?.trim()) {
+        } else if (typeof matchedDay?.learningGoal === "string" && matchedDay.learningGoal.trim()) {
           tagesziel = matchedDay.learningGoal.trim();
-        } else if (primarySession?.learningGoal?.trim()) {
+        } else if (typeof primarySession?.learningGoal === "string" && primarySession.learningGoal.trim()) {
           tagesziel = primarySession.learningGoal.trim();
-        } else if (primarySession?.topic?.trim()) {
+        } else if (typeof primarySession?.topic === "string" && primarySession.topic.trim()) {
           tagesziel = primarySession.topic.trim();
-        } else if (matchedDay?.focus?.trim()) {
+        } else if (typeof matchedDay?.focus === "string" && matchedDay.focus.trim()) {
           tagesziel = matchedDay.focus.trim();
         } else if (matchedDay?.type === "match") {
           tagesziel = "Wettkampfspiel unter realen Bedingungen";
         } else if (matchedDay?.type === "rest") {
           tagesziel = "Regeneration, physische & mentale Erholung";
-        } else if (primarySession?.title?.trim()) {
+        } else if (typeof primarySession?.title === "string" && primarySession.title.trim()) {
           tagesziel = primarySession.title.trim();
         } else {
           tagesziel = "Kein spezifisches Tagesziel hinterlegt";
@@ -757,9 +768,9 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                             {teamData.teamPlan.name}
                           </Badge>
                         )}
-                        {teamData.activeWeek?.calendarWeek && (
+                        {teamData.activeWeek?.calendarWeek != null && (
                           <Badge variant="outline" className="text-[11px] font-bold bg-blue-50 text-blue-700 border-blue-200">
-                            KW {teamData.activeWeek.calendarWeek.replace("KW", "").trim()}
+                            KW {String(teamData.activeWeek.calendarWeek).replace(/^KW\s*/i, "").trim()}
                           </Badge>
                         )}
                       </div>

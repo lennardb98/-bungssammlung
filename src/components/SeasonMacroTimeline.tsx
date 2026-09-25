@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { PeriodizationPlan, MacroPhase, MesoWeek } from "@/types";
+import { getTodayISOWeek } from "../lib/dateUtils";
 import {
   Calendar,
   Layers,
@@ -27,26 +28,6 @@ interface SeasonMacroTimelineProps {
   onAddWeek: () => void;
   getISOWeekNumber: (dateStr: string) => number | null;
   getCalculatedDateForDay: (startDateStr: string | undefined, weekNumber: number, dayName: string) => string;
-}
-
-// Utility for real today's ISO Calendar Week
-function getTodayISOWeek(): { kw: number; dateFormatted: string; todayIsoDate: string } {
-  const now = new Date();
-  const target = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-  const dayNr = target.getUTCDay() || 7;
-  target.setUTCDate(target.getUTCDate() + 4 - dayNr);
-  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-  const kw = Math.ceil((((target.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-  
-  const dateFormatted = now.toLocaleDateString("de-DE", {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric"
-  });
-
-  const todayIsoDate = now.toISOString().split("T")[0];
-  return { kw, dateFormatted, todayIsoDate };
 }
 
 export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({

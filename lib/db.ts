@@ -1085,7 +1085,7 @@ export const syncSessionToPeriodizationDay = async (
           playerCount: sessionData.playerCount !== undefined ? sessionData.playerCount : d.playerCount,
           pitch: sessionData.pitch !== undefined ? sessionData.pitch : d.pitch,
           durationMinutes: sessionData.durationMinutes !== undefined ? (Number(sessionData.durationMinutes) || 0) : d.durationMinutes,
-          date: sessionData.date || d.date,
+          date: d.date || sessionData.date,
           sessionIds: nextSessionIds
         };
       });

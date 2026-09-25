@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { WeeklyTrainingDay, MesoWeek, TrainingSession } from "@/types";
-import { getCalculatedDateForDay } from "./PeriodizationTab";
+import { getCalculatedDateForDay, isSessionMatchingDay } from "../lib/dateUtils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -138,34 +138,13 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
   // Sessions lookup for a day
   const getDaySessions = (day: WeeklyTrainingDay): TrainingSession[] => {
-    return allSessions.filter((s) => {
-      // Direct session ID link
-      if (day.sessionIds && day.sessionIds.includes(s.id)) return true;
-
-      // Periodization link
-      if (s.periodizationLink) {
-        if (s.periodizationLink.dayId && s.periodizationLink.dayId === day.id) return true;
-        if (
-          s.periodizationLink.weekId === week.id &&
-          s.periodizationLink.dayName &&
-          s.periodizationLink.dayName.toLowerCase().trim() === day.dayName.toLowerCase().trim()
-        ) {
-          return true;
-        }
-      }
-
-      // Date match
-      const calculatedDayDate =
-        day.date ||
-        (planStartDate && week.weekNumber ? getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) : "");
-      if (s.date && calculatedDayDate && s.date === calculatedDayDate) {
-        if (!planTeam || !s.team || s.team.toLowerCase().trim() === planTeam.toLowerCase().trim()) {
-          return true;
-        }
-      }
-
-      return false;
-    });
+    return allSessions.filter((s) =>
+      isSessionMatchingDay(s, day, week, {
+        id: planId,
+        startDate: planStartDate,
+        team: planTeam
+      })
+    );
   };
 
   // Session duration calculator

@@ -62,139 +62,38 @@ import {
   RotateCcw
 } from "lucide-react";
 import { exportElementToPdf } from "../lib/pdfExport";
+import {
+  parseDateParts,
+  formatDateGerman,
+  getISOWeekNumber,
+  getCalculatedDateForDay,
+  getTodayIsoDate,
+  getTodayISOWeek,
+  getGermanWeekdayName,
+  getMatchDayOffset,
+  isSessionMatchingDay,
+  GERMAN_WEEKDAYS,
+  GERMAN_WEEKDAY_NAMES as WEEKDAY_NAMES
+} from "../lib/dateUtils";
 
-export function formatDateGerman(dateStr: string): string {
-  if (!dateStr) return "-";
-  try {
-    const parts = dateStr.split("-");
-    if (parts.length === 3) {
-      const [yyyy, mm, dd] = parts;
-      if (yyyy && mm && dd) {
-        return `${dd}.${mm}.${yyyy}`;
-      }
-    }
-    return dateStr;
-  } catch {
-    return dateStr;
-  }
-}
-
-export function getISOWeekNumber(dateStr: string): number | null {
-  if (!dateStr) return null;
-  try {
-    const parts = dateStr.split("-");
-    if (parts.length !== 3) return null;
-    const y = parseInt(parts[0], 10);
-    const m = parseInt(parts[1], 10) - 1;
-    const d = parseInt(parts[2], 10);
-    const date = new Date(Date.UTC(y, m, d));
-    if (isNaN(date.getTime())) return null;
-
-    // ISO-8601: Thursday in current week determines the week number
-    const dayNum = date.getUTCDay() || 7;
-    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-    const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-    return weekNo;
-  } catch {
-    return null;
-  }
-}
-
-const WEEKDAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
-
-const GERMAN_WEEKDAYS: Record<string, number> = {
-  "montag": 0, "mo": 0,
-  "dienstag": 1, "di": 1,
-  "mittwoch": 2, "mi": 2,
-  "donnerstag": 3, "do": 3,
-  "freitag": 4, "fr": 4,
-  "samstag": 5, "sa": 5,
-  "sonntag": 6, "so": 6
+export {
+  parseDateParts,
+  formatDateGerman,
+  getISOWeekNumber,
+  getCalculatedDateForDay,
+  getTodayIsoDate,
+  getTodayISOWeek,
+  getGermanWeekdayName,
+  getMatchDayOffset,
+  isSessionMatchingDay,
+  WEEKDAY_NAMES
 };
-
-export function getCalculatedDateForDay(planStartDate: string, weekNumber: number, dayName: string): string {
-  if (!planStartDate) return "";
-  try {
-    const baseDate = new Date(planStartDate);
-    if (isNaN(baseDate.getTime())) return "";
-    
-    // Find the Monday of the start week of the plan
-    // In JS, getDay() returns 0 for Sunday, 1 for Monday, etc.
-    const dayOfWeek = baseDate.getDay();
-    const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // days since Monday
-    
-    const startMonday = new Date(baseDate);
-    startMonday.setDate(baseDate.getDate() - daysToSubtract);
-    
-    // Add (weekNumber - 1) weeks
-    const weekMonday = new Date(startMonday);
-    weekMonday.setDate(startMonday.getDate() + (weekNumber - 1) * 7);
-    
-    // Find weekday offset
-    const normalizedDayName = dayName.trim().toLowerCase();
-    let offset = 0;
-    for (const [key, val] of Object.entries(GERMAN_WEEKDAYS)) {
-      if (normalizedDayName.startsWith(key)) {
-        offset = val;
-        break;
-      }
-    }
-    
-    const finalDate = new Date(weekMonday);
-    finalDate.setDate(weekMonday.getDate() + offset);
-    
-    const yyyy = finalDate.getFullYear();
-    const mm = String(finalDate.getMonth() + 1).padStart(2, "0");
-    const dd = String(finalDate.getDate()).padStart(2, "0");
-    return `${yyyy}-${mm}-${dd}`;
-  } catch (e) {
-    console.error("Error calculating date for day:", e);
-    return "";
-  }
-}
-
-// Calculate Matchday-Offset (e.g. MD-3, MD-2, MD, MD+1) for a day in a week with a match
-export function getMatchDayOffset(day: WeeklyTrainingDay, allWeekDays: WeeklyTrainingDay[], planStartDate?: string, weekNumber?: number): string | null {
-  const matchDay = allWeekDays.find(d => d.type === "match");
-  if (!matchDay) return null;
-  if (day.id === matchDay.id) return "MD";
-
-  const dayDate = day.date || (planStartDate && weekNumber ? getCalculatedDateForDay(planStartDate, weekNumber, day.dayName) : null);
-  const matchDate = matchDay.date || (planStartDate && weekNumber ? getCalculatedDateForDay(planStartDate, weekNumber, matchDay.dayName) : null);
-
-  if (dayDate && matchDate) {
-    const dTime = new Date(dayDate).getTime();
-    const mTime = new Date(matchDate).getTime();
-    if (!isNaN(dTime) && !isNaN(mTime)) {
-      const diffDays = Math.round((dTime - mTime) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0) return `MD${diffDays}`;
-      if (diffDays > 0) return `MD+${diffDays}`;
-      return "MD";
-    }
-  }
-
-  const dayIdx = WEEKDAY_NAMES.indexOf(day.dayName);
-  const matchIdx = WEEKDAY_NAMES.indexOf(matchDay.dayName);
-  if (dayIdx !== -1 && matchIdx !== -1) {
-    const diff = dayIdx - matchIdx;
-    if (diff < 0) return `MD${diff}`;
-    if (diff > 0) return `MD+${diff}`;
-    return "MD";
-  }
-
-  return null;
-}
 
 // Helper to find the current or closest week for a periodization plan
 export function findCurrentOrClosestWeekId(plan: PeriodizationPlan | null | undefined): string | null {
   if (!plan || !plan.weeks || plan.weeks.length === 0) return null;
 
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  const todayStr = `${yyyy}-${mm}-${dd}`;
+  const todayStr = getTodayIsoDate();
   const todayKW = getISOWeekNumber(todayStr);
 
   // 1. Direct date check: Is today marked on any training day in this week?
@@ -224,24 +123,23 @@ export function findCurrentOrClosestWeekId(plan: PeriodizationPlan | null | unde
     }
   }
 
-  // 4. Closest week by time distance
+  // 4. Closest week by calendar week / time distance
   if (plan.startDate) {
-    const todayTime = new Date(`${todayStr}T00:00:00`).getTime();
     let closestWeek = plan.weeks[0];
     let minDiff = Infinity;
 
     for (const week of plan.weeks) {
       const monStr = getCalculatedDateForDay(plan.startDate, week.weekNumber, "Montag");
       if (monStr) {
-        const monTime = new Date(`${monStr}T00:00:00`).getTime();
-        const diff = Math.abs(todayTime - monTime);
+        const monKW = getISOWeekNumber(monStr) || week.weekNumber;
+        const diff = Math.abs(monKW - (todayKW || 1));
         if (diff < minDiff) {
           minDiff = diff;
           closestWeek = week;
         }
       }
     }
-    return closestWeek.id;
+    return closestWeek?.id || plan.weeks[0].id;
   }
 
   return plan.weeks[0].id;
@@ -942,10 +840,23 @@ export function PeriodizationTab({
     const monDate = getCalculatedDateForDay(activePlan.startDate, newWeekNumber, "Montag");
     const weekKW = getISOWeekNumber(monDate);
 
+    // Always instantiate training days strictly fresh from the standard template
+    const templateDays = createTemplateDays(currentTemplate).map((td) => {
+      const calculatedDayDate = activePlan.startDate
+        ? getCalculatedDateForDay(activePlan.startDate, newWeekNumber, td.dayName)
+        : undefined;
+      return {
+        ...td,
+        date: calculatedDayDate || td.date,
+        sessionIds: []
+      };
+    });
+
     const newWeek: MesoWeek = {
       id: `week-${Date.now()}-${newWeekNumber}`,
       weekNumber: newWeekNumber,
       phaseId: lastPhase?.id || "ph1",
+      calendarWeek: weekKW ? String(weekKW) : String(newWeekNumber),
       learningGoal: weekKW ? `KW ${weekKW}` : `Woche ${newWeekNumber}`,
       gamePhase: "",
       principle: "",
@@ -957,7 +868,7 @@ export function PeriodizationTab({
       notes: "",
       exerciseIds: [],
       sessionIds: [],
-      trainingDays: createTemplateDays(currentTemplate)
+      trainingDays: templateDays
     };
 
     const updatedPhases = activePlan.phases.map((p, idx) => {
@@ -1436,17 +1347,24 @@ export function PeriodizationTab({
       if (i > phase1End && i <= phase2End) phaseId = phases[1].id;
       else if (i > phase2End) phaseId = phases[2].id;
 
+      const weekKW = getISOWeekNumber(getCalculatedDateForDay(newPlanStart, i, "Montag"));
+      const weekDays = createTemplateDays(DEFAULT_WEEKLY_TEMPLATE).map(td => ({
+        ...td,
+        date: newPlanStart ? getCalculatedDateForDay(newPlanStart, i, td.dayName) : td.date
+      }));
       generatedWeeks.push({
         id: `week-${Date.now()}-${i}`,
         weekNumber: i,
         phaseId: phaseId,
+        calendarWeek: weekKW ? String(weekKW) : String(i),
+        learningGoal: weekKW ? `KW ${weekKW}` : `Woche ${i}`,
         tacticalFocus: i === 1 ? "Aufwärmtaktik: 2 gegen 2" : "Hier taktische Ziele eintragen...",
         technicalFocus: "Technisches Element eintragen...",
         physicalLoad: i % 3 === 0 ? "High" : "Medium",
         notes: "",
         exerciseIds: [],
         sessionIds: [],
-        trainingDays: createTemplateDays(DEFAULT_WEEKLY_TEMPLATE)
+        trainingDays: weekDays
       });
     }
 
@@ -1483,19 +1401,19 @@ export function PeriodizationTab({
   const handleStartTeamPeriodization = async (teamName: string) => {
     if (!teamName || teamName === "all") return;
 
-    // Calculate current week's Monday
-    const d = new Date();
-    const day = d.getDay(); // 0: Sunday, 1: Monday, ... 6: Saturday
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-    const mondayDate = new Date(d);
-    mondayDate.setDate(diff);
-    const startDate = mondayDate.toISOString().split("T")[0];
-
-    // Calculate current week's Sunday
-    const sundayDate = new Date(mondayDate.getTime() + 6 * 86400000);
-    const endDate = sundayDate.toISOString().split("T")[0];
-
-    const currentKW = getISOWeekNumber(startDate);
+    const todayIso = getTodayIsoDate();
+    const currentKW = getISOWeekNumber(todayIso);
+    // Find current Monday using safe UTC math
+    const todayParts = parseDateParts(todayIso)!;
+    const nowUtc = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day, 12, 0, 0));
+    const dayOfWeek = nowUtc.getUTCDay();
+    const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const monUtc = new Date(nowUtc.getTime());
+    monUtc.setUTCDate(monUtc.getUTCDate() - daysToSubtract);
+    const startDate = `${monUtc.getUTCFullYear()}-${String(monUtc.getUTCMonth() + 1).padStart(2, "0")}-${String(monUtc.getUTCDate()).padStart(2, "0")}`;
+    const sunUtc = new Date(monUtc.getTime());
+    sunUtc.setUTCDate(sunUtc.getUTCDate() + 6);
+    const endDate = `${sunUtc.getUTCFullYear()}-${String(sunUtc.getUTCMonth() + 1).padStart(2, "0")}-${String(sunUtc.getUTCDate()).padStart(2, "0")}`;
 
     const initialPhase: MacroPhase = {
       id: `ph1-${Date.now()}`,
@@ -1507,10 +1425,16 @@ export function PeriodizationTab({
       color: "bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500/30 text-emerald-600 bg-emerald-50/50 hover:bg-emerald-50"
     };
 
+    const initialWeekDays = createTemplateDays(DEFAULT_WEEKLY_TEMPLATE).map(td => ({
+      ...td,
+      date: getCalculatedDateForDay(startDate, 1, td.dayName)
+    }));
+
     const initialWeek: MesoWeek = {
       id: `week-${Date.now()}-1`,
       weekNumber: 1,
       phaseId: initialPhase.id,
+      calendarWeek: currentKW ? String(currentKW) : "1",
       learningGoal: currentKW ? `KW ${currentKW}` : "KW 1",
       tacticalFocus: "Taktischen Schwerpunkt für diese Woche eintragen...",
       technicalFocus: "Technischen Schwerpunkt eintragen...",
@@ -1518,7 +1442,7 @@ export function PeriodizationTab({
       notes: "",
       exerciseIds: [],
       sessionIds: [],
-      trainingDays: createTemplateDays(DEFAULT_WEEKLY_TEMPLATE)
+      trainingDays: initialWeekDays
     };
 
     const newPlan: PeriodizationPlan = {
@@ -2456,18 +2380,6 @@ export function PeriodizationTab({
             Neuer Plan
           </Button>
 
-          {/* Sync / restore from sessions button */}
-          <Button
-            onClick={handleSyncFromSessions}
-            disabled={isSyncingFromSessions}
-            variant="outline"
-            size="sm"
-            className="border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
-            title="Wochendramaturgie & Periodisierung aus den Daten der Einheitenplanung aktualisieren"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isSyncingFromSessions ? 'animate-spin' : ''}`} />
-            {isSyncingFromSessions ? "Synchronisiere..." : "Aus Einheiten aktualisieren"}
-          </Button>
 
           {/* Restore standard presets button */}
           <Button
@@ -3092,26 +3004,14 @@ export function PeriodizationTab({
                               const formattedDate = formatDateGerman(rawDate);
                               const mdOffset = getMatchDayOffset(day, days, activePlan.startDate, week.weekNumber);
 
-                              // Auto matched sessions by date & team (strictly matching activePlan.team if specified)
-                              const planTeamClean = (activePlan?.team || "").trim().toLowerCase();
-                              const autoMatched = sessions.filter(s => {
-                                if (!rawDate) return false;
-                                const matchesDate = s.date === rawDate;
-                                const sessTeamClean = (s.team || "").trim().toLowerCase();
-                                const matchesTeam = !planTeamClean || planTeamClean === "all" || (sessTeamClean === planTeamClean);
-                                return matchesDate && matchesTeam;
-                              });
-                              const manual = sessions.filter(s => {
-                                const isLinked = (day.sessionIds && day.sessionIds.includes(s.id)) || ((day as any).linkedSessionIds && (day as any).linkedSessionIds.includes(s.id));
-                                if (!isLinked) return false;
-                                const sessTeamClean = (s.team || "").trim().toLowerCase();
-                                const matchesTeam = !planTeamClean || planTeamClean === "all" || (sessTeamClean === planTeamClean);
-                                return matchesTeam;
-                              });
-                              const allSessions = [
-                                ...autoMatched,
-                                ...manual.filter(ms => !autoMatched.some(as => as.id === ms.id))
-                              ];
+                              // Matched sessions by date, periodization link, & manual team links
+                              const allSessions = sessions.filter(s =>
+                                isSessionMatchingDay(s, day, week, {
+                                  id: activePlan?.id,
+                                  startDate: activePlan?.startDate,
+                                  team: activePlan?.team
+                                })
+                              );
 
                               // Badge styling for day type
                               let typeBadge = (

@@ -65,6 +65,14 @@ import { PrincipleSelect } from "./PrincipleSelect";
 import { MAIN_GAME_PHASES } from "../lib/gamePhases";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { NLZ_LEISTUNGSBEREICH_PRESETS, NLZ_WINTERPLATZ_HINWEIS } from "../lib/nlzWeeklyTemplates";
+import {
+  getTodayISOWeek,
+  getCalculatedDateForDay,
+  getISOWeekNumber,
+  isSessionMatchingDay,
+  formatDateGerman,
+  GERMAN_WEEKDAY_NAMES
+} from "../lib/dateUtils";
 
 export const PRINCIPLES_OPTIONS = ALL_PRINCIPLES_FLAT;
 
@@ -301,54 +309,6 @@ interface NLZWeeklyPlanCockpitProps {
   onViewSession?: (session: TrainingSession) => void;
 }
 
-// Helpers for ISO Calendar Week (KW) and dates
-function getTodayISOWeek(): number {
-  const now = new Date();
-  const target = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-  const dayNr = target.getUTCDay() || 7;
-  target.setUTCDate(target.getUTCDate() + 4 - dayNr);
-  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-  return Math.ceil((((target.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-}
-
-function getCalculatedDateForDayLocal(startDateStr: string | undefined, weekNumber: number, dayName: string): string {
-  if (!startDateStr) return "";
-  const start = new Date(startDateStr);
-  if (isNaN(start.getTime())) return "";
-
-  const dayIndexMap: Record<string, number> = {
-    Montag: 0,
-    Dienstag: 1,
-    Mittwoch: 2,
-    Donnerstag: 3,
-    Freitag: 4,
-    Samstag: 5,
-    Sonntag: 6,
-  };
-
-  const startDayOfWeek = start.getDay();
-  const mondayOffset = startDayOfWeek === 0 ? -6 : 1 - startDayOfWeek;
-  const firstMonday = new Date(start);
-  firstMonday.setDate(start.getDate() + mondayOffset);
-
-  const targetDate = new Date(firstMonday);
-  const dayOffset = dayIndexMap[dayName] ?? 0;
-  targetDate.setDate(firstMonday.getDate() + (weekNumber - 1) * 7 + dayOffset);
-
-  return targetDate.toISOString().split("T")[0];
-}
-
-function getISOWeekNumberLocal(dateStr?: string): number | null {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
-  const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const dayNr = target.getUTCDay() || 7;
-  target.setUTCDate(target.getUTCDate() + 4 - dayNr);
-  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-  return Math.ceil((((target.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-}
-
 export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   week,
   planTitle,
@@ -523,22 +483,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     const columnDates: string[] = currentDays.map((_, colIdx) => {
       const colWeekday = columnDayNames[colIdx] || GERMAN_WEEKDAY_NAMES[colIdx % 7] || "Montag";
       if (planStartDate && week.weekNumber) {
-        const calc = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, colWeekday);
+        const calc = getCalculatedDateForDay(planStartDate, week.weekNumber, colWeekday);
         if (calc) return calc;
-      }
-      for (const d of currentDays) {
-        if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
-          const dObj = new Date(d.date);
-          if (!isNaN(dObj.getTime())) {
-            const dayOfWeek = dObj.getDay();
-            const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-            const monday = new Date(dObj);
-            monday.setDate(dObj.getDate() + mondayOffset);
-            const target = new Date(monday);
-            target.setDate(monday.getDate() + colIdx);
-            return target.toISOString().split("T")[0];
-          }
-        }
       }
       return currentDays[colIdx]?.date || "";
     });
@@ -546,24 +492,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     // 2. Map all currently linked sessions for each day prior to reordering
     const daySessionsMap = new Map<string, TrainingSession[]>();
     for (const d of currentDays) {
-      const dayCalcDate = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, d.dayName);
-      const matchingSessions = (allSessions || []).filter(s => {
-        if (planTeam && planTeam.trim() !== "" && planTeam.toLowerCase() !== "all") {
-          const pTeamClean = planTeam.trim().toLowerCase();
-          const sTeamClean = (s.team || "").trim().toLowerCase();
-          if (sTeamClean !== pTeamClean) return false;
-        }
-        if (d.sessionIds && d.sessionIds.includes(s.id)) return true;
-        if ((d as any).linkedSessionIds && (d as any).linkedSessionIds.includes(s.id)) return true;
-        if (s.periodizationLink) {
-          if (s.periodizationLink.dayId && s.periodizationLink.dayId === d.id) return true;
-          if (s.periodizationLink.weekId === week.id && s.periodizationLink.dayName === d.dayName) return true;
-          if (s.periodizationLink.weekNumber === week.weekNumber && s.periodizationLink.dayName === d.dayName) return true;
-        }
-        if (d.date && s.date && d.date === s.date) return true;
-        if (dayCalcDate && s.date && dayCalcDate === s.date) return true;
-        return false;
-      });
+      const matchingSessions = (allSessions || []).filter(s =>
+        isSessionMatchingDay(s, d, week, {
+          id: planId,
+          startDate: planStartDate,
+          team: planTeam
+        })
+      );
       daySessionsMap.set(d.id, matchingSessions);
     }
 
@@ -797,46 +732,21 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     const columnDates: string[] = currentDays.map((_, colIdx) => {
       const colWeekday = columnDayNames[colIdx] || GERMAN_WEEKDAY_NAMES[colIdx % 7] || "Montag";
       if (planStartDate && week.weekNumber) {
-        const calc = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, colWeekday);
+        const calc = getCalculatedDateForDay(planStartDate, week.weekNumber, colWeekday);
         if (calc) return calc;
-      }
-      for (const d of currentDays) {
-        if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
-          const dObj = new Date(d.date);
-          if (!isNaN(dObj.getTime())) {
-            const dayOfWeek = dObj.getDay();
-            const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-            const monday = new Date(dObj);
-            monday.setDate(dObj.getDate() + mondayOffset);
-            const target = new Date(monday);
-            target.setDate(monday.getDate() + colIdx);
-            return target.toISOString().split("T")[0];
-          }
-        }
       }
       return currentDays[colIdx]?.date || "";
     });
 
     const daySessionsMap = new Map<string, TrainingSession[]>();
     for (const d of currentDays) {
-      const dayCalcDate = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, d.dayName);
-      const matchingSessions = (allSessions || []).filter(s => {
-        if (planTeam && planTeam.trim() !== "" && planTeam.toLowerCase() !== "all") {
-          const pTeamClean = planTeam.trim().toLowerCase();
-          const sTeamClean = (s.team || "").trim().toLowerCase();
-          if (sTeamClean !== pTeamClean) return false;
-        }
-        if (d.sessionIds && d.sessionIds.includes(s.id)) return true;
-        if ((d as any).linkedSessionIds && (d as any).linkedSessionIds.includes(s.id)) return true;
-        if (s.periodizationLink) {
-          if (s.periodizationLink.dayId && s.periodizationLink.dayId === d.id) return true;
-          if (s.periodizationLink.weekId === week.id && s.periodizationLink.dayName === d.dayName) return true;
-          if (s.periodizationLink.weekNumber === week.weekNumber && s.periodizationLink.dayName === d.dayName) return true;
-        }
-        if (d.date && s.date && d.date === s.date) return true;
-        if (dayCalcDate && s.date && dayCalcDate === s.date) return true;
-        return false;
-      });
+      const matchingSessions = (allSessions || []).filter(s =>
+        isSessionMatchingDay(s, d, week, {
+          id: planId,
+          startDate: planStartDate,
+          team: planTeam
+        })
+      );
       daySessionsMap.set(d.id, matchingSessions);
     }
 
@@ -1075,43 +985,30 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
   // Helper to reliably find all sessions linked to a specific day (restricted to planTeam if specified)
   const getDaySessions = (day: WeeklyTrainingDay) => {
-    const calcDate = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, day.dayName);
-    return (allSessions || []).filter(s => {
-      // Team filter: If the periodization plan has a specific team, only link/show sessions of this team
-      if (planTeam && planTeam.trim() !== "" && planTeam.toLowerCase() !== "all") {
-        const pTeamClean = planTeam.trim().toLowerCase();
-        const sTeamClean = (s.team || "").trim().toLowerCase();
-        if (sTeamClean !== pTeamClean) {
-          return false;
-        }
-      }
-      if (day.sessionIds && day.sessionIds.includes(s.id)) return true;
-      if ((day as any).linkedSessionIds && (day as any).linkedSessionIds.includes(s.id)) return true;
-      if (s.periodizationLink) {
-        if (s.periodizationLink.dayId && s.periodizationLink.dayId === day.id) return true;
-        if (s.periodizationLink.weekId === week.id && s.periodizationLink.dayName === day.dayName) return true;
-        if (s.periodizationLink.weekNumber === week.weekNumber && s.periodizationLink.dayName === day.dayName) return true;
-      }
-      if (day.date && s.date && day.date === s.date) return true;
-      if (calcDate && s.date && calcDate === s.date) return true;
-      return false;
-    });
+    return (allSessions || []).filter(s =>
+      isSessionMatchingDay(s, day, week, {
+        id: planId,
+        startDate: planStartDate,
+        team: planTeam
+      })
+    );
   };
 
   // Date and KW Calculations
-  const mondayDate = useMemo(() => getCalculatedDateForDayLocal(planStartDate, week.weekNumber, "Montag"), [planStartDate, week.weekNumber]);
-  const sundayDate = useMemo(() => getCalculatedDateForDayLocal(planStartDate, week.weekNumber, "Sonntag"), [planStartDate, week.weekNumber]);
-  const calculatedIsoKw = useMemo(() => getISOWeekNumberLocal(mondayDate), [mondayDate]);
-  const todayRealKw = useMemo(() => getTodayISOWeek(), []);
+  const mondayDate = useMemo(() => getCalculatedDateForDay(planStartDate, week.weekNumber, "Montag"), [planStartDate, week.weekNumber]);
+  const sundayDate = useMemo(() => getCalculatedDateForDay(planStartDate, week.weekNumber, "Sonntag"), [planStartDate, week.weekNumber]);
+  const calculatedIsoKw = useMemo(() => getISOWeekNumber(mondayDate), [mondayDate]);
+  const todayRealKw = useMemo(() => getTodayISOWeek().kw, []);
   const isCurrentTodayWeek = calculatedIsoKw === todayRealKw;
 
   const handleOpenSession = (s: TrainingSession) => {
     // Find matching day in this week if any
     const matchingDay = (week.trainingDays || []).find((d) => 
-      (d.sessionIds && d.sessionIds.includes(s.id)) ||
-      ((d as any).linkedSessionIds && (d as any).linkedSessionIds.includes(s.id)) ||
-      (s.periodizationLink && (s.periodizationLink.dayId === d.id || s.periodizationLink.dayName === d.dayName)) ||
-      (d.date && s.date && d.date === s.date)
+      isSessionMatchingDay(s, d, week, {
+        id: planId,
+        startDate: planStartDate,
+        team: planTeam
+      })
     );
     const enrichedSession: TrainingSession = matchingDay ? {
       ...s,
@@ -1544,8 +1441,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   className="bg-transparent text-xs font-black text-slate-900 px-1.5 py-1 focus:outline-none cursor-pointer"
                 >
                   {allWeeks.map((w) => {
-                    const mDate = getCalculatedDateForDayLocal(planStartDate, w.weekNumber, "Montag");
-                    const kw = getISOWeekNumberLocal(mDate);
+                    const mDate = getCalculatedDateForDay(planStartDate, w.weekNumber, "Montag");
+                    const kw = getISOWeekNumber(mDate);
                     return (
                       <option key={w.id} value={w.id}>
                         KW {kw || w.calendarWeek || w.weekNumber}
@@ -3343,7 +3240,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onClick={() => {
                                   onPlanSessionDirect({
                                     title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
-                                    date: day.date || getCalculatedDateForDayLocal(planStartDate, week.weekNumber, day.dayName) || "",
+                                    date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
                                     team: planTeam || "",
                                     gamePhase: day.gamePhase || week.gamePhase || "",
                                     learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
@@ -3388,7 +3285,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               onClick={() => {
                                 onPlanSessionDirect({
                                   title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
-                                  date: day.date || getCalculatedDateForDayLocal(planStartDate, week.weekNumber, day.dayName) || "",
+                                  date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
                                   team: planTeam || "",
                                   gamePhase: day.gamePhase || week.gamePhase || "",
                                   learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
@@ -3616,7 +3513,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 {day.dayName}
                               </span>
                               {(() => {
-                                const calcDate = getCalculatedDateForDayLocal(planStartDate, week.weekNumber, day.dayName);
+                                const calcDate = day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName);
                                 if (!calcDate) return null;
                                 const parts = calcDate.split("-");
                                 const dateFormatted = parts.length === 3 ? `${parts[2]}.${parts[1]}.` : calcDate;
@@ -4274,7 +4171,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                       e.stopPropagation();
                                       onPlanSessionDirect({
                                         title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
-                                        date: day.date || getCalculatedDateForDayLocal(planStartDate, week.weekNumber, day.dayName) || "",
+                                        date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
                                         team: planTeam || "",
                                         gamePhase: day.gamePhase || week.gamePhase || "",
                                         learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
@@ -4320,7 +4217,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                       e.stopPropagation();
                                       onPlanSessionDirect({
                                         title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
-                                        date: day.date || getCalculatedDateForDayLocal(planStartDate, week.weekNumber, day.dayName) || "",
+                                        date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
                                         team: planTeam || "",
                                         gamePhase: day.gamePhase || week.gamePhase || "",
                                         learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
