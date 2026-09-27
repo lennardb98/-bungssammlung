@@ -21,6 +21,7 @@ import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../l
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
+import { GoalFormulationAssistantModal } from "./GoalFormulationAssistantModal";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -152,6 +153,7 @@ export function SessionsTab({
   onNavigateToPeriodization?: (target?: { planId?: string; weekId?: string }) => void;
 } = {}) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
+  const [isGoalAssistantOpen, setIsGoalAssistantOpen] = useState(false);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -2230,13 +2232,27 @@ export function SessionsTab({
                     <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black shadow-xs">
                       🎯
                     </span>
-                    <div>
-                      <Label className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
-                        Lernziel des Trainings
-                      </Label>
-                      <p className="text-[11px] font-medium text-emerald-700/90">
-                        Konkreter Trainingsschwerpunkt, Verhaltensziele & Coachingpunkte dieser Einheit
-                      </p>
+                    <div className="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <Label className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                          Lernziel des Trainings
+                        </Label>
+                        <p className="text-[11px] font-medium text-emerald-700/90">
+                          Konkreter Trainingsschwerpunkt, Verhaltensziele & Coachingpunkte dieser Einheit
+                        </p>
+                      </div>
+                      {isSuperuser && (
+                        <button
+                          type="button"
+                          onClick={() => setIsGoalAssistantOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-amber-950 bg-linear-to-r from-amber-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 border border-amber-300 rounded-lg shadow-2xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98] shrink-0 self-start sm:self-center"
+                          title="KI-Assistent zur Formulierung von Trainings- und Lernzielen"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
+                          <span>KI-Formulierungshilfe</span>
+                          <span className="text-[9px] bg-amber-400/30 text-amber-900 px-1 rounded font-black">Superuser</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -4711,6 +4727,22 @@ export function SessionsTab({
           setExerciseCanvasStates(prev => ({ ...prev, [targetId]: canvasState }));
         }}
       />
+
+      {/* Superuser KI-Formulierungshilfe Modal */}
+      {isSuperuser && (
+        <GoalFormulationAssistantModal
+          isOpen={isGoalAssistantOpen}
+          onClose={() => setIsGoalAssistantOpen(false)}
+          type="session"
+          initialGoal={learningGoal || notes || ""}
+          gamePhase={gamePhase || ""}
+          principle={principle || ""}
+          ageGroup={team ? `${team} NLZ` : "U15–U17 (Leistungsbereich / NLZ)"}
+          onApplyGoal={(formattedGoal) => {
+            setLearningGoal(formattedGoal);
+          }}
+        />
+      )}
     </div>
   );
 }
