@@ -6,7 +6,6 @@ import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhas
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
-import { GoalFormulationAssistantModal } from "./GoalFormulationAssistantModal";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { GAME_PHASES_DATA, MAIN_GAME_PHASES, getAllGamePhaseOptions, parseGamePhase, getPhaseItems } from "../lib/gamePhases";
@@ -730,8 +729,6 @@ export function PeriodizationTab({
   const [pendingEditSessionId, setPendingEditSessionId] = useState<string | null>(null);
 
   // CRUD & Modals
-  const [isGoalAssistantOpen, setIsGoalAssistantOpen] = useState(false);
-  const [goalAssistantTargetWeek, setGoalAssistantTargetWeek] = useState<MesoWeek | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newPlanTitle, setNewPlanTitle] = useState("");
   const [newPlanTeam, setNewPlanTeam] = useState("");
@@ -2887,25 +2884,9 @@ export function PeriodizationTab({
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-200">
                                       {/* 1. Wochen-Lernziel */}
                                       <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
-                                        <div className="flex items-center justify-between gap-1 mb-1">
-                                          <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1">
-                                            🎯 Wochen-Lernziel
-                                          </span>
-                                          {isSuperuser && (
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setGoalAssistantTargetWeek(week);
-                                                setIsGoalAssistantOpen(true);
-                                              }}
-                                              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-950 bg-linear-to-r from-amber-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 border border-amber-300 rounded shadow-2xs cursor-pointer transition-colors"
-                                              title="KI-Formulierungshilfe für dieses Wochenziel (Superuser)"
-                                            >
-                                              <Sparkles className="w-2.5 h-2.5 text-amber-600 animate-pulse" />
-                                              <span>KI-Ziel</span>
-                                            </button>
-                                          )}
-                                        </div>
+                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
+                                          🎯 Wochen-Lernziel
+                                        </span>
                                         <AutoResizeInput
                                           value={week.learningGoal || ""}
                                           onChange={(e) => handleUpdateWeek(week.id, { learningGoal: e.target.value })}
@@ -5083,30 +5064,6 @@ export function PeriodizationTab({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Superuser KI-Formulierungshilfe Modal */}
-      {isSuperuser && (
-        <GoalFormulationAssistantModal
-          isOpen={isGoalAssistantOpen}
-          onClose={() => {
-            setIsGoalAssistantOpen(false);
-            setGoalAssistantTargetWeek(null);
-          }}
-          type="weekly"
-          initialGoal={goalAssistantTargetWeek?.learningGoal || goalAssistantTargetWeek?.tacticalFocus || ""}
-          gamePhase={goalAssistantTargetWeek?.gamePhase || ""}
-          principle={goalAssistantTargetWeek?.principle || ""}
-          ageGroup={activePlan?.team ? `${activePlan.team} NLZ` : "U15–U17 (Leistungsbereich / NLZ)"}
-          onApplyGoal={(formattedGoal) => {
-            if (goalAssistantTargetWeek) {
-              handleUpdateWeek(goalAssistantTargetWeek.id, {
-                learningGoal: formattedGoal,
-                tacticalFocus: formattedGoal
-              });
-            }
-          }}
-        />
-      )}
 
     </div>
   );

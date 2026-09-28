@@ -65,8 +65,6 @@ import { PrincipleSelect } from "./PrincipleSelect";
 import { MAIN_GAME_PHASES } from "../lib/gamePhases";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { NLZ_LEISTUNGSBEREICH_PRESETS, NLZ_WINTERPLATZ_HINWEIS } from "../lib/nlzWeeklyTemplates";
-import { useAuth } from "./AuthProvider";
-import { GoalFormulationAssistantModal } from "./GoalFormulationAssistantModal";
 import {
   getTodayISOWeek,
   getCalculatedDateForDay,
@@ -337,12 +335,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   onEditSessionDirect,
   onViewSession
 }) => {
-  const { isSuperuser } = useAuth();
   const [viewMode, setViewMode] = useState<"document" | "matrix" | "tabs">("document");
   const [activeTab, setActiveTab] = useState<"matchday" | "goal" | "individual" | "specialists" | "dramaturgy" | "transfer" | "evaluation">("matchday");
   const [isSavedFeedback, setIsSavedFeedback] = useState(false);
-  const [isGoalAssistantOpen, setIsGoalAssistantOpen] = useState(false);
-  const [goalAssistantType, setGoalAssistantType] = useState<"weekly" | "session">("weekly");
   const [dramaturgyDisplay, setDramaturgyDisplay] = useState<"matrix" | "cards">("matrix");
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [viewingSession, setViewingSession] = useState<TrainingSession | null>(null);
@@ -2125,31 +2120,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 <div className="p-3.5 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
                   {/* B1 WOCHENZIEL BESCHREIBUNG */}
                   <div className="space-y-2.5 bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 flex-wrap">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <label className="text-xs font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
                         <Target className="w-4 h-4 text-emerald-700" />
                         WOCHENZIEL (beobachtbares Verhalten auf dem Platz)
                       </label>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] text-emerald-800 font-semibold bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-200">
-                          Schablone: [Handlung] + [Verhalten] + [Spielsituation]
-                        </span>
-                        {isSuperuser && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setGoalAssistantType("weekly");
-                              setIsGoalAssistantOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold text-amber-950 bg-linear-to-r from-amber-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 border border-amber-300 rounded-md shadow-2xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
-                            title="KI-Formulierungshilfe nach NLZ-Schablone (Superuser)"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-                            <span>KI-Formulierungshilfe</span>
-                            <span className="text-[9px] bg-amber-400/30 text-amber-900 px-1 rounded font-black">Superuser</span>
-                          </button>
-                        )}
-                      </div>
+                      <span className="text-[10px] text-emerald-800 font-semibold bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-200">
+                        Schablone: [Handlung] + [Verhalten] + [Spielsituation]
+                      </span>
                     </div>
 
                     <Textarea
@@ -5081,26 +5059,6 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Superuser KI-Formulierungshilfe Modal */}
-      {isSuperuser && (
-        <GoalFormulationAssistantModal
-          isOpen={isGoalAssistantOpen}
-          onClose={() => setIsGoalAssistantOpen(false)}
-          type={goalAssistantType}
-          initialGoal={currentGoalDetails.goalDescription || week.learningGoal || ""}
-          gamePhase={week.gamePhase || currentGoalDetails.gamePhase || ""}
-          principle={week.principle || (Array.isArray(currentGoalDetails.principles) ? currentGoalDetails.principles[0] : "") || ""}
-          ageGroup={planTeam ? `${planTeam} NLZ` : "U15–U17 (Leistungsbereich / NLZ)"}
-          onApplyGoal={(formattedGoal) => {
-            onUpdateWeek(week.id, {
-              learningGoal: formattedGoal,
-              tacticalFocus: formattedGoal,
-              weeklyGoalDetails: { ...currentGoalDetails, goalDescription: formattedGoal }
-            });
-          }}
-        />
-      )}
 
       {/* Datalist for Schwerpunkttag Options */}
       <datalist id="cockpit-dayfunction-options">
