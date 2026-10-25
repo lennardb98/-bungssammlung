@@ -23,10 +23,18 @@ import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 interface DesignerTabProps {
   editExercise?: Exercise | null;
   onSaveComplete?: () => void;
+  onUnsavedChangesChange?: (hasUnsaved: boolean, saveFn?: () => Promise<void>) => void;
 }
 
-export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) {
+export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChange }: DesignerTabProps) {
   const { user, profile, isSuperuser } = useAuth();
+  // Unsaved changes state
+  const [isDirty, setIsDirty] = useState(false);
+  const isDirtyRef = useRef(false);
+  useEffect(() => {
+    isDirtyRef.current = isDirty;
+  }, [isDirty]);
+
   // Canvas State
   const [frames, setFrames] = useState<{id: string, elements: any[]}[]>([{ id: 'frame-1', elements: [] }]);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
@@ -40,6 +48,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   }, [frames]);
 
   const saveHistory = React.useCallback(() => {
+    setIsDirty(true);
     setHistory(prev => {
       const stateToSave = JSON.parse(JSON.stringify(framesRef.current));
       const nextHistory = [...prev, stateToSave];
@@ -52,6 +61,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
 
   const undo = React.useCallback(() => {
     if (history.length === 0) return;
+    setIsDirty(true);
     setHistory(prev => {
       const newHistory = [...prev];
       const previousState = newHistory.pop();
@@ -66,6 +76,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   }, [history, currentFrameIndex]);
 
   const setElements = React.useCallback((newElements: any[] | ((prev: any[]) => any[])) => {
+    setIsDirty(true);
     setFrames(prevFrames => {
       const newFrames = [...prevFrames];
       if (!newFrames[currentFrameIndex]) return prevFrames;
@@ -100,6 +111,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const [gamePhase, setGamePhase] = useState("");
   const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
+  const [organization, setOrganization] = useState("");
   const [procedure, setProcedure] = useState("");
   const [variations, setVariations] = useState("");
   const [coaching, setCoaching] = useState("");
@@ -112,7 +124,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   // Full Coherence Optimization States
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showOptimizationModal, setShowOptimizationModal] = useState(false);
-  const [optimizedData, setOptimizedData] = useState<{ procedure: string, variations: string, coaching: string } | null>(null);
+  const [optimizedData, setOptimizedData] = useState<{ organization?: string, procedure: string, variations: string, coaching: string } | null>(null);
 
   const [existingTypes, setExistingTypes] = useState<string[]>([]);
   const [existingPrinciples, setExistingPrinciples] = useState<string[]>([]);
@@ -162,6 +174,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       setGamePhase(editExercise.gamePhase || "");
       setPrinciples(Array.isArray(editExercise.principle) ? editExercise.principle : (editExercise.principle ? [editExercise.principle] : []));
       setMethods(editExercise.methods || "");
+      setOrganization(editExercise.organization || "");
       setProcedure(editExercise.procedure || "");
       setVariations(editExercise.variations || "");
       setCoaching(editExercise.coaching || "");
@@ -197,6 +210,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
       } else {
         setFrames([{ id: 'frame-1', elements: [] }]);
       }
+      setIsDirty(false);
     }
   }, [editExercise]);
 
@@ -226,16 +240,27 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     };
   }, [undo]);
 
-  const handleSaveToDatabase = async () => {
-    if (!name || !trainer || goals.length === 0 || !type || !players || !phase || principles.length === 0 || !procedure || !coaching) {
-      setPopupConfig({
-        isOpen: true,
-        title: "Fehlende Angaben",
-        message: "Bitte fülle alle Felder aus (inkl. mindestens einem Trainingsziel und Prinzip), bevor du die Übung speicherst.",
-        type: 'error'
-      });
-      return;
-    }
+  // Window beforeunload listener: warn user if leaving or reloading the page while edits are unsaved
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "Du hast ungespeicherte Änderungen in deiner Grafik.";
+        return e.returnValue;
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isDirty]);
+
+  const handleSaveToDatabase = async (skipOnComplete = false) => {
+    const finalName = name.trim() || "Übung ohne Titel";
+    const finalTrainer = trainer.trim() || profile?.displayName || user?.displayName || user?.email || "Trainer";
+    const finalTrainerId = trainerId || user?.uid || "";
+    const finalType = type.trim();
+    const finalPhase = phase.trim();
 
     const framesData = frames.map(f => {
       const { dataUrl, croppedDataUrl } = generateFrameImages(f.elements, fieldType);
@@ -264,19 +289,54 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     try {
       if (editExercise && editExercise.id) {
         await updateExercise(editExercise.id, {
-          name, trainer, trainerId, goal: goals, type, players, phase, gamePhase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
+          name: finalName,
+          trainer: finalTrainer,
+          trainerId: finalTrainerId,
+          goal: goals,
+          type: finalType,
+          players,
+          phase: finalPhase,
+          gamePhase,
+          principle: principles,
+          methods,
+          organization: organization.trim(),
+          procedure,
+          variations,
+          coaching,
+          image,
+          imageCropped,
+          canvasState,
+          frames: framesData,
           isHidden
         });
+        setIsDirty(false);
         setPopupConfig({
           isOpen: true,
           title: "Erfolg!",
           message: "Übung erfolgreich aktualisiert.",
           type: 'success'
         });
-        if (onSaveComplete) onSaveComplete();
+        if (!skipOnComplete && onSaveComplete) onSaveComplete();
       } else {
         await saveExercise({
-          name, trainer, trainerId, goal: goals, type, players, phase, gamePhase, principle: principles, methods, procedure, variations, coaching, image, imageCropped, canvasState, frames: framesData,
+          name: finalName,
+          trainer: finalTrainer,
+          trainerId: finalTrainerId,
+          goal: goals,
+          type: finalType,
+          players,
+          phase: finalPhase,
+          gamePhase,
+          principle: principles,
+          methods,
+          organization: organization.trim(),
+          procedure,
+          variations,
+          coaching,
+          image,
+          imageCropped,
+          canvasState,
+          frames: framesData,
           createdBy: user?.uid || "",
           isHidden
         });
@@ -290,10 +350,15 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         setGamePhase("");
         setPrinciples([]);
         setMethods("");
+        setOrganization("");
         setProcedure("");
         setVariations("");
         setCoaching("");
         setElements([]);
+        setFrames([{ id: 'frame-1', elements: [] }]);
+        setCurrentFrameIndex(0);
+        setHistory([]);
+        setIsDirty(false);
         
         setPopupConfig({
           isOpen: true,
@@ -301,7 +366,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
           message: "Übung erfolgreich zur Sammlung hinzugefügt.",
           type: 'success'
         });
-        if (onSaveComplete) onSaveComplete();
+        if (!skipOnComplete && onSaveComplete) onSaveComplete();
       }
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
@@ -311,8 +376,24 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         message: "Es gab einen Fehler beim Speichern der Übung.",
         type: 'error'
       });
+      throw error;
     }
   };
+
+  // Inform parent container (e.g. App.tsx) about unsaved changes and provide save callback
+  useEffect(() => {
+    if (onUnsavedChangesChange) {
+      onUnsavedChangesChange(isDirty, () => handleSaveToDatabase(true));
+    }
+  }, [isDirty, onUnsavedChangesChange, name, trainer, trainerId, goals, type, players, phase, gamePhase, principles, methods, organization, procedure, variations, coaching, isHidden, frames, fieldType, editExercise]);
+
+  useEffect(() => {
+    return () => {
+      if (onUnsavedChangesChange) {
+        onUnsavedChangesChange(false);
+      }
+    };
+  }, [onUnsavedChangesChange]);
 
   const handleAiCheck = async (field: string, text: string, context: string) => {
     if (!text.trim()) return;
@@ -346,6 +427,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
     const suggestion = aiSuggestions[field];
     if (suggestion) {
       setter(suggestion);
+      setIsDirty(true);
       setAiSuggestions(prev => {
         const next = { ...prev };
         delete next[field];
@@ -357,7 +439,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
   const handleOptimizeAll = async () => {
     setIsOptimizing(true);
     try {
-      const result = await optimizeExerciseDescription(procedure, variations, coaching);
+      const result = await optimizeExerciseDescription(procedure, variations, coaching, organization);
       setOptimizedData(result);
       setShowOptimizationModal(true);
     } catch (err: any) {
@@ -443,7 +525,20 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         </div>
         <div className="flex gap-2">
           {editExercise && (
-            <Button variant="outline" onClick={() => onSaveComplete && onSaveComplete()} className="rounded-xl shadow-sm transition-all">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                if (isDirty) {
+                  if (window.confirm("Möchtest du die Bearbeitung wirklich abbrechen? Deine ungespeicherten Änderungen gehen verloren.")) {
+                    setIsDirty(false);
+                    if (onSaveComplete) onSaveComplete();
+                  }
+                } else {
+                  if (onSaveComplete) onSaveComplete();
+                }
+              }} 
+              className="rounded-xl shadow-sm transition-all"
+            >
               Abbrechen
             </Button>
           )}
@@ -457,7 +552,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
         {/* Left Column: Designer */}
         <div className="flex-1 flex flex-col items-center">
           <DesignerToolbar
-            fieldType={fieldType} setFieldType={setFieldType}
+            fieldType={fieldType} setFieldType={(val) => { setFieldType(val); setIsDirty(true); }}
             useGrid={useGrid} setUseGrid={setUseGrid}
             selectedTool={selectedTool} setSelectedTool={setSelectedTool}
             coneColor={coneColor} setConeColor={setConeColor}
@@ -507,6 +602,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                       saveHistory();
                       const newFrames = frames.filter((_, i) => i !== idx);
                       setFrames(newFrames);
+                      setIsDirty(true);
                       if (currentFrameIndex >= newFrames.length) {
                         setCurrentFrameIndex(newFrames.length - 1);
                       } else if (currentFrameIndex > idx) {
@@ -527,6 +623,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                 const newFrame = { id: `frame-${Date.now()}`, elements: JSON.parse(JSON.stringify(elements)) };
                 setFrames([...frames, newFrame]);
                 setCurrentFrameIndex(frames.length);
+                setIsDirty(true);
               }}
             >
               <span className="text-xl leading-none">+</span>
@@ -540,6 +637,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                 const newFrame = { id: `frame-${Date.now()}`, elements: [] };
                 setFrames([...frames, newFrame]);
                 setCurrentFrameIndex(frames.length);
+                setIsDirty(true);
               }}
             >
               <span className="text-xl leading-none">+</span>
@@ -554,8 +652,15 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             <CardHeader className="relative">
               <div className="flex justify-between items-start">
                 <div>
-                  <CardTitle>Übungsdetails</CardTitle>
-                  <CardDescription>Fülle die Informationen für die Datenbank aus.</CardDescription>
+                  <div className="flex items-center gap-2">
+                    <CardTitle>Übungsdetails</CardTitle>
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      Alle Angaben optional
+                    </span>
+                  </div>
+                  <CardDescription className="mt-1">
+                    Keine Pflichtfelder – du kannst die Grafik direkt speichern oder Details nach Wunsch ausfüllen.
+                  </CardDescription>
                 </div>
                 {isSuperuser && (
                   <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
@@ -564,7 +669,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                       id="hidden-toggle"
                       type="checkbox" 
                       checked={isHidden} 
-                      onChange={(e) => setIsHidden(e.target.checked)}
+                      onChange={(e) => { setIsHidden(e.target.checked); setIsDirty(true); }}
                       className="w-4 h-4 accent-amber-500 cursor-pointer"
                     />
                   </div>
@@ -573,8 +678,8 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Name der Übung *</Label>
-                <Input value={name} onChange={e => setName(e.target.value)} placeholder="z.B. 4v4 auf 2 Tore" />
+                <Label>Name der Übung</Label>
+                <Input value={name} onChange={e => { setName(e.target.value); setIsDirty(true); }} placeholder="z.B. 4v4 auf 2 Tore" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -583,6 +688,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                   {isSuperuser ? (
                     <Select value={trainerId} onValueChange={(val) => {
                       setTrainerId(val);
+                      setIsDirty(true);
                       const selected = allUsers.find(u => u.uid === val);
                       if (selected) setTrainer(selected.displayName || selected.email);
                     }}>
@@ -606,30 +712,30 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                 </div>
                 <div className="space-y-2">
                   <Label>Spieleranzahl</Label>
-                  <Input value={players} onChange={e => setPlayers(e.target.value)} placeholder="z.B. 8-12" />
+                  <Input value={players} onChange={e => { setPlayers(e.target.value); setIsDirty(true); }} placeholder="z.B. 8-12" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Trainingsziel(e)</Label>
-                  <MultiSelectCombobox options={existingGoals} selectedValues={goals} onValuesChange={setGoals} placeholder="Wählen..." />
+                  <MultiSelectCombobox options={existingGoals} selectedValues={goals} onValuesChange={(val) => { setGoals(val); setIsDirty(true); }} placeholder="Wählen..." />
                 </div>
                 <div className="space-y-2">
                   <Label>Kategorie</Label>
-                  <ComboboxInput options={existingTypes} value={type} onValueChange={setType} placeholder="Wählen..." />
+                  <ComboboxInput options={existingTypes} value={type} onValueChange={(val) => { setType(val); setIsDirty(true); }} placeholder="Wählen..." />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label>🔄 Spielphase & Unterphasen</Label>
-                <GamePhaseSelect value={gamePhase} onChange={setGamePhase} placeholder="Spielphase & Unterphasen wählen..." />
+                <GamePhaseSelect value={gamePhase} onChange={(val) => { setGamePhase(val); setIsDirty(true); }} placeholder="Spielphase & Unterphasen wählen..." />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Trainingsphase</Label>
-                  <Select value={phase} onValueChange={setPhase}>
+                  <Select value={phase} onValueChange={(val) => { setPhase(val); setIsDirty(true); }}>
                     <SelectTrigger><SelectValue placeholder="Wählen..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Aufwärmen">Aufwärmen</SelectItem>
@@ -646,7 +752,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                   <PrincipleSelect 
                     multiple 
                     selectedValues={principles} 
-                    onValuesChange={setPrinciples} 
+                    onValuesChange={(val) => { setPrinciples(val); setIsDirty(true); }} 
                     placeholder="Taktische Prinzipien wählen..." 
                   />
                 </div>
@@ -659,7 +765,7 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                   size="sm"
                   className="h-8 px-2.5 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200 hover:border-indigo-300 gap-1.5 shadow-sm rounded-lg transition-all"
                   onClick={handleOptimizeAll}
-                  disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim())}
+                  disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim() && !organization.trim())}
                 >
                   {isOptimizing ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
                   Texte harmonisieren (KI)
@@ -667,21 +773,32 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
               </div>
 
               <div className="space-y-2">
-                <Label>Ablauf</Label>
-                <Textarea value={procedure} onChange={e => setProcedure(e.target.value)} placeholder="Wie läuft die Übung ab?" rows={4} />
-                <AiCheckButton field="procedure" text={procedure} context="Ablauf" setter={setProcedure} />
+                <Label>Organisation</Label>
+                <Textarea 
+                  value={organization} 
+                  onChange={e => { setOrganization(e.target.value); setIsDirty(true); }} 
+                  placeholder="Aufbau, Spielfeldgröße, Material, Zonen..." 
+                  rows={3} 
+                />
+                <AiCheckButton field="organization" text={organization} context="Organisation" setter={(val) => { setOrganization(val); setIsDirty(true); }} />
               </div>
 
               <div className="space-y-2">
-                <Label>Variationsmöglichkeiten (Optional)</Label>
-                <Textarea value={variations} onChange={e => setVariations(e.target.value)} placeholder="Welche Variationen gibt es?" rows={3} />
-                <AiCheckButton field="variations" text={variations} context="Variationsmöglichkeiten" setter={setVariations} />
+                <Label>Ablauf</Label>
+                <Textarea value={procedure} onChange={e => { setProcedure(e.target.value); setIsDirty(true); }} placeholder="Wie läuft die Übung ab?" rows={4} />
+                <AiCheckButton field="procedure" text={procedure} context="Ablauf" setter={(val) => { setProcedure(val); setIsDirty(true); }} />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Variationsmöglichkeiten</Label>
+                <Textarea value={variations} onChange={e => { setVariations(e.target.value); setIsDirty(true); }} placeholder="Welche Variationen gibt es?" rows={3} />
+                <AiCheckButton field="variations" text={variations} context="Variationsmöglichkeiten" setter={(val) => { setVariations(val); setIsDirty(true); }} />
               </div>
 
               <div className="space-y-2">
                 <Label>Coachingpunkte</Label>
-                <Textarea value={coaching} onChange={e => setCoaching(e.target.value)} placeholder="Worauf ist zu achten?" rows={3} />
-                <AiCheckButton field="coaching" text={coaching} context="Coachingpunkte" setter={setCoaching} />
+                <Textarea value={coaching} onChange={e => { setCoaching(e.target.value); setIsDirty(true); }} placeholder="Worauf ist zu achten?" rows={3} />
+                <AiCheckButton field="coaching" text={coaching} context="Coachingpunkte" setter={(val) => { setCoaching(val); setIsDirty(true); }} />
               </div>
             </CardContent>
           </Card>
@@ -713,8 +830,28 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
               <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-xl text-xs text-indigo-800 leading-relaxed flex items-start gap-2.5">
                 <ClipboardList className="w-4 h-4 shrink-0 text-indigo-600 mt-0.5" />
                 <span>
-                  Prüfe hier die Änderungen. Du kannst die optimierten Texte für alle drei Bereiche übernehmen oder selektiv einzelne Abschnitte anwenden. Formatierungen wie Aufzählungslisten wurden einheitlich aufbereitet.
+                  Prüfe hier die Änderungen. Du kannst die optimierten Texte für alle Bereiche übernehmen oder selektiv einzelne Abschnitte anwenden. Formatierungen wie Aufzählungslisten wurden einheitlich aufbereitet.
                 </span>
+              </div>
+
+              {/* Organisation comparison */}
+              <div className="bg-white border border-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                  <span className="font-semibold text-xs uppercase tracking-wider text-slate-700">Organisation</span>
+                  {organization.trim() !== (optimizedData.organization || "").trim() && (
+                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">Optimiert</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                  <div className="p-4 bg-slate-50/50">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dein Original:</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                  <div className="p-4 bg-indigo-50/20">
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                  </div>
+                </div>
               </div>
 
               {/* Ablauf comparison */}
@@ -791,9 +928,11 @@ export function DesignerTab({ editExercise, onSaveComplete }: DesignerTabProps) 
                 <Button 
                   variant="outline"
                   onClick={() => {
+                    if (optimizedData.organization) setOrganization(optimizedData.organization);
                     if (optimizedData.procedure) setProcedure(optimizedData.procedure);
                     if (optimizedData.variations) setVariations(optimizedData.variations);
                     if (optimizedData.coaching) setCoaching(optimizedData.coaching);
+                    setIsDirty(true);
                     setShowOptimizationModal(false);
                     setPopupConfig({
                       isOpen: true,

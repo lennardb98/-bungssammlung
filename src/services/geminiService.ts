@@ -1,4 +1,5 @@
 export interface OptimizedDescription {
+  organization?: string;
   procedure: string;
   variations: string;
   coaching: string;
@@ -32,7 +33,8 @@ export async function checkTextQuality(text: string, context: string): Promise<s
 export async function optimizeExerciseDescription(
   procedure: string,
   variations: string,
-  coaching: string
+  coaching: string,
+  organization: string = ""
 ): Promise<OptimizedDescription> {
   try {
     const response = await fetch("/api/ai/optimize-description", {
@@ -40,7 +42,7 @@ export async function optimizeExerciseDescription(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ procedure, variations, coaching }),
+      body: JSON.stringify({ procedure, variations, coaching, organization }),
     });
 
     if (!response.ok) {
@@ -50,6 +52,7 @@ export async function optimizeExerciseDescription(
 
     const data = await response.json();
     return {
+      organization: data.organization || "",
       procedure: data.procedure || "",
       variations: data.variations || "",
       coaching: data.coaching || "",

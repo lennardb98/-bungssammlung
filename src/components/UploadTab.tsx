@@ -26,6 +26,7 @@ export function UploadTab() {
   const [phase, setPhase] = useState("");
   const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
+  const [organization, setOrganization] = useState("");
   const [procedure, setProcedure] = useState("");
   const [variations, setVariations] = useState("");
   const [coaching, setCoaching] = useState("");
@@ -45,12 +46,12 @@ export function UploadTab() {
   // Full Coherence Optimization States
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showOptimizationModal, setShowOptimizationModal] = useState(false);
-  const [optimizedData, setOptimizedData] = useState<{ procedure: string, variations: string, coaching: string } | null>(null);
+  const [optimizedData, setOptimizedData] = useState<{ organization?: string, procedure: string, variations: string, coaching: string } | null>(null);
 
   const handleOptimizeAll = async () => {
     setIsOptimizing(true);
     try {
-      const result = await optimizeExerciseDescription(procedure, variations, coaching);
+      const result = await optimizeExerciseDescription(procedure, variations, coaching, organization);
       setOptimizedData(result);
       setShowOptimizationModal(true);
     } catch (err: any) {
@@ -89,11 +90,11 @@ export function UploadTab() {
   };
 
   const handleSave = async () => {
-    if (!name || !trainer || goals.length === 0 || !type || !players || !phase || principles.length === 0 || !procedure || !coaching || !image) {
+    if (!image) {
       setPopupConfig({
         isOpen: true,
-        title: "Fehlende Angaben",
-        message: "Bitte fülle alle Felder aus (inkl. mindestens einem Trainingsziel und Prinzip) und lade eine Skizze hoch.",
+        title: "Fehlende Grafik",
+        message: "Bitte lade ein Bild oder eine Skizze deiner Übung hoch.",
         type: 'error'
       });
       return;
@@ -101,7 +102,21 @@ export function UploadTab() {
 
     try {
       await saveExercise({
-        name, trainer, goal: goals, type, players, phase, gamePhase: phase, principle: principles, methods, procedure, variations, coaching, image, isHidden
+        name: name.trim() || "Übung ohne Titel",
+        trainer: trainer.trim() || "Trainer",
+        goal: goals,
+        type: type.trim(),
+        players: players.trim(),
+        phase: phase.trim(),
+        gamePhase: phase.trim(),
+        principle: principles,
+        methods: methods.trim(),
+        organization: organization.trim(),
+        procedure: procedure.trim(),
+        variations: variations.trim(),
+        coaching: coaching.trim(),
+        image,
+        isHidden
       });
 
       // Reset form
@@ -114,6 +129,7 @@ export function UploadTab() {
       setPhase("");
       setPrinciples([]);
       setMethods("");
+      setOrganization("");
       setProcedure("");
       setVariations("");
       setCoaching("");
@@ -243,7 +259,7 @@ export function UploadTab() {
             size="sm"
             className="h-8 px-2.5 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200 hover:border-indigo-300 gap-1.5 shadow-sm rounded-lg transition-all"
             onClick={handleOptimizeAll}
-            disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim())}
+            disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim() && !organization.trim())}
           >
             {isOptimizing ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
             Texte harmonisieren (KI)
@@ -251,6 +267,15 @@ export function UploadTab() {
         </div>
 
         <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Organisation</Label>
+            <Textarea 
+              value={organization} 
+              onChange={e => setOrganization(e.target.value)} 
+              placeholder="Aufbau, Spielfeldgröße, Material, Zonen..."
+              className="min-h-[80px]"
+            />
+          </div>
           <div className="space-y-2">
             <Label>Ablauf</Label>
             <Textarea 
@@ -312,8 +337,28 @@ export function UploadTab() {
             <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-xl text-xs text-indigo-800 leading-relaxed flex items-start gap-2.5">
               <ClipboardList className="w-4 h-4 shrink-0 text-indigo-600 mt-0.5" />
               <span>
-                Prüfe hier die Änderungen. Du kannst die optimierten Texte für alle drei Bereiche übernehmen oder selektiv einzelne Abschnitte anwenden. Formatierungen wie Aufzählungslisten wurden einheitlich aufbereitet.
+                Prüfe hier die Änderungen. Du kannst die optimierten Texte für alle Bereiche übernehmen oder selektiv einzelne Abschnitte anwenden. Formatierungen wie Aufzählungslisten wurden einheitlich aufbereitet.
               </span>
+            </div>
+
+            {/* Organisation comparison */}
+            <div className="bg-white border border-slate-100 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                <span className="font-semibold text-xs uppercase tracking-wider text-slate-700">Organisation</span>
+                {organization.trim() !== (optimizedData.organization || "").trim() && (
+                  <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">Optimiert</span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                <div className="p-4 bg-slate-50/50">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dein Original:</span>
+                  <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                </div>
+                <div className="p-4 bg-indigo-50/20">
+                  <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                  <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                </div>
+              </div>
             </div>
 
             {/* Ablauf comparison */}
@@ -390,6 +435,7 @@ export function UploadTab() {
               <Button 
                 variant="outline"
                 onClick={() => {
+                  if (optimizedData.organization) setOrganization(optimizedData.organization);
                   if (optimizedData.procedure) setProcedure(optimizedData.procedure);
                   if (optimizedData.variations) setVariations(optimizedData.variations);
                   if (optimizedData.coaching) setCoaching(optimizedData.coaching);

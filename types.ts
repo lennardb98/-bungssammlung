@@ -17,6 +17,7 @@ export interface Exercise {
   gamePhase?: string;
   principle: string | string[];
   methods: string;
+  organization?: string;
   procedure: string;
   variations?: string;
   coaching: string;
@@ -329,6 +330,51 @@ export interface PeriodizationPlan {
   createdBy?: string;
   lastEditedBy?: string;
   lastEditedByName?: string;
+  updatedAt?: number;
+}
+
+export interface MeetingPhase {
+  goal: string;
+  method: string;
+  notes: string;
+  durationMinutes?: number;
+}
+
+export interface MatchdayTimelineItem {
+  id: string;
+  time: string;
+  title: string;
+  location?: string;
+  notes?: string;
+}
+
+export interface MatchdayMeetingPlan {
+  id: string;
+  team: string;
+  matchDate: string;
+  opponent: string;
+  isHomeMatch: boolean;
+  meetingDuration?: number;
+  meetingStartTime?: string;
+  matchKickoffTime?: string;
+  location?: string;
+  weatherOrPitch?: string;
+  
+  // Die drei Phasen der Kabinenbesprechung:
+  introduction: MeetingPhase;
+  mainPart: MeetingPhase;
+  conclusion: MeetingPhase;
+
+  // Verknüpfung mit Trainingswoche / Periodisierung:
+  linkedPeriodizationPlanId?: string;
+  linkedWeeklyTopic?: string;
+  linkedPrinciples?: string[];
+
+  // Ablauf-Timeline:
+  timeline: MatchdayTimelineItem[];
+
+  createdBy?: string;
+  createdAt: number;
   updatedAt?: number;
 }
 

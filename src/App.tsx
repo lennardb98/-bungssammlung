@@ -20,11 +20,12 @@ import { HiddenStatsTable } from "./components/HiddenStatsTable";
 import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
+import { MatchdayPrepTab } from "./components/MatchdayPrepTab";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { DailyExerciseFeedbackModal } from "./components/DailyExerciseFeedbackModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -63,9 +64,12 @@ function AppContent() {
   const [showLegalModal, setShowLegalModal] = useState<"impressum" | "datenschutz" | null>(null);
   const [editExercise, setEditExercise] = useState<Exercise | null>(null);
 
-  // Periodization unsaved state tracking & navigation guard
+  // Periodization & Designer unsaved state tracking & navigation guard
   const [periodizationHasUnsaved, setPeriodizationHasUnsaved] = useState(false);
   const periodizationSaveRef = useRef<(() => Promise<any>) | null>(null);
+  const [designerHasUnsaved, setDesignerHasUnsaved] = useState(false);
+  const designerSaveRef = useRef<(() => Promise<any>) | null>(null);
+  const [unsavedSource, setUnsavedSource] = useState<"periodization" | "designer">("periodization");
   const [isUnsavedTabModalOpen, setIsUnsavedTabModalOpen] = useState(false);
   const [pendingTabChange, setPendingTabChange] = useState<string | null>(null);
   const [savingPeriodizationInTabChange, setSavingPeriodizationInTabChange] = useState(false);
@@ -315,6 +319,20 @@ function AppContent() {
     }
   }, [isStandardAbo, activeTab]);
 
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (designerHasUnsaved || periodizationHasUnsaved) {
+        e.preventDefault();
+        e.returnValue = "Du hast ungespeicherte Änderungen.";
+        return e.returnValue;
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [designerHasUnsaved, periodizationHasUnsaved]);
+
   if (loading || isGuestLoggingIn) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 font-sans">
@@ -532,6 +550,24 @@ function AppContent() {
     );
   }
 
+  const handleLogoutWithCheck = () => {
+    if (designerHasUnsaved) {
+      if (window.confirm("Du hast ungespeicherte Änderungen in deiner Grafik! Möchtest du dich wirklich abmelden? Ungespeicherte Änderungen gehen verloren.")) {
+        setDesignerHasUnsaved(false);
+        logout();
+      }
+      return;
+    }
+    if (periodizationHasUnsaved) {
+      if (window.confirm("Du hast ungespeicherte Änderungen in der Periodisierung! Möchtest du dich wirklich abmelden? Ungespeicherte Änderungen gehen verloren.")) {
+        setPeriodizationHasUnsaved(false);
+        logout();
+      }
+      return;
+    }
+    logout();
+  };
+
   const executeTabChange = (val: string) => {
     if (isStandardAbo && val !== 'browse' && val !== 'designer' && val !== 'periodization') {
       setActiveTab('browse');
@@ -552,6 +588,13 @@ function AppContent() {
     }
     if (activeTab === "periodization" && periodizationHasUnsaved && val !== "periodization") {
       setPendingTabChange(val);
+      setUnsavedSource("periodization");
+      setIsUnsavedTabModalOpen(true);
+      return;
+    }
+    if (activeTab === "designer" && designerHasUnsaved && val !== "designer") {
+      setPendingTabChange(val);
+      setUnsavedSource("designer");
       setIsUnsavedTabModalOpen(true);
       return;
     }
@@ -559,33 +602,33 @@ function AppContent() {
   };
 
   const handleSaveAndChangeTab = async () => {
-    if (periodizationSaveRef.current) {
-      setSavingPeriodizationInTabChange(true);
-      try {
+    setSavingPeriodizationInTabChange(true);
+    try {
+      if (unsavedSource === "periodization" && periodizationSaveRef.current) {
         await periodizationSaveRef.current();
         setPeriodizationHasUnsaved(false);
-        setIsUnsavedTabModalOpen(false);
-        if (pendingTabChange) {
-          executeTabChange(pendingTabChange);
-          setPendingTabChange(null);
-        }
-      } catch (err) {
-        console.error("Error saving periodization before tab change:", err);
-      } finally {
-        setSavingPeriodizationInTabChange(false);
+      } else if (unsavedSource === "designer" && designerSaveRef.current) {
+        await designerSaveRef.current();
+        setDesignerHasUnsaved(false);
       }
-    } else {
-      setPeriodizationHasUnsaved(false);
       setIsUnsavedTabModalOpen(false);
       if (pendingTabChange) {
         executeTabChange(pendingTabChange);
         setPendingTabChange(null);
       }
+    } catch (err) {
+      console.error(`Error saving ${unsavedSource} before tab change:`, err);
+    } finally {
+      setSavingPeriodizationInTabChange(false);
     }
   };
 
   const handleDiscardAndChangeTab = () => {
-    setPeriodizationHasUnsaved(false);
+    if (unsavedSource === "periodization") {
+      setPeriodizationHasUnsaved(false);
+    } else if (unsavedSource === "designer") {
+      setDesignerHasUnsaved(false);
+    }
     setIsUnsavedTabModalOpen(false);
     if (pendingTabChange) {
       executeTabChange(pendingTabChange);
@@ -678,7 +721,10 @@ function AppContent() {
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
               {isSuperuser && (
-                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
+                <>
+                  <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={20} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
+                  <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
+                </>
               )}
               <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
             </>
@@ -728,7 +774,7 @@ function AppContent() {
               </div>
             )}
           </div>
-          <Button variant="ghost" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer`} onClick={logout}>
+          <Button variant="ghost" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer`} onClick={handleLogoutWithCheck}>
             <LogOut size={20} />
             {!isSidebarCollapsed && <span className="font-semibold animate-in fade-in duration-300">Abmelden</span>}
           </Button>
@@ -784,7 +830,10 @@ function AppContent() {
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
               <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
               {isSuperuser && (
-                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
+                <>
+                  <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
+                  <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
+                </>
               )}
               <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
             </>
@@ -834,7 +883,7 @@ function AppContent() {
                   </div>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={logout} className="text-red-500 cursor-pointer">
+              <Button variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-red-500 cursor-pointer">
                 <LogOut size={24} />
               </Button>
             </div>
@@ -845,7 +894,7 @@ function AppContent() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-8 lg:p-10">
         <div className={`mx-auto w-full transition-all duration-200 ${
-          activeTab === "periodization"
+          activeTab === "periodization" || activeTab === "matchday-prep"
             ? "max-w-[1920px] 2xl:max-w-[2200px] px-1 sm:px-3"
             : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams"
             ? "max-w-7xl 2xl:max-w-[1750px]"
@@ -897,15 +946,29 @@ function AppContent() {
           {!isStandardAbo && activeTab === "changing-teams" && <ChangingTeamsTab />}
           {activeTab === "designer" && (
             <div className="w-full">
-              <DesignerTab editExercise={editExercise} onSaveComplete={() => { setEditExercise(null); setActiveTab('browse'); }} />
+              <DesignerTab 
+                editExercise={editExercise} 
+                onSaveComplete={() => { 
+                  setDesignerHasUnsaved(false);
+                  setEditExercise(null); 
+                  setActiveTab('browse'); 
+                }} 
+                onUnsavedChangesChange={(dirty, saveFn) => {
+                  setDesignerHasUnsaved(dirty);
+                  if (saveFn) {
+                    designerSaveRef.current = saveFn;
+                  }
+                }}
+              />
             </div>
           )}
           {!isStandardAbo && activeTab === "upload" && <UploadTab />}
+          {!isStandardAbo && activeTab === "matchday-prep" && isSuperuser && <MatchdayPrepTab />}
           {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
         </div>
       </main>
 
-      {/* UNSAVED PERIODIZATION CHANGES BEFORE TAB SWITCH MODAL */}
+      {/* UNSAVED CHANGES BEFORE TAB SWITCH MODAL */}
       <Dialog open={isUnsavedTabModalOpen} onOpenChange={(open) => { if (!open) handleCancelTabChange(); }}>
         <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
           <DialogHeader>
@@ -913,10 +976,14 @@ function AppContent() {
               <AlertTriangle className="w-6 h-6" />
             </div>
             <DialogTitle className="text-lg font-black text-slate-900 tracking-tight text-left">
-              Ungespeicherte Änderungen in der Periodisierung!
+              {unsavedSource === "designer" 
+                ? "Ungespeicherte Änderungen in der Grafik!" 
+                : "Ungespeicherte Änderungen in der Periodisierung!"}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-600 font-medium text-left leading-relaxed mt-1">
-              Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen, die noch nicht in der Datenbank gespeichert wurden. Möchtest du diese Änderungen jetzt speichern, bevor du den Bereich verlässt?
+              {unsavedSource === "designer"
+                ? "Du hast Änderungen an deiner Zeichnung oder den Übungsdetails vorgenommen, die noch nicht in der Datenbank gespeichert wurden. Möchtest du diese Änderungen jetzt speichern, bevor du den Bereich verlässt?"
+                : "Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen, die noch nicht in der Datenbank gespeichert wurden. Möchtest du diese Änderungen jetzt speichern, bevor du den Bereich verlässt?"}
             </DialogDescription>
           </DialogHeader>
 
@@ -930,12 +997,12 @@ function AppContent() {
               {savingPeriodizationInTabChange ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Speichere Periodisierung...
+                  {unsavedSource === "designer" ? "Speichere Grafik..." : "Speichere Periodisierung..."}
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Änderungen speichern & weiter
+                  {unsavedSource === "designer" ? "Grafik speichern & weiter" : "Änderungen speichern & weiter"}
                 </>
               )}
             </Button>
@@ -957,7 +1024,7 @@ function AppContent() {
               onClick={handleCancelTabChange}
               className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 px-4 text-xs cursor-pointer"
             >
-              Abbrechen & im Plan bleiben
+              {unsavedSource === "designer" ? "Abbrechen (im Grafikeditor bleiben)" : "Abbrechen & im Plan bleiben"}
             </Button>
           </DialogFooter>
         </DialogContent>

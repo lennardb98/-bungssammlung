@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
-import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel } from "../lib/sessionUtils";
+import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel, createNewFreetextId, parseFreetextExercise, updateFreetextTitle, isPdfDocument } from "../lib/sessionUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -21,6 +21,7 @@ import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../l
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
+import { PdfViewerEmbed } from "./PdfViewerEmbed";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -695,6 +696,64 @@ export function SessionsTab({
     setSelectedExerciseIds(newIds);
   };
 
+  // PDF upload for freetext exercises
+  const pdfTargetIdRef = useRef<string | null>(null);
+  const hiddenPdfInputRef = useRef<HTMLInputElement>(null);
+
+  const triggerPdfUpload = (id: string) => {
+    pdfTargetIdRef.current = id;
+    if (hiddenPdfInputRef.current) {
+      hiddenPdfInputRef.current.value = "";
+      hiddenPdfInputRef.current.click();
+    }
+  };
+
+  const onPdfFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = pdfTargetIdRef.current;
+    if (!file || !targetId) return;
+
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setPopupConfig({
+        isOpen: true,
+        title: "Ungültiges Dateiformat",
+        message: "Bitte wähle eine gültige PDF-Datei aus.",
+        type: "error",
+      });
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      setPopupConfig({
+        isOpen: true,
+        title: "PDF-Datei zu groß",
+        message: "Die PDF-Datei darf maximal 8 MB groß sein.",
+        type: "error",
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      const dataUrl = uploadEvent.target?.result as string;
+      if (dataUrl) {
+        setExerciseSketches((prev) => ({ ...prev, [targetId]: dataUrl }));
+        setExerciseCanvasStates((prev) => {
+          const updated = { ...prev };
+          delete updated[targetId];
+          return updated;
+        });
+        setPopupConfig({
+          isOpen: true,
+          title: "PDF erfolgreich hinzugefügt",
+          message: `Das Dokument "${file.name}" wurde als Skizze für die Freitextübung hinterlegt.`,
+          type: "success",
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   useEffect(() => {
     if (initialPrefill) {
       setIsCreating(true);
@@ -766,8 +825,32 @@ export function SessionsTab({
     setNotes(session.notes || "");
     setAthleticNotes(session.athleticNotes || session.athletics || "");
     setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
-    setPeriodizationLink(session.periodizationLink || null);
-    if (session.periodizationLink) {
+
+    // Check for existing link or look up link across available periodization plans
+    let resolvedLink = session.periodizationLink || null;
+    if (!resolvedLink && periodizationPlans.length > 0) {
+      for (const p of periodizationPlans) {
+        for (const w of p.weeks || []) {
+          const matchedDay = w.trainingDays?.find(d => d.sessionIds?.includes(session.id));
+          if (matchedDay) {
+            resolvedLink = {
+              planId: p.id,
+              weekId: w.id,
+              dayId: matchedDay.id,
+              weekNumber: w.weekNumber,
+              calendarWeek: w.calendarWeek ? String(w.calendarWeek) : String(w.weekNumber),
+              dayName: matchedDay.dayName,
+              weeklyGoal: w.learningGoal || w.weeklyGoalDetails?.goalDescription || w.tacticalFocus || ""
+            };
+            break;
+          }
+        }
+        if (resolvedLink) break;
+      }
+    }
+
+    setPeriodizationLink(resolvedLink);
+    if (resolvedLink) {
       setOpenedFromPeriodization(true);
     }
     setSelectedExerciseIds(session.exerciseIds || []);
@@ -894,18 +977,19 @@ export function SessionsTab({
         ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal || "" } } : {})
       };
 
+      const existingSession = editId ? sessions.find(s => s.id === editId) : null;
+      const effectiveLink = periodizationLink || existingSession?.periodizationLink;
+
       if (editId) {
         await updateSession(editId, sessionPayload);
-        if (periodizationLink) {
-          try {
-            await syncSessionToPeriodizationDay(
-              periodizationLink,
-              sessionPayload,
-              editId
-            );
-          } catch (e) {
-            console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
-          }
+        try {
+          await syncSessionToPeriodizationDay(
+            effectiveLink,
+            sessionPayload,
+            editId
+          );
+        } catch (e) {
+          console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
         }
         setPopupConfig({
           isOpen: true,
@@ -916,22 +1000,29 @@ export function SessionsTab({
       } else {
         const newSessionId = await saveSession(sessionPayload as any);
 
-        if (periodizationLink && newSessionId) {
+        if (effectiveLink && newSessionId) {
           try {
-            await linkSessionToPeriodizationDay(
-              periodizationLink.planId,
-              periodizationLink.weekId,
-              periodizationLink.dayId,
-              newSessionId
-            );
-            await syncSessionToPeriodizationDay(
-              periodizationLink,
-              sessionPayload,
-              newSessionId
-            );
+            if (effectiveLink.planId && effectiveLink.weekId && effectiveLink.dayId) {
+              await linkSessionToPeriodizationDay(
+                effectiveLink.planId,
+                effectiveLink.weekId,
+                effectiveLink.dayId,
+                newSessionId
+              );
+            }
           } catch (e) {
             console.error("Fehler beim Verknüpfen der Einheit mit der Periodisierung:", e);
           }
+        }
+
+        try {
+          await syncSessionToPeriodizationDay(
+            effectiveLink,
+            sessionPayload,
+            newSessionId
+          );
+        } catch (e) {
+          console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
         }
 
         setPopupConfig({
@@ -1394,7 +1485,8 @@ export function SessionsTab({
               if (typeof splitId !== 'string') return null;
               const specificNote = selectedSession?.exerciseNotes?.[splitId];
               if (splitId.startsWith('text:')) {
-                const customText = splitId.substring(5);
+                const customText = parseFreetextExercise(splitId).title;
+                const sketchOrPdf = selectedSession?.exerciseSketches?.[splitId];
                 return (
                   <div key={splitIdx} className="md:w-1/2 flex flex-col space-y-4 border border-blue-200 rounded-xl p-4 bg-blue-50/10">
                     <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
@@ -1417,10 +1509,21 @@ export function SessionsTab({
                         <span className="px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full text-[10px] font-medium">Freitext</span>
                       </div>
                     </div>
-                    {selectedSession?.exerciseSketches?.[splitId] && (
-                      <div className="rounded-lg overflow-hidden border border-slate-200 bg-white p-2 flex justify-center">
-                        <img src={selectedSession.exerciseSketches[splitId]} alt="Skizze" className="max-h-40 object-contain rounded" />
-                      </div>
+                    {sketchOrPdf && (
+                      isPdfDocument(sketchOrPdf) ? (
+                        <div className="rounded-xl overflow-hidden border border-blue-200 bg-white shadow-2xs">
+                          <PdfViewerEmbed
+                            pdfUrl={sketchOrPdf}
+                            title={customText ? `PDF: ${customText}` : `Gruppe ${splitIdx + 1}`}
+                            isCompact={true}
+                            heightClass="h-56 sm:h-64"
+                          />
+                        </div>
+                      ) : (
+                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-white p-2 flex justify-center">
+                          <img src={sketchOrPdf} alt="Skizze" className="max-h-40 object-contain rounded" />
+                        </div>
+                      )
                     )}
                     <div className="grid grid-cols-2 gap-4 text-xs font-mono mt-auto">
                       {selectedSession?.exerciseDurations?.[splitId] ? (
@@ -1544,7 +1647,8 @@ export function SessionsTab({
     if (typeof exId !== 'string') return null;
     const specificNote = selectedSession?.exerciseNotes?.[exId];
     if (exId.startsWith('text:')) {
-      const customText = exId.substring(5);
+      const customText = parseFreetextExercise(exId).title;
+      const sketchOrPdf = selectedSession?.exerciseSketches?.[exId];
       return (
         <div className="w-full mx-auto space-y-4">
           {specificNote && (
@@ -1574,10 +1678,20 @@ export function SessionsTab({
                     <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><FileText className="w-4 h-4 text-slate-400" /> Übungsbeschreibung (Freitext)</span>
                     <span className="font-medium text-slate-900 text-sm whitespace-pre-wrap leading-relaxed">{customText}</span>
                   </div>
-                  {selectedSession?.exerciseSketches?.[exId] && (
-                    <div className="col-span-2 rounded-xl overflow-hidden border border-slate-200 bg-white p-3 flex justify-center shadow-xs">
-                      <img src={selectedSession.exerciseSketches[exId]} alt="Skizze" className="max-h-64 object-contain rounded-lg" />
-                    </div>
+                  {sketchOrPdf && (
+                    isPdfDocument(sketchOrPdf) ? (
+                      <div className="col-span-2">
+                        <PdfViewerEmbed
+                          pdfUrl={sketchOrPdf}
+                          title={customText ? `PDF: ${customText}` : "Übungs-Dokument"}
+                          heightClass="h-[360px] sm:h-[440px]"
+                        />
+                      </div>
+                    ) : (
+                      <div className="col-span-2 rounded-xl overflow-hidden border border-slate-200 bg-white p-3 flex justify-center shadow-xs">
+                        <img src={sketchOrPdf} alt="Skizze" className="max-h-64 object-contain rounded-lg" />
+                      </div>
+                    )
                   )}
                   {selectedSession?.exerciseDurations?.[exId] ? (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
@@ -2418,8 +2532,9 @@ export function SessionsTab({
                     <Users size={14} /> Gruppen-Split
                   </Button>
                   <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => {
-                    setSelectedExerciseIds(prev => [...prev, `text:` ]);
-                    setExerciseCategories(prev => ({ ...prev, 'text:': 'ueben' }));
+                    const newId = createNewFreetextId();
+                    setSelectedExerciseIds(prev => [...prev, newId]);
+                    setExerciseCategories(prev => ({ ...prev, [newId]: 'ueben' }));
                   }}>
                     <FileText size={14} /> Freitext hinzufügen
                   </Button>
@@ -3123,7 +3238,9 @@ export function SessionsTab({
                           <div className="flex flex-col md:flex-row gap-3 pl-11">
                             {item.map((splitId, splitIdx) => {
                               if (typeof splitId === 'string' && splitId.startsWith('text:')) {
-                                const customText = splitId.substring(5);
+                                const { title: customText } = parseFreetextExercise(splitId);
+                                const currentSketchOrPdf = exerciseSketches[splitId];
+                                const isPdf = isPdfDocument(currentSketchOrPdf);
                                 return (
                                   <div key={splitIdx} className="flex-1 border border-blue-200 bg-blue-50/30 rounded-md p-2 flex flex-col gap-2">
                                     <div className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
@@ -3136,7 +3253,8 @@ export function SessionsTab({
                                           value={customText}
                                           onChange={(e) => {
                                             const oldId = splitId;
-                                            const newId = `text:${e.target.value}`;
+                                            const newId = updateFreetextTitle(splitId, e.target.value);
+                                            if (newId === oldId) return;
                                             setSelectedExerciseIds(prev => {
                                               const newIds = [...prev];
                                               const split = [...(newIds[index] as string[])];
@@ -3232,48 +3350,94 @@ export function SessionsTab({
                                           <option value="ueben">🎯 Üben</option>
                                         </select>
                                       </div>
-                                      {exerciseSketches[splitId] ? (
-                                        <div className="relative group rounded border border-blue-200 bg-white p-1 flex items-center justify-between mt-1">
-                                          <img
-                                            src={exerciseSketches[splitId]}
-                                            alt="Skizze"
-                                            className="max-h-14 w-auto object-contain mx-auto cursor-pointer"
-                                            onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
-                                          />
-                                          <div className="flex gap-1 ml-1 shrink-0">
-                                            <Button
-                                              type="button"
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
-                                              className="h-5 text-[9px] px-1 text-blue-600 hover:bg-blue-50"
-                                            >
-                                              <PenTool size={10} className="mr-0.5" /> Bearbeiten
-                                            </Button>
-                                            <Button
-                                              type="button"
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => {
-                                                setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
-                                                setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
-                                              }}
-                                              className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50"
-                                            >
-                                              <X size={10} />
-                                            </Button>
+                                      {currentSketchOrPdf ? (
+                                        isPdf ? (
+                                          <div className="rounded border border-red-200 bg-red-50/50 p-1.5 flex items-center justify-between mt-1">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                              <FileText className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                                              <span className="text-[10px] font-bold text-red-800 truncate">PDF angehängt</span>
+                                            </div>
+                                            <div className="flex gap-1 ml-1 shrink-0">
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => triggerPdfUpload(splitId)}
+                                                className="h-5 text-[9px] px-1 text-red-700 hover:bg-red-100"
+                                                title="PDF austauschen"
+                                              >
+                                                <FileUp size={10} className="mr-0.5" /> Ersetzen
+                                              </Button>
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => {
+                                                  setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                  setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                }}
+                                                className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50"
+                                                title="Entfernen"
+                                              >
+                                                <X size={10} />
+                                              </Button>
+                                            </div>
                                           </div>
-                                        </div>
+                                        ) : (
+                                          <div className="relative group rounded border border-blue-200 bg-white p-1 flex items-center justify-between mt-1">
+                                            <img
+                                              src={currentSketchOrPdf}
+                                              alt="Skizze"
+                                              className="max-h-14 w-auto object-contain mx-auto cursor-pointer"
+                                              onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
+                                            />
+                                            <div className="flex gap-1 ml-1 shrink-0">
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
+                                                className="h-5 text-[9px] px-1 text-blue-600 hover:bg-blue-50"
+                                              >
+                                                <PenTool size={10} className="mr-0.5" /> Bearbeiten
+                                              </Button>
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => {
+                                                  setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                  setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                }}
+                                                className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50"
+                                              >
+                                                <X size={10} />
+                                              </Button>
+                                            </div>
+                                          </div>
+                                        )
                                       ) : (
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
-                                          className="h-6 text-[10px] w-full mt-1 border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 bg-white/80 gap-1"
-                                        >
-                                          <PenTool size={11} /> Skizze zeichnen
-                                        </Button>
+                                        <div className="grid grid-cols-2 gap-1 mt-1">
+                                          <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
+                                            className="h-6 text-[10px] border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 bg-white/80 gap-1 px-1"
+                                          >
+                                            <PenTool size={11} /> Skizze
+                                          </Button>
+                                          <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => triggerPdfUpload(splitId)}
+                                            className="h-6 text-[10px] border-dashed border-red-200 text-red-600 hover:bg-red-50 bg-white/80 gap-1 px-1"
+                                            title="PDF als Skizze hinterlegen"
+                                          >
+                                            <FileUp size={11} /> PDF
+                                          </Button>
+                                        </div>
                                       )}
                                     </div>
                                   </div>
@@ -3330,14 +3494,15 @@ export function SessionsTab({
                                         size="sm"
                                         className="w-full h-8 text-xs border-dashed text-blue-600 border-blue-200 hover:bg-blue-50/50"
                                         onClick={() => {
+                                          const newId = createNewFreetextId();
                                           setSelectedExerciseIds(prev => {
                                             const newIds = [...prev];
                                             const split = [...(newIds[index] as string[])];
-                                            split[splitIdx] = `text:`;
+                                            split[splitIdx] = newId;
                                             newIds[index] = split;
                                             return newIds;
                                           });
-                                          setExerciseCategories(prev => ({ ...prev, 'text:': 'ueben' }));
+                                          setExerciseCategories(prev => ({ ...prev, [newId]: 'ueben' }));
                                         }}
                                       >
                                         <FileText className="w-2.5 h-2.5 mr-1 text-blue-500" /> Freitext hinzufügen
@@ -3541,7 +3706,9 @@ export function SessionsTab({
 
                     const id = item as string;
                     if (id && id.startsWith('text:')) {
-                      const customText = id.substring(5);
+                      const { title: customText } = parseFreetextExercise(id);
+                      const currentSketchOrPdf = exerciseSketches[id];
+                      const isPdf = isPdfDocument(currentSketchOrPdf);
                       return (
                         <div
                           key={`custom-${index}`}
@@ -3565,7 +3732,8 @@ export function SessionsTab({
                                   value={customText}
                                   onChange={(e) => {
                                     const oldId = id;
-                                    const newId = `text:${e.target.value}`;
+                                    const newId = updateFreetextTitle(id, e.target.value);
+                                    if (newId === oldId) return;
                                     setSelectedExerciseIds(prev => {
                                       const newIds = [...prev];
                                       newIds[index] = newId;
@@ -3664,15 +3832,15 @@ export function SessionsTab({
                               </Button>
                             </div>
                           </div>
-                          <div className="mt-3 pl-12 flex gap-2">
+                          <div className="mt-3 pl-12 flex flex-col sm:flex-row gap-2">
                              <Input
                               placeholder="Zusätzliche Notizen zum Freitext..."
                               value={exerciseNotes[id] || ""}
                               onChange={(e) => setExerciseNotes(prev => ({ ...prev, [id]: e.target.value }))}
                               className="h-8 text-sm bg-white/50 flex-1 border-blue-100"
                             />
-                            <div className="flex gap-2 shrink-0">
-                              <div className="w-28 sm:w-32">
+                            <div className="flex gap-2 shrink-0 flex-wrap items-center">
+                              <div className="w-24 sm:w-28">
                                 <Input
                                   type="number"
                                   min="1"
@@ -3694,53 +3862,109 @@ export function SessionsTab({
                                 <option value="spielen">⚽ Spielen</option>
                                 <option value="ueben">🎯 Üben</option>
                               </select>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
-                                className="h-8 text-xs border-dashed border-blue-200 text-blue-600 hover:bg-blue-100/50 bg-white gap-1"
-                              >
-                                <PenTool size={13} />
-                                {exerciseSketches[id] ? "Skizze bearbeiten" : "Skizze zeichnen"}
-                              </Button>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
+                                  className="h-8 text-xs border-dashed border-blue-200 text-blue-600 hover:bg-blue-100/50 bg-white gap-1"
+                                >
+                                  <PenTool size={13} />
+                                  {currentSketchOrPdf && !isPdf ? "Skizze bearbeiten" : "Skizze zeichnen"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => triggerPdfUpload(id)}
+                                  className="h-8 text-xs border-dashed border-red-200 text-red-600 hover:bg-red-50 bg-white gap-1"
+                                  title="PDF-Dokument als Skizze hinterlegen"
+                                >
+                                  <FileUp size={13} />
+                                  {currentSketchOrPdf && isPdf ? "PDF ersetzen" : "PDF hochladen"}
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                          {exerciseSketches[id] && (
-                            <div className="mt-2 pl-12 flex items-center justify-between bg-white border border-blue-100 rounded-lg p-2">
-                              <div className="flex items-center gap-3">
-                                <img
-                                  src={exerciseSketches[id]}
-                                  alt="Skizze"
-                                  className="max-h-20 max-w-[200px] object-contain rounded border border-slate-100 cursor-pointer"
-                                  onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
-                                />
-                                <span className="text-xs text-slate-500 italic">Skizze ist an diese Freitext-Übung angehängt</span>
+                          {currentSketchOrPdf && (
+                            isPdf ? (
+                              <div className="mt-2 pl-12 flex flex-col gap-2">
+                                <div className="flex items-center justify-between bg-white border border-red-200 rounded-xl p-3 shadow-2xs">
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                                      <FileText className="w-5 h-5" />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <span className="text-sm font-bold text-slate-900 block truncate">
+                                        {customText ? `PDF-Dokument: ${customText}` : "Angehängtes PDF-Dokument"}
+                                      </span>
+                                      <span className="text-xs text-slate-500">
+                                        Wird in der Detailansicht im interaktiven Viewer dargestellt
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => triggerPdfUpload(id)}
+                                      className="h-7 text-xs text-red-700 hover:bg-red-50 border-red-200"
+                                    >
+                                      <FileUp size={12} className="mr-1" /> Ersetzen
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => {
+                                        setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                        setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                      }}
+                                      className="h-7 text-xs text-rose-600 hover:bg-rose-50"
+                                    >
+                                      <X size={12} /> Entfernen
+                                    </Button>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="flex gap-1">
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
-                                  className="h-7 text-xs text-blue-600 hover:bg-blue-50"
-                                >
-                                  <PenTool size={12} className="mr-1" /> Bearbeiten
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
-                                    setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
-                                  }}
-                                  className="h-7 text-xs text-rose-600 hover:bg-rose-50"
-                                >
-                                  <X size={12} /> Entfernen
-                                </Button>
+                            ) : (
+                              <div className="mt-2 pl-12 flex items-center justify-between bg-white border border-blue-100 rounded-lg p-2">
+                                <div className="flex items-center gap-3">
+                                  <img
+                                    src={currentSketchOrPdf}
+                                    alt="Skizze"
+                                    className="max-h-20 max-w-[200px] object-contain rounded border border-slate-100 cursor-pointer"
+                                    onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
+                                  />
+                                  <span className="text-xs text-slate-500 italic">Skizze ist an diese Freitext-Übung angehängt</span>
+                                </div>
+                                <div className="flex gap-1">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
+                                    className="h-7 text-xs text-blue-600 hover:bg-blue-50"
+                                  >
+                                    <PenTool size={12} className="mr-1" /> Bearbeiten
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                      setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                    }}
+                                    className="h-7 text-xs text-rose-600 hover:bg-rose-50"
+                                  >
+                                    <X size={12} /> Entfernen
+                                  </Button>
+                                </div>
                               </div>
-                            </div>
+                            )
                           )}
                         </div>
                       );
@@ -4711,6 +4935,16 @@ export function SessionsTab({
           setExerciseCanvasStates(prev => ({ ...prev, [targetId]: canvasState }));
         }}
       />
+
+      {/* Hidden file input for freetext PDF upload */}
+      <input
+        type="file"
+        ref={hiddenPdfInputRef}
+        onChange={onPdfFileSelected}
+        accept="application/pdf,.pdf"
+        className="hidden"
+      />
     </div>
   );
 }
+

@@ -14,26 +14,30 @@ async function startServer() {
 
   // KI-Funktion: Ablauf, Variationsmöglichkeiten und Coachingpunkte auf Kohärenz prüfen und optimieren
   app.post("/api/ai/optimize-description", async (req, res) => {
-    const { procedure, variations, coaching } = req.body;
+    const { procedure, variations, coaching, organization } = req.body;
 
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({ error: "Gemini API Key ist auf dem Server nicht konfiguriert." });
     }
 
     const prompt = `Du bist ein erfahrener Fußballtrainer und Experte für klare, verständliche Übungsbeschreibungen.
-Deine Aufgabe ist es, die drei bereitgestellten Textabschnitte einer Fußball-Übung (Ablauf, Variationsmöglichkeiten, Coachingpunkte) auf logische Kohärenz, einheitliche Fußball-Fachsprache und eine saubere, einheitliche Formatierung zu prüfen und zu optimieren.
+Deine Aufgabe ist es, die bereitgestellten Textabschnitte einer Fußball-Übung (Organisation, Ablauf, Variationsmöglichkeiten, Coachingpunkte) auf logische Kohärenz, einheitliche Fußball-Fachsprache und eine saubere, einheitliche Formatierung zu prüfen und zu optimieren.
 
 WICHTIGE VORGABEN:
 - Halte die Optimierung EINFACH und KURZ. Ergänze KEINE neuen Übungsschritte, zusätzliche Regeln oder unaufgeforderte Details. Behalte den ursprünglichen Inhalt bei!
 - Verwende verständliche Fußball-Fachbegriffe (z.B. "Dribbling", "Passspiel", "Hütchentor", "Stürmer", "Verteidiger", "Torhüter").
 - Korrigiere Rechtschreibung, Grammatik und Zeichensetzung.
 - Bringe die Texte in eine einheitliche, sachliche Form:
+  - "organization" (Organisation): Spielfeldgröße, Material, Aufbau, Zonen.
   - "procedure" (Ablauf): Flüssig lesbarer Text oder kurze, logisch nummerierte Schritte.
   - "variations" (Variationsmöglichkeiten): Kurze Liste mit Spiegelstrichen ("- ").
   - "coaching" (Coachingpunkte): Kurze Liste mit Spiegelstrichen ("- ").
 
 Eingabe-Texte:
 ---
+Organisation:
+${organization || "Keine Angabe"}
+
 Ablauf:
 ${procedure || "Keine Angabe"}
 
@@ -44,7 +48,7 @@ Coachingpunkte:
 ${coaching || "Keine Angabe"}
 ---
 
-Liefere die optimierten Texte im JSON-Format strukturiert mit den Feldern 'procedure', 'variations' und 'coaching' zurück.`;
+Liefere die optimierten Texte im JSON-Format strukturiert mit den Feldern 'organization', 'procedure', 'variations' und 'coaching' zurück.`;
 
     try {
       const ai = new GoogleGenAI({ 
@@ -64,6 +68,10 @@ Liefere die optimierten Texte im JSON-Format strukturiert mit den Feldern 'proce
           responseSchema: {
             type: Type.OBJECT,
             properties: {
+              organization: {
+                type: Type.STRING,
+                description: "Die korrigierte und optimierte Organisation (Aufbau, Material, Zonen)."
+              },
               procedure: {
                 type: Type.STRING,
                 description: "Der korrigierte und optimierte Ablauf."

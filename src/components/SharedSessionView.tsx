@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
-import { getCategoryDurations, getCategoryLabel } from '../lib/sessionUtils';
+import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument } from '../lib/sessionUtils';
+import { PdfViewerEmbed } from './PdfViewerEmbed';
 import { getSessionShareLink } from '../lib/shareUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -982,7 +983,9 @@ function SharedSessionContent({
                           if (typeof splitId !== 'string') return null;
                           
                           if (splitId.startsWith('text:')) {
-                            const customText = splitId.substring(5);
+                            const { title: customText } = parseFreetextExercise(splitId);
+                            const currentSketchOrPdf = session.exerciseSketches?.[splitId];
+                            const isPdf = isPdfDocument(currentSketchOrPdf);
                             return (
                               <div key={splitIdx} className="md:w-1/2 p-6 flex flex-col bg-blue-50/20 print:w-1/2 print:p-4 print:bg-white">
                                 <div className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-4 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1} (Handnotiz)</div>
@@ -1005,10 +1008,21 @@ function SharedSessionContent({
                                     {renderExerciseSizeSelector(splitId, getEffectiveSketchSize(splitId))}
                                   </div>
                                 </div>
-                                {session.exerciseSketches?.[splitId] && (
-                                  <div className="mb-3 rounded-lg overflow-hidden border border-blue-100 bg-white p-2 flex justify-center">
-                                    <img src={session.exerciseSketches[splitId]} alt="Skizze" className={`${getSplitSketchImgClasses(getEffectiveSketchSize(splitId))} rounded`} />
-                                  </div>
+                                {currentSketchOrPdf && (
+                                  isPdf ? (
+                                    <div className="mb-3">
+                                      <PdfViewerEmbed
+                                        pdfUrl={currentSketchOrPdf}
+                                        title={customText ? `PDF: ${customText}` : `Gruppe ${splitIdx + 1}`}
+                                        isCompact={true}
+                                        heightClass="h-64 sm:h-72"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="mb-3 rounded-lg overflow-hidden border border-blue-100 bg-white p-2 flex justify-center">
+                                      <img src={currentSketchOrPdf} alt="Skizze" className={`${getSplitSketchImgClasses(getEffectiveSketchSize(splitId))} rounded`} />
+                                    </div>
+                                  )
                                 )}
                                 {session.exerciseNotes?.[splitId] && (
                                   <div className="mt-2 p-3 bg-white border border-blue-100 rounded-lg text-sm text-slate-600 italic print:p-2 print:text-xs print:border-slate-200">
@@ -1175,9 +1189,11 @@ function SharedSessionContent({
                 if (typeof id !== 'string') return null;
                 
                 if (id.startsWith('text:')) {
-                  const customText = id.substring(5);
+                  const { title: customText } = parseFreetextExercise(id);
                   const notes = session.exerciseNotes?.[id];
                   const textEffectiveSize = getEffectiveSketchSize(id);
+                  const currentSketchOrPdf = session.exerciseSketches?.[id];
+                  const isPdf = isPdfDocument(currentSketchOrPdf);
                   return (
                     <Card key={`custom-${index}`} className="overflow-hidden border-blue-200 shadow-sm bg-blue-50/10 print:break-inside-avoid print:bg-white print:border-slate-200">
                       <div className="p-6 flex flex-col print:p-4">
@@ -1203,10 +1219,20 @@ function SharedSessionContent({
                           </div>
                         </div>
                         
-                        {session.exerciseSketches?.[id] && (
-                          <div className="mb-4 rounded-xl overflow-hidden border border-blue-100 bg-white p-3 flex justify-center">
-                            <img src={session.exerciseSketches[id]} alt="Skizze" className={getTextSketchImgClasses(textEffectiveSize)} />
-                          </div>
+                        {currentSketchOrPdf && (
+                          isPdf ? (
+                            <div className="mb-4">
+                              <PdfViewerEmbed
+                                pdfUrl={currentSketchOrPdf}
+                                title={customText ? `PDF: ${customText}` : "Übungsdokument (PDF)"}
+                                heightClass={textEffectiveSize === 'large' || textEffectiveSize === 'fullwidth' ? "h-[450px] sm:h-[550px]" : "h-[360px] sm:h-[420px]"}
+                              />
+                            </div>
+                          ) : (
+                            <div className="mb-4 rounded-xl overflow-hidden border border-blue-100 bg-white p-3 flex justify-center">
+                              <img src={currentSketchOrPdf} alt="Skizze" className={getTextSketchImgClasses(textEffectiveSize)} />
+                            </div>
+                          )
                         )}
                         
                         {notes && (

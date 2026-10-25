@@ -47,6 +47,7 @@
         "trainerId": { "type": "string", "description": "UID of the trainer assigned to this exercise" },
         "createdBy": { "type": "string", "description": "UID of the user who created the exercise" },
         "createdAt": { "type": "number" },
+        "organization": { "type": "string", "description": "Pitch layout, setup, and equipment details" },
         "ratings": {
           "type": "array",
           "description": "Ratings and comments left by users on this exercise",
@@ -153,6 +154,26 @@
         "updatedAt": { "type": "number" }
       },
       "required": ["role", "canSeeAllExercises", "canSeeAllSessions", "canSeeAllPeriodizations"]
+    },
+    "MatchdayMeetingPlan": {
+      "title": "MatchdayMeetingPlan",
+      "description": "Pre-match locker room talk structure and timeline",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "team": { "type": "string" },
+        "matchDate": { "type": "string" },
+        "opponent": { "type": "string" },
+        "isHomeMatch": { "type": "boolean" },
+        "introduction": { "type": "object" },
+        "mainPart": { "type": "object" },
+        "conclusion": { "type": "object" },
+        "timeline": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["team", "matchDate", "opponent", "introduction", "mainPart", "conclusion", "createdAt"]
     }
   },
   "firestore": {
@@ -191,6 +212,10 @@
     "/shared_plans/{planId}": {
       "schema": "PeriodizationPlan",
       "description": "Anonymously shared/public read-only periodization plans"
+    },
+    "/matchday_plans/{planId}": {
+      "schema": "MatchdayMeetingPlan",
+      "description": "Matchday preparation and locker room talk plans"
     }
   }
 }

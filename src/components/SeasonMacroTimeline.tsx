@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { PeriodizationPlan, MacroPhase, MesoWeek } from "@/types";
-import { getTodayISOWeek } from "../lib/dateUtils";
+import { getTodayISOWeek, getEffectiveWeekKw, getCalculatedDateForDay, getISOWeekNumber } from "../lib/dateUtils";
 import {
   Calendar,
   Layers,
@@ -188,11 +188,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
           </span>
           {selectedWeek && (
             <span className="text-[11px] font-bold text-emerald-700">
-              {(() => {
-                const mon = getCalculatedDateForDay(activePlan.startDate, selectedWeek.weekNumber, "Montag");
-                const kw = getISOWeekNumber(mon);
-                return `Aktiv: KW ${kw || selectedWeek.calendarWeek || selectedWeek.weekNumber}`;
-              })()}
+              Aktiv: KW {getEffectiveWeekKw(selectedWeek, activePlan.startDate)}
             </span>
           )}
         </div>
@@ -200,9 +196,12 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
         <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 scrollbar-thin scrollbar-thumb-slate-300">
           {activePlan.weeks.map((w) => {
             const isSelected = w.id === selectedWeek?.id;
-            const mondayDate = getCalculatedDateForDay(activePlan.startDate, w.weekNumber, "Montag");
-            const sundayDate = getCalculatedDateForDay(activePlan.startDate, w.weekNumber, "Sonntag");
-            const isoKw = getISOWeekNumber(mondayDate);
+            const isoKw = getEffectiveWeekKw(w, activePlan.startDate);
+            const mondayDate = (w.trainingDays || []).find(d => d.dayName?.toLowerCase().startsWith("mo") && d.date)?.date ||
+              (w.trainingDays || []).find(d => d.date)?.date ||
+              getCalculatedDateForDay(activePlan.startDate, w.weekNumber, "Montag");
+            const sundayDate = (w.trainingDays || []).find(d => d.dayName?.toLowerCase().startsWith("so") && d.date)?.date ||
+              getCalculatedDateForDay(activePlan.startDate, w.weekNumber, "Sonntag");
             const isCurrentTodayWeek = isoKw === todayInfo.kw || (todayInfo.todayIsoDate >= mondayDate && todayInfo.todayIsoDate <= sundayDate);
             const matchedPhase = activePlan.phases.find(
               (p) => w.weekNumber >= p.startWeek && w.weekNumber <= p.endWeek
@@ -237,7 +236,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                     <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-md flex items-center gap-1 ${
                       isSelected ? "bg-emerald-500 text-slate-950" : isCurrentTodayWeek ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"
                     }`}>
-                      KW {isoKw || w.calendarWeek || w.weekNumber}
+                      KW {isoKw}
                     </span>
                   </div>
                   {isCurrentTodayWeek && (

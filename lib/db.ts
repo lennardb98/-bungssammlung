@@ -1,6 +1,6 @@
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch } from 'firebase/firestore';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, WeeklyTrainingDay, MesoWeek, RoleDefaultPermissions } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, WeeklyTrainingDay, MesoWeek, RoleDefaultPermissions, MatchdayMeetingPlan } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -11,6 +11,7 @@ const TEAMS_COLLECTION = 'teams';
 const PLANS_COLLECTION = 'periodization_plans';
 const CLUB_SETTINGS_COLLECTION = 'club_settings';
 const ROLE_PERMISSIONS_COLLECTION = 'role_permissions';
+const MATCHDAY_PLANS_COLLECTION = 'matchday_plans';
 
 const checkGuestRestricted = () => {
   // Guest write operations are now allowed
@@ -1001,10 +1002,11 @@ export const linkSessionToPeriodizationDay = async (
 };
 
 export const syncSessionToPeriodizationDay = async (
-  periodizationLink: { planId: string; weekId: string; dayId: string; weekNumber?: number; dayName?: string },
+  periodizationLink: { planId?: string; weekId?: string; dayId?: string; weekNumber?: number; dayName?: string } | undefined | null,
   sessionData: {
     title?: string;
     date?: string;
+    team?: string;
     dayFunction?: string;
     learningGoal?: string;
     dailyGoal?: string;
@@ -1012,96 +1014,205 @@ export const syncSessionToPeriodizationDay = async (
     gamePhase?: string;
     principle?: string;
     methodology?: string;
+    individualization?: string;
     intensity?: "Low" | "Medium" | "High" | "Recovery" | string;
     cognitiveLoad?: string;
     videoInput?: string;
     coachTeam?: string;
     athletics?: string;
+    athleticNotes?: string;
     goalkeeper?: string;
+    goalkeeperNotes?: string;
+    specialistInput?: string;
+    specialistCoach?: string;
     playerCount?: string | number;
     pitch?: string;
     durationMinutes?: number | string;
+    notes?: string;
+    weeklyGoal?: string;
   },
   sessionId?: string
 ): Promise<boolean> => {
   try {
-    let plan: PeriodizationPlan | null = null;
-    if (periodizationLink.planId) {
-      plan = await getPeriodizationPlanDocByIdAsync(periodizationLink.planId);
-    }
-    
-    if (!plan) {
-      const q = query(collection(db, PLANS_COLLECTION));
-      const snapshot = await getDocs(q);
-      for (const d of snapshot.docs) {
-        const p = { id: d.id, ...d.data() } as PeriodizationPlan;
-        if (p.weeks?.some(w => w.id === periodizationLink.weekId || (periodizationLink.weekNumber && w.weekNumber === periodizationLink.weekNumber))) {
-          plan = p;
-          break;
-        }
+    const plansToUpdate: { plan: PeriodizationPlan; docId: string }[] = [];
+
+    // 1. Fetch by explicit planId if provided
+    if (periodizationLink?.planId) {
+      const directPlan = await getPeriodizationPlanDocByIdAsync(periodizationLink.planId);
+      if (directPlan) {
+        plansToUpdate.push({ plan: directPlan, docId: periodizationLink.planId });
       }
     }
-    
-    if (!plan) return false;
 
-    let modified = false;
-    const updatedWeeks = (plan.weeks || []).map(w => {
-      const isTargetWeek = (periodizationLink.weekId && w.id === periodizationLink.weekId) ||
-        (periodizationLink.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber);
-      if (!isTargetWeek) return w;
+    // 2. Also query existing plans to catch references by sessionId, weekId, or matching team & date
+    const q = query(collection(db, PLANS_COLLECTION));
+    const snapshot = await getDocs(q);
+    for (const d of snapshot.docs) {
+      const p = { id: d.id, ...d.data() } as PeriodizationPlan;
+      if (plansToUpdate.some(item => item.docId === d.id)) continue;
 
-      const updatedDays = (w.trainingDays || []).map(d => {
-        const isTargetDay = (periodizationLink.dayId && d.id === periodizationLink.dayId) ||
-          (periodizationLink.dayName && d.dayName === periodizationLink.dayName) ||
-          (sessionId && d.sessionIds?.includes(sessionId));
-        if (!isTargetDay) return d;
+      const hasSessionId = sessionId && p.weeks?.some(w => 
+        w.trainingDays?.some(day => day.sessionIds?.includes(sessionId)) || 
+        w.sessionIds?.includes(sessionId)
+      );
 
-        modified = true;
-        const currentSessionIds = d.sessionIds || [];
-        const nextSessionIds = sessionId && !currentSessionIds.includes(sessionId) 
-          ? [...currentSessionIds, sessionId] 
-          : currentSessionIds;
+      const matchesWeekId = periodizationLink?.weekId && p.weeks?.some(w => w.id === periodizationLink.weekId);
 
-        const effectiveGoal = sessionData.learningGoal !== undefined 
-          ? sessionData.learningGoal 
-          : (sessionData.focus !== undefined ? sessionData.focus : (d.learningGoal || d.dailyGoal || d.focus || ""));
+      const matchesTeamAndDate = !periodizationLink?.planId && sessionData.team && sessionData.date &&
+        p.team && p.team.trim().toLowerCase() === sessionData.team.trim().toLowerCase() &&
+        p.weeks?.some(w => w.trainingDays?.some(day => day.date === sessionData.date));
 
-        return {
-          ...d,
-          dayFunction: sessionData.dayFunction !== undefined ? sessionData.dayFunction : d.dayFunction,
-          learningGoal: effectiveGoal,
-          dailyGoal: effectiveGoal,
-          focus: effectiveGoal,
-          gamePhase: sessionData.gamePhase !== undefined ? sessionData.gamePhase : d.gamePhase,
-          principle: sessionData.principle !== undefined ? sessionData.principle : d.principle,
-          methodology: sessionData.methodology !== undefined ? sessionData.methodology : d.methodology,
-          intensity: (sessionData.intensity as any) || d.intensity,
-          cognitiveLoad: sessionData.cognitiveLoad !== undefined ? sessionData.cognitiveLoad : d.cognitiveLoad,
-          videoInput: sessionData.videoInput !== undefined ? sessionData.videoInput : d.videoInput,
-          coachTeam: sessionData.coachTeam !== undefined ? sessionData.coachTeam : d.coachTeam,
-          athletics: sessionData.athletics !== undefined ? sessionData.athletics : d.athletics,
-          specialistInput: sessionData.athletics !== undefined ? sessionData.athletics : d.specialistInput,
-          goalkeeper: sessionData.goalkeeper !== undefined ? sessionData.goalkeeper : d.goalkeeper,
-          playerCount: sessionData.playerCount !== undefined ? sessionData.playerCount : d.playerCount,
-          pitch: sessionData.pitch !== undefined ? sessionData.pitch : d.pitch,
-          durationMinutes: sessionData.durationMinutes !== undefined ? (Number(sessionData.durationMinutes) || 0) : d.durationMinutes,
-          date: d.date || sessionData.date,
-          sessionIds: nextSessionIds
-        };
-      });
-
-      return { ...w, trainingDays: updatedDays };
-    });
-
-    if (modified) {
-      await savePeriodizationPlan({
-        ...plan,
-        weeks: updatedWeeks,
-        updatedAt: Date.now()
-      });
-      return true;
+      if (hasSessionId || matchesWeekId || matchesTeamAndDate) {
+        plansToUpdate.push({ plan: p, docId: d.id });
+      }
     }
-    return false;
+
+    if (plansToUpdate.length === 0) return false;
+
+    let anyModified = false;
+
+    for (const item of plansToUpdate) {
+      const plan = item.plan;
+      let planModified = false;
+
+      const updatedWeeks = (plan.weeks || []).map(w => {
+        const isTargetWeek = (periodizationLink?.weekId && w.id === periodizationLink.weekId) ||
+          (periodizationLink?.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber) ||
+          (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) ||
+          (sessionData.date && w.trainingDays?.some(d => d.date === sessionData.date));
+
+        if (!isTargetWeek && !periodizationLink?.dayId) return w;
+
+        let weekModified = false;
+
+        const updatedDays = (w.trainingDays || []).map(d => {
+          const isTargetDay = (periodizationLink?.dayId && d.id === periodizationLink.dayId) ||
+            (sessionId && d.sessionIds?.includes(sessionId)) ||
+            (isTargetWeek && periodizationLink?.dayName && d.dayName === periodizationLink.dayName) ||
+            (isTargetWeek && sessionData.date && d.date === sessionData.date) ||
+            (sessionData.date && d.date === sessionData.date);
+
+          if (!isTargetDay) return d;
+
+          weekModified = true;
+          planModified = true;
+
+          const currentSessionIds = d.sessionIds || [];
+          const nextSessionIds = sessionId && !currentSessionIds.includes(sessionId)
+            ? [...currentSessionIds, sessionId]
+            : currentSessionIds;
+
+          // Effective learning/daily goal
+          const effectiveGoal = sessionData.learningGoal !== undefined
+            ? sessionData.learningGoal
+            : (sessionData.focus !== undefined ? sessionData.focus : (d.learningGoal || d.dailyGoal || d.focus || ""));
+
+          // Effective date & weekday name
+          const effectiveDate = sessionData.date !== undefined && sessionData.date !== "" 
+            ? sessionData.date 
+            : d.date;
+
+          let effectiveDayName = d.dayName;
+          if (effectiveDate) {
+            const dateObj = new Date(effectiveDate + (effectiveDate.includes("T") ? "" : "T00:00:00"));
+            if (!isNaN(dateObj.getTime())) {
+              const germanDays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+              effectiveDayName = germanDays[dateObj.getDay()];
+            }
+          }
+
+          // Effective athletics and goalkeeper notes
+          const effectiveAthletics = sessionData.athletics !== undefined 
+            ? sessionData.athletics 
+            : (sessionData.athleticNotes !== undefined ? sessionData.athleticNotes : d.athletics);
+
+          const effectiveGoalkeeper = sessionData.goalkeeper !== undefined 
+            ? sessionData.goalkeeper 
+            : (sessionData.goalkeeperNotes !== undefined ? sessionData.goalkeeperNotes : d.goalkeeper);
+
+          let effectiveSpecialistInput = d.specialistInput;
+          let effectiveSpecialistCoach = d.specialistCoach;
+          if (effectiveAthletics || effectiveGoalkeeper) {
+            const parts = [
+              effectiveAthletics ? `Athletik: ${effectiveAthletics}` : "",
+              effectiveGoalkeeper ? `TW: ${effectiveGoalkeeper}` : ""
+            ].filter(Boolean);
+            if (parts.length > 0) {
+              effectiveSpecialistInput = parts.join(" | ");
+              effectiveSpecialistCoach = parts.join(" | ");
+            }
+          }
+
+          return {
+            ...d,
+            dayName: effectiveDayName,
+            date: effectiveDate,
+            type: d.type === "rest" ? "training" : (d.type || "training"),
+            dayFunction: sessionData.dayFunction !== undefined ? sessionData.dayFunction : d.dayFunction,
+            mdType: sessionData.dayFunction !== undefined ? sessionData.dayFunction : (d.mdType || d.dayFunction),
+            learningGoal: effectiveGoal,
+            dailyGoal: effectiveGoal,
+            focus: effectiveGoal,
+            gamePhase: sessionData.gamePhase !== undefined ? sessionData.gamePhase : d.gamePhase,
+            principle: sessionData.principle !== undefined ? sessionData.principle : d.principle,
+            methodology: sessionData.methodology !== undefined ? sessionData.methodology : d.methodology,
+            individualization: sessionData.individualization !== undefined ? sessionData.individualization : d.individualization,
+            intensity: sessionData.intensity !== undefined ? (sessionData.intensity as any) : d.intensity,
+            cognitiveLoad: sessionData.cognitiveLoad !== undefined ? sessionData.cognitiveLoad : d.cognitiveLoad,
+            videoInput: sessionData.videoInput !== undefined ? sessionData.videoInput : d.videoInput,
+            coachTeam: sessionData.coachTeam !== undefined ? sessionData.coachTeam : d.coachTeam,
+            athletics: effectiveAthletics,
+            goalkeeper: effectiveGoalkeeper,
+            specialistInput: effectiveSpecialistInput,
+            specialistCoach: effectiveSpecialistCoach,
+            playerCount: sessionData.playerCount !== undefined ? sessionData.playerCount : d.playerCount,
+            pitch: sessionData.pitch !== undefined ? sessionData.pitch : d.pitch,
+            durationMinutes: sessionData.durationMinutes !== undefined 
+              ? (Number(sessionData.durationMinutes) || 0) 
+              : d.durationMinutes,
+            notes: sessionData.notes !== undefined ? sessionData.notes : d.notes,
+            sessionIds: nextSessionIds
+          };
+        });
+
+        let updatedWeek = { ...w, trainingDays: updatedDays };
+        if (sessionId && !updatedWeek.sessionIds?.includes(sessionId)) {
+          updatedWeek.sessionIds = [...(updatedWeek.sessionIds || []), sessionId];
+        }
+
+        // Also update weekly goal in the periodization plan if modified in session
+        if (sessionData.weeklyGoal !== undefined && sessionData.weeklyGoal.trim() !== "") {
+          weekModified = true;
+          planModified = true;
+          updatedWeek.learningGoal = sessionData.weeklyGoal;
+          updatedWeek.tacticalFocus = sessionData.weeklyGoal;
+          if (updatedWeek.weeklyGoalDetails) {
+            updatedWeek.weeklyGoalDetails = {
+              ...updatedWeek.weeklyGoalDetails,
+              goalDescription: sessionData.weeklyGoal
+            };
+          } else {
+            updatedWeek.weeklyGoalDetails = {
+              goalDescription: sessionData.weeklyGoal,
+              principles: []
+            };
+          }
+        }
+
+        return weekModified ? updatedWeek : w;
+      });
+
+      if (planModified) {
+        anyModified = true;
+        await savePeriodizationPlan({
+          ...plan,
+          weeks: updatedWeeks,
+          updatedAt: Date.now()
+        });
+      }
+    }
+
+    return anyModified;
   } catch (err) {
     console.error("Error syncing session data to periodization day:", err);
     return false;
@@ -1365,6 +1476,52 @@ export const applyRolePermissionsToUsersOfRole = async (
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users_role_${role}`);
     throw error;
+  }
+};
+
+export const subscribeToMatchdayPlans = (callback: (plans: MatchdayMeetingPlan[]) => void) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return () => {};
+  }
+  const q = query(collection(db, MATCHDAY_PLANS_COLLECTION), orderBy('createdAt', 'desc'));
+  return onSnapshot(q, (snapshot) => {
+    const plans: MatchdayMeetingPlan[] = [];
+    snapshot.forEach((doc) => {
+      plans.push({ id: doc.id, ...doc.data() } as MatchdayMeetingPlan);
+    });
+    callback(plans);
+  }, (error) => {
+    handleFirestoreError(error, OperationType.LIST, MATCHDAY_PLANS_COLLECTION);
+  });
+};
+
+export const saveMatchdayPlan = async (plan: Omit<MatchdayMeetingPlan, 'id'> & { id?: string }): Promise<string> => {
+  try {
+    const creator = plan.createdBy || auth.currentUser?.uid || 'superuser';
+    const rawId = plan.id || `matchday-${Date.now()}`;
+    const planId = rawId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const dataToSave: MatchdayMeetingPlan = {
+      ...plan,
+      id: planId,
+      createdBy: creator,
+      createdAt: plan.createdAt || Date.now(),
+      updatedAt: Date.now()
+    };
+    const cleanedData = JSON.parse(JSON.stringify(dataToSave));
+    await setDoc(doc(db, MATCHDAY_PLANS_COLLECTION, planId), cleanedData);
+    return planId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, MATCHDAY_PLANS_COLLECTION);
+    return '';
+  }
+};
+
+export const deleteMatchdayPlan = async (id: string): Promise<void> => {
+  try {
+    await deleteDoc(doc(db, MATCHDAY_PLANS_COLLECTION, id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${MATCHDAY_PLANS_COLLECTION}/${id}`);
   }
 };
 

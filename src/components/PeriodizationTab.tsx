@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
-import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, deletePeriodizationPlan, sharePeriodizationPlanAsync, deleteAllPeriodizationPlansAsync, syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
+import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, sharePeriodizationPlanAsync, syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay, CustomWeeklyTemplate } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
+import { GoalFormulationAssistantModal } from "./GoalFormulationAssistantModal";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { GAME_PHASES_DATA, MAIN_GAME_PHASES, getAllGamePhaseOptions, parseGamePhase, getPhaseItems } from "../lib/gamePhases";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
+import { autoRestoreAllTeamPeriodizationPlans } from "../lib/periodizationRecovery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,8 +60,7 @@ import {
   Target,
   X,
   FileDown,
-  Loader2,
-  RotateCcw
+  Loader2
 } from "lucide-react";
 import { exportElementToPdf } from "../lib/pdfExport";
 import {
@@ -72,6 +73,7 @@ import {
   getGermanWeekdayName,
   getMatchDayOffset,
   isSessionMatchingDay,
+  getEffectiveWeekKw,
   GERMAN_WEEKDAYS,
   GERMAN_WEEKDAY_NAMES as WEEKDAY_NAMES
 } from "../lib/dateUtils";
@@ -86,6 +88,7 @@ export {
   getGermanWeekdayName,
   getMatchDayOffset,
   isSessionMatchingDay,
+  getEffectiveWeekKw,
   WEEKDAY_NAMES
 };
 
@@ -102,7 +105,16 @@ export function findCurrentOrClosestWeekId(plan: PeriodizationPlan | null | unde
     if (hasToday) return week.id;
   }
 
-  // 2. Calculated date range (Monday to Sunday) based on plan.startDate
+  // 2. Direct match by effective Calendar Week (KW)
+  if (todayKW) {
+    for (const week of plan.weeks) {
+      if (getEffectiveWeekKw(week, plan.startDate) === todayKW) {
+        return week.id;
+      }
+    }
+  }
+
+  // 3. Calculated date range (Monday to Sunday) based on plan.startDate
   if (plan.startDate) {
     for (const week of plan.weeks) {
       const monStr = getCalculatedDateForDay(plan.startDate, week.weekNumber, "Montag");
@@ -113,36 +125,19 @@ export function findCurrentOrClosestWeekId(plan: PeriodizationPlan | null | unde
     }
   }
 
-  // 3. Match ISO Calendar Week (KW)
-  if (todayKW && plan.startDate) {
-    for (const week of plan.weeks) {
-      const monStr = getCalculatedDateForDay(plan.startDate, week.weekNumber, "Montag");
-      if (monStr && getISOWeekNumber(monStr) === todayKW) {
-        return week.id;
-      }
-    }
-  }
-
   // 4. Closest week by calendar week / time distance
-  if (plan.startDate) {
-    let closestWeek = plan.weeks[0];
-    let minDiff = Infinity;
+  let closestWeek = plan.weeks[0];
+  let minDiff = Infinity;
 
-    for (const week of plan.weeks) {
-      const monStr = getCalculatedDateForDay(plan.startDate, week.weekNumber, "Montag");
-      if (monStr) {
-        const monKW = getISOWeekNumber(monStr) || week.weekNumber;
-        const diff = Math.abs(monKW - (todayKW || 1));
-        if (diff < minDiff) {
-          minDiff = diff;
-          closestWeek = week;
-        }
-      }
+  for (const week of plan.weeks) {
+    const wKw = getEffectiveWeekKw(week, plan.startDate);
+    const diff = Math.abs(wKw - (todayKW || 1));
+    if (diff < minDiff) {
+      minDiff = diff;
+      closestWeek = week;
     }
-    return closestWeek?.id || plan.weeks[0].id;
   }
-
-  return plan.weeks[0].id;
+  return closestWeek?.id || plan.weeks[0].id;
 }
 
 // Tactical Periodization Standard Presets (DFB / UEFA / FIFA standards)
@@ -729,6 +724,8 @@ export function PeriodizationTab({
   const [pendingEditSessionId, setPendingEditSessionId] = useState<string | null>(null);
 
   // CRUD & Modals
+  const [isGoalAssistantOpen, setIsGoalAssistantOpen] = useState(false);
+  const [goalAssistantTargetWeek, setGoalAssistantTargetWeek] = useState<MesoWeek | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newPlanTitle, setNewPlanTitle] = useState("");
   const [newPlanTeam, setNewPlanTeam] = useState("");
@@ -737,12 +734,8 @@ export function PeriodizationTab({
   const [newPlanWeeks, setNewPlanWeeks] = useState(12);
   const [newPlanDescription, setNewPlanDescription] = useState("");
 
-  // Plan delete & reset confirmations
-  const [isDeletePlanModalOpen, setIsDeletePlanModalOpen] = useState(false);
-  const [planToDeleteId, setPlanToDeleteId] = useState<string | null>(null);
+  // Preset import modal
   const [isResetPresetsModalOpen, setIsResetPresetsModalOpen] = useState(false);
-  const [isResetAllZeroModalOpen, setIsResetAllZeroModalOpen] = useState(false);
-  const [resettingAllZero, setResettingAllZero] = useState(false);
 
   // Quick edit single phase
   const [editingPhase, setEditingPhase] = useState<MacroPhase | null>(null);
@@ -1470,248 +1463,54 @@ export function PeriodizationTab({
   };
 
   const [isSyncingFromSessions, setIsSyncingFromSessions] = useState(false);
+  const [autoRecoveryStatus, setAutoRecoveryStatus] = useState<string | null>(null);
 
-  // Re-sync / restore periodization and weekly dramaturgy from sessions
+  // Automatic background restoration & sync of periodization plans and week dramaturgy from sessions
+  const lastSyncSessionsHashRef = useRef<string>("");
+  const isAutoSyncingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    // Only run if user is authenticated, sessions are loaded, and not currently syncing or dirty
+    if (!user?.uid || sessions.length === 0 || isAutoSyncingRef.current || isDirtyRef.current) return;
+
+    // Fast fingerprint: session count, latest session timestamp, and plan count
+    const sessionsHash = `${sessions.length}_${sessions[0]?.updatedAt || sessions[0]?.createdAt || 0}_${plans.length}`;
+    if (lastSyncSessionsHashRef.current === sessionsHash) return;
+
+    const runAutoRecovery = async () => {
+      isAutoSyncingRef.current = true;
+      lastSyncSessionsHashRef.current = sessionsHash;
+      try {
+        const result = await autoRestoreAllTeamPeriodizationPlans(sessions, plans);
+        if (result.restoredTeamCount > 0 || result.updatedPlanCount > 0) {
+          const parts: string[] = [];
+          if (result.restoredTeamCount > 0) parts.push(`${result.restoredTeamCount} Plan/Pläne wiederhergestellt`);
+          if (result.updatedPlanCount > 0) parts.push(`${result.updatedPlanCount} aktualisiert`);
+          const statusMsg = `${parts.join(", ")} (${result.totalWeeksSynchronized} Kalenderwochen synchronisiert)`;
+          setAutoRecoveryStatus(statusMsg);
+          setTimeout(() => setAutoRecoveryStatus(null), 6000);
+        }
+      } catch (err) {
+        console.error("[Auto-Recovery] Fehler bei der automatischen Wiederherstellung der Periodisierungspläne:", err);
+      } finally {
+        isAutoSyncingRef.current = false;
+      }
+    };
+
+    runAutoRecovery();
+  }, [sessions, plans, user?.uid]);
+
+  // Backward-compatible function for manual or programmatic calls
   const handleSyncFromSessions = async () => {
-    const targetTeam = activePlan?.team || (selectedTeam !== "all" ? selectedTeam : null);
-    if (!targetTeam) {
-      alert("Bitte wähle zuerst oben eine Mannschaft aus, um deren Wochendramaturgie und Periodisierung aus der Einheitenplanung zu aktualisieren.");
-      return;
-    }
-
     try {
       setIsSyncingFromSessions(true);
-
-      const teamSessions = sessions.filter(s => {
-        const sTeam = (s.team || '').trim().toLowerCase();
-        const tTeam = targetTeam.trim().toLowerCase();
-        return sTeam === tTeam || sTeam.includes(tTeam) || tTeam.includes(sTeam);
-      });
-
-      if (teamSessions.length === 0) {
-        alert(`Keine Trainingseinheiten für die Mannschaft "${targetTeam}" in der Einheitenplanung gefunden.`);
-        return;
+      const result = await autoRestoreAllTeamPeriodizationPlans(sessions, plans);
+      if (result.restoredTeamCount > 0 || result.updatedPlanCount > 0) {
+        setAutoRecoveryStatus(`Wiederherstellung abgeschlossen: ${result.totalWeeksSynchronized} Kalenderwochen synchronisiert.`);
+        setTimeout(() => setAutoRecoveryStatus(null), 5000);
       }
-
-      // Group sessions by KW
-      const weeksMap: Record<number, { kw: number; weeklyGoal: string; sessions: TrainingSession[] }> = {};
-
-      teamSessions.forEach(s => {
-        let kw = s.periodizationLink?.calendarWeek ? Number(s.periodizationLink.calendarWeek) : null;
-        if (!kw && s.date) {
-          const d = new Date(s.date);
-          if (!isNaN(d.getTime())) {
-            const target = new Date(d.valueOf());
-            const dayNr = (d.getDay() + 6) % 7;
-            target.setDate(target.getDate() - dayNr + 3);
-            const firstThursday = target.valueOf();
-            target.setMonth(0, 1);
-            if (target.getDay() !== 4) target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
-            kw = 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000);
-          }
-        }
-        if (!kw) return;
-
-        if (!weeksMap[kw]) {
-          weeksMap[kw] = {
-            kw,
-            weeklyGoal: s.periodizationLink?.weeklyGoal || s.weeklyGoal || '',
-            sessions: []
-          };
-        }
-        if ((s.periodizationLink?.weeklyGoal || s.weeklyGoal) && !weeksMap[kw].weeklyGoal) {
-          weeksMap[kw].weeklyGoal = s.periodizationLink?.weeklyGoal || s.weeklyGoal;
-        }
-        weeksMap[kw].sessions.push(s);
-      });
-
-      const sortedKws = Object.keys(weeksMap).map(Number).sort((a, b) => a - b);
-      if (sortedKws.length === 0) {
-        alert("Für die vorhandenen Einheiten konnte keine Kalenderwoche ermittelt werden.");
-        return;
-      }
-
-      const existingPlan = activePlan && (activePlan.team?.trim().toLowerCase() === targetTeam.trim().toLowerCase())
-        ? activePlan
-        : plans.find(p => p.team?.trim().toLowerCase() === targetTeam.trim().toLowerCase());
-
-      const planId = existingPlan?.id || `plan-${targetTeam.replace(/[^a-zA-Z0-9_-]/g, "_")}-${Date.now()}`;
-      const mesoWeeks: MesoWeek[] = [];
-      const daysOfWeek = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-
-      let weekIdx = 1;
-      for (const kw of sortedKws) {
-        const kwData = weeksMap[kw];
-        const existingWeek = existingPlan?.weeks?.find(w => Number(w.calendarWeek) === kw || w.weekNumber === weekIdx);
-        const weekId = existingWeek?.id || kwData.sessions.find(s => s.periodizationLink?.weekId)?.periodizationLink?.weekId || `week-${kw}-${Date.now()}-${weekIdx}`;
-
-        // Generate the 7 days of this KW
-        const year = 2026;
-        const jan4 = new Date(year, 0, 4);
-        const jan4Day = (jan4.getDay() + 6) % 7;
-        const mondayWeek1 = new Date(jan4.getTime() - jan4Day * 86400000);
-        const targetMonday = new Date(mondayWeek1.getTime() + (kw - 1) * 7 * 86400000);
-
-        const fullDays: WeeklyTrainingDay[] = [];
-        for (let i = 0; i < 7; i++) {
-          const dayDate = new Date(targetMonday.getTime() + i * 86400000);
-          const dateStr = dayDate.toISOString().split('T')[0];
-          const dayName = daysOfWeek[i];
-
-          const matched = kwData.sessions.filter(s => s.date === dateStr || (s.periodizationLink && s.periodizationLink.dayName === dayName));
-          const primary = matched[0];
-          const existingDay = existingWeek?.trainingDays?.find(d => d.date === dateStr || d.dayName === dayName);
-          const dayId = primary?.periodizationLink?.dayId || existingDay?.id || `day-kw${kw}-${i}-${Math.random().toString(36).substring(2, 7)}`;
-          const allSessionIds = Array.from(new Set([...(existingDay?.sessionIds || []), ...matched.map(s => s.id)]));
-
-          if (primary) {
-            fullDays.push({
-              id: dayId,
-              dayName,
-              type: dayName === 'Sonntag' || primary.title?.toLowerCase().includes('spiel') ? 'match' : (dayName === 'Samstag' ? 'rest' : 'training'),
-              focus: primary.learningGoal || (primary as any).focus || primary.title || `${dayName} Training`,
-              learningGoal: primary.learningGoal || existingDay?.learningGoal || '',
-              dailyGoal: primary.learningGoal || existingDay?.dailyGoal || '',
-              gamePhase: primary.gamePhase || existingDay?.gamePhase || '',
-              principle: primary.principle || existingDay?.principle || '',
-              methodology: primary.methodology || existingDay?.methodology || '',
-              intensity: primary.intensity || existingDay?.intensity || 'Medium',
-              dayFunction: primary.dayFunction || existingDay?.dayFunction || '',
-              cognitiveLoad: primary.cognitiveLoad || existingDay?.cognitiveLoad || 'Mittel',
-              notes: primary.notes || (primary.title ? `Einheit: ${primary.title}` : (existingDay?.notes || '')),
-              date: dateStr,
-              sessionIds: allSessionIds,
-              pitch: primary.pitch || existingDay?.pitch || '',
-              playerCount: primary.playerCount || existingDay?.playerCount || '',
-              durationMinutes: primary.durationMinutes || existingDay?.durationMinutes || 90,
-              athletics: primary.athletics || existingDay?.athletics || '',
-              goalkeeper: primary.goalkeeper || existingDay?.goalkeeper || ''
-            });
-          } else if (existingDay) {
-            fullDays.push({ ...existingDay, id: dayId, date: dateStr, sessionIds: allSessionIds });
-          } else {
-            fullDays.push({
-              id: dayId,
-              dayName,
-              type: dayName === 'Sonntag' ? 'match' : (dayName === 'Samstag' ? 'rest' : 'training'),
-              focus: dayName === 'Sonntag' ? 'Wettkampf / Punktspiel' : (dayName === 'Samstag' ? 'Ruhetag' : `${dayName} Training`),
-              learningGoal: '',
-              dailyGoal: '',
-              gamePhase: dayName === 'Sonntag' ? 'Wettkampf' : '',
-              principle: '',
-              methodology: '',
-              intensity: dayName === 'Sonntag' ? 'High' : (dayName === 'Freitag' ? 'Low' : 'Medium'),
-              dayFunction: dayName === 'Montag' ? 'Regeneration' : (dayName === 'Dienstag' ? 'Entwickeln' : (dayName === 'Mittwoch' ? 'Aktivieren' : (dayName === 'Donnerstag' ? 'Belasten' : (dayName === 'Freitag' ? 'Abschlusstraining' : '')))),
-              cognitiveLoad: 'Mittel',
-              notes: '',
-              date: dateStr,
-              sessionIds: [],
-              pitch: '',
-              playerCount: '',
-              durationMinutes: 90,
-              athletics: '',
-              goalkeeper: ''
-            });
-          }
-        }
-
-        let weeklyGoal = kwData.weeklyGoal || existingWeek?.learningGoal || existingWeek?.tacticalFocus || '';
-        if (!weeklyGoal) {
-          const sWithGoal = kwData.sessions.find(s => s.learningGoal || s.title);
-          weeklyGoal = sWithGoal?.learningGoal || sWithGoal?.title || `Schwerpunkt KW ${kw}`;
-        }
-
-        const firstDate = fullDays[0].date;
-        const lastDate = fullDays[6].date;
-        const dateRange = `${firstDate.substring(8, 10)}.${firstDate.substring(5, 7)}. - ${lastDate.substring(8, 10)}.${lastDate.substring(5, 7)}.2026`;
-        const mainGamePhase = kwData.sessions.find(s => s.gamePhase)?.gamePhase || existingWeek?.gamePhase || 'Ballbesitz / Spielaufbau';
-        const mainPrinciple = kwData.sessions.find(s => s.principle)?.principle || existingWeek?.principle || '';
-
-        mesoWeeks.push({
-          id: weekId,
-          weekNumber: weekIdx,
-          calendarWeek: kw,
-          phaseId: 'ph1',
-          tacticalFocus: weeklyGoal,
-          technicalFocus: mainPrinciple || 'Technisch-taktische Grundformen',
-          learningGoal: weeklyGoal,
-          gamePhase: mainGamePhase,
-          principle: mainPrinciple,
-          methodology: 'Spielformen & Schwerpunkttraining',
-          physicalLoad: 'Medium',
-          notes: `Aus Einheitenplanung synchronisiert (KW ${kw})`,
-          dateRange,
-          clubName: existingWeek?.clubName || 'NLZ EMSLAND / SV MEPPEN',
-          headCoach: existingWeek?.headCoach || '',
-          motto: existingWeek?.motto || 'WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER.',
-          exerciseIds: existingWeek?.exerciseIds || [],
-          sessionIds: Array.from(new Set([...(existingWeek?.sessionIds || []), ...kwData.sessions.map(s => s.id)])),
-          trainingDays: fullDays,
-          weeklyGoalDetails: {
-            goalDescription: weeklyGoal,
-            gamePhase: mainGamePhase,
-            principles: mainPrinciple ? [mainPrinciple] : []
-          }
-        });
-
-        weekIdx++;
-      }
-
-      const updatedPlan: PeriodizationPlan = {
-        id: planId,
-        title: existingPlan?.title || `Periodisierung ${targetTeam}`,
-        team: targetTeam,
-        startDate: mesoWeeks[0]?.trainingDays?.[0]?.date || existingPlan?.startDate || '2026-08-01',
-        endDate: mesoWeeks[mesoWeeks.length - 1]?.trainingDays?.[6]?.date || existingPlan?.endDate || '2026-10-31',
-        description: existingPlan?.description || `Wochendramaturgie und Periodisierungsplan für ${targetTeam}, synchronisiert mit der Einheitenplanung.`,
-        phases: existingPlan?.phases?.length ? existingPlan.phases : [
-          {
-            id: 'ph1',
-            name: 'Hauptrunde / Meisterschaftsphase',
-            tacticalTheme: `${targetTeam} Periodisierungsverlauf`,
-            startWeek: 1,
-            endWeek: mesoWeeks.length,
-            goals: 'Fortlaufende Wochendramaturgie und Periodisierung',
-            color: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500/30 text-emerald-600 bg-emerald-50/50 hover:bg-emerald-50'
-          }
-        ],
-        weeks: mesoWeeks,
-        createdAt: existingPlan?.createdAt || Date.now(),
-        updatedAt: Date.now(),
-        createdBy: existingPlan?.createdBy || user?.uid || 'user',
-        lastEditedBy: user?.uid || 'user',
-        lastEditedByName: user?.displayName || user?.email || 'Trainer'
-      };
-
-      await savePeriodizationPlan(updatedPlan);
-      setActivePlan(updatedPlan);
-      setIsDirty(false);
-
-      // Also ensure session periodizationLinks are updated
-      for (const w of mesoWeeks) {
-        for (const d of w.trainingDays) {
-          if (d.sessionIds && d.sessionIds.length > 0) {
-            for (const sId of d.sessionIds) {
-              await updateSession(sId, {
-                periodizationLink: {
-                  planId: updatedPlan.id,
-                  weekId: w.id,
-                  dayId: d.id,
-                  weekNumber: w.weekNumber,
-                  calendarWeek: String(w.calendarWeek),
-                  dayName: d.dayName,
-                  weeklyGoal: w.learningGoal || w.tacticalFocus
-                }
-              }).catch(() => {});
-            }
-          }
-        }
-      }
-
-      alert(`Wochendramaturgie und Periodisierung für ${targetTeam} erfolgreich aus ${teamSessions.length} Trainingseinheiten aktualisiert!`);
     } catch (err: any) {
       console.error("Fehler beim Synchronisieren aus Einheiten:", err);
-      alert("Fehler beim Synchronisieren: " + (err.message || "Unbekannter Fehler"));
     } finally {
       setIsSyncingFromSessions(false);
     }
@@ -1719,60 +1518,14 @@ export function PeriodizationTab({
 
   const handleCreateDefaultPlanForTeam = handleStartTeamPeriodization;
 
-  // Delete plan
-  const handleDeletePlan = (planId: string) => {
-    setPlanToDeleteId(planId);
-    setIsDeletePlanModalOpen(true);
-  };
-
-  const confirmDeletePlan = async () => {
-    if (!planToDeleteId) return;
-    try {
-      await deletePeriodizationPlan(planToDeleteId);
-      if (activePlan?.id === planToDeleteId) {
-        const updated = plans.filter(p => p.id !== planToDeleteId);
-        setActivePlan(updated[0] || null);
-      }
-      setIsDeletePlanModalOpen(false);
-      setPlanToDeleteId(null);
-    } catch (err: any) {
-      console.error("Error deleting plan:", err);
-      alert("Fehler beim Löschen des Plans: " + (err.message || "Fehler beim Löschen"));
-    }
-  };
-
-  // Reset all plans to 0 (so all teams start fresh without periodization)
-  const handleResetAllZero = () => {
-    setIsResetAllZeroModalOpen(true);
-  };
-
-  const confirmResetAllZero = async () => {
-    try {
-      setResettingAllZero(true);
-      await deleteAllPeriodizationPlansAsync();
-      setActivePlan(null);
-      setIsDirty(false);
-      setIsResetAllZeroModalOpen(false);
-    } catch (e: any) {
-      console.error("Error resetting all periodization plans to 0:", e);
-      alert("Fehler beim Zurücksetzen: " + (e.message || "Unbekannter Fehler"));
-    } finally {
-      setResettingAllZero(false);
-    }
-  };
-
-  // Reset to original presets
+  // Load original presets as additional templates (without deleting any existing plans)
   const handleResetPresets = () => {
     setIsResetPresetsModalOpen(true);
   };
 
   const confirmResetPresets = async () => {
     try {
-      // Clear all current plans
-      for (const p of plans) {
-        await deletePeriodizationPlan(p.id);
-      }
-      // Save the brand new presets clean
+      // Save the brand new presets clean without deleting any existing plans
       for (const preset of PLAN_PRESETS) {
         const freshId = `preset-${preset.id.replace('preset-', '')}-${Date.now()}`;
         await savePeriodizationPlan({
@@ -1785,7 +1538,7 @@ export function PeriodizationTab({
       setIsDirty(false);
       setIsResetPresetsModalOpen(false);
     } catch (e) {
-      console.error("Error resetting periodization plans:", e);
+      console.error("Error loading periodization presets:", e);
     }
   };
 
@@ -2393,20 +2146,6 @@ export function PeriodizationTab({
             Musterpläne laden
           </Button>
 
-          {/* Reset all plans to 0 button */}
-          {plans.length > 0 && (
-            <Button
-              onClick={handleResetAllZero}
-              variant="outline"
-              size="sm"
-              className="border-red-200 bg-red-50/60 hover:bg-red-100 text-red-700 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
-              title="Alle Periodisierungspläne auf 0 setzen"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-red-500" />
-              Pläne auf 0 setzen
-            </Button>
-          )}
-
           {activePlan ? (
             <Button
               onClick={handleAddWeek}
@@ -2429,6 +2168,22 @@ export function PeriodizationTab({
           ) : null}
         </div>
       </div>
+
+      {autoRecoveryStatus && (
+        <div className="print:hidden bg-emerald-50 border border-emerald-300 rounded-2xl p-3 flex items-center justify-between gap-3 text-xs text-emerald-900 font-bold shadow-xs animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Wochendramaturgie & Periodisierung synchronisiert: {autoRecoveryStatus}</span>
+          </div>
+          <button 
+            type="button" 
+            onClick={() => setAutoRecoveryStatus(null)}
+            className="text-emerald-700 hover:text-emerald-950 p-1 rounded-lg cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Sync Status Banner */}
       <div className="print:hidden bg-gradient-to-r from-emerald-50 to-teal-100/50 border border-emerald-100 rounded-3xl p-4 flex items-start gap-4 shadow-sm shadow-emerald-50/10">
@@ -2500,15 +2255,6 @@ export function PeriodizationTab({
               >
                 <Link2 className="w-4 h-4" />
                 {sharing ? "Generiere Link..." : "Plan per Link teilen"}
-              </Button>
-
-              <Button
-                onClick={() => handleDeletePlan(activePlan.id)}
-                variant="ghost"
-                className="text-red-500 hover:bg-red-50 hover:text-red-400 font-bold rounded-xl gap-1.5 cursor-pointer text-xs h-9 px-3"
-              >
-                <Trash2 className="w-4 h-4" />
-                Plan löschen
               </Button>
             </div>
           </div>
@@ -2799,9 +2545,8 @@ export function PeriodizationTab({
                         const trainingCount = days.filter(d => d.type === "training" || !d.type).length;
                         const matchCount = days.filter(d => d.type === "match").length;
 
-                        // Compute estimated calendar week (KW) for this entire week from the Monday date
-                        const weekMondayDate = getCalculatedDateForDay(activePlan.startDate, week.weekNumber, "Montag");
-                        const weekIsoWeek = getISOWeekNumber(weekMondayDate);
+                        // Compute effective calendar week (KW) for this week based on actual day dates or calendarWeek
+                        const weekKw = getEffectiveWeekKw(week, activePlan.startDate);
 
                         const filteredDays = days;
 
@@ -2817,7 +2562,7 @@ export function PeriodizationTab({
                                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                                       <span className="bg-emerald-700 text-white font-mono font-black text-xs px-2.5 py-1 rounded-xl shadow-xs flex items-center gap-1.5">
                                         <Calendar className="w-3.5 h-3.5" />
-                                        KW {weekIsoWeek || week.calendarWeek || week.weekNumber}
+                                        KW {weekKw}
                                       </span>
                                       {matchedPhase && (
                                         <Badge variant="outline" className={`${matchedPhase.color || 'bg-purple-50 text-purple-700 border-purple-200'} font-bold text-xs px-2.5 py-0.5 rounded-lg`}>
@@ -2884,9 +2629,25 @@ export function PeriodizationTab({
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-200">
                                       {/* 1. Wochen-Lernziel */}
                                       <div className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
-                                        <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1 mb-1">
-                                          🎯 Wochen-Lernziel
-                                        </span>
+                                        <div className="flex items-center justify-between gap-1 mb-1">
+                                          <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1">
+                                            🎯 Wochen-Lernziel
+                                          </span>
+                                          {isSuperuser && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setGoalAssistantTargetWeek(week);
+                                                setIsGoalAssistantOpen(true);
+                                              }}
+                                              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-950 bg-linear-to-r from-amber-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 border border-amber-300 rounded shadow-2xs cursor-pointer transition-colors"
+                                              title="KI-Formulierungshilfe für dieses Wochenziel (Superuser)"
+                                            >
+                                              <Sparkles className="w-2.5 h-2.5 text-amber-600 animate-pulse" />
+                                              <span>KI-Ziel</span>
+                                            </button>
+                                          )}
+                                        </div>
                                         <AutoResizeInput
                                           value={week.learningGoal || ""}
                                           onChange={(e) => handleUpdateWeek(week.id, { learningGoal: e.target.value })}
@@ -3691,51 +3452,18 @@ export function PeriodizationTab({
         </Card>
       )}
 
-      {/* DELETE PLAN DIALOG MODAL */}
-      <Dialog open={isDeletePlanModalOpen} onOpenChange={setIsDeletePlanModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Trash2 className="text-red-500 w-5 h-5 shrink-0" />
-              Plan wirklich löschen?
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Bist du sicher, dass du diesen Periodisierungsplan endgültig löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
-            </p>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsDeletePlanModalOpen(false)}
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                onClick={confirmDeletePlan}
-                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                Endgültig löschen
-              </Button>
-            </DialogFooter>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* RESET PRESETS DIALOG MODAL */}
+      {/* PRESETS IMPORT DIALOG MODAL */}
       <Dialog open={isResetPresetsModalOpen} onOpenChange={setIsResetPresetsModalOpen}>
         <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
               <Sparkles className="text-amber-500 w-5 h-5 shrink-0" />
-              Pläne auf Werkseinstellungen zurücksetzen?
+              Musterpläne als Vorlagen laden?
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-1 text-left">
             <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Möchtest du alle Pläne auf die Werkseinstellungen (Umschalt- & Positionsspiel-Presets) zurücksetzen? Eigene Änderungen gehen dabei verloren.
+              Möchtest du die Muster-Vorlagen (Umschalt- & Positionsspiel-Pläne) als Vorlagen laden? Deine bestehenden Pläne bleiben dabei vollständig erhalten.
             </p>
 
             <DialogFooter className="pt-2 gap-2 flex justify-end">
@@ -3750,45 +3478,7 @@ export function PeriodizationTab({
                 onClick={confirmResetPresets}
                 className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
               >
-                Zurücksetzen
-              </Button>
-            </DialogFooter>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* RESET ALL PLANS TO ZERO DIALOG MODAL */}
-      <Dialog open={isResetAllZeroModalOpen} onOpenChange={setIsResetAllZeroModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <RotateCcw className="text-red-500 w-5 h-5 shrink-0" />
-              Alle Periodisierungspläne auf 0 setzen?
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Möchtest du wirklich alle bestehenden Periodisierungspläne unwiderruflich aus der Datenbank löschen, sodass <strong>alle Mannschaften komplett ohne Periodisierung ("auf 0")</strong> starten?
-            </p>
-            <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-2xl border border-amber-200 font-medium">
-              Jeder Trainer/Admin kann anschließend für sein Team ganz frisch ab der gewünschten Kalenderwoche eine neue Periodisierung starten.
-            </p>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsResetAllZeroModalOpen(false)}
-                variant="outline"
-                disabled={resettingAllZero}
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                onClick={confirmResetAllZero}
-                disabled={resettingAllZero}
-                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                {resettingAllZero ? "Wird gelöscht..." : "Jetzt alle Pläne auf 0 setzen"}
+                Musterpläne laden
               </Button>
             </DialogFooter>
           </div>
@@ -4760,8 +4450,7 @@ export function PeriodizationTab({
                   className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                 >
                   {activePlan.weeks.map(w => {
-                    const monDate = getCalculatedDateForDay(activePlan.startDate, w.weekNumber, "Montag");
-                    const kw = getISOWeekNumber(monDate) || w.calendarWeek || w.weekNumber;
+                    const kw = getEffectiveWeekKw(w, activePlan.startDate);
                     return (
                       <option key={w.id} value={w.id}>
                         KW {kw}: {w.learningGoal || w.tacticalFocus || "Kein Fokus"}
@@ -5064,6 +4753,30 @@ export function PeriodizationTab({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Superuser KI-Formulierungshilfe Modal */}
+      {isSuperuser && (
+        <GoalFormulationAssistantModal
+          isOpen={isGoalAssistantOpen}
+          onClose={() => {
+            setIsGoalAssistantOpen(false);
+            setGoalAssistantTargetWeek(null);
+          }}
+          type="weekly"
+          initialGoal={goalAssistantTargetWeek?.learningGoal || goalAssistantTargetWeek?.tacticalFocus || ""}
+          gamePhase={goalAssistantTargetWeek?.gamePhase || ""}
+          principle={goalAssistantTargetWeek?.principle || ""}
+          ageGroup={activePlan?.team ? `${activePlan.team} NLZ` : "U15–U17 (Leistungsbereich / NLZ)"}
+          onApplyGoal={(formattedGoal) => {
+            if (goalAssistantTargetWeek) {
+              handleUpdateWeek(goalAssistantTargetWeek.id, {
+                learningGoal: formattedGoal,
+                tacticalFocus: formattedGoal
+              });
+            }
+          }}
+        />
+      )}
 
     </div>
   );

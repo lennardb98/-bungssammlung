@@ -4,7 +4,7 @@
  */
 
 import { Exercise, TrainingSession } from "@/types";
-import { getCategoryDurations, getCategoryLabel } from "./sessionUtils";
+import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument } from "./sessionUtils";
 
 // Unicode-safe Base64 encoding/decoding helper
 export function safeBtoa(str: string): string {
@@ -465,6 +465,15 @@ export function generateExerciseHtml(exercise: Exercise): string {
       </div>
     </div>
 
+    ${exercise.organization ? `
+    <div class="card-section">
+      <h3 class="section-title">
+        <span style="background: #e8f0fe; color: #1a73e8; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.75rem; font-weight: bold;">📦</span>
+        Organisation
+      </h3>
+      <div class="text-block">${exercise.organization}</div>
+    </div>` : ''}
+
     ${exercise.procedure ? `
     <div class="card-section">
       <h3 class="section-title">
@@ -524,12 +533,24 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
 
         item.forEach((splitId) => {
           if (splitId.startsWith('text:')) {
-            const textVal = splitId.substring(5);
+            const textVal = parseFreetextExercise(splitId).title;
+            const sketchOrPdf = session.exerciseSketches?.[splitId];
             exercisesCardsHtml += `
               <div class="card-section" style="margin-bottom: 0;">
                 <div class="field-tag">${session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} • ` : ''}Freitext Notiz (Gruppe)</div>
                 <h4 style="font-size: 1.15rem; font-weight: 700; color: #1e3a8a; margin-top: 0.25rem;">📝 ${textVal}</h4>
-                ${session.exerciseSketches?.[splitId] ? `<div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.35rem; margin-top: 0.75rem;"><img src="${session.exerciseSketches[splitId]}" style="max-height: 150px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;"></div>` : ''}
+                ${sketchOrPdf ? (
+                  isPdfDocument(sketchOrPdf) ? `
+                    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.75rem; margin-top: 0.75rem; text-align: center;">
+                      <div style="font-weight: bold; color: #1e40af; font-size: 0.85rem; margin-bottom: 0.5rem;">📄 Angehängtes PDF-Dokument</div>
+                      <a href="${sketchOrPdf}" download="${textVal || 'dokument'}.pdf" style="display: inline-block; background: #2563eb; color: #ffffff; padding: 0.35rem 0.75rem; border-radius: 0.25rem; text-decoration: none; font-size: 0.75rem; font-weight: bold;">PDF herunterladen</a>
+                    </div>
+                  ` : `
+                    <div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.35rem; margin-top: 0.75rem;">
+                      <img src="${sketchOrPdf}" style="max-height: 150px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
+                    </div>
+                  `
+                ) : ''}
                 ${session.exerciseDurations?.[splitId] ? `<p style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[splitId]} Min.</p>` : ''}
                 ${session.exerciseNotes?.[splitId] ? `<div style="background: #f8fafc; padding: 0.75rem; border-radius: 0.5rem; border-left: 3px solid #3b82f6; font-size: 0.85rem; margin-top: 0.75rem; font-style: italic;">${session.exerciseNotes[splitId]}</div>` : ''}
               </div>
@@ -580,12 +601,24 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
       } else {
         // Single Item
         if (item.startsWith('text:')) {
-          const textVal = item.substring(5);
+          const textVal = parseFreetextExercise(item).title;
+          const sketchOrPdf = session.exerciseSketches?.[item];
           exercisesCardsHtml += `
             <div class="card-section" style="margin-top: 2rem;">
               <div class="field-tag">${index + 1}. Element - ${session.exerciseCategories?.[item] ? `${getCategoryLabel(session.exerciseCategories[item])} • ` : ''}Freitext / Handnotiz</div>
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #1e3a8a; margin-top: 0.5rem;">📝 ${textVal}</h3>
-              ${session.exerciseSketches?.[item] ? `<div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.75rem;"><img src="${session.exerciseSketches[item]}" style="max-height: 220px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;"></div>` : ''}
+              ${sketchOrPdf ? (
+                isPdfDocument(sketchOrPdf) ? `
+                  <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.85rem; margin-top: 0.75rem; text-align: center;">
+                    <div style="font-weight: bold; color: #1e40af; font-size: 0.9rem; margin-bottom: 0.5rem;">📄 Angehängtes PDF-Dokument</div>
+                    <a href="${sketchOrPdf}" download="${textVal || 'dokument'}.pdf" style="display: inline-block; background: #2563eb; color: #ffffff; padding: 0.4rem 0.85rem; border-radius: 0.25rem; text-decoration: none; font-size: 0.8rem; font-weight: bold;">PDF herunterladen</a>
+                  </div>
+                ` : `
+                  <div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.75rem;">
+                    <img src="${sketchOrPdf}" style="max-height: 220px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
+                  </div>
+                `
+              ) : ''}
               ${session.exerciseDurations?.[item] ? `<p style="font-size: 0.8rem; color: var(--text-muted); font-weight: bold; margin-top: 0.5rem;">⏱ Dauer: ${session.exerciseDurations[item]} Min.</p>` : ''}
               ${session.exerciseNotes?.[item] ? `<div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #3b82f6; font-size: 0.9rem; margin-top: 1rem; font-style: italic;">${session.exerciseNotes[item]}</div>` : ''}
             </div>

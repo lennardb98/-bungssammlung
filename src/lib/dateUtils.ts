@@ -55,15 +55,20 @@ export function getISOWeekNumber(dateStr?: string | null): number | null {
   const parsed = parseDateParts(dateStr);
   if (!parsed) return null;
   
-  // Set to UTC noon to avoid daylight saving shifts
+  // Set target to Thursday of the current week at 12:00:00 UTC (ISO-8601: Thursday determines the year & week)
   const target = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day, 12, 0, 0));
   if (isNaN(target.getTime())) return null;
 
-  // ISO-8601: Thursday in current week determines the week number
-  const dayNum = target.getUTCDay() || 7;
+  const dayNum = target.getUTCDay() || 7; // Monday = 1, ..., Sunday = 7
   target.setUTCDate(target.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil((((target.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+
+  // First Thursday of the year is always in the week containing Jan 4th
+  const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4, 12, 0, 0));
+  const firstDayNum = firstThursday.getUTCDay() || 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() + 4 - firstDayNum);
+
+  // Exact difference in weeks between Thursdays (always an exact multiple of 7 days / 604,800,000 ms)
+  const weekNo = 1 + Math.round((target.getTime() - firstThursday.getTime()) / 604800000);
   return weekNo;
 }
 
@@ -265,3 +270,44 @@ export function isSessionMatchingDay(
 
   return false;
 }
+
+/**
+ * Returns the true effective ISO Calendar Week (KW) for a MesoWeek.
+ * Checks ground truth in order of reliability:
+ * 1. Actual date from training days (e.g. date: "2026-10-20" -> KW 43)
+ * 2. Explicit calendarWeek field on the week (e.g. 43)
+ * 3. Fallback: planStartDate + (weekNumber - 1) * 7 days
+ */
+export function getEffectiveWeekKw(
+  week: { calendarWeek?: number | string; weekNumber?: number; trainingDays?: WeeklyTrainingDay[] } | null | undefined,
+  planStartDate?: string | null
+): number {
+  if (!week) return 1;
+
+  // 1. Direct date on training days (ground truth)
+  const daysWithDate = (week.trainingDays || []).filter(d => Boolean(d.date));
+  if (daysWithDate.length > 0) {
+    const mondayDay = daysWithDate.find(d => d.dayName?.toLowerCase().startsWith("mo"));
+    const firstDate = mondayDay?.date || daysWithDate[0].date;
+    const kwFromDate = getISOWeekNumber(firstDate);
+    if (kwFromDate) return kwFromDate;
+  }
+
+  // 2. Explicit calendarWeek property on week
+  if (week.calendarWeek !== undefined && week.calendarWeek !== null && week.calendarWeek !== "") {
+    const kwNum = typeof week.calendarWeek === "number" ? week.calendarWeek : parseInt(String(week.calendarWeek), 10);
+    if (!isNaN(kwNum) && kwNum >= 1 && kwNum <= 53) {
+      return kwNum;
+    }
+  }
+
+  // 3. Fallback to planStartDate + weekNumber
+  if (planStartDate && week.weekNumber) {
+    const mondayDate = getCalculatedDateForDay(planStartDate, week.weekNumber, "Montag");
+    const kwFromStart = getISOWeekNumber(mondayDate);
+    if (kwFromStart) return kwFromStart;
+  }
+
+  return week.weekNumber || 1;
+}
+

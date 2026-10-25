@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Exercise } from '@/types';
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from '../lib/shareUtils';
-import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check, Plus } from 'lucide-react';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Share2, Check, Plus, Boxes } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExerciseRatings } from './ExerciseRatings';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
@@ -162,6 +162,16 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
 
               {/* Text Sections */}
               <div className="space-y-6 pb-6 print:space-y-4 print:pb-0">
+                {exercise.organization && (
+                  <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
+                    <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2 print:text-sm">
+                      <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs print:bg-blue-50"><Boxes className="w-4 h-4" /></div>
+                      Organisation
+                    </h3>
+                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.organization}</p>
+                  </div>
+                )}
+
                 {exercise.procedure && (
                   <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid">
                     <h3 className="font-bold text-slate-900 mb-2 flex items-center gap-2 print:text-sm">

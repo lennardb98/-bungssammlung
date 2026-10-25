@@ -3,7 +3,7 @@ import { getExerciseByIdAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer, Share2, Check, ArrowLeft } from 'lucide-react';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer, Share2, Check, ArrowLeft, Boxes } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
@@ -280,6 +280,16 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
 
             {/* Text Sections */}
             <div className="space-y-6 pb-6 print:space-y-4 print:pb-0 shared-exercise-text-sections">
+              {exercise.organization && (
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid shared-exercise-text-box">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
+                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs print:bg-blue-50"><Boxes className="w-4 h-4" /></div>
+                    Organisation
+                  </h3>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.organization}</p>
+                </div>
+              )}
+
               {exercise.procedure && (
                 <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid shared-exercise-text-box">
                   <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">

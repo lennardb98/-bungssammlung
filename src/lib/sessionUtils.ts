@@ -106,3 +106,76 @@ export function getCategoryLabel(cat?: string): string {
     default: return "";
   }
 }
+
+/**
+ * Checks whether an exercise item ID represents a freetext exercise.
+ */
+export function isFreetextExercise(id: unknown): id is string {
+  return typeof id === "string" && id.startsWith("text:");
+}
+
+/**
+ * Creates a unique identifier for a new freetext exercise so multiple freetext
+ * entries in a single training session will NEVER collide or share sketches.
+ */
+export function createNewFreetextId(title: string = ""): string {
+  const uid = `ft_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+  return `text:${uid}:${title}`;
+}
+
+/**
+ * Parses a freetext exercise ID to extract its display title and instance identity.
+ * Supports both modern isolated format (`text:ft_<uid>:<title>`) and legacy format (`text:<title>`).
+ */
+export function parseFreetextExercise(id: string): {
+  isFreetext: boolean;
+  uniqueKey: string;
+  title: string;
+  isLegacy: boolean;
+} {
+  if (typeof id !== "string" || !id.startsWith("text:")) {
+    return { isFreetext: false, uniqueKey: id, title: "", isLegacy: false };
+  }
+
+  const match = id.match(/^text:(ft_[^:]+):(.*)$/);
+  if (match) {
+    return {
+      isFreetext: true,
+      uniqueKey: id,
+      title: match[2],
+      isLegacy: false,
+    };
+  }
+
+  // Legacy format: text:<title>
+  return {
+    isFreetext: true,
+    uniqueKey: id,
+    title: id.substring(5),
+    isLegacy: true,
+  };
+}
+
+/**
+ * Updates the title of a freetext exercise without breaking its unique instance identity.
+ */
+export function updateFreetextTitle(id: string, newTitle: string): string {
+  if (typeof id !== "string" || !id.startsWith("text:")) {
+    return id;
+  }
+  const match = id.match(/^text:(ft_[^:]+):(.*)$/);
+  if (match) {
+    return `text:${match[1]}:${newTitle}`;
+  }
+  // Legacy format remains legacy as requested ("Bestehende unverändert lassen")
+  return `text:${newTitle}`;
+}
+
+/**
+ * Checks if a given sketch/document string is a PDF data URL or PDF file URL.
+ */
+export function isPdfDocument(url?: string | null): boolean {
+  if (!url || typeof url !== "string") return false;
+  return url.startsWith("data:application/pdf") || url.toLowerCase().includes(".pdf");
+}
+
