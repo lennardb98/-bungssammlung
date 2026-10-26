@@ -12,7 +12,7 @@ import { PrincipleSelect } from "./PrincipleSelect";
 import { GAME_PHASES_DATA, MAIN_GAME_PHASES, getAllGamePhaseOptions, parseGamePhase, getPhaseItems } from "../lib/gamePhases";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
-import { autoRestoreAllTeamPeriodizationPlans } from "../lib/periodizationRecovery";
+import { autoRestoreAllTeamPeriodizationPlans, consolidateAllTeamPlansAsync, calculateNextWeekBoundaries } from "../lib/periodizationRecovery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,7 @@ import {
   Info,
   Sparkles,
   Link2,
+  Share2,
   Check,
   Search,
   BookOpen,
@@ -74,6 +75,7 @@ import {
   getMatchDayOffset,
   isSessionMatchingDay,
   getEffectiveWeekKw,
+  getCanonicalPlanIdForTeam,
   GERMAN_WEEKDAYS,
   GERMAN_WEEKDAY_NAMES as WEEKDAY_NAMES
 } from "../lib/dateUtils";
@@ -830,14 +832,12 @@ export function PeriodizationTab({
     const lastPhase = activePlan.phases[activePlan.phases.length - 1] || activePlan.phases[0];
     const currentTemplate = activePlan.defaultWeeklyTemplate || DEFAULT_WEEKLY_TEMPLATE;
 
-    const monDate = getCalculatedDateForDay(activePlan.startDate, newWeekNumber, "Montag");
-    const weekKW = getISOWeekNumber(monDate);
+    // Consecutively calculate next calendar week boundaries following the chronologically last week in the plan
+    const nextBoundaries = calculateNextWeekBoundaries(activePlan);
 
-    // Always instantiate training days strictly fresh from the standard template
-    const templateDays = createTemplateDays(currentTemplate).map((td) => {
-      const calculatedDayDate = activePlan.startDate
-        ? getCalculatedDateForDay(activePlan.startDate, newWeekNumber, td.dayName)
-        : undefined;
+    // Always instantiate training days strictly fresh from the standard template with exact consecutive dates
+    const templateDays = createTemplateDays(currentTemplate).map((td, i) => {
+      const calculatedDayDate = nextBoundaries.daysIso[i];
       return {
         ...td,
         date: calculatedDayDate || td.date,
@@ -846,11 +846,12 @@ export function PeriodizationTab({
     });
 
     const newWeek: MesoWeek = {
-      id: `week-${Date.now()}-${newWeekNumber}`,
+      id: `week-${nextBoundaries.isoYear}-KW${nextBoundaries.calendarWeek}-${(activePlan.team || "team").toLowerCase().replace(/[^a-z0-9]/g, "-")}-${Date.now()}`,
       weekNumber: newWeekNumber,
       phaseId: lastPhase?.id || "ph1",
-      calendarWeek: weekKW ? String(weekKW) : String(newWeekNumber),
-      learningGoal: weekKW ? `KW ${weekKW}` : `Woche ${newWeekNumber}`,
+      calendarWeek: nextBoundaries.calendarWeek,
+      dateRange: nextBoundaries.dateRangeFormatted,
+      learningGoal: `KW ${nextBoundaries.calendarWeek}`,
       gamePhase: "",
       principle: "",
       methodology: "",
@@ -861,7 +862,11 @@ export function PeriodizationTab({
       notes: "",
       exerciseIds: [],
       sessionIds: [],
-      trainingDays: templateDays
+      trainingDays: templateDays,
+      weeklyGoalDetails: {
+        goalDescription: `KW ${nextBoundaries.calendarWeek}`,
+        principles: []
+      }
     };
 
     const updatedPhases = activePlan.phases.map((p, idx) => {
@@ -872,13 +877,13 @@ export function PeriodizationTab({
     });
 
     const updatedWeeks = [...activePlan.weeks, newWeek];
-    const calculatedEndDate = getCalculatedDateForDay(activePlan.startDate, updatedWeeks.length, "Sonntag") || activePlan.endDate;
+    const newEndDate = nextBoundaries.sundayIso || activePlan.endDate;
 
     setActivePlan({
       ...activePlan,
       phases: updatedPhases,
       weeks: updatedWeeks,
-      endDate: calculatedEndDate
+      endDate: newEndDate > (activePlan.endDate || "") ? newEndDate : activePlan.endDate
     });
     setCockpitWeekId(newWeek.id);
     setIsDirty(true);
@@ -890,23 +895,39 @@ export function PeriodizationTab({
     if (!weekToDup) return;
 
     const newWeekNumber = activePlan.weeks.length + 1;
-    const newDays: WeeklyTrainingDay[] = (weekToDup.trainingDays || []).map(d => ({
+    const nextBoundaries = calculateNextWeekBoundaries(activePlan);
+
+    const newDays: WeeklyTrainingDay[] = (weekToDup.trainingDays || []).map((d, i) => ({
       ...d,
       id: `day-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       sessionIds: [],
-      date: undefined
+      date: nextBoundaries.daysIso[i] || undefined
     }));
 
     const newWeek: MesoWeek = {
       ...weekToDup,
-      id: `week-${Date.now()}-${newWeekNumber}`,
+      id: `week-${nextBoundaries.isoYear}-KW${nextBoundaries.calendarWeek}-${(activePlan.team || "team").toLowerCase().replace(/[^a-z0-9]/g, "-")}-${Date.now()}`,
       weekNumber: newWeekNumber,
+      calendarWeek: nextBoundaries.calendarWeek,
+      dateRange: nextBoundaries.dateRangeFormatted,
       trainingDays: newDays
     };
 
+    const updatedPhases = activePlan.phases.map((p, idx) => {
+      if (idx === activePlan.phases.length - 1) {
+        return { ...p, endWeek: Math.max(p.endWeek, newWeekNumber) };
+      }
+      return p;
+    });
+
+    const updatedWeeks = [...activePlan.weeks, newWeek];
+    const newEndDate = nextBoundaries.sundayIso || activePlan.endDate;
+
     setActivePlan({
       ...activePlan,
-      weeks: [...activePlan.weeks, newWeek]
+      phases: updatedPhases,
+      weeks: updatedWeeks,
+      endDate: newEndDate > (activePlan.endDate || "") ? newEndDate : activePlan.endDate
     });
     setIsDirty(true);
   };
@@ -1439,7 +1460,7 @@ export function PeriodizationTab({
     };
 
     const newPlan: PeriodizationPlan = {
-      id: `plan-${teamName.replace(/[^a-zA-Z0-9_-]/g, "_")}-${Date.now()}`,
+      id: getCanonicalPlanIdForTeam(teamName),
       title: `Periodisierung ${teamName}`,
       team: teamName,
       startDate,
@@ -1604,17 +1625,31 @@ export function PeriodizationTab({
 
     // Create any new weeks needed
     for (let w = updatedWeeks.length + 1; w <= endWeek; w++) {
+      const tempPlan: PeriodizationPlan = { ...activePlan, weeks: updatedWeeks };
+      const nextBoundaries = calculateNextWeekBoundaries(tempPlan);
+      const templateDays = createTemplateDays(currentTemplate).map((td, i) => ({
+        ...td,
+        date: nextBoundaries.daysIso[i] || td.date,
+        sessionIds: []
+      }));
       updatedWeeks.push({
-        id: `week-${Date.now()}-${w}`,
+        id: `week-${nextBoundaries.isoYear}-KW${nextBoundaries.calendarWeek}-${(activePlan.team || "team").toLowerCase().replace(/[^a-z0-9]/g, "-")}-${Date.now()}-${w}`,
         weekNumber: w,
         phaseId: newPhase.id,
+        calendarWeek: nextBoundaries.calendarWeek,
+        dateRange: nextBoundaries.dateRangeFormatted,
+        learningGoal: `KW ${nextBoundaries.calendarWeek}`,
         tacticalFocus: `${newPhase.tacticalTheme} (Fokus W${w})`,
         technicalFocus: "Technischen Schwerpunkt eintragen...",
         physicalLoad: "Medium",
         notes: "",
         exerciseIds: [],
         sessionIds: [],
-        trainingDays: createTemplateDays(currentTemplate)
+        trainingDays: templateDays,
+        weeklyGoalDetails: {
+          goalDescription: `KW ${nextBoundaries.calendarWeek}`,
+          principles: []
+        }
       });
     }
 
@@ -1626,7 +1661,8 @@ export function PeriodizationTab({
       };
     });
 
-    const calculatedEndDate = getCalculatedDateForDay(activePlan.startDate, finalWeeks.length, "Sonntag") || activePlan.endDate;
+    const lastDaySunday = finalWeeks[finalWeeks.length - 1]?.trainingDays?.slice().reverse().find(d => Boolean(d.date))?.date;
+    const calculatedEndDate = lastDaySunday || getCalculatedDateForDay(activePlan.startDate, finalWeeks.length, "Sonntag") || activePlan.endDate;
 
     setActivePlan({
       ...activePlan,
@@ -1966,13 +2002,12 @@ export function PeriodizationTab({
         setActivePlan(null);
       }
     } else {
-      const matching = visiblePlansForUser.filter(p => p.team?.toLowerCase().trim() === newTeam.toLowerCase().trim());
+      const canonicalId = getCanonicalPlanIdForTeam(newTeam);
+      const matching = visiblePlansForUser.filter(p => 
+        p.id === canonicalId || p.team?.toLowerCase().trim() === newTeam.toLowerCase().trim()
+      );
       if (matching.length > 0) {
-        if (activePlan && matching.some(p => p.id === activePlan.id)) {
-          // keep activePlan
-        } else {
-          handleSelectPlan(matching[0]);
-        }
+        handleSelectPlan(matching[0]);
       } else {
         setActivePlan(null);
       }
@@ -2074,41 +2109,19 @@ export function PeriodizationTab({
             <select
               value={selectedTeam}
               onChange={(e) => handleTeamSelectChange(e.target.value)}
-              className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer min-w-[160px]"
+              className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer min-w-[170px]"
             >
-              <option value="all">Alle Mannschaften ({visiblePlansForUser.length})</option>
+              <option value="all">Alle Mannschaften</option>
               {planTeams.map((teamName) => {
-                const teamPlanCount = visiblePlansForUser.filter(p => (p.team || '').trim().toLowerCase() === teamName.trim().toLowerCase()).length;
                 const isMyTeam = profile?.team && teamName.trim().toLowerCase() === profile.team.trim().toLowerCase();
                 return (
                   <option key={teamName} value={teamName}>
-                    {teamName}{isMyTeam ? " ★ (Mein Team)" : ""} ({teamPlanCount} {teamPlanCount === 1 ? "Plan" : "Pläne"})
+                    {teamName}{isMyTeam ? " ★ (Mein Team)" : ""}
                   </option>
                 );
               })}
             </select>
           </div>
-
-          {/* Plan selector (nur angezeigt wenn für das ausgewählte Team mehrere Pläne existieren) */}
-          {filteredPlans.length > 1 && (
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-100 p-1.5 rounded-2xl">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-2">Plan:</span>
-              <select
-                value={activePlan?.id || ""}
-                onChange={(e) => {
-                  const chosen = visiblePlansForUser.find(p => p.id === e.target.value);
-                  if (chosen) handleSelectPlan(chosen);
-                }}
-                className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer max-w-[220px] truncate"
-              >
-                {filteredPlans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title} ({p.team})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           {activePlan && (
             <Badge variant="outline" className="bg-emerald-50 border-emerald-200 text-emerald-800 font-extrabold text-xs px-2.5 py-1 rounded-xl">
@@ -2118,22 +2131,6 @@ export function PeriodizationTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-          {/* Create new plan button */}
-          <Button
-            onClick={() => {
-              setNewPlanTeam(selectedTeam !== "all" ? selectedTeam : (planTeams[0] || ""));
-              setIsCreateModalOpen(true);
-            }}
-            variant="outline"
-            size="sm"
-            className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl gap-1.5 shadow-2xs cursor-pointer h-9 px-3 text-xs"
-            title="Neuen individuellen Periodisierungsplan erstellen"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Neuer Plan
-          </Button>
-
-
           {/* Restore standard presets button */}
           <Button
             onClick={handleResetPresets}
@@ -2185,39 +2182,6 @@ export function PeriodizationTab({
         </div>
       )}
 
-      {/* Sync Status Banner */}
-      <div className="print:hidden bg-gradient-to-r from-emerald-50 to-teal-100/50 border border-emerald-100 rounded-3xl p-4 flex items-start gap-4 shadow-sm shadow-emerald-50/10">
-        <div className="bg-emerald-100 p-2 rounded-2xl shrink-0 text-emerald-700">
-          <Sparkles className="w-5 h-5" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="font-extrabold text-slate-800 text-sm tracking-tight flex items-center gap-2">
-            Technisch-Taktischer Periodisierungs-Planer
-            <Badge className="bg-emerald-600 hover:bg-emerald-600 font-extrabold uppercase text-[9px] px-1.5 tracking-wider text-white">Manueller Export</Badge>
-          </h3>
-          <p className="text-xs text-slate-500 font-medium leading-relaxed">
-            Passe deine Wochen- und Phasenplanung ruckelfrei und flüssig an. Deine Änderungen werden lokal zwischengespeichert und fließen erst beim Klick auf den schwebenden <strong>Speichern</strong>-Button in die Online-Datenbank.
-          </p>
-        </div>
-      </div>
-
-      {isIframe && (
-        <div className="print:hidden bg-amber-50/40 border border-amber-250 p-4 rounded-3xl flex items-start gap-4">
-          <div className="bg-amber-100 p-2 rounded-2xl shrink-0 text-amber-800">
-            <Printer className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-extrabold text-slate-850 text-sm tracking-tight">
-              Druckfunktion im Vorschaufenster eingeschränkt
-            </h3>
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Da die Anwendung im Vorschaufenster (Vorschau-Frame) geladen ist, blockieren die meisten Browser (z.B. Chrome) den direkten Zugriff auf den Drucker.
-              Klicke bitte ganz oben rechts im Editor auf das Symbol <strong>"In neuem Tab öffnen"</strong> (Viereck mit Pfeil-Icon). Dort funktioniert die Druck- und PDF-Export-Funktion des Periodisierungsspiel-Planers einwandfrei!
-            </p>
-          </div>
-        </div>
-      )}
-
       {activePlan ? (
         <div className="space-y-8">
           
@@ -2232,12 +2196,12 @@ export function PeriodizationTab({
                 </div>
               </div>
               <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">{activePlan.title}</h2>
-              <p className="text-xs text-slate-500 font-medium leading-relaxed">{activePlan.description || "Keine übergeordnete Beschreibung definiert."}</p>
+              {activePlan.description && (
+                <p className="text-xs text-slate-500 font-medium leading-relaxed">{activePlan.description}</p>
+              )}
             </div>
             
             <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 self-stretch border-t md:border-t-0 pt-4 md:pt-0 border-slate-100">
-              <span className="text-[10px] text-slate-400 font-bold font-mono italic md:hidden">Hier verwaltest du diesen Plan.</span>
-              
               <Button
                 onClick={handleOpenTemplateModal}
                 variant="outline"
@@ -2253,7 +2217,7 @@ export function PeriodizationTab({
                 disabled={sharing}
                 className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold rounded-xl gap-1.5 cursor-pointer text-xs h-9 px-4 shadow-sm"
               >
-                <Link2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4" />
                 {sharing ? "Generiere Link..." : "Plan per Link teilen"}
               </Button>
             </div>
@@ -2278,7 +2242,7 @@ export function PeriodizationTab({
                       )}
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">
-                      Tabellarische Übersicht & Direktbearbeitung mit automatischer Kalenderwochen-Berechnung (KW)
+                      Tabellarische Übersicht & Direktbearbeitung
                     </p>
                   </div>
                 </div>
@@ -2334,7 +2298,7 @@ export function PeriodizationTab({
                     disabled={isExportingPlanPdf}
                     onClick={handleExportPlanPdf}
                     className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
-                    title="Periodisierungsplan direkt als PDF herunterladen oder drucken"
+                    title="Periodisierungsplan drucken oder als PDF herunterladen"
                   >
                     {isExportingPlanPdf ? (
                       <>
@@ -2343,21 +2307,10 @@ export function PeriodizationTab({
                       </>
                     ) : (
                       <>
-                        <FileDown className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>PDF / Druck</span>
+                        <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Druck / PDF</span>
                       </>
                     )}
-                  </Button>
-
-                  {/* Neue Woche */}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleAddWeek}
-                    className="bg-white hover:bg-emerald-50 text-emerald-800 border-slate-200 font-bold text-xs h-9 px-3.5 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                    Neue Woche
                   </Button>
                 </div>
               </div>

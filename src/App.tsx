@@ -715,15 +715,14 @@ function AppContent() {
           ) : (
             <>
               <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={20} />} label="Übersicht" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Sammlung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={20} />} label="Hochladen" collapsed={isSidebarCollapsed} />
               {isSuperuser && (
                 <>
                   <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={20} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
-                  <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzer" collapsed={isSidebarCollapsed} />
+                  <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
                 </>
               )}
               <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
@@ -784,11 +783,6 @@ function AppContent() {
               <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
-              <span>•</span>
-              <a href="https://forms.gle/vTEZJmD2ZYjgAAELA" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-600 transition-colors cursor-pointer inline-flex items-center gap-1">
-                Feedback
-                <ExternalLink size={10} />
-              </a>
             </div>
           )}
         </div>
@@ -824,11 +818,10 @@ function AppContent() {
           ) : (
             <>
               <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={24} />} label="Übersicht" large />
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Sammlung" large />
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Übungssammlung" large />
               <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
-              <NavButton active={activeTab === "upload"} onClick={() => handleTabChange("upload")} icon={<UploadCloud size={24} />} label="Hochladen" large />
               {isSuperuser && (
                 <>
                   <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
@@ -859,11 +852,6 @@ function AppContent() {
               <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
-              <span>•</span>
-              <a href="https://forms.gle/vTEZJmD2ZYjgAAELA" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-600 transition-colors cursor-pointer inline-flex items-center gap-1">
-                Feedback
-                <ExternalLink size={12} />
-              </a>
             </div>
             <div className="flex items-center justify-between">
               <div 

@@ -2069,24 +2069,11 @@ export function SessionsTab({
                   {editId ? "Trainingseinheit bearbeiten" : "Neue Trainingseinheit"}
                 </CardTitle>
                 <CardDescription>
-                  {editId ? "Passe die bestehende Trainingseinheit an und speichere deine Änderungen." : "Erstelle einen neuen Trainingsplan."}
+                  {editId ? "Details und Übungen anpassen" : "Neue Einheit planen und mit Übungen belegen"}
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2 self-end sm:self-center">
-                {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleBackToDramaturgy}
-                    className="gap-1.5 text-xs font-bold text-emerald-900 border-emerald-300 bg-white hover:bg-emerald-50 shadow-2xs rounded-xl cursor-pointer h-8 px-3"
-                    id="btn-back-to-dramaturgy-header"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Zurück zur Wochendramaturgie</span>
-                  </Button>
-                )}
-                <Button variant="ghost" size="icon" onClick={handleCancel} title="Schließen">
+                <Button variant="ghost" size="icon" onClick={handleCancel} title="Schließen" className="cursor-pointer">
                   <X className="w-5 h-5 text-slate-500" />
                 </Button>
               </div>

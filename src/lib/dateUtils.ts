@@ -311,3 +311,11 @@ export function getEffectiveWeekKw(
   return week.weekNumber || 1;
 }
 
+/**
+ * Generates a deterministic canonical document ID for a team's single periodization plan.
+ * E.g. "U14" -> "plan-u14", "NLZ U17" -> "plan-nlz-u17"
+ */
+export function getCanonicalPlanIdForTeam(teamName?: string | null): string {
+  const clean = (teamName || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
+  return `plan-${clean || "standard"}`;
+}

@@ -1,6 +1,6 @@
 import { TrainingSession, PeriodizationPlan, MesoWeek, WeeklyTrainingDay, MacroPhase } from "@/types";
-import { parseDateParts, getISOWeekNumber, formatDateGerman, GERMAN_WEEKDAY_NAMES, getEffectiveWeekKw } from "./dateUtils";
-import { savePeriodizationPlan, updateSession } from "@/lib/db";
+import { parseDateParts, getISOWeekNumber, formatDateGerman, GERMAN_WEEKDAY_NAMES, getEffectiveWeekKw, getCanonicalPlanIdForTeam, getTodayIsoDate } from "./dateUtils";
+import { savePeriodizationPlan, updateSession, deletePeriodizationPlan } from "@/lib/db";
 
 export interface ReconstructedWeekData {
   calendarWeek: number;
@@ -69,6 +69,85 @@ export function getIsoWeekBoundaries(dateStr: string): {
     sundayIso,
     dateRangeFormatted,
     daysIso
+  };
+}
+
+/**
+ * Calculates the exact consecutive ISO calendar week boundaries for a newly added week in a plan.
+ * Guarantees that the new week directly follows the chronologically last week in the plan
+ * (e.g. after KW 43, it calculates Monday of KW 44, not a past or template week).
+ */
+export function calculateNextWeekBoundaries(plan: PeriodizationPlan): {
+  calendarWeek: number;
+  isoYear: number;
+  mondayIso: string;
+  sundayIso: string;
+  dateRangeFormatted: string;
+  daysIso: string[];
+} {
+  if (plan.weeks && plan.weeks.length > 0) {
+    // Sort weeks chronologically to find the true last week
+    const sorted = [...plan.weeks].sort((a, b) => {
+      const lastDateA = a.trainingDays?.slice().reverse().find(d => Boolean(d.date))?.date;
+      const lastDateB = b.trainingDays?.slice().reverse().find(d => Boolean(d.date))?.date;
+      if (lastDateA && lastDateB) {
+        return lastDateA.localeCompare(lastDateB);
+      }
+      return getEffectiveWeekKw(a, plan.startDate) - getEffectiveWeekKw(b, plan.startDate);
+    });
+
+    const lastWeek = sorted[sorted.length - 1];
+
+    // Check if last week has training day dates
+    const daysWithDate = (lastWeek.trainingDays || []).filter(d => Boolean(d.date));
+    if (daysWithDate.length > 0) {
+      const sundayDay = daysWithDate.find(d => d.dayName?.toLowerCase().startsWith("so"));
+      const lastDateStr = sundayDay?.date || daysWithDate[daysWithDate.length - 1].date;
+      if (lastDateStr) {
+        const lastBoundaries = getIsoWeekBoundaries(lastDateStr);
+        if (lastBoundaries) {
+          const sunParts = parseDateParts(lastBoundaries.sundayIso);
+          if (sunParts) {
+            // Next Monday is 1 day after Sunday (using safe UTC noon)
+            const sunUtc = new Date(Date.UTC(sunParts.year, sunParts.month - 1, sunParts.day, 12, 0, 0));
+            const nextMonUtc = new Date(sunUtc.getTime() + 86400000);
+            const toIso = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+            const nextMonIso = toIso(nextMonUtc);
+            const nextBoundaries = getIsoWeekBoundaries(nextMonIso);
+            if (nextBoundaries) {
+              return nextBoundaries;
+            }
+          }
+        }
+      }
+    }
+
+    // If no explicit dates on last week, but effective KW is known:
+    const lastKw = getEffectiveWeekKw(lastWeek, plan.startDate);
+    const nextKw = lastKw >= 52 ? 1 : lastKw + 1;
+    const year = 2026;
+    const approxJan4 = new Date(Date.UTC(year, 0, 4, 12, 0, 0));
+    const dayOffset = (approxJan4.getUTCDay() || 7) - 1;
+    const firstMon = new Date(approxJan4.getTime() - dayOffset * 86400000);
+    const targetMon = new Date(firstMon.getTime() + (nextKw - 1) * 7 * 86400000);
+    const toIso = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    const targetMonIso = toIso(targetMon);
+    const boundaries = getIsoWeekBoundaries(targetMonIso);
+    if (boundaries) return boundaries;
+  }
+
+  // Fallback: start from plan startDate or today
+  const baseDate = plan.startDate || getTodayIsoDate();
+  const b = getIsoWeekBoundaries(baseDate);
+  if (b) return b;
+
+  return {
+    calendarWeek: 1,
+    isoYear: 2026,
+    mondayIso: "2026-01-05",
+    sundayIso: "2026-01-11",
+    dateRangeFormatted: "05.01.2026 - 11.01.2026",
+    daysIso: ["2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10", "2026-01-11"]
   };
 }
 
@@ -336,7 +415,7 @@ export function mergeReconstructedWeeksIntoPlan(
     });
 
     const newPlan: PeriodizationPlan = {
-      id: `plan-${teamName.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${Date.now()}`,
+      id: getCanonicalPlanIdForTeam(teamName),
       title: `Saisonperiodisierung – ${teamName}`,
       team: teamName,
       startDate: earliestDate,
@@ -578,6 +657,359 @@ export function mergeReconstructedWeeksIntoPlan(
 }
 
 /**
+ * Consolidates all existing PeriodizationPlans for each team into strictly ONE canonical plan per team.
+ *
+ * MERGE & CONFLICT RESOLUTION RULES:
+ * 1. For each team, all weeks across all of that team's plans are aggregated by ISO calendar week (KW).
+ * 2. PRIORITY TO TRAINING SESSIONS: When resolving overlapping or duplicate days/weeks, data from
+ *    actual training sessions (TrainingSession) has absolute priority over plan drafts.
+ *    The day's function, learning goal, game phase, principles, methodology, intensity, cognitive load,
+ *    video input, athletics, goalkeeper, duration, and notes are set from the session.
+ * 3. The canonical document ID is always `plan-${slug}` (via getCanonicalPlanIdForTeam(team)).
+ * 4. All obsolete duplicate plan documents for that team are deleted from Firestore.
+ * 5. All training sessions for that team have their periodizationLink updated to reference the canonical plan.
+ */
+export async function consolidateAllTeamPlansAsync(
+  plans: PeriodizationPlan[],
+  sessions: TrainingSession[]
+): Promise<{
+  consolidatedCount: number;
+  deletedCount: number;
+  details: string[];
+}> {
+  if (!plans || plans.length === 0) {
+    return { consolidatedCount: 0, deletedCount: 0, details: [] };
+  }
+
+  const normalizeTeam = (t?: string) => (t || "").trim().toLowerCase();
+  const teamMap = new Map<string, PeriodizationPlan[]>();
+
+  for (const plan of plans) {
+    const norm = normalizeTeam(plan.team);
+    if (!norm) continue;
+    if (!teamMap.has(norm)) {
+      teamMap.set(norm, []);
+    }
+    teamMap.get(norm)!.push(plan);
+  }
+
+  let consolidatedCount = 0;
+  let deletedCount = 0;
+  const details: string[] = [];
+
+  for (const [normTeam, teamPlans] of teamMap.entries()) {
+    const canonicalTeam =
+      teamPlans.find(p => p.team?.trim())?.team?.trim() ||
+      sessions.find(s => normalizeTeam(s.team) === normTeam)?.team?.trim() ||
+      normTeam;
+    const canonicalId = getCanonicalPlanIdForTeam(canonicalTeam);
+    const teamSessions = (sessions || []).filter(s => normalizeTeam(s.team) === normTeam);
+
+    const hasMultiplePlans = teamPlans.length > 1;
+    const needsCanonicalId = teamPlans.length === 1 && teamPlans[0].id !== canonicalId;
+
+    const allWeeksFromPlans: MesoWeek[] = [];
+    teamPlans.forEach(p => {
+      (p.weeks || []).forEach(w => allWeeksFromPlans.push(w));
+    });
+
+    const kwCountMap = new Map<number, number>();
+    allWeeksFromPlans.forEach(w => {
+      const kw = getEffectiveWeekKw(w);
+      kwCountMap.set(kw, (kwCountMap.get(kw) || 0) + 1);
+    });
+    const hasDuplicateKws = Array.from(kwCountMap.values()).some(cnt => cnt > 1);
+
+    if (!hasMultiplePlans && !needsCanonicalId && !hasDuplicateKws) {
+      continue;
+    }
+
+    const weekGroupsByKw = new Map<number, MesoWeek[]>();
+    for (const w of allWeeksFromPlans) {
+      const kw = getEffectiveWeekKw(w);
+      if (!weekGroupsByKw.has(kw)) {
+        weekGroupsByKw.set(kw, []);
+      }
+      weekGroupsByKw.get(kw)!.push(w);
+    }
+
+    for (const s of teamSessions) {
+      if (!s.date) continue;
+      const boundaries = getIsoWeekBoundaries(s.date);
+      if (boundaries && !weekGroupsByKw.has(boundaries.calendarWeek)) {
+        weekGroupsByKw.set(boundaries.calendarWeek, []);
+      }
+    }
+
+    const sortedKws = Array.from(weekGroupsByKw.keys()).sort((a, b) => a - b);
+    const mergedWeeks: MesoWeek[] = [];
+
+    for (let idx = 0; idx < sortedKws.length; idx++) {
+      const kw = sortedKws[idx];
+      const candidatePlanWeeks = weekGroupsByKw.get(kw) || [];
+
+      const sessionsInThisKw = teamSessions.filter(s => {
+        if (!s.date) return false;
+        const b = getIsoWeekBoundaries(s.date);
+        return b?.calendarWeek === kw;
+      });
+
+      let boundaries: ReturnType<typeof getIsoWeekBoundaries> = null;
+      if (sessionsInThisKw.length > 0 && sessionsInThisKw[0].date) {
+        boundaries = getIsoWeekBoundaries(sessionsInThisKw[0].date);
+      } else {
+        for (const pw of candidatePlanWeeks) {
+          const dayWithDate = pw.trainingDays?.find(d => d.date);
+          if (dayWithDate?.date) {
+            boundaries = getIsoWeekBoundaries(dayWithDate.date);
+            if (boundaries) break;
+          }
+        }
+      }
+
+      if (!boundaries) {
+        const approxJan4 = new Date(Date.UTC(2026, 0, 4, 12, 0, 0));
+        const dayOffset = (approxJan4.getUTCDay() || 7) - 1;
+        const firstMon = new Date(approxJan4.getTime() - dayOffset * 86400000);
+        const targetMon = new Date(firstMon.getTime() + (kw - 1) * 7 * 86400000);
+        const y = targetMon.getUTCFullYear();
+        const m = String(targetMon.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(targetMon.getUTCDate()).padStart(2, "0");
+        boundaries = getIsoWeekBoundaries(`${y}-${m}-${d}`);
+      }
+
+      // PRIORITY TO TRAINING SESSIONS FOR WEEKLY GOAL & DRAMATURGY
+      let weeklyGoal = "";
+      let principles: string[] = [];
+      let gamePhase = "";
+      let tacticalFocus = "";
+
+      if (sessionsInThisKw.length > 0) {
+        const extracted = extractWeeklyGoalFromSessions(sessionsInThisKw);
+        weeklyGoal = extracted.weeklyGoal;
+        principles = extracted.principles;
+        gamePhase = extracted.gamePhase || "";
+        tacticalFocus = extracted.tacticalFocus;
+      }
+
+      if (!weeklyGoal) {
+        const planGoals = candidatePlanWeeks
+          .map(w => (w.weeklyGoalDetails?.goalDescription || w.learningGoal || w.tacticalFocus || "").trim())
+          .filter(g => g && !g.startsWith("KW ") && !g.startsWith("Woche "));
+        if (planGoals.length > 0) {
+          weeklyGoal = planGoals.sort((a, b) => b.length - a.length)[0];
+        } else {
+          weeklyGoal = `KW ${kw}`;
+        }
+      }
+
+      const days: WeeklyTrainingDay[] = [];
+      for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+        const dayIso = boundaries ? boundaries.daysIso[dayIdx] : "";
+        const dayName = GERMAN_WEEKDAY_NAMES[dayIdx];
+
+        // 1. Sessions on this day take absolute priority!
+        const matchingSessions = sessionsInThisKw.filter(s => s.date === dayIso);
+
+        const candidateDays = candidatePlanWeeks
+          .map(w => w.trainingDays?.find(d => d.date === dayIso || d.dayName?.toLowerCase().startsWith(dayName.toLowerCase().slice(0, 2))))
+          .filter(Boolean) as WeeklyTrainingDay[];
+
+        const bestCandidateDay = candidateDays.find(d => (d.learningGoal || d.focus) && d.type !== "rest") || candidateDays[0];
+
+        if (matchingSessions.length > 0) {
+          const primary = matchingSessions[0];
+          const sessionIds = matchingSessions.map(s => s.id);
+          const titleLower = `${primary.title || ""} ${primary.learningGoal || ""} ${primary.notes || ""}`.toLowerCase();
+          const isMatch = titleLower.includes("spiel") || titleLower.includes("match") || titleLower.includes("testspiel") || titleLower.includes("punktspiel");
+
+          const combinedNotes = matchingSessions
+            .map(s => s.notes?.trim())
+            .filter(Boolean)
+            .join("\n---\n");
+
+          days.push({
+            id: `day-${dayIso || kw}-${dayIdx}`,
+            dayName,
+            date: dayIso || primary.date,
+            sessionIds,
+            type: isMatch ? "match" : "training",
+            dayFunction: primary.dayFunction || (isMatch ? "Matchday (Wettkampf)" : bestCandidateDay?.dayFunction || "Entwickeln (Schwerpunkt)"),
+            mdType: primary.dayFunction || (isMatch ? "Matchday (Wettkampf)" : bestCandidateDay?.dayFunction || "Entwickeln (Schwerpunkt)"),
+            focus: primary.learningGoal || primary.title || bestCandidateDay?.focus || "Schwerpunkttraining",
+            learningGoal: primary.learningGoal || primary.title || bestCandidateDay?.learningGoal || "",
+            dailyGoal: primary.learningGoal || primary.title || bestCandidateDay?.learningGoal || "",
+            gamePhase: primary.gamePhase || bestCandidateDay?.gamePhase || "",
+            principle: primary.principle || bestCandidateDay?.principle || "",
+            methodology: primary.methodology || bestCandidateDay?.methodology || "Spielform (Positionsspiel / Rondo)",
+            intensity: (primary.intensity as any) || bestCandidateDay?.intensity || "Medium",
+            cognitiveLoad: primary.cognitiveLoad || bestCandidateDay?.cognitiveLoad || "Mittel",
+            videoInput: primary.videoInput || bestCandidateDay?.videoInput || "",
+            coachTeam: primary.coachTeam || bestCandidateDay?.coachTeam || "",
+            athletics: primary.athletics || primary.athleticNotes || bestCandidateDay?.athletics || "",
+            goalkeeper: primary.goalkeeper || primary.goalkeeperNotes || bestCandidateDay?.goalkeeper || "",
+            playerCount: primary.playerCount || bestCandidateDay?.playerCount || "",
+            pitch: primary.pitch || bestCandidateDay?.pitch || "",
+            durationMinutes: primary.durationMinutes ? Number(primary.durationMinutes) : (bestCandidateDay?.durationMinutes || 90),
+            notes: combinedNotes || primary.notes || bestCandidateDay?.notes || ""
+          });
+        } else if (bestCandidateDay) {
+          days.push({
+            ...bestCandidateDay,
+            id: `day-${dayIso || kw}-${dayIdx}`,
+            dayName,
+            date: dayIso || bestCandidateDay.date,
+            sessionIds: bestCandidateDay.sessionIds || []
+          });
+        } else {
+          const isWeekendRest = dayIdx === 0 || dayIdx === 6;
+          days.push({
+            id: `day-${dayIso || kw}-${dayIdx}`,
+            dayName,
+            date: dayIso,
+            sessionIds: [],
+            type: isWeekendRest ? "rest" : "other",
+            dayFunction: isWeekendRest ? "Regeneration / Ruhetag" : "Trainingsfrei",
+            focus: isWeekendRest ? "Regeneration & Erholung" : "-",
+            learningGoal: "",
+            gamePhase: "",
+            principle: "",
+            methodology: "",
+            intensity: "Low",
+            cognitiveLoad: "Niedrig",
+            durationMinutes: 0,
+            notes: ""
+          });
+        }
+      }
+
+      const allWeekSessionIds = Array.from(new Set([
+        ...sessionsInThisKw.map(s => s.id),
+        ...candidatePlanWeeks.flatMap(w => w.sessionIds || [])
+      ]));
+
+      const primaryPhaseId = candidatePlanWeeks[0]?.phaseId || "phase-1";
+
+      mergedWeeks.push({
+        id: `week-${boundaries?.isoYear || 2026}-KW${kw}-${canonicalTeam.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
+        weekNumber: idx + 1,
+        phaseId: primaryPhaseId,
+        calendarWeek: kw,
+        dateRange: boundaries ? boundaries.dateRangeFormatted : `KW ${kw}`,
+        learningGoal: weeklyGoal,
+        tacticalFocus: tacticalFocus || weeklyGoal,
+        technicalFocus: principles.slice(0, 3).join(", ") || candidatePlanWeeks[0]?.technicalFocus || "Technik- & Handlungsschnelligkeit",
+        gamePhase: gamePhase || candidatePlanWeeks[0]?.gamePhase || "",
+        principle: principles.join(", ") || candidatePlanWeeks[0]?.principle || "",
+        physicalLoad: candidatePlanWeeks[0]?.physicalLoad || "Medium",
+        notes: candidatePlanWeeks.map(w => w.notes).filter(Boolean).join("\n") || `Zentral konsolidierte Trainingswoche KW ${kw}`,
+        exerciseIds: Array.from(new Set(candidatePlanWeeks.flatMap(w => w.exerciseIds || []))),
+        sessionIds: allWeekSessionIds,
+        weeklyGoalDetails: {
+          goalDescription: weeklyGoal,
+          gamePhase,
+          principles
+        },
+        trainingDays: days
+      });
+    }
+
+    const earliestDate = mergedWeeks[0]?.trainingDays?.find(d => d.date)?.date || mergedWeeks[0]?.dateRange?.split(" - ")[0] || "2026-08-01";
+    const latestDate = mergedWeeks[mergedWeeks.length - 1]?.trainingDays?.slice().reverse().find(d => d.date)?.date || "2026-11-30";
+
+    const defaultPhase: MacroPhase = {
+      id: "phase-restored-1",
+      name: "Saisonverlauf & Entwicklung",
+      tacticalTheme: "Ganzheitliche Spielphilosophie & Prinzipienentwicklung",
+      startWeek: 1,
+      endWeek: Math.max(mergedWeeks.length, 1),
+      goals: "Kontinuierliche Entwicklung der Spielkompetenzen und Leitprinzipien.",
+      color: "bg-blue-50 text-blue-700 border-blue-200"
+    };
+
+    let phases = teamPlans[0]?.phases && teamPlans[0].phases.length > 0 ? teamPlans[0].phases : [defaultPhase];
+    if (phases.length > 0) {
+      phases = phases.map((p, pIdx) => {
+        if (pIdx === phases.length - 1) {
+          return { ...p, endWeek: Math.max(p.endWeek, mergedWeeks.length) };
+        }
+        return p;
+      });
+    }
+
+    const consolidatedPlan: PeriodizationPlan = {
+      id: canonicalId,
+      title: `Saisonperiodisierung – ${canonicalTeam}`,
+      team: canonicalTeam,
+      startDate: earliestDate,
+      endDate: latestDate,
+      description: `Zentraler Periodisierungsplan für ${canonicalTeam} (konsolidiert aus ${teamPlans.length} Plänen und allen Einheiten).`,
+      phases,
+      weeks: mergedWeeks,
+      defaultWeeklyTemplate: teamPlans.find(p => p.defaultWeeklyTemplate)?.defaultWeeklyTemplate,
+      createdAt: Math.min(...teamPlans.map(p => p.createdAt || Date.now())),
+      updatedAt: Date.now()
+    };
+
+    try {
+      await savePeriodizationPlan(consolidatedPlan);
+      consolidatedCount++;
+      details.push(`Plan für "${canonicalTeam}" erfolgreich konsolidiert (${mergedWeeks.length} Wochen).`);
+    } catch (err: any) {
+      console.error(`Fehler beim Speichern des konsolidierten Plans für ${canonicalTeam}:`, err);
+      continue;
+    }
+
+    for (const oldPlan of teamPlans) {
+      if (oldPlan.id !== canonicalId) {
+        try {
+          await deletePeriodizationPlan(oldPlan.id);
+          deletedCount++;
+          details.push(`Duplikat-Plan "${oldPlan.id}" (${oldPlan.title}) gelöscht.`);
+        } catch (err) {
+          console.warn(`Konnte Duplikat-Plan ${oldPlan.id} nicht löschen:`, err);
+        }
+      }
+    }
+
+    for (const w of mergedWeeks) {
+      for (const d of w.trainingDays || []) {
+        if (d.sessionIds && d.sessionIds.length > 0) {
+          for (const sid of d.sessionIds) {
+            const sess = teamSessions.find(s => s.id === sid);
+            if (sess) {
+              const needsUpdate = !sess.periodizationLink ||
+                sess.periodizationLink.planId !== canonicalId ||
+                sess.periodizationLink.weekId !== w.id ||
+                sess.periodizationLink.dayId !== d.id;
+              if (needsUpdate) {
+                try {
+                  await updateSession(sid, {
+                    periodizationLink: {
+                      planId: canonicalId,
+                      weekId: w.id,
+                      dayId: d.id,
+                      weekNumber: w.weekNumber,
+                      calendarWeek: String(w.calendarWeek),
+                      dayName: d.dayName,
+                      weeklyGoal: w.learningGoal || w.tacticalFocus || ""
+                    }
+                  });
+                } catch (e) {
+                  // ignore
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { consolidatedCount, deletedCount, details };
+}
+
+/**
  * High-level automatic restoration runner.
  * Takes all sessions and existing plans, computes the restored plans for all teams,
  * and automatically saves any newly created or updated plans to Firestore.
@@ -600,6 +1032,16 @@ export async function autoRestoreAllTeamPeriodizationPlans(
     };
   }
 
+  // 1. Run multi-plan consolidation first to collapse duplicate plans into 1 canonical plan per team
+  try {
+    const consolRes = await consolidateAllTeamPlansAsync(existingPlans, sessions);
+    if (consolRes.consolidatedCount > 0 || consolRes.deletedCount > 0) {
+      // Refresh existing plans references if needed
+    }
+  } catch (cErr) {
+    console.warn("Fehler bei Plan-Konsolidierung:", cErr);
+  }
+
   const teamGrouped = groupSessionsByTeamAndWeek(sessions);
   let restoredTeamCount = 0;
   let updatedPlanCount = 0;
@@ -610,9 +1052,11 @@ export async function autoRestoreAllTeamPeriodizationPlans(
     const reconstructedWeeks = Array.from(weeksMap.values());
     if (reconstructedWeeks.length === 0) continue;
 
-    // Find existing plan for this team
+    const canonicalId = getCanonicalPlanIdForTeam(teamName);
+
+    // Find existing plan for this team (by canonical ID or normalized team name)
     const matchingPlan = existingPlans.find(
-      p => (p.team || "").trim().toLowerCase() === teamName.trim().toLowerCase()
+      p => p.id === canonicalId || (p.team || "").trim().toLowerCase() === teamName.trim().toLowerCase()
     );
 
     const { plan: targetPlan, changed } = mergeReconstructedWeeksIntoPlan(

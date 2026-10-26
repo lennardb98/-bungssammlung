@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy } from "lucide-react";
+import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy, UploadCloud, Pencil, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +18,7 @@ import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase, getGamePhas
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
+import { UploadTab } from "./UploadTab";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
@@ -73,6 +74,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
 
   useEffect(() => {
@@ -284,11 +286,20 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
           
           <div className="flex items-center gap-2">
+            <Button
+              onClick={() => setIsUploadModalOpen(true)}
+              size="sm"
+              variant="outline"
+              className="border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl gap-2 font-semibold shadow-2xs transition-all cursor-pointer h-9 px-3.5"
+            >
+              <UploadCloud className="w-4 h-4 text-emerald-600" />
+              <span>Übung hochladen</span>
+            </Button>
             {onNavigateToDesigner && (
               <Button 
                 onClick={onNavigateToDesigner}
                 size="sm"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 font-semibold shadow-xs transition-all cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 font-semibold shadow-xs transition-all cursor-pointer h-9 px-3.5"
               >
                 <PenTool className="w-4 h-4" />
                 <span>Neue Übung erstellen</span>
@@ -302,6 +313,16 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             )}
           </div>
         </div>
+
+        {/* Upload Exercise Modal */}
+        <Dialog open={isUploadModalOpen} onOpenChange={setIsUploadModalOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 rounded-3xl">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Übung hochladen</DialogTitle>
+            </DialogHeader>
+            <UploadTab />
+          </DialogContent>
+        </Dialog>
 
         <div className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1">
@@ -770,7 +791,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       className="flex items-center gap-2 border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-xl transition-all h-10 px-4"
                       title="Als eigenständige, offline-fähige HTML-Datei herunterladen"
                     >
-                      <span className="text-sm">📥</span> HTML exportieren
+                      <Download className="w-4 h-4 text-emerald-600" /> HTML exportieren
                     </Button>
                     <Button onClick={() => handleShare(ex)} variant="default" className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4">
                       {copiedId === ex.id ? (
@@ -822,13 +843,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   variant="secondary" 
                   size="icon" 
                   className="shadow-sm"
+                  title="Übung bearbeiten"
                   onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
                     handleEditClick(ex);
                   }}
                 >
-                  <Edit className="w-4 h-4" />
+                  <Pencil className="w-4 h-4" />
                 </Button>
                 {(isSuperuser || (user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid))) && (
                   <Button 
