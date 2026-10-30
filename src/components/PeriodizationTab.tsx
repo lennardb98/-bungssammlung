@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, sharePeriodizationPlanAsync, syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
@@ -686,6 +686,35 @@ export function PeriodizationTab({
 }) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
 
+  // Periodization access permissions:
+  // Superusers, Admins, Vereinsadmins and Cheftrainers see all team plans by default.
+  // Regular coaches (trainer, standard_abo, neuanmeldung) only see teams unlocked in user management or their assigned team.
+  const canSeeAllPeriodizations = Boolean(
+    isSuperuser ||
+    (profile?.canSeeAllPeriodizations !== undefined
+      ? profile.canSeeAllPeriodizations
+      : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer'))
+  );
+
+  const allowedPeriodizationTeams = useMemo(() => {
+    const set = new Set<string>();
+    if (profile?.team?.trim()) set.add(profile.team.trim());
+    if (Array.isArray(profile?.assignedTeams)) {
+      profile.assignedTeams.forEach(t => { if (t?.trim()) set.add(t.trim()); });
+    }
+    if (Array.isArray(profile?.visiblePeriodizationTeams)) {
+      profile.visiblePeriodizationTeams.forEach(t => { if (t?.trim()) set.add(t.trim()); });
+    }
+    return Array.from(set);
+  }, [profile?.team, profile?.assignedTeams, profile?.visiblePeriodizationTeams]);
+
+  const isTeamAllowed = useCallback((teamName: string | undefined | null) => {
+    if (canSeeAllPeriodizations) return true;
+    if (!teamName) return false;
+    const norm = teamName.trim().toLowerCase();
+    return allowedPeriodizationTeams.some(t => t.trim().toLowerCase() === norm);
+  }, [canSeeAllPeriodizations, allowedPeriodizationTeams]);
+
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   const [teams, setTeams] = useState<Team[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -701,9 +730,14 @@ export function PeriodizationTab({
     return combined.sort((a, b) => a.localeCompare(b, "de"));
   }, [exercises]);
 
-  // Periodizarion State
-  const [selectedTeam, setSelectedTeam] = useState<string>(() => profile?.team || "all");
-  const selectedTeamRef = useRef(profile?.team || "all");
+  // Periodization State
+  const [selectedTeam, setSelectedTeam] = useState<string>(() => {
+    if (profile?.team && (canSeeAllPeriodizations || isTeamAllowed(profile.team))) {
+      return profile.team;
+    }
+    return "all";
+  });
+  const selectedTeamRef = useRef(selectedTeam);
   const userHasManuallyChangedTeamRef = useRef(false);
   useEffect(() => {
     selectedTeamRef.current = selectedTeam;
@@ -1192,9 +1226,13 @@ export function PeriodizationTab({
           return currentActive; // Don't overwrite if we have unsaved local edits
         }
 
+        const permittedPlans = canSeeAllPeriodizations
+          ? loadedPlans
+          : loadedPlans.filter(p => isTeamAllowed(p.team));
+
         const currTeam = selectedTeamRef.current;
         if (currTeam !== "all") {
-          const matchingForTeam = loadedPlans.filter(
+          const matchingForTeam = permittedPlans.filter(
             p => p.team?.toLowerCase().trim() === currTeam.toLowerCase().trim()
           );
           if (matchingForTeam.length > 0) {
@@ -1207,24 +1245,24 @@ export function PeriodizationTab({
         }
 
         // currTeam === "all"
-        if (loadedPlans.length === 0) {
+        if (permittedPlans.length === 0) {
           return null;
         }
 
-        if (currentActive) {
-          const matching = loadedPlans.find(p => p.id === currentActive.id);
+        if (currentActive && permittedPlans.some(p => p.id === currentActive.id)) {
+          const matching = permittedPlans.find(p => p.id === currentActive.id);
           if (matching) return matching;
         }
 
-        // Prioritize plan for user's team if available
-        if (profile?.team) {
-          const myTeamPlan = loadedPlans.find(
+        // Prioritize plan for user's team if available and permitted
+        if (profile?.team && isTeamAllowed(profile.team)) {
+          const myTeamPlan = permittedPlans.find(
             p => p.team?.toLowerCase().trim() === profile.team?.toLowerCase().trim()
           );
           if (myTeamPlan) return myTeamPlan;
         }
 
-        return loadedPlans[0] || null;
+        return permittedPlans[0] || null;
       });
     });
 
@@ -1234,11 +1272,13 @@ export function PeriodizationTab({
       unsubSessions();
       unsubPlans();
     };
-  }, [profile?.team]);
+  }, [profile?.team, canSeeAllPeriodizations, isTeamAllowed]);
 
   // Reactively auto-select user's team and their team's plan on initial profile load (if not manually changed)
   useEffect(() => {
-    if (profile?.team && !userHasManuallyChangedTeamRef.current) {
+    if (userHasManuallyChangedTeamRef.current) return;
+
+    if (profile?.team && isTeamAllowed(profile.team)) {
       setSelectedTeam(profile.team);
       selectedTeamRef.current = profile.team;
       if (!isDirtyRef.current) {
@@ -1253,8 +1293,35 @@ export function PeriodizationTab({
           }
         }
       }
+    } else if (!canSeeAllPeriodizations && allowedPeriodizationTeams.length === 1) {
+      const singleTeam = allowedPeriodizationTeams[0];
+      setSelectedTeam(singleTeam);
+      selectedTeamRef.current = singleTeam;
+      if (!isDirtyRef.current) {
+        const teamPlan = plans.find(
+          p => p.team?.toLowerCase().trim() === singleTeam.toLowerCase().trim()
+        );
+        if (teamPlan) {
+          setActivePlan(teamPlan);
+          const currentWeekId = findCurrentOrClosestWeekId(teamPlan);
+          if (currentWeekId) {
+            setCockpitWeekId(currentWeekId);
+          }
+        }
+      }
     }
-  }, [profile?.team, plans]);
+  }, [profile?.team, plans, canSeeAllPeriodizations, allowedPeriodizationTeams, isTeamAllowed]);
+
+  // Guard: Ensure selectedTeam is not pointing to an unauthorized team
+  useEffect(() => {
+    if (!canSeeAllPeriodizations && selectedTeam !== "all" && !isTeamAllowed(selectedTeam)) {
+      const fallback = (profile?.team && isTeamAllowed(profile.team))
+        ? profile.team
+        : (allowedPeriodizationTeams[0] || "all");
+      setSelectedTeam(fallback);
+      selectedTeamRef.current = fallback;
+    }
+  }, [canSeeAllPeriodizations, selectedTeam, isTeamAllowed, profile?.team, allowedPeriodizationTeams]);
 
   // Seeding effect removed as requested to keep periodization plans empty by default
 
@@ -1277,7 +1344,7 @@ export function PeriodizationTab({
 
     if (targetPlanId && plans.length > 0) {
       const matched = plans.find(p => p.id === targetPlanId);
-      if (matched) {
+      if (matched && isTeamAllowed(matched.team)) {
         setActivePlan(matched);
         setSelectedTeam(matched.team || "all");
         if (targetWeekId) {
@@ -1414,6 +1481,7 @@ export function PeriodizationTab({
   // 1-Click Starter for Team-Centric Periodization: Starts with current calendar week (1 Week)
   const handleStartTeamPeriodization = async (teamName: string) => {
     if (!teamName || teamName === "all") return;
+    if (!isTeamAllowed(teamName)) return;
 
     const todayIso = getTodayIsoDate();
     const currentKW = getISOWeekNumber(todayIso);
@@ -1945,9 +2013,11 @@ export function PeriodizationTab({
     setPendingEditSessionId(null);
   };
 
-  // All plans are accessible and editable for any logged-in user
+  // Plans accessible for current user based on team permissions
   const visiblePlansForUser = useMemo(() => {
-    const list = [...plans];
+    const list = canSeeAllPeriodizations
+      ? [...plans]
+      : plans.filter(p => isTeamAllowed(p.team));
 
     // Sort so user's team plans appear first!
     return list.sort((a, b) => {
@@ -1960,20 +2030,30 @@ export function PeriodizationTab({
       }
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
-  }, [plans, profile?.team]);
+  }, [plans, profile?.team, canSeeAllPeriodizations, isTeamAllowed]);
 
   const filteredPlans = visiblePlansForUser.filter(p => {
     if (selectedTeam === "all") return true;
     return (p.team || '').trim().toLowerCase() === selectedTeam.trim().toLowerCase();
   });
 
-  // Unique Teams from the team registrations + existing visible plans, with user's team at top
+  // Unique Teams from the team registrations + existing visible plans, filtered by user permissions
   const planTeams = useMemo(() => {
-    const raw = Array.from(new Set([
-      ...(profile?.team ? [profile.team] : []),
-      ...teams.map(t => t.name),
-      ...visiblePlansForUser.map(p => p.team)
-    ])).filter(Boolean) as string[];
+    let raw: string[] = [];
+    if (canSeeAllPeriodizations) {
+      raw = Array.from(new Set([
+        ...(profile?.team ? [profile.team] : []),
+        ...teams.map(t => t.name),
+        ...visiblePlansForUser.map(p => p.team)
+      ])).filter(Boolean) as string[];
+    } else {
+      // For coaches with restricted permissions: ONLY allowed teams!
+      raw = Array.from(new Set([
+        ...allowedPeriodizationTeams,
+        ...teams.map(t => t.name).filter(isTeamAllowed),
+        ...visiblePlansForUser.map(p => p.team).filter(isTeamAllowed)
+      ])).filter(Boolean) as string[];
+    }
 
     return raw.sort((a, b) => {
       if (profile?.team) {
@@ -1982,10 +2062,16 @@ export function PeriodizationTab({
       }
       return a.localeCompare(b, "de");
     });
-  }, [teams, visiblePlansForUser, profile?.team]);
+  }, [teams, visiblePlansForUser, profile?.team, canSeeAllPeriodizations, allowedPeriodizationTeams, isTeamAllowed]);
 
   const handleTeamSelectChange = (newTeam: string) => {
     userHasManuallyChangedTeamRef.current = true;
+
+    if (newTeam !== "all" && !isTeamAllowed(newTeam)) {
+      console.warn(`User does not have access to team periodization: ${newTeam}`);
+      return;
+    }
+
     setSelectedTeam(newTeam);
     selectedTeamRef.current = newTeam;
 
@@ -3347,16 +3433,22 @@ export function PeriodizationTab({
             </div>
             <div className="space-y-1.5">
               <h3 className="font-extrabold text-slate-900 text-base">
-                {selectedTeam !== "all" ? `Periodisierung für ${selectedTeam}` : "Keine Mannschaft ausgewählt"}
+                {!canSeeAllPeriodizations && planTeams.length === 0
+                  ? "Keine Mannschaften freigeschaltet"
+                  : selectedTeam !== "all"
+                  ? `Periodisierung für ${selectedTeam}`
+                  : "Keine Mannschaft ausgewählt"}
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                {selectedTeam !== "all"
+                {!canSeeAllPeriodizations && planTeams.length === 0
+                  ? "Aktuell sind für dein Benutzerkonto noch keine Mannschaften für die Periodisierungsansicht freigeschaltet. Bitte wende dich an einen Vereinsadministrator oder die sportliche Leitung, um Freigaben zu erhalten."
+                  : selectedTeam !== "all"
                   ? `Für die Mannschaft "${selectedTeam}" ist aktuell noch keine Periodisierung aktiv. Starte jetzt direkt ab der aktuellen Kalenderwoche (KW ${getISOWeekNumber(new Date().toISOString().split("T")[0])}) und füge bei Bedarf flexibel weitere Wochen hinzu!`
                   : "Wähle oben eine Mannschaft aus, um die Periodisierung anzusehen oder für das jeweilige Team ab der aktuellen Kalenderwoche zu starten."}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              {selectedTeam !== "all" ? (
+              {selectedTeam !== "all" && isTeamAllowed(selectedTeam) ? (
                 <Button
                   onClick={() => handleStartTeamPeriodization(selectedTeam)}
                   className="bg-emerald-600 hover:bg-emerald-700 font-black rounded-xl h-10 px-5 text-xs shadow-md cursor-pointer text-white gap-2"
@@ -3388,7 +3480,7 @@ export function PeriodizationTab({
               )}
             </div>
 
-            {plans.length === 0 && (
+            {plans.length === 0 && (canSeeAllPeriodizations || isAdmin || isSuperuser) && (
               <div className="pt-2 flex justify-center">
                 <Button
                   onClick={handleResetPresets}

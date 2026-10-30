@@ -1,6 +1,6 @@
 {
-  "summary":  "Erweiterter Umsetzungsplan zur UI- und UX-Bereinigung inklusive Icon-Harmonisierung:\n- Vereinheitlichung aller Teilen-Icons auf 'Share2' (bisher uneinheitlich 'Link2' vs. 'Share2').\n- Konsistente Aktions-Icons für Export/Druck, Bearbeiten, Löschen und Kopieren.\n- Kürzung veralteter Hilfetexte, Banner und Badge-Erklärungen.\n- Deduplizierung doppelter Buttons ('Neue Woche', 'Zurück zur Wochendramaturgie', Feedback).\n- Vereinheitlichung der Menübegriffe und Bündelung des Uploads in die Übungssammlung.",
-  "updatedAt":  "2026-10-26T23:03:15.653583439Z",
+  "summary":  "Implementation plan marked as completed for role- and permission-based team filtering in the periodization view and landing page cockpit.",
+  "updatedAt":  "2026-10-30T15:02:35.308737485Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

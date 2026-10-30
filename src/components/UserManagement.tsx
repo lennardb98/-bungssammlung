@@ -652,7 +652,7 @@ export function UserManagement() {
                       ) : (
                         <div className="space-y-2 max-w-[190px]">
                           {(() => {
-                            const defaultSeeAll = true;
+                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
                             const canSeeAll = u.canSeeAllPeriodizations !== undefined ? u.canSeeAllPeriodizations : defaultSeeAll;
                             return (
                               <>

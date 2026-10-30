@@ -134,17 +134,47 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     return clubSettings.find((s) => Boolean(s.backgroundImage)) || null;
   }, [clubSettings, profile?.verein]);
 
-  // Determine active plan (prioritize user team, then fallback to newest)
+  // Periodization visibility permissions for LandingPage
+  const canSeeAllPeriodizations = Boolean(
+    isSuperuser ||
+    (profile?.canSeeAllPeriodizations !== undefined
+      ? profile.canSeeAllPeriodizations
+      : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer'))
+  );
+
+  const allowedPeriodizationTeams = useMemo(() => {
+    const set = new Set<string>();
+    if (profile?.team?.trim()) set.add(profile.team.trim());
+    if (Array.isArray(profile?.assignedTeams)) {
+      profile.assignedTeams.forEach(t => { if (t?.trim()) set.add(t.trim()); });
+    }
+    if (Array.isArray(profile?.visiblePeriodizationTeams)) {
+      profile.visiblePeriodizationTeams.forEach(t => { if (t?.trim()) set.add(t.trim()); });
+    }
+    return Array.from(set);
+  }, [profile?.team, profile?.assignedTeams, profile?.visiblePeriodizationTeams]);
+
+  // Determine active plan (prioritize user team, then fallback to newest unlocked)
   const activePlan = useMemo(() => {
     if (!plans || plans.length === 0) return null;
+    const permittedPlans = canSeeAllPeriodizations
+      ? plans
+      : plans.filter(p => {
+          if (!p.team) return false;
+          const norm = p.team.trim().toLowerCase();
+          return allowedPeriodizationTeams.some(t => t.trim().toLowerCase() === norm);
+        });
+
+    if (permittedPlans.length === 0) return null;
+
     if (profile?.team) {
-      const teamPlan = plans.find(
+      const teamPlan = permittedPlans.find(
         (p) => p.team?.toLowerCase().trim() === profile.team?.toLowerCase().trim()
       );
       if (teamPlan) return teamPlan;
     }
-    return plans[0];
-  }, [plans, profile?.team]);
+    return permittedPlans[0] || null;
+  }, [plans, profile?.team, canSeeAllPeriodizations, allowedPeriodizationTeams]);
 
   // Selected week for cockpit navigation (if coach switches week)
   const [selectedCockpitWeekId, setSelectedCockpitWeekId] = useState<string | null>(null);
