@@ -135,11 +135,9 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
   }, [clubSettings, profile?.verein]);
 
   // Periodization visibility permissions for LandingPage
+  // Superusers always see all plans. Admins, Vereinsadmins and Coaches only see their assigned/unlocked teams unless canSeeAllPeriodizations is explicitly granted.
   const canSeeAllPeriodizations = Boolean(
-    isSuperuser ||
-    (profile?.canSeeAllPeriodizations !== undefined
-      ? profile.canSeeAllPeriodizations
-      : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer'))
+    isSuperuser || profile?.canSeeAllPeriodizations === true
   );
 
   const allowedPeriodizationTeams = useMemo(() => {

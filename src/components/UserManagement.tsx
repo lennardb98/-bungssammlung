@@ -228,14 +228,20 @@ export function UserManagement() {
   };
 
   const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions' | 'periodizations') => {
-    const defaultSeeAll = type === 'periodizations' 
-      ? true 
-      : (targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer' || (type === 'exercises' && targetUser.role === 'standard_abo'));
+    let defaultSeeAll = false;
+    if (type === 'periodizations') {
+      defaultSeeAll = targetUser.role === 'superuser';
+    } else if (type === 'exercises') {
+      defaultSeeAll = targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer' || targetUser.role === 'standard_abo' || targetUser.role === 'superuser';
+    } else {
+      defaultSeeAll = targetUser.role === 'admin' || targetUser.role === 'vereinsadmin' || targetUser.role === 'cheftrainer' || targetUser.role === 'superuser';
+    }
+
     const currentVal = type === 'exercises' 
       ? (targetUser.canSeeAllExercises !== undefined ? targetUser.canSeeAllExercises : defaultSeeAll)
       : type === 'sessions'
       ? (targetUser.canSeeAllSessions !== undefined ? targetUser.canSeeAllSessions : defaultSeeAll)
-      : (targetUser.canSeeAllPeriodizations !== undefined ? targetUser.canSeeAllPeriodizations : true);
+      : (targetUser.canSeeAllPeriodizations !== undefined ? targetUser.canSeeAllPeriodizations : defaultSeeAll);
     
     const update = type === 'exercises' 
       ? { canSeeAllExercises: !currentVal }
@@ -652,7 +658,7 @@ export function UserManagement() {
                       ) : (
                         <div className="space-y-2 max-w-[190px]">
                           {(() => {
-                            const defaultSeeAll = u.role === 'admin' || u.role === 'vereinsadmin' || u.role === 'cheftrainer';
+                            const defaultSeeAll = u.role === 'superuser';
                             const canSeeAll = u.canSeeAllPeriodizations !== undefined ? u.canSeeAllPeriodizations : defaultSeeAll;
                             return (
                               <>

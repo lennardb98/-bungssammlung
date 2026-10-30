@@ -1,71 +1,54 @@
-# Rollen- & Rechtebasierte Teambeschränkung in der Periodisierung
+# UI-Bereinigung, Team-Restriktion für Admins & Feature-Integration
 
-Implementierung einer präzisen Berechtigungsprüfung im Periodisierungstab (`PeriodizationTab`) und Startseiten-Cockpit (`LandingPageTab`), sodass Trainer nur diejenigen Mannschaften im Dropdown-Menü sehen und auswählen können, die für sie freigeschaltet sind.
-
----
-
-### User Review & Critical Decisions
-
-> [!IMPORTANT]
-> Basierend auf deinen Antworten im Klärungsdialog:
-> 1. **Freigeschaltete Teams**: Normale Trainer sehen ausschließlich ihr eigenes Hauptteam (`profile.team`), zugewiesene Teams (`profile.assignedTeams`) sowie die in der Nutzerverwaltung explizit hinterlegten Teams (`profile.visiblePeriodizationTeams`).
-> 2. **Superuser & Admins**: Superuser, Admins und Nutzer mit aktivem Schalter `canSeeAllPeriodizations: true` behalten weiterhin uneingeschränkten Zugriff auf alle registrierten Mannschaften.
-> 3. **Option „Alle Mannschaften“**: Bleibt auch für eingeschränkte Trainer erhalten, filtert bzw. aggregiert die Ansicht aber strikt nur über die für diesen Nutzer freigeschalteten Teams (keine Fremdteams).
-> 4. **Standard-Auswahl**: Beim Öffnen der Periodisierung wird für den Trainer automatisch sein primäres freigeschaltetes Team ausgewählt.
+Dieser Plan adressiert direkt die gewünschte Beschränkung der Periodisierungspläne für Admins/Vereinsadmins sowie die Bereinigung redundanter UI-Elemente und ungenutzter Buttons.
 
 ---
 
-### 1. Overview & Core Concept
+## 1. Kern-Änderung: Periodisierungsplan-Sichtbarkeit für Admins & Vereinsadmins
 
-- **Problemstellung**: Bislang listete das Mannschafts-Dropdown im Periodisierungstab alle existierenden Teams des Vereins / Systems auf, sodass Trainer auch Pläne anderer Mannschaften ansehen oder anlegen konnten.
-- **Lösung**: Konsistente Kopplung des Dropdowns und der Planauswahl an das rollenbasierte Rechtesystem aus `UserProfile` (`canSeeAllPeriodizations`, `visiblePeriodizationTeams`, `assignedTeams`, `team`).
-- **Ergebnis**: Trainer sehen nur ihren eigenen sportlichen Bereich. Keine fremden Jahrgänge oder unbefugte Pläne im Auswahlmenü.
+### Ausgangslage
+- Aktuell sehen `admin` und `vereinsadmin` standardmäßig alle Periodisierungspläne aller Mannschaften im Dropdown-Menü, während `trainer` bereits sauber auf ihr eigenes Team sowie freigeschaltete Mannschaften eingeschränkt sind.
 
----
-
-### 2. Detaillierte Berechtigungslogik
-
-```
-                      User öffnet Periodisierung
-                                  │
-                   Ist Superuser / Admin ODER
-                canSeeAllPeriodizations === true ?
-                                  │
-                 ┌────────────────┴────────────────┐
-                Ja                                 Nein
-                 │                                  │
-         Alle Teams anzeigen                Freigeschaltete Teams ermitteln:
-         - profile.team                     - profile.team
-         - alle registrierten Teams         - profile.assignedTeams
-         - alle Pläne                       - profile.visiblePeriodizationTeams
-                 │                                  │
-                 ▼                                  ▼
-         Volle Teamauswahl                 Gefilterte Teamauswahl
-       ("Alle Mannschaften")              ("Alle Mannschaften", aber nur
-                                            freigeschaltete Teams gebündelt)
-```
+### Geplante Lösung
+- **Einheitliche Rechteprüfung (`PeriodizationTab.tsx`, `LandingPageTab.tsx`, `UserManagement.tsx`)**:
+  - Weder `admin` noch `vereinsadmin` sehen standardmäßig alle Periodisierungspläne.
+  - Zugriff auf alle Pläne (`canSeeAllPeriodizations === true`) hat standardmäßig ausschließlich der System-`superuser`, es sei denn, einem Nutzer wird in der Nutzerverwaltung explizit `"Alle Pläne"` zugewiesen.
+  - Standardmäßig gilt für `admin`, `vereinsadmin`, `cheftrainer` und `trainer`:
+    - Sichtbar sind **nur** das eigene Team (`profile.team`), zugewiesene Teams (`profile.assignedTeams`) sowie die in der Nutzerverwaltung freigeschalteten Teams (`profile.visiblePeriodizationTeams`).
+- **Dropdown-Anzeige**:
+  - Im Dropdown-Menü der Periodisierung werden nur die für den jeweiligen Admin/Vereinsadmin freigeschalteten Mannschaften aufgeführt.
+  - Die Option `"Alle Mannschaften"` bündelt analog zu den Trainern ausschließlich die freigeschalteten Teams.
+- **Nutzerverwaltung (`UserManagement.tsx` & `RolePermissionsManager.tsx`)**:
+  - In der Tabelle zeigt die Spalte für Periodisierungspläne bei Admins und Vereinsadmins standardmäßig `"Gewählte Mannschaften"` mit dem MultiSelectDropdown für Teams.
+  - Der Standard-Wert für `canSeeAllPeriodizations` wird auch in den Rollen-Standards auf `false` gesetzt.
 
 ---
 
-### 3. Technische Umsetzungsschritte [Abgeschlossen]
+## 2. UI-Bereinigung: Redundante Buttons & veraltete Funktionen
 
-1. **`src/components/PeriodizationTab.tsx`** [✓ Erledigt]:
-   - Berechtigte Teams ermittelt (`allowedPeriodizationTeams`, `isTeamAllowed`).
-   - `planTeams` strikt auf diese berechtigten Teams begrenzt.
-   - `visiblePlansForUser` gefiltert, sodass unberechtigte Pläne für eingeschränkte Trainer nicht geladen oder angezeigt werden.
-   - Initialzustand und `handleTeamSelectChange`:
-     - Wenn Trainer ein bestimmtes Team ausgewählt hat oder "Alle Mannschaften" wählt, werden nur Pläne aus den freigeschalteten Teams geladen/angezeigt.
-     - Wenn der Trainer genau 1 Team besitzt, wird direkt dieses Team ausgewählt.
-     - Sicherheitsabfragen für direkte Verlinkungen (`targetPlanId`).
-   - Starten einer neuen Periodisierung (`handleStartTeamPeriodization`): Zugriffsschutz mit `isTeamAllowed`.
-   - Musterpläne-Import auf Admins/Superuser beschränkt.
+1. **Einheiten-Planer (`SessionsTab.tsx`)**:
+   - Entfernen des doppelten äußeren Zurück-Buttons `#btn-back-to-wochendramaturgie-top`, da direkt darunter das Kontext-Banner bereits den Zurück-Button mit KW- und Tagesbezeichnung enthält.
+2. **Periodisierungsplan (`PeriodizationTab.tsx`)**:
+   - Entfernen des redundanten Buttons `"Neue Woche anhängen"` aus der unteren schwebenden Aktionsleiste. Das Hinzufügen weiterer Wochen ist bereits prominent und sticky im Kopfbereich über `+ Weitere Woche planen` gelöst.
+   - Die Fußleiste wird fokussiert auf `"Änderungen speichern"` und den schnellen Plan-Export.
+3. **Moderne Inline-Rückmeldung statt Browser-Alert**:
+   - Beim Kopieren des Freigabelinks im Teilen-Modal wird `window.alert("Direkt-Link wurde kopiert!")` durch einen animierten Inline-Status (`<Check className="text-emerald-500" /> Link kopiert!`) ersetzt.
+4. **Icon-Harmonisierung**:
+   - Vereinheitlichung auf `<Share2 />` für Freigabe- und Teilen-Aktionen.
+   - Vereinheitlichung auf `<Printer />` für Druckansichten und `<Download />` bzw. `<FileDown />` für Dateien.
+5. **Code-Bereinigung**:
+   - Entfernen veralteter Modal-States (`isCreateModalOpen`, `newPlanTitle`, etc.) aus alten Plan-Erstellungsdialogen zugunsten des kanonischen 1-Klick-Teammodells.
 
-2. **`src/components/LandingPageTab.tsx`** [✓ Erledigt]:
-   - `activePlan` auf die freigeschalteten Teams des eingeloggten Nutzers abgestimmt, damit auch im Startseiten-Cockpit keine fremden Periodisierungspläne geladen werden.
+---
 
-3. **`UserManagement.tsx` & `RolePermissionsManager.tsx`** [✓ Erledigt]:
-   - Standardberechtigung für reguläre Trainerrollen synchronisiert (Admins/Cheftrainer sehen standardmäßig alle Pläne; normale Trainer sehen ihre freigeschalteten Teams).
+## 3. Feature-Integration: Spieltagsvorbereitung für Trainer öffnen
 
-4. **Verifikation & Test** [✓ Erledigt]:
-   - `compile_applet`: Erfolgreich kompiliert (0 Fehler).
-   - `lint_applet`: TypeScript Type-Check erfolgreich (0 Fehler).
+- **`src/App.tsx`**:
+  - Die Komponente `MatchdayPrepTab` (Kabinenbesprechung, Spieltagsuhr, Phasen-Timeline und Taktiktafel) war bisher fälschlicherweise auf `isSuperuser` beschränkt.
+  - Freigabe für alle Trainer, Cheftrainer und Admins in Desktop- und Mobile-Navigation.
+
+---
+
+## 4. Bestätigung & Umsetzung
+
+Klicke auf **Proceed**, um diese Anpassungen direkt im Code umzusetzen und zu verifizieren.

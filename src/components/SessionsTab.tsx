@@ -2038,7 +2038,7 @@ export function SessionsTab({
         )}
       </div>
 
-      {isCreating && (periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+      {isCreating && !periodizationLink && (openedFromPeriodization || onNavigateToPeriodization) && (
         <div className="flex items-center justify-between gap-3 mb-4">
           <Button
             type="button"
@@ -2050,12 +2050,6 @@ export function SessionsTab({
           >
             <ChevronLeft className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Zurück zur Wochendramaturgie</span>
-            {periodizationLink && (
-              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-extrabold ml-1">
-                KW {periodizationLink.calendarWeek || periodizationLink.weekNumber}
-                {periodizationLink.dayName ? ` • ${periodizationLink.dayName}` : ""}
-              </span>
-            )}
           </Button>
         </div>
       )}

@@ -60,7 +60,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
         role: selectedRole,
         canSeeAllExercises: isAllStandard || selectedRole === "standard_abo",
         canSeeAllSessions: isAllStandard,
-        canSeeAllPeriodizations: isAllStandard,
+        canSeeAllPeriodizations: false, // Periodisierungspläne sind standardmäßig teamspezifisch freigeschaltet
         visibleExerciseCreators: [],
         visibleSessionCreators: [],
         visibleSessionTeams: [],

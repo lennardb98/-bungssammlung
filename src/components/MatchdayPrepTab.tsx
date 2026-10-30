@@ -43,7 +43,7 @@ export function MatchdayPrepTab() {
 
   // Active Plan Selection & State
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-  const [team, setTeam] = useState<string>("U17");
+  const [team, setTeam] = useState<string>(() => profile?.team || "1. Mannschaft");
   const [matchDate, setMatchDate] = useState<string>(() => {
     const today = new Date();
     return today.toISOString().split("T")[0];

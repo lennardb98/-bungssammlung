@@ -719,11 +719,9 @@ function AppContent() {
               <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-              {isSuperuser && (
-                <>
-                  <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={20} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
-                  <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
-                </>
+              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={20} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
+              {(isAdmin || isSuperuser) && (
+                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
               )}
               <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
             </>
@@ -822,11 +820,9 @@ function AppContent() {
               <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
-              {isSuperuser && (
-                <>
-                  <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
-                  <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
-                </>
+              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
+              {(isAdmin || isSuperuser) && (
+                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
               )}
               <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
             </>
@@ -950,9 +946,8 @@ function AppContent() {
               />
             </div>
           )}
-          {!isStandardAbo && activeTab === "upload" && <UploadTab />}
-          {!isStandardAbo && activeTab === "matchday-prep" && isSuperuser && <MatchdayPrepTab />}
-          {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
+          {!isStandardAbo && activeTab === "matchday-prep" && <MatchdayPrepTab />}
+          {!isStandardAbo && activeTab === "users" && (isAdmin || isSuperuser) && <UserManagement />}
         </div>
       </main>
 

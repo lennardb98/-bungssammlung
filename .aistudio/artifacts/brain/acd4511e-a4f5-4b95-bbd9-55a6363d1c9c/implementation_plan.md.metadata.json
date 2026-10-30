@@ -1,6 +1,6 @@
 {
-  "summary":  "Implementation plan marked as completed for role- and permission-based team filtering in the periodization view and landing page cockpit.",
-  "updatedAt":  "2026-10-30T15:02:35.308737485Z",
+  "summary":  "Aktualisierter Implementierungsplan: Einschränkung der Periodisierungsplan-Sichtbarkeit für Admins und Vereinsadmins (analog zu Trainern), Bereinigung redundanter UI-Elemente und Icons sowie Öffnung der Spieltagsvorbereitung für Trainer.",
+  "updatedAt":  "2026-10-30T15:28:58.556686542Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

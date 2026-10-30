@@ -687,13 +687,11 @@ export function PeriodizationTab({
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
 
   // Periodization access permissions:
-  // Superusers, Admins, Vereinsadmins and Cheftrainers see all team plans by default.
-  // Regular coaches (trainer, standard_abo, neuanmeldung) only see teams unlocked in user management or their assigned team.
+  // Superusers always see all plans.
+  // Admins, Vereinsadmins, Cheftrainers and Trainers only see all plans if explicitly granted (canSeeAllPeriodizations === true).
+  // Otherwise, they only see their assigned team and unlocked teams in visiblePeriodizationTeams.
   const canSeeAllPeriodizations = Boolean(
-    isSuperuser ||
-    (profile?.canSeeAllPeriodizations !== undefined
-      ? profile.canSeeAllPeriodizations
-      : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer'))
+    isSuperuser || profile?.canSeeAllPeriodizations === true
   );
 
   const allowedPeriodizationTeams = useMemo(() => {
@@ -734,6 +732,9 @@ export function PeriodizationTab({
   const [selectedTeam, setSelectedTeam] = useState<string>(() => {
     if (profile?.team && (canSeeAllPeriodizations || isTeamAllowed(profile.team))) {
       return profile.team;
+    }
+    if (!canSeeAllPeriodizations && allowedPeriodizationTeams.length > 0) {
+      return allowedPeriodizationTeams[0];
     }
     return "all";
   });
@@ -1039,6 +1040,7 @@ export function PeriodizationTab({
   const [sharing, setSharing] = useState(false);
   const [sharedLink, setSharedLink] = useState<string | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const handleSharePlan = async () => {
     if (!activePlan) return;
@@ -2197,7 +2199,13 @@ export function PeriodizationTab({
               onChange={(e) => handleTeamSelectChange(e.target.value)}
               className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer min-w-[170px]"
             >
-              <option value="all">Alle Mannschaften</option>
+              <option value="all">
+                {canSeeAllPeriodizations 
+                  ? "Alle Mannschaften" 
+                  : allowedPeriodizationTeams.length > 0 
+                    ? `Freigeschaltete Teams (${allowedPeriodizationTeams.length})` 
+                    : "Keine Teams freigeschaltet"}
+              </option>
               {planTeams.map((teamName) => {
                 const isMyTeam = profile?.team && teamName.trim().toLowerCase() === profile.team.trim().toLowerCase();
                 return (
@@ -3413,11 +3421,17 @@ export function PeriodizationTab({
                   </Button>
                   <Button
                     type="button"
-                    onClick={handleAddWeek}
-                    className="bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs h-9 px-4 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                    onClick={handleExportPlanPdf}
+                    disabled={isExportingPlanPdf}
+                    className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs h-9 px-4 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                    title="Periodisierungsplan als PDF exportieren oder drucken"
                   >
-                    <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                    Neue Woche anhängen
+                    {isExportingPlanPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" />
+                    ) : (
+                      <Printer className="w-3.5 h-3.5 text-slate-600" />
+                    )}
+                    {isExportingPlanPdf ? "Exportiert..." : "Drucken / PDF"}
                   </Button>
                 </div>
               </div>
@@ -3535,7 +3549,7 @@ export function PeriodizationTab({
         <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Link2 className="text-purple-600 w-5 h-5 shrink-0" />
+              <Share2 className="text-purple-600 w-5 h-5 shrink-0" />
               Periodisierungsplan teilen
             </DialogTitle>
           </DialogHeader>
@@ -3552,12 +3566,27 @@ export function PeriodizationTab({
                 onClick={() => {
                   if (sharedLink) {
                     navigator.clipboard.writeText(sharedLink);
-                    alert("Direkt-Link wurde kopiert!");
+                    setCopiedLink(true);
+                    setTimeout(() => setCopiedLink(false), 2500);
                   }
                 }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold h-8 px-3.5 rounded-xl shrink-0 transition-colors"
+                className={`text-xs font-extrabold h-8 px-3.5 rounded-xl shrink-0 transition-all cursor-pointer ${
+                  copiedLink 
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs" 
+                    : "bg-purple-600 hover:bg-purple-700 text-white"
+                }`}
               >
-                Kopieren
+                {copiedLink ? (
+                  <span className="flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" />
+                    Kopiert!
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <Copy className="w-3.5 h-3.5" />
+                    Kopieren
+                  </span>
+                )}
               </Button>
             </div>
 
@@ -3578,9 +3607,9 @@ export function PeriodizationTab({
                   const html = generatePeriodizationHtml(activePlan, planExs, planSess);
                   downloadStandaloneHtml(`${activePlan.title.replace(/\s+/g, "_")}.html`, html);
                 }}
-                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs h-9.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm mt-1"
+                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs h-9.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm mt-1 cursor-pointer"
               >
-                <span>📥</span> Standalone HTML herunterladen
+                <Download className="w-4 h-4" /> Standalone HTML herunterladen
               </Button>
             </div>
 
