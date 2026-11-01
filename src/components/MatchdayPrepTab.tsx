@@ -769,7 +769,7 @@ export function MatchdayPrepTab() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl mr-8">
                 <button
                   type="button"
                   onClick={() => setPrintMode("coach_cheat_sheet")}

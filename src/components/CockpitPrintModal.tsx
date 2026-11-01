@@ -220,7 +220,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
         className="sm:max-w-[760px] md:max-w-[840px] w-[95vw] max-h-[92vh] flex flex-col p-0 overflow-hidden bg-slate-50 rounded-3xl border border-slate-300 shadow-2xl z-50 print:hidden"
       >
         {/* HEADER */}
-        <DialogHeader className="p-4 sm:p-5 bg-[#0b2240] text-white border-b border-[#163b6d] shrink-0">
+        <DialogHeader className="p-4 sm:p-5 pr-10 bg-[#0b2240] text-white border-b border-[#163b6d] shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-emerald-400 font-black shadow-inner">

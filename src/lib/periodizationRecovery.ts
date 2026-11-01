@@ -271,23 +271,37 @@ export function reconstructTrainingDaysForWeek(
       });
     } else {
       // No session on this day
-      const isWeekendRest = i === 0 || i === 6; // Montag oder Sonntag als typischer Ruhetag wenn leer
+      // CRITICAL: If templateDay already has an explicit user-defined type or goals, PRESERVE IT!
+      // Do NOT arbitrarily wipe user-planned days into rest/Trainingsfrei.
+      const isWeekendRest = i === 0 || i === 6;
+      const preservedType = templateDay?.type || (isWeekendRest ? "rest" : "training");
+      const preservedDayFunction = templateDay?.dayFunction || (preservedType === "rest" ? "Regeneration / Ruhetag" : (preservedType === "match" ? "Matchday (Wettkampf)" : "Entwickeln (Schwerpunkt)"));
+      const preservedFocus = templateDay?.focus || templateDay?.learningGoal || (preservedType === "rest" ? "Regeneration & Erholung" : "");
+
       resultDays.push({
-        id: `day-${dayIso}-${i}`,
+        id: templateDay?.id || `day-${dayIso}-${i}`,
         dayName,
         date: dayIso,
-        sessionIds: [],
-        type: templateDay?.type || (isWeekendRest ? "rest" : "other"),
-        dayFunction: templateDay?.dayFunction || (isWeekendRest ? "Regeneration / Ruhetag" : "Trainingsfrei"),
-        focus: templateDay?.focus || (isWeekendRest ? "Regeneration & Erholung" : "-"),
+        sessionIds: templateDay?.sessionIds || [],
+        type: preservedType,
+        dayFunction: preservedDayFunction,
+        focus: preservedFocus,
         learningGoal: templateDay?.learningGoal || "",
+        dailyGoal: templateDay?.dailyGoal || templateDay?.learningGoal || "",
         gamePhase: templateDay?.gamePhase || "",
         principle: templateDay?.principle || "",
         methodology: templateDay?.methodology || "",
-        intensity: templateDay?.intensity || (isWeekendRest ? "Low" : "Low"),
-        cognitiveLoad: templateDay?.cognitiveLoad || "Niedrig",
-        durationMinutes: templateDay?.durationMinutes || 0,
-        notes: templateDay?.notes || ""
+        individualization: templateDay?.individualization || "",
+        intensity: templateDay?.intensity || (preservedType === "rest" ? "Low" : "Medium"),
+        cognitiveLoad: templateDay?.cognitiveLoad || (preservedType === "rest" ? "Niedrig" : "Mittel"),
+        durationMinutes: templateDay?.durationMinutes !== undefined ? templateDay.durationMinutes : (preservedType === "rest" ? 0 : 90),
+        notes: templateDay?.notes || "",
+        athletics: templateDay?.athletics || "",
+        goalkeeper: templateDay?.goalkeeper || "",
+        videoInput: templateDay?.videoInput || "",
+        coachTeam: templateDay?.coachTeam || "",
+        pitch: templateDay?.pitch || "",
+        playerCount: templateDay?.playerCount || ""
       });
     }
   }

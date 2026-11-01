@@ -538,7 +538,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-slate-50/50">
+      <DialogContent showCloseButton={false} className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-slate-50/50">
         
         {/* Header Bar */}
         <div className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-5 sm:p-6 shrink-0 border-b border-emerald-900/30 relative">

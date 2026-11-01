@@ -1,54 +1,67 @@
-# UI-Bereinigung, Team-Restriktion für Admins & Feature-Integration
+# Verbesserungs- & Ausbauplan für Trainer-Applet
 
-Dieser Plan adressiert direkt die gewünschte Beschränkung der Periodisierungspläne für Admins/Vereinsadmins sowie die Bereinigung redundanter UI-Elemente und ungenutzter Buttons.
-
----
-
-## 1. Kern-Änderung: Periodisierungsplan-Sichtbarkeit für Admins & Vereinsadmins
-
-### Ausgangslage
-- Aktuell sehen `admin` und `vereinsadmin` standardmäßig alle Periodisierungspläne aller Mannschaften im Dropdown-Menü, während `trainer` bereits sauber auf ihr eigenes Team sowie freigeschaltete Mannschaften eingeschränkt sind.
-
-### Geplante Lösung
-- **Einheitliche Rechteprüfung (`PeriodizationTab.tsx`, `LandingPageTab.tsx`, `UserManagement.tsx`)**:
-  - Weder `admin` noch `vereinsadmin` sehen standardmäßig alle Periodisierungspläne.
-  - Zugriff auf alle Pläne (`canSeeAllPeriodizations === true`) hat standardmäßig ausschließlich der System-`superuser`, es sei denn, einem Nutzer wird in der Nutzerverwaltung explizit `"Alle Pläne"` zugewiesen.
-  - Standardmäßig gilt für `admin`, `vereinsadmin`, `cheftrainer` und `trainer`:
-    - Sichtbar sind **nur** das eigene Team (`profile.team`), zugewiesene Teams (`profile.assignedTeams`) sowie die in der Nutzerverwaltung freigeschalteten Teams (`profile.visiblePeriodizationTeams`).
-- **Dropdown-Anzeige**:
-  - Im Dropdown-Menü der Periodisierung werden nur die für den jeweiligen Admin/Vereinsadmin freigeschalteten Mannschaften aufgeführt.
-  - Die Option `"Alle Mannschaften"` bündelt analog zu den Trainern ausschließlich die freigeschalteten Teams.
-- **Nutzerverwaltung (`UserManagement.tsx` & `RolePermissionsManager.tsx`)**:
-  - In der Tabelle zeigt die Spalte für Periodisierungspläne bei Admins und Vereinsadmins standardmäßig `"Gewählte Mannschaften"` mit dem MultiSelectDropdown für Teams.
-  - Der Standard-Wert für `canSeeAllPeriodizations` wird auch in den Rollen-Standards auf `false` gesetzt.
+Dieser Plan umfasst die vier wirkungsvollsten Verbesserungen für die praktische Trainingsarbeit, die Belastungssteuerung und die nahtlose Verzahnung von Periodisierung und Platzarbeit.
 
 ---
 
-## 2. UI-Bereinigung: Redundante Buttons & veraltete Funktionen
+## 1. Smarte Übungsvorschläge passend zum Wochenziel & Leitprinzip
 
-1. **Einheiten-Planer (`SessionsTab.tsx`)**:
-   - Entfernen des doppelten äußeren Zurück-Buttons `#btn-back-to-wochendramaturgie-top`, da direkt darunter das Kontext-Banner bereits den Zurück-Button mit KW- und Tagesbezeichnung enthält.
-2. **Periodisierungsplan (`PeriodizationTab.tsx`)**:
-   - Entfernen des redundanten Buttons `"Neue Woche anhängen"` aus der unteren schwebenden Aktionsleiste. Das Hinzufügen weiterer Wochen ist bereits prominent und sticky im Kopfbereich über `+ Weitere Woche planen` gelöst.
-   - Die Fußleiste wird fokussiert auf `"Änderungen speichern"` und den schnellen Plan-Export.
-3. **Moderne Inline-Rückmeldung statt Browser-Alert**:
-   - Beim Kopieren des Freigabelinks im Teilen-Modal wird `window.alert("Direkt-Link wurde kopiert!")` durch einen animierten Inline-Status (`<Check className="text-emerald-500" /> Link kopiert!`) ersetzt.
-4. **Icon-Harmonisierung**:
-   - Vereinheitlichung auf `<Share2 />` für Freigabe- und Teilen-Aktionen.
-   - Vereinheitlichung auf `<Printer />` für Druckansichten und `<Download />` bzw. `<FileDown />` für Dateien.
-5. **Code-Bereinigung**:
-   - Entfernen veralteter Modal-States (`isCreateModalOpen`, `newPlanTitle`, etc.) aus alten Plan-Erstellungsdialogen zugunsten des kanonischen 1-Klick-Teammodells.
+### Aktueller Stand:
+In der Einheitenplanung (`SessionsTab`) wählt der Trainer Übungen entweder aus der Gesamtliste oder über manuelle Filter aus. Die bereits in der Wochendramaturgie hinterlegten taktischen Schwerpunkte (Spielphase, Leitprinzip, Tagesschwerpunkt) werden bei der Übungsauswahl noch nicht automatisch als intelligenter Filter vorgeschlagen.
+
+### Geplante Verbesserung:
+- Im Übungsauswahl-Dialog erscheint oben ein prominenter Schnellfilter: **„Passend zum aktuellen Wochenziel & Prinzip“**.
+- Erkennt das System z. B. Spielphase *„Offensiv / Ballbesitz“* und Leitprinzip *„Tiefe bespielen“*, werden sofort die bestpassenden Übungen priorisiert angezeigt.
+- Spart dem Trainer bei jeder Einheit mehrere Klicks und sorgt für eine methodisch saubere Trainingsgestaltung.
 
 ---
 
-## 3. Feature-Integration: Spieltagsvorbereitung für Trainer öffnen
+## 2. Visuelle Belastungssteuerung & NLZ-Rhythmusampel
 
-- **`src/App.tsx`**:
-  - Die Komponente `MatchdayPrepTab` (Kabinenbesprechung, Spieltagsuhr, Phasen-Timeline und Taktiktafel) war bisher fälschlicherweise auf `isSuperuser` beschränkt.
-  - Freigabe für alle Trainer, Cheftrainer und Admins in Desktop- und Mobile-Navigation.
+### Aktueller Stand:
+Die physische Belastung (`intensity`) und kognitive Belastung (`cognitiveLoad`) werden in der Tabelle als Text-Badges („Low“, „Medium“, „High“) angezeigt. Eine grafische Belastungskurve über die Wochentage hinweg fehlt.
+
+### Geplante Verbesserung:
+- **Belastungs-Mini-Graph & Wochen-Rhythmus:**
+  - Oberhalb oder innerhalb der Wochendramaturgie wird eine intuitive Belastungskurve eingeblendet:
+    - **MD-4 / MD-3 (Belastungstag):** Kraft & Schnelligkeit / hohe Belastung (Rot/Orange)
+    - **MD-2 / MD-1 (Abschluss/Aktivierung):** Taktischer Feinschliff & Spritzigkeit (Gelb/Grün)
+    - **MD (Matchday):** Wettkampf (Purpur)
+    - **MD+1 (Kompensation/Regeneration):** Ruhetag oder leichtes Auslaufen (Blau/Grün)
+  - Frühwarnung bei Fehlplanungen: Erkennt z. B., wenn am Vortag des Spiels (MD-1) irrtümlich eine hohe Belastung (`High`) gewählt wurde, und blendet einen dezenten Hinweis ein.
 
 ---
 
-## 4. Bestätigung & Umsetzung
+## 3. Kompakter 1-Seiten-Trainingszettel für den Platz (DIN A4 Print/PDF)
 
-Klicke auf **Proceed**, um diese Anpassungen direkt im Code umzusetzen und zu verifizieren.
+### Aktueller Stand:
+Der aktuelle PDF-Export umfasst oft mehrere Seiten oder eine tabellarische Detailansicht, die auf dem Platz oder dem Klemmbrett unhandlich sein kann.
+
+### Geplante Verbesserung:
+- Neuer Export-Button: **„Trainingszettel (DIN A4 Platz-Format)“**.
+- Garantiert auf genau **einer DIN-A4-Seite** im Hoch- oder Querformat:
+  - Kopfzeile: Mannschaft, Datum, Wochenziel & Tagesschwerpunkt.
+  - Zeitstrahl der Übungen (Aufwärmen, Hauptteil I, Hauptteil II, Schlussform).
+  - Taktikskizzen/Spielfeldgrafiken übersichtlich nebeneinander.
+  - Die wichtigsten Coachingpunkte und Organisationsdaten (Feldgröße, Bälle, Leibchen) kompakt lesbar.
+
+---
+
+## 4. Nahtloser Transfer: Spieltagsanalyse -> Nächstes Wochenziel
+
+### Aktueller Stand:
+Nach dem Spieltag (`MatchdayPrepTab` bzw. Sektion H im Cockpit) erfasst das Trainerteam die Erkenntnisse („Was müssen wir verbessern?“). Um dieses Thema in der Folgewoche zum Wochenziel zu machen, muss der Text bisher manuell neu eingegeben werden.
+
+### Geplante Verbesserung:
+- Ein Button **„Als Wochenziel für nächste KW übernehmen“** direkt in der Evaluation.
+- Überträgt die formulierten Trainingsschwerpunkte automatisch in das `learningGoal` der Folgewoche.
+- Schließt den Entwicklungs-Kreislauf: Spieltag -> Erkenntnis -> Wochenplanung -> Trainingseinheit.
+
+---
+
+## Umsetzungsschritte
+
+1. **Phase 1 (Smarte Übungsvorschläge):** Anbindung der Übungsauswahl in `SessionsTab` an die aktuellen Dramaturgie-Schwerpunkte.
+2. **Phase 2 (Visuelle Belastungsampel):** Integration der Rhythmus- und Belastungsanzeige in die Wochendramaturgie-Tabelle und das Cockpit.
+3. **Phase 3 (Kompakter DIN-A4 Platzdruck):** Spezielles 1-Seiten-Drucktemplate mit Spielfeldskizzen.
+4. **Phase 4 (Transfer Matchday -> Folgewoche):** 1-Klick-Übernahme der Spieltagserkenntnisse.

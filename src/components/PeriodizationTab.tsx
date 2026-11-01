@@ -773,6 +773,7 @@ export function PeriodizationTab({
 
   // Preset import modal
   const [isResetPresetsModalOpen, setIsResetPresetsModalOpen] = useState(false);
+  const [isEmergencyRecoveryModalOpen, setIsEmergencyRecoveryModalOpen] = useState(false);
 
   // Quick edit single phase
   const [editingPhase, setEditingPhase] = useState<MacroPhase | null>(null);
@@ -1556,52 +1557,22 @@ export function PeriodizationTab({
   const [isSyncingFromSessions, setIsSyncingFromSessions] = useState(false);
   const [autoRecoveryStatus, setAutoRecoveryStatus] = useState<string | null>(null);
 
-  // Automatic background restoration & sync of periodization plans and week dramaturgy from sessions
-  const lastSyncSessionsHashRef = useRef<string>("");
-  const isAutoSyncingRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    // Only run if user is authenticated, sessions are loaded, and not currently syncing or dirty
-    if (!user?.uid || sessions.length === 0 || isAutoSyncingRef.current || isDirtyRef.current) return;
-
-    // Fast fingerprint: session count, latest session timestamp, and plan count
-    const sessionsHash = `${sessions.length}_${sessions[0]?.updatedAt || sessions[0]?.createdAt || 0}_${plans.length}`;
-    if (lastSyncSessionsHashRef.current === sessionsHash) return;
-
-    const runAutoRecovery = async () => {
-      isAutoSyncingRef.current = true;
-      lastSyncSessionsHashRef.current = sessionsHash;
-      try {
-        const result = await autoRestoreAllTeamPeriodizationPlans(sessions, plans);
-        if (result.restoredTeamCount > 0 || result.updatedPlanCount > 0) {
-          const parts: string[] = [];
-          if (result.restoredTeamCount > 0) parts.push(`${result.restoredTeamCount} Plan/Pläne wiederhergestellt`);
-          if (result.updatedPlanCount > 0) parts.push(`${result.updatedPlanCount} aktualisiert`);
-          const statusMsg = `${parts.join(", ")} (${result.totalWeeksSynchronized} Kalenderwochen synchronisiert)`;
-          setAutoRecoveryStatus(statusMsg);
-          setTimeout(() => setAutoRecoveryStatus(null), 6000);
-        }
-      } catch (err) {
-        console.error("[Auto-Recovery] Fehler bei der automatischen Wiederherstellung der Periodisierungspläne:", err);
-      } finally {
-        isAutoSyncingRef.current = false;
-      }
-    };
-
-    runAutoRecovery();
-  }, [sessions, plans, user?.uid]);
-
-  // Backward-compatible function for manual or programmatic calls
+  // CRITICAL: Background auto-sync is completely deactivated as requested to avoid overwriting coach's manual dramaturgy days.
+  // A manual emergency button is provided exclusively for superusers.
   const handleSyncFromSessions = async () => {
+    if (!isSuperuser) return;
     try {
       setIsSyncingFromSessions(true);
       const result = await autoRestoreAllTeamPeriodizationPlans(sessions, plans);
       if (result.restoredTeamCount > 0 || result.updatedPlanCount > 0) {
         setAutoRecoveryStatus(`Wiederherstellung abgeschlossen: ${result.totalWeeksSynchronized} Kalenderwochen synchronisiert.`);
         setTimeout(() => setAutoRecoveryStatus(null), 5000);
+      } else {
+        setAutoRecoveryStatus("Alle Periodisierungspläne sind bereits aktuell.");
+        setTimeout(() => setAutoRecoveryStatus(null), 4000);
       }
     } catch (err: any) {
-      console.error("Fehler beim Synchronisieren aus Einheiten:", err);
+      console.error("Fehler beim Notfall-Synchronisieren aus Einheiten:", err);
     } finally {
       setIsSyncingFromSessions(false);
     }
@@ -1637,6 +1608,7 @@ export function PeriodizationTab({
   const handleUpdateWeek = (weekId: string, updates: Partial<MesoWeek>) => {
     if (!activePlan) return;
 
+    const targetWeek = activePlan.weeks.find(w => w.id === weekId);
     const updatedWeeks = activePlan.weeks.map(w => {
       if (w.id === weekId) {
         return { ...w, ...updates };
@@ -1648,10 +1620,18 @@ export function PeriodizationTab({
     setActivePlan(updatedPlan);
     setIsDirty(true);
 
-    if (updates.trainingDays) {
+    if (updates.trainingDays && targetWeek) {
       savePeriodizationPlan(updatedPlan).catch(err => {
         console.error("Error auto-saving plan after trainingDays update:", err);
       });
+
+      // Synchronize training days to sessions in real time!
+      for (const d of updates.trainingDays) {
+        syncPeriodizationDayToSessions(d, { ...targetWeek, ...updates }, activePlan.team, {
+          targetDate: d.date,
+          planId: activePlan.id
+        }).catch(e => console.error("Error syncing day from week update to sessions:", e));
+      }
     }
   };
 
@@ -2236,6 +2216,19 @@ export function PeriodizationTab({
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
             Musterpläne laden
           </Button>
+
+          {isSuperuser && (
+            <Button
+              onClick={() => setIsEmergencyRecoveryModalOpen(true)}
+              variant="outline"
+              size="sm"
+              className="border-red-200 bg-red-50/70 hover:bg-red-100 text-red-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
+              title="Notfall-Funktion für Superuser: Periodisierungspläne manuell aus Einheiten rekonstruieren"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-red-600 ${isSyncingFromSessions ? 'animate-spin' : ''}`} />
+              Notfall-Sync
+            </Button>
+          )}
 
           {activePlan ? (
             <Button
@@ -3538,6 +3531,46 @@ export function PeriodizationTab({
                 className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
               >
                 Musterpläne laden
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* EMERGENCY RECOVERY CONFIRMATION MODAL (SUPERUSER ONLY) */}
+      <Dialog open={isEmergencyRecoveryModalOpen} onOpenChange={setIsEmergencyRecoveryModalOpen}>
+        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black text-red-950 tracking-tight flex items-center gap-2">
+              <AlertTriangle className="text-red-600 w-5 h-5 shrink-0" />
+              Notfall-Wiederherstellung (Superuser)
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-1 text-left">
+            <p className="text-xs text-slate-600 font-semibold leading-relaxed">
+              Möchtest du manuell alle Periodisierungspläne und Wochendramaturgie-Tabellen anhand der in Firestore gespeicherten Trainingseinheiten konsolidieren und abgleichen?
+            </p>
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 font-medium leading-relaxed">
+              <strong>Hinweis:</strong> Das automatische Überschreiben im Hintergrund ist dauerhaft deaktiviert. Dieser manuelle Abgleich dient zur einmaligen Reparatur.
+            </div>
+
+            <DialogFooter className="pt-2 gap-2 flex justify-end">
+              <Button
+                onClick={() => setIsEmergencyRecoveryModalOpen(false)}
+                variant="outline"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+              >
+                Abbrechen
+              </Button>
+              <Button
+                disabled={isSyncingFromSessions}
+                onClick={async () => {
+                  setIsEmergencyRecoveryModalOpen(false);
+                  await handleSyncFromSessions();
+                }}
+                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
+              >
+                {isSyncingFromSessions ? "Wiederherstellung läuft..." : "Wiederherstellung starten"}
               </Button>
             </DialogFooter>
           </div>

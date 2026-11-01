@@ -24,7 +24,8 @@ import {
   Trophy,
   Dumbbell,
   Coffee,
-  FileText
+  FileText,
+  X
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -371,7 +372,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden bg-slate-50 rounded-2xl border-slate-300 shadow-2xl">
+      <DialogContent showCloseButton={false} className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden bg-slate-50 rounded-2xl border-slate-300 shadow-2xl">
         {/* Modal Top Header */}
         <div className="bg-[#0b2240] text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 shrink-0">
           <div className="space-y-1">
@@ -388,10 +389,18 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/40 text-xs font-bold px-2.5 py-1">
               Aktuell: KW {currentWeek.calendarWeek || currentWeek.weekNumber}
             </Badge>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
+              title="Schließen"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
 

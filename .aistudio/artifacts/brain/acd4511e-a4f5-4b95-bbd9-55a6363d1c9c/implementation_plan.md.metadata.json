@@ -1,6 +1,6 @@
 {
-  "summary":  "Aktualisierter Implementierungsplan: Einschränkung der Periodisierungsplan-Sichtbarkeit für Admins und Vereinsadmins (analog zu Trainern), Bereinigung redundanter UI-Elemente und Icons sowie Öffnung der Spieltagsvorbereitung für Trainer.",
-  "updatedAt":  "2026-10-30T15:28:58.556686542Z",
+  "summary":  "Umfassender Verbesserungs- und Erweiterungsplan für die Fußball-Trainingsapp:\n1. Intelligente Übungsempfehlungen passend zum Wochenziel & Leitprinzip in der Einheitenplanung.\n2. Visuelle Belastungskurve & NLZ-Rhythmusampel (MD-4 bis MD+1) in der Wochendramaturgie.\n3. Platztauglicher 1-Seiten-Trainingszettel (Druck & PDF) mit Spielfelddiagrammen und Coachingpunkten.\n4. Nahtloser Transfer aus der Spieltagsevaluation in das nächste Wochenziel.",
+  "updatedAt":  "2026-11-01T20:17:49.360935935Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

@@ -611,7 +611,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         </div>
                       </div>
 
-                      <DialogHeader className="pb-4 shrink-0 border-b border-slate-100 mb-6 print:border-b-2 print:border-slate-200 print:mb-4">
+                      <DialogHeader className="pb-4 pr-8 shrink-0 border-b border-slate-100 mb-6 print:border-b-2 print:border-slate-200 print:mb-4">
                         <DialogTitle className="text-2xl text-slate-900 print:text-xl print:font-black">{ex.name}</DialogTitle>
                         {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {getTrainerName(ex)}</p>}
                       </DialogHeader>

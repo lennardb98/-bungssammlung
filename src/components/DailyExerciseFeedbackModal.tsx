@@ -212,7 +212,7 @@ export function DailyExerciseFeedbackModal() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismissToday()}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-white">
+      <DialogContent showCloseButton={false} className="max-w-lg p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-white">
         {/* Header Banner */}
         <div className="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 text-white p-6 relative">
           <button

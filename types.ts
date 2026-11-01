@@ -72,11 +72,14 @@ export interface TrainingSession {
   lastEditedByName?: string;
   updatedAt?: number;
   // Wochendramaturgie-Felder (Synchronisation mit Periodisierungsplan)
+  type?: "training" | "match" | "rest" | "other" | string;
   weeklyGoal?: string;
   dayFunction?: string;
   learningGoal?: string;
   principle?: string;
   methodology?: string;
+  individualization?: string;
+  specialistInput?: string;
   intensity?: "Low" | "Medium" | "High" | "Recovery" | string;
   cognitiveLoad?: string;
   videoInput?: string;

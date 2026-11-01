@@ -1006,6 +1006,7 @@ export const syncSessionToPeriodizationDay = async (
   periodizationLink: { planId?: string; weekId?: string; dayId?: string; weekNumber?: number; dayName?: string } | undefined | null,
   sessionData: {
     title?: string;
+    type?: "training" | "match" | "rest" | "other" | string;
     date?: string;
     team?: string;
     dayFunction?: string;
@@ -1228,11 +1229,24 @@ export const syncSessionToPeriodizationDay = async (
             }
           }
 
+          let effectiveType = d.type;
+          if (sessionData.type !== undefined && sessionData.type !== "") {
+            effectiveType = sessionData.type as any;
+          } else if (sessionData.title || sessionData.learningGoal) {
+            const titleLower = `${sessionData.title || ""} ${sessionData.learningGoal || ""} ${sessionData.notes || ""}`.toLowerCase();
+            const isMatch = titleLower.includes("spiel") || titleLower.includes("match") || titleLower.includes("testspiel") || titleLower.includes("punktspiel");
+            if (isMatch) {
+              effectiveType = "match";
+            } else if (!effectiveType) {
+              effectiveType = "training";
+            }
+          }
+
           return {
             ...d,
             dayName: effectiveDayName,
             date: effectiveDate,
-            type: d.type === "rest" ? "training" : (d.type || "training"),
+            type: effectiveType || d.type || "training",
             dayFunction: sessionData.dayFunction !== undefined ? sessionData.dayFunction : d.dayFunction,
             mdType: sessionData.dayFunction !== undefined ? sessionData.dayFunction : (d.mdType || d.dayFunction),
             learningGoal: effectiveGoal,
@@ -1343,6 +1357,7 @@ export const syncPeriodizationDayToSessions = async (
 
     for (const sid of targetSessionIds) {
       const updates: any = {};
+      if (day.type !== undefined) updates.type = day.type;
       if (day.dayFunction !== undefined) updates.dayFunction = day.dayFunction;
       if (day.learningGoal !== undefined || day.dailyGoal !== undefined || day.focus !== undefined) {
         updates.learningGoal = day.learningGoal || day.dailyGoal || day.focus || "";
@@ -1350,6 +1365,7 @@ export const syncPeriodizationDayToSessions = async (
       if (day.gamePhase !== undefined) updates.gamePhase = day.gamePhase;
       if (day.principle !== undefined) updates.principle = day.principle;
       if (day.methodology !== undefined) updates.methodology = day.methodology;
+      if (day.individualization !== undefined) updates.individualization = day.individualization;
       if (day.intensity !== undefined) updates.intensity = day.intensity;
       if (day.cognitiveLoad !== undefined) updates.cognitiveLoad = day.cognitiveLoad;
       if (day.videoInput !== undefined) updates.videoInput = day.videoInput;
@@ -1365,6 +1381,7 @@ export const syncPeriodizationDayToSessions = async (
       if (day.playerCount !== undefined) updates.playerCount = day.playerCount;
       if (day.pitch !== undefined) updates.pitch = day.pitch;
       if (day.durationMinutes !== undefined) updates.durationMinutes = day.durationMinutes;
+      if (day.notes !== undefined) updates.notes = day.notes;
 
       if (effectiveDate) updates.date = effectiveDate;
 

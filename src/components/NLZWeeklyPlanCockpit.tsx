@@ -4499,7 +4499,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
       {/* ENLARGED SKETCH IMAGE MODAL */}
       <Dialog open={!!enlargedSketchImage} onOpenChange={(open) => !open && setEnlargedSketchImage(null)}>
-        <DialogContent className="sm:max-w-[90vw] md:max-w-[80vw] lg:max-w-[70vw] w-[95vw] max-h-[90vh] p-4 flex flex-col bg-slate-900 border border-slate-700 text-white rounded-3xl shadow-2xl z-50">
+        <DialogContent showCloseButton={false} className="sm:max-w-[90vw] md:max-w-[80vw] lg:max-w-[70vw] w-[95vw] max-h-[90vh] p-4 flex flex-col bg-slate-900 border border-slate-700 text-white rounded-3xl shadow-2xl z-50">
           {enlargedSketchImage && (
             <div className="space-y-3 flex flex-col items-center">
               <div className="w-full flex items-center justify-between border-b border-slate-700 pb-2.5">
@@ -4589,7 +4589,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
       {/* DIALOG 1: ALS VORLAGE SPEICHERN & BENENNEN */}
       <Dialog open={isSaveCustomTemplateOpen} onOpenChange={setIsSaveCustomTemplateOpen}>
-        <DialogContent className="max-w-xl bg-white p-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-200">
+        <DialogContent showCloseButton={false} className="max-w-xl bg-white p-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-200">
           <div className="bg-[#0b2240] text-white p-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
@@ -4693,7 +4693,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
       {/* DIALOG 2: STANDARDWOCHE / VORLAGE LADEN (ÜBERSICHT DER VORLAGEN) */}
       <Dialog open={isLoadTemplateDialogOpen} onOpenChange={setIsLoadTemplateDialogOpen}>
-        <DialogContent className="max-w-3xl bg-white p-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+        <DialogContent showCloseButton={false} className="max-w-3xl bg-white p-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
           <div className="bg-[#0b2240] text-white p-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">

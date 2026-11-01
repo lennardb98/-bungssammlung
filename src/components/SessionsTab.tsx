@@ -463,6 +463,16 @@ export function SessionsTab({
     return false;
   });
 
+  // Planning Conflict Modal State (Planungsabgleich Wochendramaturgie & Einheitenplanung)
+  const [conflictState, setConflictState] = useState<{
+    plan: PeriodizationPlan;
+    week: any;
+    day: any;
+    conflicts: { field: string; label: string; sessionValue: string; periodizationValue: string }[];
+    teamPasswordToSave?: string;
+  } | null>(null);
+  const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
+
   // New Team Password Modal State
   const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
   const [newTeamPassword, setNewTeamPassword] = useState("");
@@ -925,7 +935,42 @@ export function SessionsTab({
     return user ? (user.displayName || user.email) : (ex.trainer || "Unbekannt");
   };
 
-  const performSave = async (teamPasswordToSave?: string) => {
+  const findMatchingPeriodizationDay = (targetDate = date, targetTeam = team) => {
+    if (!targetDate || !targetTeam) return null;
+    const normTeam = targetTeam.trim().toLowerCase();
+    
+    // 1. Try periodizationLink if present
+    if (periodizationLink?.planId) {
+      const plan = periodizationPlans.find(p => p.id === periodizationLink.planId);
+      if (plan) {
+        for (const w of plan.weeks || []) {
+          if (periodizationLink.weekId && w.id !== periodizationLink.weekId) continue;
+          const day = (w.trainingDays || []).find(d => 
+            (periodizationLink.dayId && d.id === periodizationLink.dayId) ||
+            (d.date === targetDate)
+          );
+          if (day) return { plan, week: w, day };
+        }
+      }
+    }
+
+    // 2. Search in all periodization plans for this team
+    for (const plan of periodizationPlans) {
+      if ((plan.team || '').trim().toLowerCase() !== normTeam) continue;
+      for (const w of plan.weeks || []) {
+        const day = (w.trainingDays || []).find(d => d.date === targetDate);
+        if (day) return { plan, week: w, day };
+      }
+    }
+
+    return null;
+  };
+
+  const performSave = async (
+    teamPasswordToSave?: string,
+    conflictMode?: 'sync_from_session' | 'sync_from_periodization' | 'skip_sync',
+    conflictOverrideState = conflictState
+  ) => {
     try {
       if (!editId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
         await saveTeam({ name: team, password: teamPasswordToSave });
@@ -977,19 +1022,46 @@ export function SessionsTab({
         ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal || "" } } : {})
       };
 
+      // If user chose to let Week Dramaturgy lead, apply the periodization day values to the session:
+      if (conflictMode === 'sync_from_periodization' && conflictOverrideState) {
+        const d = conflictOverrideState.day;
+        if (d.dayFunction) sessionPayload.dayFunction = d.dayFunction;
+        if (d.learningGoal || d.dailyGoal || d.focus) sessionPayload.learningGoal = d.learningGoal || d.dailyGoal || d.focus;
+        if (d.gamePhase) sessionPayload.gamePhase = d.gamePhase;
+        if (d.principle) sessionPayload.principle = d.principle;
+        if (d.methodology) sessionPayload.methodology = d.methodology;
+        if (d.intensity) sessionPayload.intensity = d.intensity as any;
+        if (d.durationMinutes !== undefined) sessionPayload.durationMinutes = Number(d.durationMinutes) || 90;
+        if (d.notes) sessionPayload.notes = d.notes;
+        if (d.type) sessionPayload.type = d.type;
+        if (d.individualization) sessionPayload.individualization = d.individualization;
+        if (d.athletics || d.specialistInput) {
+          sessionPayload.athletics = d.athletics || d.specialistInput;
+          sessionPayload.athleticNotes = d.athletics || d.specialistInput;
+        }
+        if (d.goalkeeper) {
+          sessionPayload.goalkeeper = d.goalkeeper;
+          sessionPayload.goalkeeperNotes = d.goalkeeper;
+        }
+        if (d.pitch) sessionPayload.pitch = d.pitch;
+        if (d.playerCount) sessionPayload.playerCount = d.playerCount;
+      }
+
       const existingSession = editId ? sessions.find(s => s.id === editId) : null;
       const effectiveLink = periodizationLink || existingSession?.periodizationLink;
 
       if (editId) {
         await updateSession(editId, sessionPayload);
-        try {
-          await syncSessionToPeriodizationDay(
-            effectiveLink,
-            sessionPayload,
-            editId
-          );
-        } catch (e) {
-          console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
+        if (conflictMode !== 'skip_sync') {
+          try {
+            await syncSessionToPeriodizationDay(
+              effectiveLink,
+              sessionPayload,
+              editId
+            );
+          } catch (e) {
+            console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
+          }
         }
         setPopupConfig({
           isOpen: true,
@@ -1015,14 +1087,16 @@ export function SessionsTab({
           }
         }
 
-        try {
-          await syncSessionToPeriodizationDay(
-            effectiveLink,
-            sessionPayload,
-            newSessionId
-          );
-        } catch (e) {
-          console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
+        if (conflictMode !== 'skip_sync') {
+          try {
+            await syncSessionToPeriodizationDay(
+              effectiveLink,
+              sessionPayload,
+              newSessionId
+            );
+          } catch (e) {
+            console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
+          }
         }
 
         setPopupConfig({
@@ -1080,7 +1154,7 @@ export function SessionsTab({
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (forceBypassConflictCheck = false) => {
     if (!date) {
       setPopupConfig({
         isOpen: true,
@@ -1095,6 +1169,97 @@ export function SessionsTab({
       setNewTeamPassword("");
       setIsNewTeamPasswordModalOpen(true);
       return;
+    }
+
+    // Check for conflicts with Wochendramaturgie
+    if (!forceBypassConflictCheck) {
+      const matched = findMatchingPeriodizationDay();
+      if (matched) {
+        const detectedConflicts: { field: string; label: string; sessionValue: string; periodizationValue: string }[] = [];
+
+        // 1. Tagesschwerpunkt / Lernziel
+        const sessGoal = (learningGoal || "").trim();
+        const planGoal = (matched.day.learningGoal || matched.day.dailyGoal || matched.day.focus || "").trim();
+        if (sessGoal && planGoal && sessGoal !== planGoal) {
+          detectedConflicts.push({
+            field: "learningGoal",
+            label: "Tagesschwerpunkt / Lernziel",
+            sessionValue: sessGoal,
+            periodizationValue: planGoal
+          });
+        }
+
+        // 2. Trainingsfunktion
+        const sessFunc = (dayFunction || "").trim();
+        const planFunc = (matched.day.dayFunction || "").trim();
+        if (sessFunc && planFunc && sessFunc !== planFunc) {
+          detectedConflicts.push({
+            field: "dayFunction",
+            label: "Trainingsfunktion",
+            sessionValue: sessFunc,
+            periodizationValue: planFunc
+          });
+        }
+
+        // 3. Spielphase
+        const sessPhase = (gamePhase || "").trim();
+        const planPhase = (matched.day.gamePhase || "").trim();
+        if (sessPhase && planPhase && sessPhase !== planPhase) {
+          detectedConflicts.push({
+            field: "gamePhase",
+            label: "Spielphase",
+            sessionValue: sessPhase,
+            periodizationValue: planPhase
+          });
+        }
+
+        // 4. Taktisches Prinzip
+        const sessPrin = (principle || "").trim();
+        const planPrin = (matched.day.principle || "").trim();
+        if (sessPrin && planPrin && sessPrin !== planPrin) {
+          detectedConflicts.push({
+            field: "principle",
+            label: "Taktisches Prinzip",
+            sessionValue: sessPrin,
+            periodizationValue: planPrin
+          });
+        }
+
+        // 5. Belastungsintensität
+        const sessInt = (intensity || "").trim();
+        const planInt = (matched.day.intensity || "").trim();
+        if (sessInt && planInt && sessInt !== planInt) {
+          detectedConflicts.push({
+            field: "intensity",
+            label: "Belastungssteuerung",
+            sessionValue: sessInt,
+            periodizationValue: planInt
+          });
+        }
+
+        // 6. Dauer
+        const sessDur = Number(durationMinutes) || 90;
+        const planDur = Number(matched.day.durationMinutes) || 90;
+        if (matched.day.durationMinutes !== undefined && sessDur !== planDur) {
+          detectedConflicts.push({
+            field: "durationMinutes",
+            label: "Dauer (Minuten)",
+            sessionValue: `${sessDur} Min.`,
+            periodizationValue: `${planDur} Min.`
+          });
+        }
+
+        if (detectedConflicts.length > 0) {
+          setConflictState({
+            plan: matched.plan,
+            week: matched.week,
+            day: matched.day,
+            conflicts: detectedConflicts
+          });
+          setIsConflictModalOpen(true);
+          return;
+        }
+      }
     }
 
     await performSave();
@@ -2542,7 +2707,7 @@ export function SessionsTab({
                           </div>
 
                           {/* Tabs */}
-                          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto">
+                          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto sm:mr-8">
                             <button
                               type="button"
                               onClick={() => setModalActiveTab("recommended")}
@@ -4885,6 +5050,95 @@ export function SessionsTab({
             <Button variant="outline" onClick={() => setIsNewTeamPasswordModalOpen(false)}>Abbrechen</Button>
             <Button onClick={confirmNewTeamPassword}>Speichern</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CONFLICT RESOLUTION MODAL: WOCHENDRAMATURGIE & EINHEITENPLANUNG */}
+      <Dialog open={isConflictModalOpen} onOpenChange={setIsConflictModalOpen}>
+        <DialogContent className="max-w-xl p-6 rounded-3xl bg-white border shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <SlidersHorizontal className="text-purple-600 w-5 h-5 shrink-0" />
+              Planungsabgleich: Wochendramaturgie & Einheit
+            </DialogTitle>
+          </DialogHeader>
+
+          {conflictState && (
+            <div className="space-y-4 pt-2 text-left">
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900">
+                <p className="font-bold">
+                  Für den {conflictState.day.dayName}, {conflictState.day.date || date} ({team}) existieren abweichende Angaben in der Wochendramaturgie (KW {conflictState.week.calendarWeek || conflictState.week.weekNumber}).
+                </p>
+                <p className="mt-1 text-amber-800 font-medium">
+                  Bitte wähle, welche Werte führend übernommen werden sollen:
+                </p>
+              </div>
+
+              {/* Comparison table */}
+              <div className="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/50">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-600 font-extrabold border-b border-slate-200">
+                      <th className="py-2.5 px-3 text-left">Merkmal</th>
+                      <th className="py-2.5 px-3 text-left bg-purple-50/60 text-purple-950">Wochendramaturgie</th>
+                      <th className="py-2.5 px-3 text-left bg-emerald-50/60 text-emerald-950">Trainingseinheit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {conflictState.conflicts.map((c, i) => (
+                      <tr key={i} className="hover:bg-white transition-colors">
+                        <td className="py-2.5 px-3 font-bold text-slate-700">{c.label}</td>
+                        <td className="py-2.5 px-3 text-purple-900 font-medium bg-purple-50/20">{c.periodizationValue}</td>
+                        <td className="py-2.5 px-3 text-emerald-900 font-bold bg-emerald-50/20">{c.sessionValue}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-col gap-2 pt-2">
+                <Button
+                  onClick={async () => {
+                    const savedConflictState = conflictState;
+                    setIsConflictModalOpen(false);
+                    setConflictState(null);
+                    await performSave(savedConflictState.teamPasswordToSave, 'sync_from_session', savedConflictState);
+                  }}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl h-10 text-xs shadow-xs cursor-pointer justify-between px-4"
+                >
+                  <span>1. Werte aus Einheit übernehmen</span>
+                  <span className="text-[10px] opacity-80 font-normal">Aktualisiert Einheit & Wochendramaturgie</span>
+                </Button>
+
+                <Button
+                  onClick={async () => {
+                    const savedConflictState = conflictState;
+                    setIsConflictModalOpen(false);
+                    setConflictState(null);
+                    await performSave(savedConflictState.teamPasswordToSave, 'sync_from_periodization', savedConflictState);
+                  }}
+                  variant="outline"
+                  className="w-full border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-900 font-black rounded-xl h-10 text-xs cursor-pointer justify-between px-4"
+                >
+                  <span>2. Wochendramaturgie als führend übernehmen</span>
+                  <span className="text-[10px] opacity-80 font-normal">Übernimmt Werte der Periodisierung</span>
+                </Button>
+
+                <Button
+                  onClick={async () => {
+                    const savedConflictState = conflictState;
+                    setIsConflictModalOpen(false);
+                    setConflictState(null);
+                    await performSave(savedConflictState.teamPasswordToSave, 'skip_sync', savedConflictState);
+                  }}
+                  variant="ghost"
+                  className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 text-xs cursor-pointer"
+                >
+                  3. Beides beibehalten (nicht synchronisieren)
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
