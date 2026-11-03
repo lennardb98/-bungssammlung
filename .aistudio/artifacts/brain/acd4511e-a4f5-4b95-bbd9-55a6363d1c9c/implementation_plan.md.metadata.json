@@ -1,6 +1,6 @@
 {
-  "summary":  "Umfassender Verbesserungs- und Erweiterungsplan für die Fußball-Trainingsapp:\n1. Intelligente Übungsempfehlungen passend zum Wochenziel & Leitprinzip in der Einheitenplanung.\n2. Visuelle Belastungskurve & NLZ-Rhythmusampel (MD-4 bis MD+1) in der Wochendramaturgie.\n3. Platztauglicher 1-Seiten-Trainingszettel (Druck & PDF) mit Spielfelddiagrammen und Coachingpunkten.\n4. Nahtloser Transfer aus der Spieltagsevaluation in das nächste Wochenziel.",
-  "updatedAt":  "2026-11-01T20:17:49.360935935Z",
-  "requestFeedback":  true,
-  "userFacing":  true
+  "summary": "Überarbeiteter Implementierungsplan: Das Tagestyp-Auswahlfeld verbleibt exklusiv in der Wochendramaturgie (kein zusätzliches Feld in der Einheitenplanung). Eine geplante Einheit ist implizit ein Trainingstag und überschreibt niemals unbemerkt Spieltage oder Ruhetage durch fehlerhafte Keyword-Heuristiken.",
+  "updatedAt": "2026-11-03T07:29:24.997403962Z",
+  "requestFeedback": true,
+  "userFacing": true
 }

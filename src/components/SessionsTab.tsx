@@ -1022,6 +1022,11 @@ export function SessionsTab({
         ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal || "" } } : {})
       };
 
+      // If user chose to let Session lead in conflict resolution:
+      if (conflictMode === 'sync_from_session') {
+        sessionPayload.type = "training";
+      }
+
       // If user chose to let Week Dramaturgy lead, apply the periodization day values to the session:
       if (conflictMode === 'sync_from_periodization' && conflictOverrideState) {
         const d = conflictOverrideState.day;
@@ -1246,6 +1251,16 @@ export function SessionsTab({
             label: "Dauer (Minuten)",
             sessionValue: `${sessDur} Min.`,
             periodizationValue: `${planDur} Min.`
+          });
+        }
+
+        // 7. Ruhetag (Frei / Pause) Schutz
+        if (matched.day.type === "rest") {
+          detectedConflicts.push({
+            field: "type",
+            label: "Tagestyp (Wochendramaturgie)",
+            sessionValue: "Trainingseinheit geplant",
+            periodizationValue: "Ruhetag / Frei (Pause)"
           });
         }
 

@@ -1,67 +1,90 @@
-# Verbesserungs- & Ausbauplan für Trainer-Applet
+# Überarbeiteter Plan: Exklusive Tagestyp-Führung in der Wochendramaturgie
 
-Dieser Plan umfasst die vier wirkungsvollsten Verbesserungen für die praktische Trainingsarbeit, die Belastungssteuerung und die nahtlose Verzahnung von Periodisierung und Platzarbeit.
-
----
-
-## 1. Smarte Übungsvorschläge passend zum Wochenziel & Leitprinzip
-
-### Aktueller Stand:
-In der Einheitenplanung (`SessionsTab`) wählt der Trainer Übungen entweder aus der Gesamtliste oder über manuelle Filter aus. Die bereits in der Wochendramaturgie hinterlegten taktischen Schwerpunkte (Spielphase, Leitprinzip, Tagesschwerpunkt) werden bei der Übungsauswahl noch nicht automatisch als intelligenter Filter vorgeschlagen.
-
-### Geplante Verbesserung:
-- Im Übungsauswahl-Dialog erscheint oben ein prominenter Schnellfilter: **„Passend zum aktuellen Wochenziel & Prinzip“**.
-- Erkennt das System z. B. Spielphase *„Offensiv / Ballbesitz“* und Leitprinzip *„Tiefe bespielen“*, werden sofort die bestpassenden Übungen priorisiert angezeigt.
-- Spart dem Trainer bei jeder Einheit mehrere Klicks und sorgt für eine methodisch saubere Trainingsgestaltung.
+Beseitigung unkontrollierter Statuswechsel (Matchday, Training, Frei) bei voller Beibehaltung der einfachen Einheitenplanung ohne zusätzliches Auswahlfeld.
 
 ---
 
-## 2. Visuelle Belastungssteuerung & NLZ-Rhythmusampel
+### User Review & Critical Decisions
 
-### Aktueller Stand:
-Die physische Belastung (`intensity`) und kognitive Belastung (`cognitiveLoad`) werden in der Tabelle als Text-Badges („Low“, „Medium“, „High“) angezeigt. Eine grafische Belastungskurve über die Wochentage hinweg fehlt.
+> [!IMPORTANT]
+> Folgende Anpassungen wurden auf Basis deiner Rückmeldung eingearbeitet:
 
-### Geplante Verbesserung:
-- **Belastungs-Mini-Graph & Wochen-Rhythmus:**
-  - Oberhalb oder innerhalb der Wochendramaturgie wird eine intuitive Belastungskurve eingeblendet:
-    - **MD-4 / MD-3 (Belastungstag):** Kraft & Schnelligkeit / hohe Belastung (Rot/Orange)
-    - **MD-2 / MD-1 (Abschluss/Aktivierung):** Taktischer Feinschliff & Spritzigkeit (Gelb/Grün)
-    - **MD (Matchday):** Wettkampf (Purpur)
-    - **MD+1 (Kompensation/Regeneration):** Ruhetag oder leichtes Auslaufen (Blau/Grün)
-  - Frühwarnung bei Fehlplanungen: Erkennt z. B., wenn am Vortag des Spiels (MD-1) irrtümlich eine hohe Belastung (`High`) gewählt wurde, und blendet einen dezenten Hinweis ein.
+- **Entscheidung 1 (Kein Auswahlfeld in der Einheitenplanung)**: Die Einheitenplanung bleibt schlank und fokussiert. Es wird **kein** neues Auswahlfeld für den Tagestyp in die Einheitenplanung eingefügt. Die Steuerung von Tagestypen (`⚽ Training`, `🏆 Spieltag / Matchday`, `🧘 Frei / Ruhetag`) verbleibt **exklusiv in der Wochendramaturgie**.
+- **Entscheidung 2 (Impliziter Trainingstag & Schutz von Matchdays)**: 
+  - Eine geplante Einheit bedeutet implizit, dass gearbeitet/trainiert wird.
+  - Wenn ein Tag in der Wochendramaturgie vom Trainer als **Matchday (🏆 Spieltag)** deklariert wurde, bleibt er ein Spieltag – die fehlerhafte Wort-Erkennung (`includes("spiel")`) wird restlos gelöscht, sodass eine Trainingsnotiz wie *„Passspiel“* oder *„Abschlussspiel“* einen Spieltag nicht mehr verfälschen kann.
+- **Entscheidung 3 (Verhalten bei Ruhetagen)**: Wenn für einen Tag, der in der Wochendramaturgie als `Frei / Ruhetag` markiert ist, eine Einheit gespeichert wird, wird der Trainer über das bestehende Konflikt-Modal gefragt, ob der Ruhetag in der Wochendramaturgie auf Training umgestellt oder der Ruhetag beibehalten werden soll.
 
 ---
 
-## 3. Kompakter 1-Seiten-Trainingszettel für den Platz (DIN A4 Print/PDF)
+### 1. Overview & Core Concept
 
-### Aktueller Stand:
-Der aktuelle PDF-Export umfasst oft mehrere Seiten oder eine tabellarische Detailansicht, die auf dem Platz oder dem Klemmbrett unhandlich sein kann.
-
-### Geplante Verbesserung:
-- Neuer Export-Button: **„Trainingszettel (DIN A4 Platz-Format)“**.
-- Garantiert auf genau **einer DIN-A4-Seite** im Hoch- oder Querformat:
-  - Kopfzeile: Mannschaft, Datum, Wochenziel & Tagesschwerpunkt.
-  - Zeitstrahl der Übungen (Aufwärmen, Hauptteil I, Hauptteil II, Schlussform).
-  - Taktikskizzen/Spielfeldgrafiken übersichtlich nebeneinander.
-  - Die wichtigsten Coachingpunkte und Organisationsdaten (Feldgröße, Bälle, Leibchen) kompakt lesbar.
-
----
-
-## 4. Nahtloser Transfer: Spieltagsanalyse -> Nächstes Wochenziel
-
-### Aktueller Stand:
-Nach dem Spieltag (`MatchdayPrepTab` bzw. Sektion H im Cockpit) erfasst das Trainerteam die Erkenntnisse („Was müssen wir verbessern?“). Um dieses Thema in der Folgewoche zum Wochenziel zu machen, muss der Text bisher manuell neu eingegeben werden.
-
-### Geplante Verbesserung:
-- Ein Button **„Als Wochenziel für nächste KW übernehmen“** direkt in der Evaluation.
-- Überträgt die formulierten Trainingsschwerpunkte automatisch in das `learningGoal` der Folgewoche.
-- Schließt den Entwicklungs-Kreislauf: Spieltag -> Erkenntnis -> Wochenplanung -> Trainingseinheit.
+- **Problemstellung**: In `lib/db.ts` und `src/lib/periodizationRecovery.ts` prüfte das System bisher bei jedem Speichern einer Einheit:
+  ```ts
+  const isMatch = titleLower.includes("spiel") || ...
+  ```
+  Da fast jede Fußballübung das Wort „spiel“ enthält (*Passspiel, Spielformen, Positionsspiel*), wurde der Tag in der Wochendramaturgie jedes Mal automatisch und unkontrolliert auf `match` (Spieltag) umgestellt.
+- **Lösung**:
+  - Die Wochendramaturgie ist die **alleinige und führende Quelle** für den Tagestyp (`type: "training" | "match" | "rest"`).
+  - Beim Speichern einer Trainingseinheit wird der Tagestyp der Wochendramaturgie respektiert: War der Tag bereits `training` oder `match`, bleibt er genau das.
+  - Die Keyword-Heuristik wird vollständig entfernt.
 
 ---
 
-## Umsetzungsschritte
+### 2. User Experience & Visual Design
 
-1. **Phase 1 (Smarte Übungsvorschläge):** Anbindung der Übungsauswahl in `SessionsTab` an die aktuellen Dramaturgie-Schwerpunkte.
-2. **Phase 2 (Visuelle Belastungsampel):** Integration der Rhythmus- und Belastungsanzeige in die Wochendramaturgie-Tabelle und das Cockpit.
-3. **Phase 3 (Kompakter DIN-A4 Platzdruck):** Spezielles 1-Seiten-Drucktemplate mit Spielfeldskizzen.
-4. **Phase 4 (Transfer Matchday -> Folgewoche):** 1-Klick-Übernahme der Spieltagserkenntnisse.
+- **Einheitenplanung (`SessionsTab.tsx`)**:
+  - Bleibt optisch und funktional exakt so sauber und aufgeräumt wie bisher. Kein störendes oder redundantes Typ-Dropdown.
+  - Beim Speichern an einem als `Frei` deklarierten Tag schützt das Abgleich-Modal vor versehentlichem Überschreiben des Ruhetags.
+- **Wochendramaturgie (`NLZWeeklyPlanCockpit.tsx`)**:
+  - Behält das bewährte Tagestyp-Auswahlmenü in der Kopfzeile (`⚽ TE`, `🏆 MD`, `🧘 Frei`).
+  - Absolute Stabilität: Änderungen des Trainers an den Tagestypen in der Wochendramaturgie bleiben dauerhaft fest gespeichert.
+
+---
+
+### 3. Key Product Decisions & Trade-Offs
+
+- **Entscheidung: Trennung von Inhalten und Tagestyp-Metadaten**:
+  - *Gewählter Ansatz*: Die Wochendramaturgie definiert die strukturelle Architektur der Woche (wann ist Match, wann ist Frei, wann ist Training). Die Einheitenplanung füllt die Trainingstage mit konkreten Übungen, Inhalten und Zeiten.
+  - *Begründung*: Trainer wollen beim Entwerfen einer Trainingseinheit nicht jedes Mal aufs Neue ankreuzen müssen, ob es ein Trainingstag ist – das ist durch die Einheit selbst bereits impliziert.
+- **Entscheidung: Beseitigung aller `includes("spiel")`-Filter**:
+  - *Gewählter Ansatz*: Vollständiges Löschen jeglicher heuristischer Texterkennung zur Typ-Ermittlung.
+  - *Begründung*: Beseitigt zu 100 % die Ursache für das bisherige unkontrollierte Umspringen.
+
+---
+
+### 4. Technical Architecture & Data Strategy
+
+#### Datenfluss & Verantwortlichkeiten
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Wochendramaturgie                        │
+│            (NLZWeeklyPlanCockpit.tsx)                       │
+│  - Einziger Ort für Tagestyp-Definition (TE, MD, Frei)      │
+│  - Trainer bestimmt die Wochenstruktur                      │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+            ┌──────────────────┴──────────────────┐
+            ▼                                     ▼
+┌───────────────────────────────┐   ┌─────────────────────────┐
+│     lib/db.ts Synchronisation │   │  Einheitenplanung       │
+│  - Bewahrt day.type           │   │  (SessionsTab.tsx)      │
+│  - KEINE Text-Heuristik mehr  │◄──┤  - Plant Übungen/Ziele  │
+│  - Bei 'rest': Konflikt-Check │   │  - Kein Typ-Auswahlfeld │
+└───────────────────────────────┘   └─────────────────────────┘
+```
+
+#### Konkrete Anpassungen im Code:
+1. **`lib/db.ts` (`syncSessionToPeriodizationDay`)**:
+   - Zeilen 1232–1243: Vollständiges Löschen der `isMatch`-Textanalyse (`titleLower.includes("spiel")`).
+   - Wenn der Tag in der Wochendramaturgie `match` ist, bleibt er `match`.
+   - Wenn der Tag `training` ist, bleibt er `training`.
+   - Wenn der Tag `rest` ist und eine Einheit synchronisiert wird, übernimmt er `training` nur bei Bestätigung über den Konfliktdialog.
+2. **`src/lib/periodizationRecovery.ts`**:
+   - Zeilen 240 und 838: Löschen der `includes("spiel")`-Heuristik, damit auch die manuelle Notfall-Wiederherstellung keine Tage mehr verfälscht.
+3. **`src/components/SessionsTab.tsx`**:
+   - **Kein** neues Tagestyp-Auswahlfeld im UI.
+   - Schärfung des bestehenden Konflikt-Dialogs, falls eine Einheit an einem Ruhetag (`type: "rest"`) angelegt wird.
+4. **Verifikation**:
+   - Durchlauf von `compile_applet` und `lint_applet` (`tsc --noEmit`).

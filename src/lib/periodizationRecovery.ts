@@ -235,9 +235,8 @@ export function reconstructTrainingDaysForWeek(
       const primary = matchingSessions[0];
       const sessionIds = matchingSessions.map(s => s.id);
 
-      // Determine type: check if it's a match/spiel
-      const titleLower = `${primary.title || ""} ${primary.learningGoal || ""} ${primary.notes || ""}`.toLowerCase();
-      const isMatch = titleLower.includes("spiel") || titleLower.includes("match") || titleLower.includes("testspiel") || titleLower.includes("punktspiel");
+      // Determine type: respect primary.type or templateDay?.type
+      const resolvedType = (primary.type as any) || templateDay?.type || "training";
 
       // Combine notes from multiple sessions if needed
       const combinedNotes = matchingSessions
@@ -250,8 +249,8 @@ export function reconstructTrainingDaysForWeek(
         dayName,
         date: dayIso,
         sessionIds,
-        type: isMatch ? "match" : "training",
-        dayFunction: primary.dayFunction || (isMatch ? "Matchday (Wettkampf)" : templateDay?.dayFunction || "Entwickeln (Schwerpunkt)"),
+        type: resolvedType,
+        dayFunction: primary.dayFunction || templateDay?.dayFunction || (resolvedType === "match" ? "Matchday (Wettkampf)" : resolvedType === "rest" ? "Regeneration / Ruhetag" : "Entwickeln (Schwerpunkt)"),
         focus: primary.learningGoal || primary.title || templateDay?.focus || "Schwerpunkttraining",
         learningGoal: primary.learningGoal || primary.title || templateDay?.learningGoal || "",
         dailyGoal: primary.learningGoal || "",
@@ -834,8 +833,7 @@ export async function consolidateAllTeamPlansAsync(
         if (matchingSessions.length > 0) {
           const primary = matchingSessions[0];
           const sessionIds = matchingSessions.map(s => s.id);
-          const titleLower = `${primary.title || ""} ${primary.learningGoal || ""} ${primary.notes || ""}`.toLowerCase();
-          const isMatch = titleLower.includes("spiel") || titleLower.includes("match") || titleLower.includes("testspiel") || titleLower.includes("punktspiel");
+          const resolvedType = (primary.type as any) || bestCandidateDay?.type || "training";
 
           const combinedNotes = matchingSessions
             .map(s => s.notes?.trim())
@@ -847,9 +845,9 @@ export async function consolidateAllTeamPlansAsync(
             dayName,
             date: dayIso || primary.date,
             sessionIds,
-            type: isMatch ? "match" : "training",
-            dayFunction: primary.dayFunction || (isMatch ? "Matchday (Wettkampf)" : bestCandidateDay?.dayFunction || "Entwickeln (Schwerpunkt)"),
-            mdType: primary.dayFunction || (isMatch ? "Matchday (Wettkampf)" : bestCandidateDay?.dayFunction || "Entwickeln (Schwerpunkt)"),
+            type: resolvedType,
+            dayFunction: primary.dayFunction || bestCandidateDay?.dayFunction || (resolvedType === "match" ? "Matchday (Wettkampf)" : resolvedType === "rest" ? "Regeneration / Ruhetag" : "Entwickeln (Schwerpunkt)"),
+            mdType: primary.dayFunction || bestCandidateDay?.mdType || bestCandidateDay?.dayFunction || (resolvedType === "match" ? "Matchday (Wettkampf)" : resolvedType === "rest" ? "Regeneration / Ruhetag" : "Entwickeln (Schwerpunkt)"),
             focus: primary.learningGoal || primary.title || bestCandidateDay?.focus || "Schwerpunkttraining",
             learningGoal: primary.learningGoal || primary.title || bestCandidateDay?.learningGoal || "",
             dailyGoal: primary.learningGoal || primary.title || bestCandidateDay?.learningGoal || "",

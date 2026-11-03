@@ -1229,17 +1229,14 @@ export const syncSessionToPeriodizationDay = async (
             }
           }
 
+          // The week dramaturgy is the primary authority for day.type (training, match, rest).
+          // We NEVER use text heuristics like titleLower.includes("spiel"), which incorrectly turned
+          // common drills like "Passspiel" or "Positionsspiel" into matchdays.
           let effectiveType = d.type;
           if (sessionData.type !== undefined && sessionData.type !== "") {
             effectiveType = sessionData.type as any;
-          } else if (sessionData.title || sessionData.learningGoal) {
-            const titleLower = `${sessionData.title || ""} ${sessionData.learningGoal || ""} ${sessionData.notes || ""}`.toLowerCase();
-            const isMatch = titleLower.includes("spiel") || titleLower.includes("match") || titleLower.includes("testspiel") || titleLower.includes("punktspiel");
-            if (isMatch) {
-              effectiveType = "match";
-            } else if (!effectiveType) {
-              effectiveType = "training";
-            }
+          } else if (!effectiveType) {
+            effectiveType = "training";
           }
 
           return {
