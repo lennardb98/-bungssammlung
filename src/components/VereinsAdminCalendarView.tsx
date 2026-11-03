@@ -401,12 +401,11 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
           schwerpunkttag = "Kein Schwerpunkt hinterlegt";
         }
 
-        const schwerpunktLower = String(schwerpunkttag).toLowerCase();
-        if (matchedDay?.type === "match" || schwerpunktLower.includes("match") || schwerpunktLower.includes("spiel")) {
-          schwerpunktType = "match";
-        } else if (matchedDay?.type === "rest" || schwerpunktLower.includes("regen") || schwerpunktLower.includes("frei")) {
-          schwerpunktType = "rest";
-        } else if (primarySession || matchedDay?.type === "training" || schwerpunktLower.includes("schwerpunkt")) {
+        if (matchedDay?.type) {
+          schwerpunktType = matchedDay.type as any;
+        } else if (primarySession?.type) {
+          schwerpunktType = primarySession.type as any;
+        } else if (primarySession) {
           schwerpunktType = "training";
         }
 

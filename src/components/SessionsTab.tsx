@@ -2077,19 +2077,29 @@ export function SessionsTab({
   };
 
   const uniqueTeams = useMemo(() => {
-    const raw = Array.from(new Set([
+    const canonicalMap = new Map<string, string>();
+    const candidates = [
       ...(profile?.team ? [profile.team] : []),
-      ...sessions.map(s => s.team).filter(Boolean)
-    ])) as string[];
+      ...teams.map(t => t.name),
+      ...sessions.map(s => s.team)
+    ];
 
-    return raw.sort((a, b) => {
+    candidates.forEach(name => {
+      const clean = (name || '').trim();
+      if (clean && !canonicalMap.has(clean.toLowerCase())) {
+        canonicalMap.set(clean.toLowerCase(), clean);
+      }
+    });
+
+    const list = Array.from(canonicalMap.values());
+    return list.sort((a, b) => {
       if (profile?.team) {
         if (a === profile.team) return -1;
         if (b === profile.team) return 1;
       }
       return a.localeCompare(b, "de");
     });
-  }, [sessions, profile?.team]);
+  }, [sessions, teams, profile?.team]);
 
   return (
     <div className="space-y-8">
@@ -2300,7 +2310,7 @@ export function SessionsTab({
                   Mannschaft
                 </Label>
                 <ComboboxInput
-                  options={teams.map(t => t.name)}
+                  options={uniqueTeams}
                   value={team}
                   onValueChange={setTeam}
                   placeholder="z.B. U19 (Mannschaft wählen oder eingeben...)"

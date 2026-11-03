@@ -1,6 +1,6 @@
 {
-  "summary": "Überarbeiteter Implementierungsplan: Das Tagestyp-Auswahlfeld verbleibt exklusiv in der Wochendramaturgie (kein zusätzliches Feld in der Einheitenplanung). Eine geplante Einheit ist implizit ein Trainingstag und überschreibt niemals unbemerkt Spieltage oder Ruhetage durch fehlerhafte Keyword-Heuristiken.",
-  "updatedAt": "2026-11-03T07:29:24.997403962Z",
+  "summary": "Architektur- und Implementierungsplan zur Bereinigung doppelter Teams (U19) in der Datenbank und in allen Dropdowns sowie zur Beseitigung unabsichtlicher Matchday-Wechsel durch Entfernung der Schnellklick-Umschalter und fehlerhafter Kalender-Heuristiken.",
+  "updatedAt": "2026-11-03T09:53:15.600975479Z",
   "requestFeedback": true,
   "userFacing": true
 }

@@ -2021,22 +2021,27 @@ export function PeriodizationTab({
 
   // Unique Teams from the team registrations + existing visible plans, filtered by user permissions
   const planTeams = useMemo(() => {
-    let raw: string[] = [];
+    const canonicalMap = new Map<string, string>();
+    const candidates: string[] = [];
+
     if (canSeeAllPeriodizations) {
-      raw = Array.from(new Set([
-        ...(profile?.team ? [profile.team] : []),
-        ...teams.map(t => t.name),
-        ...visiblePlansForUser.map(p => p.team)
-      ])).filter(Boolean) as string[];
+      if (profile?.team) candidates.push(profile.team);
+      teams.forEach(t => { if (t.name) candidates.push(t.name); });
+      visiblePlansForUser.forEach(p => { if (p.team) candidates.push(p.team); });
     } else {
-      // For coaches with restricted permissions: ONLY allowed teams!
-      raw = Array.from(new Set([
-        ...allowedPeriodizationTeams,
-        ...teams.map(t => t.name).filter(isTeamAllowed),
-        ...visiblePlansForUser.map(p => p.team).filter(isTeamAllowed)
-      ])).filter(Boolean) as string[];
+      allowedPeriodizationTeams.forEach(t => candidates.push(t));
+      teams.filter(isTeamAllowed).forEach(t => { if (t.name) candidates.push(t.name); });
+      visiblePlansForUser.filter(isTeamAllowed).forEach(p => { if (p.team) candidates.push(p.team); });
     }
 
+    candidates.forEach(name => {
+      const clean = (name || '').trim();
+      if (clean && !canonicalMap.has(clean.toLowerCase())) {
+        canonicalMap.set(clean.toLowerCase(), clean);
+      }
+    });
+
+    const raw = Array.from(canonicalMap.values());
     return raw.sort((a, b) => {
       if (profile?.team) {
         if (a === profile.team) return -1;
@@ -4890,7 +4895,12 @@ export function PeriodizationTab({
 
   // Helper selectors
   function teamRegistrations() {
-    return Array.from(new Set(teams.map(t => t.name))).filter(Boolean) as string[];
+    const map = new Map<string, string>();
+    teams.forEach(t => {
+      const clean = (t.name || '').trim();
+      if (clean && !map.has(clean.toLowerCase())) map.set(clean.toLowerCase(), clean);
+    });
+    return Array.from(map.values());
   }
 
   function exercisesFiltered() {

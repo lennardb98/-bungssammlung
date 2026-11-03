@@ -163,11 +163,38 @@ export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
   try {
     const q = query(collection(db, TEAMS_COLLECTION), orderBy('createdAt', 'desc'));
     return onSnapshot(q, (snapshot) => {
-      const teams: Team[] = [];
-      snapshot.forEach((doc) => {
-        teams.push({ id: doc.id, ...doc.data() } as Team);
+      const rawTeams: Team[] = [];
+      const seenNames = new Map<string, Team>();
+      const duplicateDocIdsToDelete: string[] = [];
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data() as Partial<Team>;
+        const cleanName = (data.name || '').trim();
+        if (!cleanName) return;
+        const lowerKey = cleanName.toLowerCase();
+        const teamObj: Team = {
+          id: docSnap.id,
+          ...data,
+          name: cleanName
+        } as Team;
+
+        if (seenNames.has(lowerKey)) {
+          // Found duplicate team document in Firestore (e.g. redundant U19)
+          duplicateDocIdsToDelete.push(docSnap.id);
+        } else {
+          seenNames.set(lowerKey, teamObj);
+          rawTeams.push(teamObj);
+        }
       });
-      callback(teams);
+
+      // Safely cleanup duplicate team docs from Firestore in background
+      if (duplicateDocIdsToDelete.length > 0) {
+        duplicateDocIdsToDelete.forEach(dupId => {
+          deleteDoc(doc(db, TEAMS_COLLECTION, dupId)).catch(() => {});
+        });
+      }
+
+      callback(rawTeams);
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, TEAMS_COLLECTION);
     });
@@ -179,9 +206,27 @@ export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
 
 export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<string> => {
   checkGuestRestricted();
+  const cleanName = (team.name || '').trim();
+  if (!cleanName) return '';
   try {
+    // Check if team already exists before creating a duplicate
+    const q = query(collection(db, TEAMS_COLLECTION));
+    const snap = await getDocs(q);
+    let existingId: string | null = null;
+    snap.forEach((d) => {
+      const data = d.data() as Partial<Team>;
+      if ((data.name || '').trim().toLowerCase() === cleanName.toLowerCase()) {
+        existingId = d.id;
+      }
+    });
+
+    if (existingId) {
+      return existingId;
+    }
+
     const docRef = await addDoc(collection(db, TEAMS_COLLECTION), {
       ...team,
+      name: cleanName,
       createdAt: Date.now(),
     });
     return docRef.id;

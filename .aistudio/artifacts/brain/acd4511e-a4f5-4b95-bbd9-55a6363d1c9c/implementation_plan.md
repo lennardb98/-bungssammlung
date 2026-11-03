@@ -1,90 +1,96 @@
-# Überarbeiteter Plan: Exklusive Tagestyp-Führung in der Wochendramaturgie
+# Bereinigung doppelter Mannschaften & Absicherung der Tagestypen
 
-Beseitigung unkontrollierter Statuswechsel (Matchday, Training, Frei) bei voller Beibehaltung der einfachen Einheitenplanung ohne zusätzliches Auswahlfeld.
+Beseitigung doppelter Teameinträge (U19) in Firestore und allen Dropdown-Menüs sowie dauerhafte Verhinderung unabsichtlicher Matchday-Statuswechsel.
 
 ---
 
 ### User Review & Critical Decisions
 
 > [!IMPORTANT]
-> Folgende Anpassungen wurden auf Basis deiner Rückmeldung eingearbeitet:
+> Basierend auf deinen Antworten werden folgende Maßnahmen umgesetzt:
 
-- **Entscheidung 1 (Kein Auswahlfeld in der Einheitenplanung)**: Die Einheitenplanung bleibt schlank und fokussiert. Es wird **kein** neues Auswahlfeld für den Tagestyp in die Einheitenplanung eingefügt. Die Steuerung von Tagestypen (`⚽ Training`, `🏆 Spieltag / Matchday`, `🧘 Frei / Ruhetag`) verbleibt **exklusiv in der Wochendramaturgie**.
-- **Entscheidung 2 (Impliziter Trainingstag & Schutz von Matchdays)**: 
-  - Eine geplante Einheit bedeutet implizit, dass gearbeitet/trainiert wird.
-  - Wenn ein Tag in der Wochendramaturgie vom Trainer als **Matchday (🏆 Spieltag)** deklariert wurde, bleibt er ein Spieltag – die fehlerhafte Wort-Erkennung (`includes("spiel")`) wird restlos gelöscht, sodass eine Trainingsnotiz wie *„Passspiel“* oder *„Abschlussspiel“* einen Spieltag nicht mehr verfälschen kann.
-- **Entscheidung 3 (Verhalten bei Ruhetagen)**: Wenn für einen Tag, der in der Wochendramaturgie als `Frei / Ruhetag` markiert ist, eine Einheit gespeichert wird, wird der Trainer über das bestehende Konflikt-Modal gefragt, ob der Ruhetag in der Wochendramaturgie auf Training umgestellt oder der Ruhetag beibehalten werden soll.
+- **Entscheidung 1 (Team-Deduplizierung & DB-Bereinigung)**: 
+  - Die `teams`-Collection in Firestore wird automatisch bereinigt: Bei Teams mit identischem oder nur durch Leerzeichen abweichendem Namen (z. B. `"U19"` vs. `"U19 "`) werden Duplikate zusammengeführt.
+  - `saveTeam` in `lib/db.ts` prüft vor jedem Neuanlegen case-insensitiv und getrimmt (`trim().toLowerCase()`), um doppelte Einträge in Zukunft unmöglich zu machen.
+  - Alle Dropdowns in der gesamten App (`SessionsTab`, `PeriodizationTab`, `UserProfileModal`, `UserManagement`) deduplizieren Teamauswahlen strikt und getrimmt.
+- **Entscheidung 2 (Entfernung der unabsichtlichen Klick-Umschalter)**:
+  - Die versteckten Klick-Schaltflächen (`handleCycleDayType`), die bei Berührung sofort von *Training* auf *Matchday* umspringen, werden in der Wochendramaturgie-Tabelle und in den Tages-Karten restlos entfernt.
+  - Tagestypen können nur noch bewusst und gezielt über ein festes Menü (`<select>`) gewählt werden.
+- **Entscheidung 3 (Kalenderansicht & Zukunftsabsicherung)**:
+  - In `VereinsAdminCalendarView.tsx` wird die verbliebene `includes("spiel")`-Anzeigeheuristik gelöscht, die Trainingsschwerpunkte wie *Passspiel* fälschlicherweise als Matchday im Kalender angezeigt hat.
+  - Bestehende Planungsdaten bleiben unangetastet; alle zukünftigen Speicherungen und Interaktionen sind gegen Statusverfälschungen abgesichert.
 
 ---
 
 ### 1. Overview & Core Concept
 
-- **Problemstellung**: In `lib/db.ts` und `src/lib/periodizationRecovery.ts` prüfte das System bisher bei jedem Speichern einer Einheit:
-  ```ts
-  const isMatch = titleLower.includes("spiel") || ...
-  ```
-  Da fast jede Fußballübung das Wort „spiel“ enthält (*Passspiel, Spielformen, Positionsspiel*), wurde der Tag in der Wochendramaturgie jedes Mal automatisch und unkontrolliert auf `match` (Spieltag) umgestellt.
-- **Lösung**:
-  - Die Wochendramaturgie ist die **alleinige und führende Quelle** für den Tagestyp (`type: "training" | "match" | "rest"`).
-  - Beim Speichern einer Trainingseinheit wird der Tagestyp der Wochendramaturgie respektiert: War der Tag bereits `training` oder `match`, bleibt er genau das.
-  - Die Keyword-Heuristik wird vollständig entfernt.
+- **Problem 1 (Doppelte U19)**:
+  In Firestore existierten mehrere Team-Dokumente für `"U19"` (oder mit trailing whitespace `"U19 "`). Da `ComboboxInput` in `SessionsTab.tsx` die Daten ungefiltert darstellte (`options={teams.map(t => t.name)}`) und `PeriodizationTab.tsx` ein whitespace-sensitives `new Set` verwendete, tauchte "U19" mehrfach auf.
+- **Problem 2 (Zufälliger Matchday)**:
+  1. In `NLZWeeklyPlanCockpit.tsx` war das Status-Badge auf jedem Wochentagskopf als unscheinbarer Klick-Button (`handleCycleDayType`) verdrahtet. Jeder versehentliche Klick oder Touch auf mobilen Geräten schaltete die Einheit sofort von *Training* auf *Matchday* um.
+  2. Im Vereinskaleder (`VereinsAdminCalendarView.tsx`) existierte noch eine Textabfrage `schwerpunktLower.includes("spiel")`, die jede Übung mit "Spiel" im Namen visuell als Matchday darstellte.
 
 ---
 
 ### 2. User Experience & Visual Design
 
-- **Einheitenplanung (`SessionsTab.tsx`)**:
-  - Bleibt optisch und funktional exakt so sauber und aufgeräumt wie bisher. Kein störendes oder redundantes Typ-Dropdown.
-  - Beim Speichern an einem als `Frei` deklarierten Tag schützt das Abgleich-Modal vor versehentlichem Überschreiben des Ruhetags.
+- **Team-Dropdowns (`SessionsTab.tsx`, `PeriodizationTab.tsx`, etc.)**:
+  - Jede Mannschaft erscheint garantiert exakt **ein einziges Mal**, alphabetisch sauber sortiert, ohne Leerzeichenfehler.
+  - Neue Mannschaften werden beim Tippen automatisch bereinigt und dedupliziert.
 - **Wochendramaturgie (`NLZWeeklyPlanCockpit.tsx`)**:
-  - Behält das bewährte Tagestyp-Auswahlmenü in der Kopfzeile (`⚽ TE`, `🏆 MD`, `🧘 Frei`).
-  - Absolute Stabilität: Änderungen des Trainers an den Tagestypen in der Wochendramaturgie bleiben dauerhaft fest gespeichert.
+  - **Kein versehentliches Umschalten mehr**: Das Tagestyp-Badge (`⚽ TE`, `🏆 MD`, `🧘 Frei`) ist eine reine Statusanzeige und kein triggerbarer Schnellwechsel-Knopf mehr.
+  - Zur gezielten Änderung steht dem Trainer in der Spaltenansicht und Detailkarte ein klares, eindeutiges Dropdown-Menü zur Verfügung.
+- **Vereins-Kalender (`VereinsAdminCalendarView.tsx`)**:
+  - Trainingseinheiten mit Titeln wie *„Passspiel“* oder *„Spielform“* werden korrekt und zuverlässig mit dem grünen Trainings-Badge dargestellt und nicht mehr als roter Matchday.
 
 ---
 
 ### 3. Key Product Decisions & Trade-Offs
 
-- **Entscheidung: Trennung von Inhalten und Tagestyp-Metadaten**:
-  - *Gewählter Ansatz*: Die Wochendramaturgie definiert die strukturelle Architektur der Woche (wann ist Match, wann ist Frei, wann ist Training). Die Einheitenplanung füllt die Trainingstage mit konkreten Übungen, Inhalten und Zeiten.
-  - *Begründung*: Trainer wollen beim Entwerfen einer Trainingseinheit nicht jedes Mal aufs Neue ankreuzen müssen, ob es ein Trainingstag ist – das ist durch die Einheit selbst bereits impliziert.
-- **Entscheidung: Beseitigung aller `includes("spiel")`-Filter**:
-  - *Gewählter Ansatz*: Vollständiges Löschen jeglicher heuristischer Texterkennung zur Typ-Ermittlung.
-  - *Begründung*: Beseitigt zu 100 % die Ursache für das bisherige unkontrollierte Umspringen.
+- **Entscheidung: Deduplizierung an der Wurzel (DB & UI)**:
+  - *Gewählter Ansatz*: Sowohl die Schreiblogik (`saveTeam`), als auch eine einmalige Bereinigungsfunktion in Firestore sowie alle UI-Dropdowns werden abgesichert.
+  - *Begründung*: UI-Filter allein würden das Problem in der Datenbank belassen; DB-Logik allein schützt nicht vor historischen Altlasten. Beides zusammen garantiert 100 % Konsistenz.
+- **Entscheidung: Streichen von `handleCycleDayType`**:
+  - *Gewählter Ansatz*: Verzicht auf das "Durchklicken" per Klick auf die Kopfzeile.
+  - *Begründung*: Die Bequemlichkeit eines 1-Klick-Wechsels stand in keinem Verhältnis zu den gravierenden Fehlern durch versehentliche Klicks beim Navigieren oder Scrollen.
 
 ---
 
 ### 4. Technical Architecture & Data Strategy
 
-#### Datenfluss & Verantwortlichkeiten
+#### Datenfluss & Bereinigungs-Architektur
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Wochendramaturgie                        │
-│            (NLZWeeklyPlanCockpit.tsx)                       │
-│  - Einziger Ort für Tagestyp-Definition (TE, MD, Frei)      │
-│  - Trainer bestimmt die Wochenstruktur                      │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-            ┌──────────────────┴──────────────────┐
-            ▼                                     ▼
-┌───────────────────────────────┐   ┌─────────────────────────┐
-│     lib/db.ts Synchronisation │   │  Einheitenplanung       │
-│  - Bewahrt day.type           │   │  (SessionsTab.tsx)      │
-│  - KEINE Text-Heuristik mehr  │◄──┤  - Plant Übungen/Ziele  │
-│  - Bei 'rest': Konflikt-Check │   │  - Kein Typ-Auswahlfeld │
-└───────────────────────────────┘   └─────────────────────────┘
+┌────────────────────────────────────────────────────────┐
+│             Firestore 'teams' Collection               │
+│   - Automatische Deduplizierung bei Abruf              │
+│   - Bereinigung doppelter Dokumente (z. B. "U19")      │
+└──────────────────────────┬─────────────────────────────┘
+                           │
+             ┌─────────────┴─────────────┐
+             ▼                           ▼
+   ┌───────────────────┐       ┌───────────────────┐
+   │  Einheitenplanung │       │ Wochendramaturgie │
+   │  (SessionsTab)    │       │ (Periodization)   │
+   │  - canonical Map  │       │ - canonical Map   │
+   │  - clean options  │       │ - clean options   │
+   └───────────────────┘       └───────────────────┘
 ```
 
 #### Konkrete Anpassungen im Code:
-1. **`lib/db.ts` (`syncSessionToPeriodizationDay`)**:
-   - Zeilen 1232–1243: Vollständiges Löschen der `isMatch`-Textanalyse (`titleLower.includes("spiel")`).
-   - Wenn der Tag in der Wochendramaturgie `match` ist, bleibt er `match`.
-   - Wenn der Tag `training` ist, bleibt er `training`.
-   - Wenn der Tag `rest` ist und eine Einheit synchronisiert wird, übernimmt er `training` nur bei Bestätigung über den Konfliktdialog.
-2. **`src/lib/periodizationRecovery.ts`**:
-   - Zeilen 240 und 838: Löschen der `includes("spiel")`-Heuristik, damit auch die manuelle Notfall-Wiederherstellung keine Tage mehr verfälscht.
-3. **`src/components/SessionsTab.tsx`**:
-   - **Kein** neues Tagestyp-Auswahlfeld im UI.
-   - Schärfung des bestehenden Konflikt-Dialogs, falls eine Einheit an einem Ruhetag (`type: "rest"`) angelegt wird.
-4. **Verifikation**:
-   - Durchlauf von `compile_applet` und `lint_applet` (`tsc --noEmit`).
+
+1. **`lib/db.ts`**:
+   - `saveTeam`: Prüfen, ob bereits ein Team mit `cleanName = name.trim().toLowerCase()` existiert. Falls ja, bestehende ID zurückgeben.
+   - `cleanupDuplicateTeams`: Funktion, die doppelte Team-Dokumente in Firestore konsolidiert.
+   - `subscribeToTeams`: Liefert nach Namen getrimmte und case-insensitiv deduplizierte Teams an alle Listener zurück.
+2. **`src/components/SessionsTab.tsx`**:
+   - Zeile 2080 (`uniqueTeams`) und Zeile 2303 (`options` in `ComboboxInput`): Strikte Normalisierung mit `.trim()` und deduplizierter Map.
+3. **`src/components/PeriodizationTab.tsx`**:
+   - Zeile 2026 (`planTeams`) und Zeile 4893: Normalisierung mit `.trim()` und Filterung über Case-Insensitive Set.
+4. **`src/components/NLZWeeklyPlanCockpit.tsx`**:
+   - Zeilen 3606–3622 und Zeilen 2798–2811: Entfernen des `handleCycleDayType`-Click-Handlers auf den Status-Badges.
+   - Tagestyp wird ausschließlich über das explizite Dropdown-Menü gesteuert.
+5. **`src/components/VereinsAdminCalendarView.tsx`**:
+   - Zeile 405: Entfernen der fehlerhaften Heuristik `schwerpunktLower.includes("spiel")`.
+6. **Verifikation**:
+   - `compile_applet` und `lint_applet` (`tsc --noEmit`).

@@ -2795,20 +2795,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       >
                         <GripVertical className="w-3 h-3 opacity-40 group-hover:opacity-100 cursor-grab active:cursor-grabbing shrink-0" />
                         <span className="font-black text-slate-800">{day.dayName}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => handleCycleDayType(idx, e)}
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-black cursor-pointer transition-all hover:scale-105 border ${
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border select-none ${
                             day.type === "match"
                               ? "bg-amber-400 text-slate-950 border-amber-300 shadow-2xs"
                               : day.type === "rest"
                               ? "bg-slate-200 text-slate-700 border-slate-300"
                               : "bg-emerald-600 text-white border-emerald-500 shadow-2xs"
                           }`}
-                          title="Klicken zum schnellen Wechseln: ⚽ Training ➔ 🏆 Matchday ➔ 🧘 Frei"
+                          title={day.type === "match" ? "Matchday" : day.type === "rest" ? "Frei" : "Training"}
                         >
                           {day.type === "match" ? "🏆 MD" : day.type === "rest" ? "🧘 Frei" : "⚽ TE"}
-                        </button>
+                        </span>
                         <button
                           type="button"
                           onClick={(e) => handleDeleteDay(idx, e)}
@@ -3583,47 +3581,27 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             {/* Editable Tagestyp & Icon Selector */}
                             <div className="w-full flex items-center justify-center mt-1">
                               <div className="print:hidden w-full">
-                                {isExpanded ? (
-                                  <select
-                                    value={day.type || "training"}
-                                    onClick={(e) => e.stopPropagation()}
-                                    onChange={(e) => handleUpdateDayType(idx, e.target.value as any)}
-                                    className={`w-full text-[11px] font-black rounded-lg px-2 py-1 cursor-pointer transition-all border shadow-xs text-center ${
-                                      day.type === "match"
-                                        ? "bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300"
-                                        : day.type === "rest"
-                                        ? "bg-slate-700 text-sky-200 border-slate-600 hover:bg-slate-600"
-                                        : "bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500"
-                                    }`}
-                                    title="Tagestyp bearbeiten: ⚽ Training, 🏆 Matchday, 🧘 Frei"
-                                  >
-                                    <option value="training" className="text-slate-900 bg-white">⚽ Training</option>
-                                    <option value="match" className="text-slate-900 bg-white">🏆 Matchday</option>
-                                    <option value="rest" className="text-slate-900 bg-white">🧘 Frei</option>
-                                  </select>
-                                ) : (
-                                  <div className="flex flex-col items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleCycleDayType(idx, e);
-                                      }}
-                                      className={`px-1.5 py-0.5 rounded text-[10px] font-black border truncate w-full ${
-                                        day.type === "match"
-                                          ? "bg-amber-400 text-slate-950 border-amber-300"
-                                          : day.type === "rest"
-                                          ? "bg-slate-700 text-sky-200 border-slate-600"
-                                          : "bg-emerald-600 text-white border-emerald-500"
-                                      }`}
-                                      title="Klicken zum schnellen Tagestyp-Wechsel"
-                                    >
-                                      {day.type === "match" ? "🏆 MD" : day.type === "rest" ? "🧘 Frei" : "⚽ TE"}
-                                    </button>
-                                    <span className="text-[9px] text-emerald-300/80 font-bold group-hover:text-white flex items-center gap-0.5">
-                                      <Maximize2 className="w-2.5 h-2.5" /> Breit
-                                    </span>
-                                  </div>
+                                <select
+                                  value={day.type || "training"}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => handleUpdateDayType(idx, e.target.value as any)}
+                                  className={`w-full text-[10px] font-black rounded-lg px-1.5 py-1 cursor-pointer transition-all border shadow-xs text-center ${
+                                    day.type === "match"
+                                      ? "bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300"
+                                      : day.type === "rest"
+                                      ? "bg-slate-700 text-sky-200 border-slate-600 hover:bg-slate-600"
+                                      : "bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500"
+                                  }`}
+                                  title="Tagestyp wählen: ⚽ Training, 🏆 Matchday, 🧘 Frei"
+                                >
+                                  <option value="training" className="text-slate-900 bg-white">⚽ Training</option>
+                                  <option value="match" className="text-slate-900 bg-white">🏆 Matchday</option>
+                                  <option value="rest" className="text-slate-900 bg-white">🧘 Frei</option>
+                                </select>
+                                {!isExpanded && (
+                                  <span className="text-[9px] text-emerald-300/80 font-bold group-hover:text-white flex items-center justify-center gap-0.5 mt-0.5 pointer-events-none">
+                                    <Maximize2 className="w-2.5 h-2.5" /> Breit
+                                  </span>
                                 )}
                               </div>
                               <div className="hidden print:block text-[11px] font-black text-white">
