@@ -1,6 +1,6 @@
 {
-  "summary": "Architektur- und Implementierungsplan zur Bereinigung doppelter Teams (U19) in der Datenbank und in allen Dropdowns sowie zur Beseitigung unabsichtlicher Matchday-Wechsel durch Entfernung der Schnellklick-Umschalter und fehlerhafter Kalender-Heuristiken.",
-  "updatedAt": "2026-11-03T09:53:15.600975479Z",
+  "summary": "Fix für den TypeError (teamName.trim is not a function) beim Öffnen des Periodisierungstabs. In planTeams wurden Team- und Plan-Objekte direkt an isTeamAllowed übergeben statt ihrer Namen. Beide Stellen und isTeamAllowed werden defensiv abgesichert.",
+  "updatedAt": "2026-11-03T13:08:10.283678347Z",
   "requestFeedback": true,
   "userFacing": true
 }

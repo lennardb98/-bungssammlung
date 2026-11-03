@@ -706,9 +706,11 @@ export function PeriodizationTab({
     return Array.from(set);
   }, [profile?.team, profile?.assignedTeams, profile?.visiblePeriodizationTeams]);
 
-  const isTeamAllowed = useCallback((teamName: string | undefined | null) => {
+  const isTeamAllowed = useCallback((input: any) => {
     if (canSeeAllPeriodizations) return true;
-    if (!teamName) return false;
+    if (!input) return false;
+    const teamName = typeof input === "string" ? input : (input.name || input.team || "");
+    if (!teamName || typeof teamName !== "string") return false;
     const norm = teamName.trim().toLowerCase();
     return allowedPeriodizationTeams.some(t => t.trim().toLowerCase() === norm);
   }, [canSeeAllPeriodizations, allowedPeriodizationTeams]);
@@ -2030,8 +2032,12 @@ export function PeriodizationTab({
       visiblePlansForUser.forEach(p => { if (p.team) candidates.push(p.team); });
     } else {
       allowedPeriodizationTeams.forEach(t => candidates.push(t));
-      teams.filter(isTeamAllowed).forEach(t => { if (t.name) candidates.push(t.name); });
-      visiblePlansForUser.filter(isTeamAllowed).forEach(p => { if (p.team) candidates.push(p.team); });
+      teams.forEach(t => {
+        if (t.name && isTeamAllowed(t.name)) candidates.push(t.name);
+      });
+      visiblePlansForUser.forEach(p => {
+        if (p.team && isTeamAllowed(p.team)) candidates.push(p.team);
+      });
     }
 
     candidates.forEach(name => {
