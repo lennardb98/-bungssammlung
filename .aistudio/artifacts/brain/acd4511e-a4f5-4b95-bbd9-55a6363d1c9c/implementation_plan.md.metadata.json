@@ -1,6 +1,6 @@
 {
-  "summary": "Fix für den TypeError (teamName.trim is not a function) beim Öffnen des Periodisierungstabs. In planTeams wurden Team- und Plan-Objekte direkt an isTeamAllowed übergeben statt ihrer Namen. Beide Stellen und isTeamAllowed werden defensiv abgesichert.",
-  "updatedAt": "2026-11-03T13:08:10.283678347Z",
+  "summary": "Plan zur strikten 1:1-Feldtrennung zwischen Notizen und Trainingszielen. Beseitigt die Vermischung in der Wochendramaturgie-Tabelle und der Synchronisationslogik, sodass Notizen niemals mehr als Trainingsziel übernommen oder angezeigt werden.",
+  "updatedAt": "2026-11-03T13:20:29.577296107Z",
   "requestFeedback": true,
   "userFacing": true
 }

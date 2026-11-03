@@ -2980,15 +2980,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               <span className="text-[10px] text-slate-400">Automatisch im Wochenplan hinterlegt</span>
                             </div>
                             <Textarea
-                              value={day.notes || day.learningGoal || day.focus || ""}
+                              value={day.notes || ""}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 const copy = [...currentDays];
                                 copy[idx] = {
                                   ...copy[idx],
-                                  notes: val,
-                                  focus: val,
-                                  learningGoal: val
+                                  notes: val
                                 };
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
@@ -3676,11 +3674,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                         >
                           <Textarea
-                            value={day.learningGoal || day.dailyGoal || day.focus || day.notes || ""}
+                            value={day.learningGoal || day.dailyGoal || day.focus || ""}
                             onFocus={() => setActiveDayIndex(idx)}
                             onChange={(e) => {
                               const val = e.target.value;
-                              handleUpdateDay(idx, { notes: val, learningGoal: val, dailyGoal: val, focus: val });
+                              handleUpdateDay(idx, { learningGoal: val, dailyGoal: val, focus: val });
                             }}
                             placeholder={day.type === "rest" ? "" : "Trainingsziel..."}
                             className={`rounded leading-tight w-full ${
