@@ -295,7 +295,13 @@ export function UserManagement() {
     }
   };
 
-  if (!isAdmin) return null;
+  if (!isSuperuser) {
+    return (
+      <div className="p-8 text-center text-slate-500 font-semibold">
+        Zugriff verweigert. Diese Seite ist nur für den Super User zugänglich.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
