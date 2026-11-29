@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
-import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument } from '../lib/sessionUtils';
+import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument, getFreetextAttachmentKind } from '../lib/sessionUtils';
 import { PdfViewerEmbed } from './PdfViewerEmbed';
 import { getSessionShareLink } from '../lib/shareUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
 
@@ -150,6 +151,7 @@ function SharedSessionContent({
   });
 
   const [customExerciseSketchSizes, setCustomExerciseSketchSizes] = useState<Record<string, SketchSizeOption>>({});
+  const [zoomedImage, setZoomedImage] = useState<{ src: string; title: string } | null>(null);
 
   const handleGlobalSketchSizeChange = (size: SketchSizeOption) => {
     setGlobalSketchSize(size);
@@ -165,8 +167,8 @@ function SharedSessionContent({
   const hasCustomExerciseOverrides = Object.keys(customExerciseSketchSizes).length > 0;
 
   const renderExerciseSizeSelector = (exerciseId: string, effectiveSize: SketchSizeOption) => (
-    <div className="flex items-center gap-0.5 bg-slate-100/90 p-0.5 rounded-lg border border-slate-200 text-[10px] print:hidden">
-      <span className="text-slate-400 px-1 font-semibold flex items-center gap-1" title="Skizzengröße für diese Übung anpassen">
+    <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] print:hidden">
+      <span className="text-slate-400 px-1 font-medium flex items-center gap-1" title="Skizzengröße für diese Übung anpassen">
         <Sliders className="w-2.5 h-2.5 text-slate-500" /> Skizze:
       </span>
       {(['compact', 'standard', 'large', 'fullwidth'] as const).map((opt) => (
@@ -174,12 +176,12 @@ function SharedSessionContent({
           key={opt}
           type="button"
           onClick={() => setCustomExerciseSketchSizes((prev) => ({ ...prev, [exerciseId]: opt }))}
-          className={`px-1.5 py-0.5 rounded font-bold cursor-pointer transition-colors ${
+          className={`px-1.5 py-0.5 rounded font-medium cursor-pointer transition-colors ${
             effectiveSize === opt
               ? opt === 'fullwidth'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'bg-white text-emerald-800 shadow-2xs'
-              : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/50'
+                ? 'bg-slate-900 text-white shadow-2xs font-semibold'
+                : 'bg-white text-slate-900 shadow-2xs font-semibold'
+              : 'text-slate-500 hover:text-slate-800 hover:bg-white/60'
           }`}
           title={`Skizze auf ${opt === 'compact' ? 'Kompakt (klein)' : opt === 'standard' ? 'Standard (1/3)' : opt === 'large' ? 'Groß (1/2)' : 'Fokus Skizze (Volle Breite oben)'} stellen`}
         >
@@ -399,20 +401,27 @@ function SharedSessionContent({
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-emerald-50/30">Lade Trainingseinheit...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50/60 text-slate-500 font-medium text-sm">
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+          <span>Lade Trainingseinheit...</span>
+        </div>
+      </div>
+    );
   }
 
   if (!session) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-8 text-center space-y-4">
-        <div className="w-16 h-16 text-slate-300 flex items-center justify-center bg-slate-100 rounded-full">
-          <FileText className="w-8 h-8 text-slate-400" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50/60 p-8 text-center space-y-4">
+        <div className="w-14 h-14 text-slate-400 flex items-center justify-center bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+          <FileText className="w-7 h-7 text-slate-400" />
         </div>
-        <h2 className="text-xl font-bold text-slate-800">Trainingseinheit nicht gefunden</h2>
-        <p className="text-slate-500 max-w-md">Die Trainingseinheit konnte nicht geladen werden oder existiert nicht.</p>
+        <h2 className="text-xl font-bold text-slate-900 tracking-tight">Trainingseinheit nicht gefunden</h2>
+        <p className="text-slate-500 text-sm max-w-md">Die Trainingseinheit konnte nicht geladen werden oder existiert nicht mehr.</p>
         
         {errorDetails && (
-          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+          <div className="text-left bg-rose-50 text-rose-800 p-4 rounded-xl border border-rose-200 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
             <span className="font-bold block mb-1">Fehlerdetails:</span>
             {errorDetails}
           </div>
@@ -421,7 +430,7 @@ function SharedSessionContent({
         <Button 
           variant="outline" 
           onClick={() => window.location.search = ''} 
-          className="border-slate-200 mt-4 rounded-xl"
+          className="bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs h-9 px-4 rounded-lg shadow-2xs mt-2"
         >
           Zurück zur Startseite
         </Button>
@@ -440,22 +449,27 @@ function SharedSessionContent({
   }, 0);
 
   return (
-    <div className="min-h-full w-full bg-emerald-50/30 p-4 md:p-8 print:p-0 print:bg-white">
-      <div className="max-w-4xl mx-auto space-y-8 print:space-y-4">
+    <div className="min-h-full w-full bg-slate-50/60 p-4 md:p-6 lg:p-8 print:p-0 print:bg-white">
+      <div className="max-w-5xl mx-auto space-y-6 print:space-y-4">
         
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 print:hidden">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+          <div className="flex items-center gap-3.5">
             <img 
               src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
               alt="CoachCanvas Logo" 
-              className="h-14 w-auto object-contain rounded-xl"
+              className="h-11 w-auto object-contain rounded-xl border border-slate-200/80 shadow-2xs"
               referrerPolicy="no-referrer"
             />
             <div>
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-slate-500 font-medium hidden sm:block">
-                {isModal ? "Detailansicht Trainingseinheit" : "Geteilte Trainingseinheit"}
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></h1>
+                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/60">
+                  {isModal ? "Detailansicht" : "Geteilt"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 font-medium hidden sm:block">
+                Trainingseinheiten planen, anpassen und drucken
               </p>
             </div>
           </div>
@@ -465,9 +479,9 @@ function SharedSessionContent({
               <Button 
                 onClick={() => onEditSession(session)}
                 variant="default"
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4 cursor-pointer"
+                className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg shadow-2xs transition-colors h-9 px-3.5 cursor-pointer"
               >
-                <Pencil className="w-4 h-4" />
+                <Pencil className="w-3.5 h-3.5" />
                 Einheit bearbeiten
               </Button>
             )}
@@ -476,28 +490,28 @@ function SharedSessionContent({
               <Button 
                 onClick={() => onDeleteSession(session.id)}
                 variant="outline"
-                className="flex items-center gap-2 border-red-200 bg-red-50/80 hover:bg-red-100 text-red-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 border-rose-200 bg-rose-50/60 hover:bg-rose-100 text-rose-700 font-semibold text-xs rounded-lg h-9 px-2.5 transition-colors cursor-pointer"
                 title="Einheit löschen"
               >
-                <Trash2 className="w-4 h-4 text-red-600" />
+                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
               </Button>
             )}
 
             <Button 
               onClick={handleShareClick}
               variant="default"
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all h-10 px-4"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg shadow-2xs transition-colors h-9 px-3.5 cursor-pointer"
             >
-              {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
               {copied ? "Link kopiert!" : "Einheit teilen"}
             </Button>
 
             <Button 
               onClick={handlePrint} 
               variant="outline" 
-              className="flex items-center gap-2 border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-4 transition-all"
+              className="flex items-center gap-1.5 bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg shadow-2xs h-9 px-3.5 transition-colors cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-slate-500" />
+              <Printer className="w-3.5 h-3.5 text-slate-500" />
               Drucken
             </Button>
 
@@ -505,16 +519,16 @@ function SharedSessionContent({
               <Button 
                 variant="outline"
                 onClick={onClose}
-                className="flex items-center gap-1.5 border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl h-10 px-3.5 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg shadow-2xs h-9 px-3 transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4 text-slate-500" />
+                <X className="w-3.5 h-3.5 text-slate-500" />
                 Schließen
               </Button>
             ) : user ? (
               <Button 
                 variant="outline"
                 onClick={() => window.location.search = ''}
-                className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg shadow-2xs h-9 px-3 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
                 Zurück zur App
@@ -524,37 +538,37 @@ function SharedSessionContent({
         </div>
 
         {/* Print & Layout Control Toolbar */}
-        <div className="bg-white border border-emerald-100 rounded-2xl p-4 shadow-sm print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 shadow-2xs print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
-              <Sliders className="w-5 h-5" />
+            <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 border border-slate-200/60">
+              <Sliders className="w-4 h-4 text-slate-500" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-slate-900">Skizzengröße & Drucklayout</span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-xs font-semibold text-slate-900">Skizzengröße & Drucklayout</span>
+                <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/60">
                   Wird direkt mitgedruckt
                 </span>
                 {hasCustomExerciseOverrides && (
-                  <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
+                  <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200/70">
                     Einheiten individuell angepasst
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Passe die Größe und Anordnung der Übungszeichnungen für den Ausdruck oder das Klemmbrett an.
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Passe die Anordnung und Detailgröße der Zeichnungen für Klemmbrett und Ausdruck an.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end overflow-hidden">
-            <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/90 gap-1 overflow-x-auto max-w-full pb-1 scrollbar-none">
+            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/70 gap-0.5 overflow-x-auto max-w-full pb-0.5 scrollbar-none">
               <button
                 type="button"
                 onClick={() => handleGlobalSketchSizeChange('compact')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                   globalSketchSize === 'compact'
-                    ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
+                    ? 'bg-white text-slate-900 shadow-2xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
                 title="Kompakt: Kleine Skizze am Rand – spart Papier und Druckseiten"
@@ -566,9 +580,9 @@ function SharedSessionContent({
               <button
                 type="button"
                 onClick={() => handleGlobalSketchSizeChange('standard')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                   globalSketchSize === 'standard'
-                    ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
+                    ? 'bg-white text-slate-900 shadow-2xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
                 title="Standard: Ausgewogene Spaltenansicht (1/3 Skizze, 2/3 Beschreibung)"
@@ -580,9 +594,9 @@ function SharedSessionContent({
               <button
                 type="button"
                 onClick={() => handleGlobalSketchSizeChange('large')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                   globalSketchSize === 'large'
-                    ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
+                    ? 'bg-white text-slate-900 shadow-2xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
                 title="Groß: 1/2 Seitenbreite für die Skizze – Details deutlich besser lesbar"
@@ -594,9 +608,9 @@ function SharedSessionContent({
               <button
                 type="button"
                 onClick={() => handleGlobalSketchSizeChange('fullwidth')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                   globalSketchSize === 'fullwidth'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white shadow-2xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
                 title="Fokus Skizze: Maximale Breite oben, Ablauf & Coaching darunter – ideal für Taktik- und Spielformen"
@@ -615,38 +629,38 @@ function SharedSessionContent({
                 className="h-8 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700 px-2 cursor-pointer font-medium"
                 title="Alle individuellen Skizzengrößen zurücksetzen"
               >
-                Auf Standard zurücksetzen
+                Zurücksetzen
               </Button>
             )}
 
             <Button
               onClick={handlePrint}
               variant="default"
-              className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold h-9 px-3.5 rounded-xl shadow-xs gap-1.5 cursor-pointer ml-1"
+              className="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs h-8 px-3 rounded-lg shadow-2xs gap-1.5 cursor-pointer ml-1 inline-flex items-center"
             >
-              <Printer className="w-4 h-4" />
-              Jetzt drucken
+              <Printer className="w-3.5 h-3.5" />
+              Drucken
             </Button>
           </div>
         </div>
 
-        <Card className="border-emerald-100 shadow-sm print:shadow-none print:border-none print:bg-white">
-          <CardHeader className="bg-emerald-50/50 border-b border-emerald-100 pb-6 print:pb-4 print:bg-white print:border-b-2 print:border-emerald-250">
+        <Card className="border border-slate-200/80 shadow-2xs rounded-xl bg-white overflow-hidden print:shadow-none print:border-none print:bg-white">
+          <CardHeader className="bg-white border-b border-slate-100 p-5 sm:p-6 print:pb-4 print:bg-white print:border-b-2 print:border-slate-300">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
               <div>
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
                   {(calendarWeek || weekNumber) && (
-                    <span className="inline-flex items-center gap-1 font-extrabold text-xs bg-emerald-800 text-white px-2.5 py-0.5 rounded-md shadow-2xs">
-                      KW {calendarWeek || weekNumber}{dayName ? ` • ${dayName}` : ''}
+                    <span className="inline-flex items-center gap-1 font-bold text-xs bg-slate-900 text-white px-2 py-0.5 rounded shadow-2xs">
+                      KW {calendarWeek || weekNumber}{dayName ? ` · ${dayName}` : ''}
                     </span>
                   )}
                   {planTitle && (
-                    <span className="text-xs font-bold text-emerald-800/80 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                      📋 {planTitle}
+                    <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/60">
+                      {planTitle}
                     </span>
                   )}
                   {dayFunction && (
-                    <span className="text-xs font-bold text-slate-800 bg-white border border-slate-200 px-2 py-0.5 rounded-md shadow-2xs">
+                    <span className="text-xs font-medium text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded shadow-2xs">
                       {dayFunction}
                     </span>
                   )}
@@ -654,8 +668,8 @@ function SharedSessionContent({
                     const items = getPhaseItems(gamePhase);
                     if (items.length === 0) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-md shadow-2xs">
-                          <span>{gamePhase}</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded">
+                          {gamePhase}
                         </span>
                       );
                     }
@@ -664,14 +678,14 @@ function SharedSessionContent({
                         {items.map((item, idx) => (
                           <span
                             key={idx}
-                            className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-md shadow-2xs border ${
-                              item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/80"
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded border ${
+                              item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/70"
                             }`}
                           >
                             {item.config?.icon && <span>{item.config.icon}</span>}
                             <span>{item.phase}</span>
                             {item.subPhases.length > 0 && (
-                              <span className="opacity-90 font-medium">› {item.subPhases.join(", ")}</span>
+                              <span className="opacity-80 font-normal">› {item.subPhases.join(", ")}</span>
                             )}
                           </span>
                         ))}
@@ -679,25 +693,27 @@ function SharedSessionContent({
                     );
                   })()}
                 </div>
-                <CardTitle className="text-2xl text-emerald-950 print:text-xl font-black">{session.team ? `${session.team} – Training` : (typeof session.title === 'string' && session.title ? session.title : 'Trainingseinheit')}</CardTitle>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-sm text-emerald-700 print:text-xs">
-                  {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1 font-semibold"><Calendar className="w-4 h-4 text-emerald-600" /> {session.date}</span>}
-                  {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1 font-semibold"><Users className="w-4 h-4 text-emerald-600" /> {session.team}</span>}
-                  {(totalDuration as number) > 0 && <span className="flex items-center gap-1 font-semibold"><Clock className="w-4 h-4 text-emerald-600" /> {totalDuration} Min. {plannedDuration && Number(plannedDuration) !== totalDuration ? `(Soll: ${plannedDuration} Min.)` : ''}</span>}
-                  {pitch && <span className="flex items-center gap-1 font-semibold"><MapPin className="w-4 h-4 text-emerald-600" /> {pitch}</span>}
-                  {playerCount && <span className="flex items-center gap-1 font-semibold"><Users className="w-4 h-4 text-emerald-600" /> {playerCount} Spieler</span>}
+                <CardTitle className="text-2xl sm:text-3xl text-slate-900 print:text-xl font-bold tracking-tight">
+                  {session.team ? `${session.team} – Training` : (typeof session.title === 'string' && session.title ? session.title : 'Trainingseinheit')}
+                </CardTitle>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-xs sm:text-sm text-slate-600 print:text-xs">
+                  {session.date && typeof session.date === 'string' && <span className="flex items-center gap-1.5 font-medium"><Calendar className="w-3.5 h-3.5 text-slate-400" /> {session.date}</span>}
+                  {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1.5 font-medium"><Users className="w-3.5 h-3.5 text-slate-400" /> {session.team}</span>}
+                  {(totalDuration as number) > 0 && <span className="flex items-center gap-1.5 font-medium"><Clock className="w-3.5 h-3.5 text-slate-400" /> {totalDuration} Min. {plannedDuration && Number(plannedDuration) !== totalDuration ? `(Soll: ${plannedDuration} Min.)` : ''}</span>}
+                  {pitch && <span className="flex items-center gap-1.5 font-medium"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {pitch}</span>}
+                  {playerCount && <span className="flex items-center gap-1.5 font-medium"><Users className="w-3.5 h-3.5 text-slate-400" /> {playerCount} Spieler</span>}
                 </div>
               </div>
 
               {/* Intensity and Cognitive Badges in Header */}
               <div className="flex sm:flex-col items-end gap-1.5 shrink-0 print:hidden">
                 {intensity && getIntensityBadge(intensity) && (
-                  <span className={`text-xs font-black px-3 py-1 rounded-full border shadow-2xs ${getIntensityBadge(intensity)!.className}`}>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-md border shadow-2xs ${getIntensityBadge(intensity)!.className}`}>
                     ⚡ Belastung: {getIntensityBadge(intensity)!.label}
                   </span>
                 )}
                 {cognitiveLoad && (
-                  <span className="text-xs font-black px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70 shadow-2xs">
                     🧠 Kognitiv: {cognitiveLoad}
                   </span>
                 )}
@@ -707,21 +723,21 @@ function SharedSessionContent({
           <CardContent className="pt-6 space-y-6 print:space-y-4 print:pt-4">
             {/* WOCHENDRAMATURGIE & METHODIK */}
             {hasDramaturgy && (
-              <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4 font-sans print:p-3 print:shadow-none print:break-inside-avoid print:border-slate-300">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
+              <div className="bg-slate-50/70 p-4 sm:p-5 rounded-xl border border-slate-200/70 space-y-4 font-sans print:p-3 print:shadow-none print:break-inside-avoid print:border-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100/80">
                       <ClipboardList className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-slate-800 tracking-tight flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-800 tracking-tight flex items-center gap-2">
                         Wochendramaturgie & Methodik
                       </h3>
                       {(calendarWeek || dayName || planTitle) && (
-                        <p className="text-[11px] font-semibold text-emerald-700">
-                          {planTitle && <span>{planTitle} • </span>}
+                        <p className="text-[11px] font-medium text-slate-500">
+                          {planTitle && <span>{planTitle} · </span>}
                           {(calendarWeek || weekNumber) && <span>KW {calendarWeek || weekNumber}</span>}
-                          {(calendarWeek || weekNumber) && dayName && <span> • </span>}
+                          {(calendarWeek || weekNumber) && dayName && <span> · </span>}
                           {dayName && <span>{dayName}</span>}
                         </p>
                       )}
@@ -730,18 +746,18 @@ function SharedSessionContent({
 
                   <div className="flex items-center gap-2 flex-wrap">
                     {dayFunction && (
-                      <span className="text-xs font-black px-2.5 py-1 rounded-full bg-slate-900 text-white shadow-2xs">
-                        📋 {dayFunction}
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-slate-900 text-white shadow-2xs">
+                        {dayFunction}
                       </span>
                     )}
                     {intensity && getIntensityBadge(intensity) && (
-                      <span className={`text-xs font-black px-2.5 py-1 rounded-full border ${getIntensityBadge(intensity)!.className}`}>
+                      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-md border ${getIntensityBadge(intensity)!.className}`}>
                         ⚡ {getIntensityBadge(intensity)!.label}
                       </span>
                     )}
                     {cognitiveLoad && (
-                      <span className="text-xs font-black px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-                        🧠 Kognitiv: {cognitiveLoad}
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70">
+                        🧠 {cognitiveLoad}
                       </span>
                     )}
                   </div>
@@ -749,12 +765,12 @@ function SharedSessionContent({
 
                 {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
                 {weeklyGoal && (
-                  <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                  <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 border-l-4 border-l-emerald-600 shadow-2xs space-y-1">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5 text-emerald-600" />
                       Übergeordnetes Ziel der Woche
                     </div>
-                    <p className="text-xs sm:text-[13px] font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-xs sm:text-[13px] font-semibold text-slate-900 leading-relaxed whitespace-pre-wrap break-words">
                       {weeklyGoal}
                     </p>
                   </div>
@@ -764,8 +780,8 @@ function SharedSessionContent({
                 {(gamePhase || principle || methodology) && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {gamePhase && (
-                      <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs print:shadow-none">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                      <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs print:shadow-none">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                           <RefreshCcw className="w-3.5 h-3.5 text-blue-600" />
                           Spielphase & Schwerpunkt
                         </div>
@@ -773,24 +789,24 @@ function SharedSessionContent({
                           const items = getPhaseItems(gamePhase);
                           if (items.length === 0) {
                             return (
-                              <div className="text-xs text-blue-950 font-bold">
+                              <div className="text-xs text-slate-900 font-semibold">
                                 <span>{gamePhase}</span>
                               </div>
                             );
                           }
                           return (
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {items.map((item, idx) => (
                                 <div
                                   key={idx}
-                                  className={`inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-lg border ${
-                                    item.config?.color?.badgePill || "text-blue-950 bg-blue-50 border-blue-200/80"
+                                  className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md border ${
+                                    item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/70"
                                   }`}
                                 >
                                   {item.config?.icon && <span>{item.config.icon}</span>}
                                   <span>{item.phase}</span>
                                   {item.subPhases.length > 0 && (
-                                    <span className="opacity-90 font-semibold">› {item.subPhases.join(", ")}</span>
+                                    <span className="opacity-80 font-normal">› {item.subPhases.join(", ")}</span>
                                   )}
                                 </div>
                               ))}
@@ -801,8 +817,8 @@ function SharedSessionContent({
                     )}
 
                     {principle && (
-                      <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs print:shadow-none">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                      <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs print:shadow-none">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                           <Compass className="w-3.5 h-3.5 text-indigo-600" />
                           Taktische Prinzipien
                         </div>
@@ -811,7 +827,7 @@ function SharedSessionContent({
                             ? principle
                             : (typeof principle === 'string' && principle.includes(',') ? principle.split(',').map(s => s.trim()) : [principle])
                           ).filter(Boolean).map((p, pIdx) => (
-                            <span key={pIdx} className="text-xs font-semibold text-indigo-950 bg-white/90 border border-indigo-200 px-2 py-0.5 rounded shadow-2xs">
+                            <span key={pIdx} className="text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded shadow-2xs">
                               {p}
                             </span>
                           ))}
@@ -820,12 +836,12 @@ function SharedSessionContent({
                     )}
 
                     {methodology && (
-                      <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                      <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                           <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
-                          Methodische Hinweise & Formen
+                          Methodische Hinweise
                         </div>
-                        <p className="text-xs font-bold text-amber-950 leading-relaxed">
+                        <p className="text-xs font-medium text-slate-800 leading-relaxed">
                           {methodology}
                         </p>
                       </div>
@@ -837,33 +853,33 @@ function SharedSessionContent({
                 {(pitch || plannedDuration || playerCount || coachTeam || videoInput) && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                     {pitch && (
-                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">📍 Platz</span>
-                        <span className="text-xs font-extrabold text-slate-800">{pitch}</span>
+                      <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
+                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">📍 Platz</span>
+                        <span className="text-xs font-bold text-slate-800">{pitch}</span>
                       </div>
                     )}
                     {plannedDuration && (
-                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">⏱ Geplante Dauer</span>
-                        <span className="text-xs font-extrabold text-slate-800">{plannedDuration} Min.</span>
+                      <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
+                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">⏱ Dauer</span>
+                        <span className="text-xs font-bold text-slate-800">{plannedDuration} Min.</span>
                       </div>
                     )}
                     {playerCount && (
-                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">👥 Spieler</span>
-                        <span className="text-xs font-extrabold text-slate-800">{playerCount}</span>
+                      <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
+                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">👥 Spieler</span>
+                        <span className="text-xs font-bold text-slate-800">{playerCount}</span>
                       </div>
                     )}
                     {coachTeam && (
-                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">👥 Trainerteam</span>
-                        <span className="text-xs font-extrabold text-slate-800">{coachTeam}</span>
+                      <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
+                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">👥 Trainer</span>
+                        <span className="text-xs font-bold text-slate-800">{coachTeam}</span>
                       </div>
                     )}
                     {videoInput && (
-                      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">📹 Video-Input</span>
-                        <span className="text-xs font-extrabold text-slate-800">{videoInput}</span>
+                      <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
+                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">📹 Video</span>
+                        <span className="text-xs font-bold text-slate-800">{videoInput}</span>
                       </div>
                     )}
                   </div>
@@ -873,34 +889,34 @@ function SharedSessionContent({
                 {(athletics || goalkeeper) && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
                     {athletics && (
-                      <div className="bg-teal-50/70 border border-teal-200/70 rounded-xl p-2.5 flex items-start gap-2">
+                      <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex items-start gap-2">
                         <Activity className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] font-extrabold text-teal-800 uppercase tracking-wider block">🏃 Athletik-Input</span>
-                          <span className="text-xs font-bold text-teal-950">{athletics}</span>
+                          <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider block">🏃 Athletik-Input</span>
+                          <span className="text-xs font-medium text-teal-950">{athletics}</span>
                         </div>
                       </div>
                     )}
                     {goalkeeper && (
-                      <div className="bg-purple-50/70 border border-purple-200/70 rounded-xl p-2.5 flex items-start gap-2">
+                      <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex items-start gap-2">
                         <Shield className="w-4 h-4 text-purple-700 mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] font-extrabold text-purple-800 uppercase tracking-wider block">🧤 Torwart-Input</span>
-                          <span className="text-xs font-bold text-purple-950">{goalkeeper}</span>
+                          <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wider block">🧤 Torwart-Input</span>
+                          <span className="text-xs font-medium text-purple-950">{goalkeeper}</span>
                         </div>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* LERNZIEL DES TRAININGS - genau wie Wochenziel, unter den Infos */}
+                {/* LERNZIEL DES TRAININGS */}
                 {learningGoal && (
-                  <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50/30 p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs space-y-1">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                  <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 border-l-4 border-l-emerald-600 shadow-2xs space-y-1">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5 text-emerald-600" />
                       Lernziel des Trainings
                     </div>
-                    <p className="text-xs sm:text-[13px] font-bold text-emerald-950 leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-xs sm:text-[13px] font-semibold text-slate-900 leading-relaxed whitespace-pre-wrap break-words">
                       {learningGoal}
                     </p>
                   </div>
@@ -911,31 +927,31 @@ function SharedSessionContent({
               const cd = getCategoryDurations(session, exercises);
               const totalCd = (Number(cd.aufwaermen || 0) + Number(cd.athletik || 0) + Number(cd.spielen || 0) + Number(cd.ueben || 0));
               return (
-                <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 font-sans print:p-3 print:shadow-none">
+                <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-2xs space-y-3 font-sans print:p-3 print:shadow-none">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-emerald-600" /> Geplante Brutto Trainingszeit
+                      <Clock className="w-3.5 h-3.5 text-slate-400" /> Geplante Brutto-Trainingszeit
                     </h3>
-                    <span className="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+                    <span className="text-xs font-semibold bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-md border border-slate-200/60 tabular-nums">
                       Gesamt: {totalCd} Min.
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
-                      <span className="font-semibold text-amber-900">🔥 Aufwärmen</span>
-                      <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">{cd.aufwaermen || 0} Min.</span>
+                    <div className="bg-amber-50/60 border border-amber-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
+                      <span className="font-medium text-amber-900">🔥 Aufwärmen</span>
+                      <span className="font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded tabular-nums">{cd.aufwaermen || 0} Min.</span>
                     </div>
-                    <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
-                      <span className="font-semibold text-teal-900">🏃 Athletik</span>
-                      <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-md">{cd.athletik || 0} Min.</span>
+                    <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
+                      <span className="font-medium text-teal-900">🏃 Athletik</span>
+                      <span className="font-bold text-teal-800 bg-teal-100/80 px-2 py-0.5 rounded tabular-nums">{cd.athletik || 0} Min.</span>
                     </div>
-                    <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
-                      <span className="font-semibold text-blue-900">⚽ Spielen</span>
-                      <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-md">{cd.spielen || 0} Min.</span>
+                    <div className="bg-blue-50/60 border border-blue-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
+                      <span className="font-medium text-blue-900">⚽ Spielen</span>
+                      <span className="font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded tabular-nums">{cd.spielen || 0} Min.</span>
                     </div>
-                    <div className="bg-indigo-50/80 border border-indigo-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm print:shadow-none print:border">
-                      <span className="font-semibold text-indigo-900">🎯 Üben</span>
-                      <span className="font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-md">{cd.ueben || 0} Min.</span>
+                    <div className="bg-indigo-50/60 border border-indigo-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
+                      <span className="font-medium text-indigo-900">🎯 Üben</span>
+                      <span className="font-bold text-indigo-800 bg-indigo-100/80 px-2 py-0.5 rounded tabular-nums">{cd.ueben || 0} Min.</span>
                     </div>
                   </div>
                 </div>
@@ -944,20 +960,20 @@ function SharedSessionContent({
             {(session.notes || session.athleticNotes || session.goalkeeperNotes) && (
               <div className="space-y-3 print:space-y-2">
                 {session.notes && typeof session.notes === 'string' && (
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 print:p-3 print:bg-slate-50/40 print:text-xs">
-                    <h3 className="font-semibold text-slate-700 mb-2 flex items-center gap-2 print:mb-1"><FileText className="w-4 h-4"/> Notizen zur Einheit</h3>
-                    <p className="text-slate-600 whitespace-pre-wrap">{session.notes}</p>
+                  <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs print:p-3 print:bg-slate-50/40 print:text-xs">
+                    <h3 className="font-semibold text-slate-800 mb-1.5 flex items-center gap-2 text-xs uppercase tracking-wider print:mb-1"><FileText className="w-3.5 h-3.5 text-slate-400"/> Notizen zur Einheit</h3>
+                    <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed">{session.notes}</p>
                   </div>
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {session.athleticNotes && typeof session.athleticNotes === 'string' && (
-                    <div className="bg-amber-50/80 p-3 rounded-xl border border-amber-200/80 text-xs">
+                    <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-200/70 text-xs">
                       <h4 className="font-bold text-amber-900 mb-1 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-amber-700"/> Athletiktraining</h4>
                       <p className="text-amber-800 whitespace-pre-wrap">{session.athleticNotes}</p>
                     </div>
                   )}
                   {session.goalkeeperNotes && typeof session.goalkeeperNotes === 'string' && (
-                    <div className="bg-purple-50/80 p-3 rounded-xl border border-purple-200/80 text-xs">
+                    <div className="bg-purple-50/60 p-3 rounded-xl border border-purple-200/70 text-xs">
                       <h4 className="font-bold text-purple-900 mb-1 flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-purple-700"/> Torwarttraining</h4>
                       <p className="text-purple-800 whitespace-pre-wrap">{session.goalkeeperNotes}</p>
                     </div>
@@ -967,49 +983,61 @@ function SharedSessionContent({
             )}
 
             <div className="space-y-6 print:space-y-4">
-              <h3 className="text-xl font-bold text-slate-800 border-b pb-2 print:text-lg print:pb-1.5 print:border-slate-200">Übungen ({(session.exerciseIds || []).length})</h3>
+              <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5 print:pb-1.5 print:border-slate-200">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight print:text-base">
+                  Übungsablauf ({(session.exerciseIds || []).length} { (session.exerciseIds || []).length === 1 ? 'Übung' : 'Übungen' })
+                </h3>
+                <span className="text-xs font-medium text-slate-500 hidden sm:inline-block">
+                  Gesamtdauer: {totalDuration} Min.
+                </span>
+              </div>
               
               {(session.exerciseIds || []).map((item, index) => {
                 if (!item) return null;
                 if (Array.isArray(item)) {
                   return (
-                    <Card key={`split-${index}`} className="overflow-hidden border-emerald-200 shadow-sm bg-emerald-50/30 print:break-inside-avoid print:bg-white print:border-slate-200">
-                      <div className="p-4 border-b border-emerald-100 bg-emerald-50 flex items-center gap-2 print:py-2 print:px-4 print:bg-slate-50 print:border-slate-200">
-                        <Users className="w-5 h-5 text-emerald-600 print:w-4 print:h-4" />
-                        <h4 className="text-lg font-bold text-emerald-900 print:text-base">{index + 1}. Gruppen-Split</h4>
+                    <Card key={`split-${index}`} className="overflow-hidden border border-slate-200/80 rounded-xl shadow-2xs bg-white print:break-inside-avoid print:bg-white print:border-slate-200">
+                      <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 print:py-2 print:px-4 print:bg-slate-50 print:border-slate-200">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-emerald-600 print:w-3.5 print:h-3.5" />
+                          <h4 className="text-sm sm:text-base font-bold text-slate-900 print:text-sm">{index + 1}. Gruppen-Split</h4>
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200/70 px-2 py-0.5 rounded">
+                          {item.length} parallele Gruppen
+                        </span>
                       </div>
-                      <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-emerald-100 print:flex-row print:divide-y-0 print:divide-x print:divide-slate-200">
+                      <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-slate-100 print:flex-row print:divide-y-0 print:divide-x print:divide-slate-200">
                         {item.map((splitId, splitIdx) => {
                           if (typeof splitId !== 'string') return null;
                           
                           if (splitId.startsWith('text:')) {
                             const { title: customText } = parseFreetextExercise(splitId);
                             const currentSketchOrPdf = session.exerciseSketches?.[splitId];
-                            const isPdf = isPdfDocument(currentSketchOrPdf);
+                            const attachmentKind = getFreetextAttachmentKind(currentSketchOrPdf, session.exerciseCanvasStates?.[splitId]);
                             return (
-                              <div key={splitIdx} className="md:w-1/2 p-6 flex flex-col bg-blue-50/20 print:w-1/2 print:p-4 print:bg-white">
-                                <div className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-4 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1} (Handnotiz)</div>
+                              <div key={splitIdx} className="md:w-1/2 p-5 sm:p-6 flex flex-col bg-slate-50/30 print:w-1/2 print:p-4 print:bg-white">
+                                <div className="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1} (Handnotiz)</div>
                                 <div className="flex items-start gap-3 mb-4 print:mb-2">
-                                  <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0 print:w-8 print:h-8">
-                                    <FileText className="w-6 h-6 text-blue-600 print:w-5 print:h-5" />
+                                  <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0 print:w-7 print:h-7">
+                                    <FileText className="w-4 h-4 print:w-3.5 print:h-3.5" />
                                   </div>
                                   <div>
-                                    <h5 className="text-base font-bold text-slate-800 print:text-sm">{customText}</h5>
+                                    <h5 className="text-sm sm:text-base font-bold text-slate-900 print:text-sm">{customText}</h5>
                                     <p className="text-xs text-slate-500 italic print:text-[10px]">
-                                      {session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} • ` : ''}Freitext Übung
+                                      {session.exerciseCategories?.[splitId] ? `${getCategoryLabel(session.exerciseCategories[splitId])} · ` : ''}Freitext Übung
                                     </p>
                                   </div>
                                   <div className="flex items-center gap-2 flex-wrap justify-end ml-auto">
                                     {session.exerciseDurations?.[splitId] ? (
-                                      <div className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
-                                        <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
+                                      <div className="bg-slate-100 text-slate-800 border border-slate-200/70 px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 print:text-[10px]">
+                                        <Clock className="w-3 h-3 text-slate-500" /> {session.exerciseDurations[splitId]} Min.
                                       </div>
                                     ) : null}
                                     {renderExerciseSizeSelector(splitId, getEffectiveSketchSize(splitId))}
                                   </div>
                                 </div>
                                 {currentSketchOrPdf && (
-                                  isPdf ? (
+                                  attachmentKind === 'pdf' ? (
                                     <div className="mb-3">
                                       <PdfViewerEmbed
                                         pdfUrl={currentSketchOrPdf}
@@ -1019,13 +1047,27 @@ function SharedSessionContent({
                                       />
                                     </div>
                                   ) : (
-                                    <div className="mb-3 rounded-lg overflow-hidden border border-blue-100 bg-white p-2 flex justify-center">
-                                      <img src={currentSketchOrPdf} alt="Skizze" className={`${getSplitSketchImgClasses(getEffectiveSketchSize(splitId))} rounded`} />
+                                    <div className="mb-3 rounded-xl overflow-hidden border border-slate-200/80 bg-white p-2 flex justify-center relative group print:p-1.5 print:break-inside-avoid">
+                                      <img
+                                        src={currentSketchOrPdf}
+                                        alt={customText ? `Anhang: ${customText}` : `Gruppe ${splitIdx + 1}`}
+                                        referrerPolicy="no-referrer"
+                                        onClick={() => setZoomedImage({ src: currentSketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
+                                        className={`${getSplitSketchImgClasses(getEffectiveSketchSize(splitId))} rounded cursor-zoom-in`}
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => setZoomedImage({ src: currentSketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
+                                        className="print:hidden absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-2xs text-[10px] font-semibold opacity-90 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                        title="Bild vergrößern"
+                                      >
+                                        <ZoomIn className="w-3 h-3" /> Zoom
+                                      </button>
                                     </div>
                                   )
                                 )}
                                 {session.exerciseNotes?.[splitId] && (
-                                  <div className="mt-2 p-3 bg-white border border-blue-100 rounded-lg text-sm text-slate-600 italic print:p-2 print:text-xs print:border-slate-200">
+                                  <div className="mt-2 p-3 bg-white border border-slate-200/80 rounded-lg text-xs sm:text-sm text-slate-600 italic print:p-2 print:text-xs print:border-slate-200">
                                     {session.exerciseNotes[splitId]}
                                   </div>
                                 )}
@@ -1044,13 +1086,13 @@ function SharedSessionContent({
                           const splitImgClass = getSplitSketchImgClasses(splitEffectiveSize);
 
                           return (
-                            <div key={splitIdx} className="md:w-1/2 p-6 flex flex-col print:w-1/2 print:p-4">
-                              <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-4 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
+                            <div key={splitIdx} className="md:w-1/2 p-5 sm:p-6 flex flex-col print:w-1/2 print:p-4">
+                              <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
                               <div className="flex justify-between items-start mb-4 print:mb-2">
                                 <div>
-                                  <h5 className="text-base font-bold text-slate-900 print:text-sm">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
-                                  <p className="text-xs text-slate-500 print:text-[10px]">
-                                    {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                                  <h5 className="text-sm sm:text-base font-bold text-slate-900 print:text-sm">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
+                                  <p className="text-xs text-slate-500 print:text-[10px] mt-0.5">
+                                    {typeof ex.phase === 'string' ? ex.phase : ''} · {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} · {getTrainerName(ex)}
                                   </p>
                                   {(ex.gamePhase || ex.principle) && (
                                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
@@ -1089,8 +1131,8 @@ function SharedSessionContent({
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap justify-end">
                                   {session.exerciseDurations?.[splitId] ? (
-                                    <div className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 print:text-[10px] print:bg-slate-100 print:text-slate-700">
-                                      <Clock className="w-3 h-3" /> {session.exerciseDurations[splitId]} Min.
+                                    <div className="bg-slate-100 text-slate-800 border border-slate-200/70 px-2.5 py-0.5 rounded text-xs font-semibold flex items-center gap-1 print:text-[10px]">
+                                      <Clock className="w-3 h-3 text-slate-500" /> {session.exerciseDurations[splitId]} Min.
                                     </div>
                                   ) : null}
                                   {renderExerciseSizeSelector(splitId, splitEffectiveSize)}
@@ -1098,7 +1140,7 @@ function SharedSessionContent({
                               </div>
                               {session.exerciseSketches?.[splitId] ? (
                                 <div className="mb-4 flex justify-center">
-                                  <div className="rounded-lg overflow-hidden border border-blue-200 bg-blue-50/50 p-2 inline-flex flex-col items-center">
+                                  <div className="rounded-xl overflow-hidden border border-blue-200 bg-blue-50/40 p-2 inline-flex flex-col items-center">
                                     <span className="text-[10px] font-bold text-blue-600 mb-1 flex items-center gap-1 print:text-[8px]">
                                       <PenTool size={11} /> Abgewandelte Skizze (Einheit)
                                     </span>
@@ -1115,7 +1157,7 @@ function SharedSessionContent({
                                       const isHidden = selectedFrameValue !== 'all' && selectedFrameValue !== fIdx;
                                       if (isHidden) return null;
                                       return (
-                                        <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
+                                        <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-200/70 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                           <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
                                           <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={`${splitImgClass} mx-auto rounded`} />
                                         </div>
@@ -1124,7 +1166,7 @@ function SharedSessionContent({
                                   </div>
                                 </div>
                               ) : (ex.imageCropped || ex.image) ? (
-                                <div className="mb-4 flex justify-center bg-white border border-slate-100 rounded-lg p-2 print:mb-2 print:p-1 print:border-slate-200">
+                                <div className="mb-4 flex justify-center bg-white border border-slate-200/70 rounded-lg p-2 print:mb-2 print:p-1 print:border-slate-200">
                                   <img src={ex.imageCropped || ex.image} alt={ex.name} className={splitImgClass} />
                                 </div>
                               ) : null}
@@ -1148,7 +1190,7 @@ function SharedSessionContent({
                                             <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded print:text-[8px]">Angepasst</span>
                                           )}
                                         </div>
-                                        <div className="max-h-[120px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap tabular-nums print:text-xs print:text-slate-800">
+                                        <div className="max-h-[120px] overflow-y-auto pr-2 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap tabular-nums print:text-xs print:text-slate-800">
                                           {effectiveProcedure}
                                         </div>
                                       </div>
@@ -1156,12 +1198,12 @@ function SharedSessionContent({
                                     {effectiveCoaching && typeof effectiveCoaching === 'string' && (
                                       <div className="mb-3 print:mb-1.5">
                                         <div className="flex items-center justify-between mb-1 print:mb-0.5">
-                                          <span className="text-xs font-semibold text-emerald-600 uppercase block print:text-[9px]">Coaching</span>
+                                          <span className="text-xs font-semibold text-emerald-700 uppercase block print:text-[9px]">Coaching</span>
                                           {isCustomCoach && (
                                             <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded print:text-[8px]">Angepasst</span>
                                           )}
                                         </div>
-                                        <div className="max-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap font-medium border-l-2 border-emerald-100 pl-2 italic print:text-xs print:border-emerald-200 print:text-slate-800">
+                                        <div className="max-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap font-medium border-l-2 border-emerald-400 pl-2.5 italic print:text-xs print:border-emerald-300 print:text-slate-800">
                                           {effectiveCoaching}
                                         </div>
                                       </div>
@@ -1171,8 +1213,8 @@ function SharedSessionContent({
                               })()}
                               {notes && typeof notes === 'string' && (
                                 <div className="mt-auto pt-3 border-t border-slate-100 print:pt-1.5 print:border-slate-200">
-                                  <span className="text-xs font-semibold text-amber-600 uppercase mb-1 flex items-center gap-1 print:text-[9px] print:mb-0.5"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
-                                  <div className="max-h-[80px] overflow-y-auto pr-2 custom-scrollbar text-xs text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-100 whitespace-pre-wrap print:p-1.5 print:text-[11px] print:bg-amber-50/30 print:border-amber-100">
+                                  <span className="text-xs font-semibold text-amber-700 uppercase mb-1 flex items-center gap-1 print:text-[9px] print:mb-0.5"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
+                                  <div className="max-h-[80px] overflow-y-auto pr-2 custom-scrollbar text-xs text-amber-900 bg-amber-50/70 p-2.5 rounded-lg border border-amber-200/60 whitespace-pre-wrap print:p-1.5 print:text-[11px]">
                                     {notes}
                                   </div>
                                 </div>
@@ -1193,26 +1235,26 @@ function SharedSessionContent({
                   const notes = session.exerciseNotes?.[id];
                   const textEffectiveSize = getEffectiveSketchSize(id);
                   const currentSketchOrPdf = session.exerciseSketches?.[id];
-                  const isPdf = isPdfDocument(currentSketchOrPdf);
+                  const attachmentKind = getFreetextAttachmentKind(currentSketchOrPdf, session.exerciseCanvasStates?.[id]);
                   return (
-                    <Card key={`custom-${index}`} className="overflow-hidden border-blue-200 shadow-sm bg-blue-50/10 print:break-inside-avoid print:bg-white print:border-slate-200">
-                      <div className="p-6 flex flex-col print:p-4">
+                    <Card key={`custom-${index}`} className="overflow-hidden border border-slate-200/80 rounded-xl shadow-2xs bg-white print:break-inside-avoid print:bg-white print:border-slate-200">
+                      <div className="p-5 sm:p-6 flex flex-col print:p-4">
                         <div className="flex justify-between items-start mb-4 print:mb-2">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center print:w-9 print:h-9">
-                              <FileText className="w-6 h-6 text-blue-600 print:w-5 print:h-5" />
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center print:w-8 print:h-8 shrink-0">
+                              <FileText className="w-5 h-5 print:w-4 print:h-4" />
                             </div>
                             <div>
-                              <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {customText}</h4>
-                              <p className="text-sm text-blue-600 font-medium print:text-xs">
-                                {session.exerciseCategories?.[id] ? `${getCategoryLabel(session.exerciseCategories[id])} • ` : ''}Freitext-Element
+                              <h4 className="text-base sm:text-lg font-bold text-slate-900 print:text-sm">{index + 1}. {customText}</h4>
+                              <p className="text-xs text-slate-500 print:text-[10px]">
+                                {session.exerciseCategories?.[id] ? `${getCategoryLabel(session.exerciseCategories[id])} · ` : ''}Freitext-Element
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 flex-wrap justify-end">
                             {session.exerciseDurations?.[id] ? (
-                              <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-750">
-                                <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                              <div className="bg-slate-100 text-slate-800 border border-slate-200/70 px-2.5 py-0.5 rounded-md text-xs font-semibold flex items-center gap-1 print:text-xs">
+                                <Clock className="w-3.5 h-3.5 text-slate-500" /> {session.exerciseDurations[id]} Min.
                               </div>
                             ) : null}
                             {renderExerciseSizeSelector(id, textEffectiveSize)}
@@ -1220,7 +1262,7 @@ function SharedSessionContent({
                         </div>
                         
                         {currentSketchOrPdf && (
-                          isPdf ? (
+                          attachmentKind === 'pdf' ? (
                             <div className="mb-4">
                               <PdfViewerEmbed
                                 pdfUrl={currentSketchOrPdf}
@@ -1229,16 +1271,30 @@ function SharedSessionContent({
                               />
                             </div>
                           ) : (
-                            <div className="mb-4 rounded-xl overflow-hidden border border-blue-100 bg-white p-3 flex justify-center">
-                              <img src={currentSketchOrPdf} alt="Skizze" className={getTextSketchImgClasses(textEffectiveSize)} />
+                            <div className="mb-4 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/50 p-3 flex justify-center relative group print:bg-white print:p-2 print:break-inside-avoid">
+                              <img
+                                src={currentSketchOrPdf}
+                                alt={customText ? `Anhang: ${customText}` : "Freitext-Anhang"}
+                                referrerPolicy="no-referrer"
+                                onClick={() => setZoomedImage({ src: currentSketchOrPdf, title: customText || "Freitext-Anhang" })}
+                                className={`${getTextSketchImgClasses(textEffectiveSize)} rounded cursor-zoom-in`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setZoomedImage({ src: currentSketchOrPdf, title: customText || "Freitext-Anhang" })}
+                                className="print:hidden absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/95 hover:bg-white text-slate-700 border border-slate-200 shadow-2xs text-xs font-semibold opacity-90 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                title="Bild vergrößern"
+                              >
+                                <ZoomIn className="w-3.5 h-3.5" /> Vergrößern
+                              </button>
                             </div>
                           )
                         )}
                         
                         {notes && (
-                          <div className="mt-2 pt-4 border-t border-blue-100 print:pt-2 print:border-slate-200">
-                             <span className="text-xs font-semibold text-blue-600 uppercase mb-2 block flex items-center gap-1.5 print:text-[10px] print:mb-1"><FileText className="w-4 h-4" /> Notizen</span>
-                             <p className="text-slate-600 whitespace-pre-wrap italic bg-white p-4 rounded-xl border border-blue-100 print:p-3 print:text-xs print:border-slate-200">{notes}</p>
+                          <div className="mt-2 pt-3 border-t border-slate-100 print:pt-2 print:border-slate-200">
+                             <span className="text-xs font-semibold text-slate-600 uppercase mb-1.5 block flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-slate-400" /> Notizen</span>
+                             <p className="text-slate-700 text-sm whitespace-pre-wrap italic bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70 print:p-2.5 print:text-xs">{notes}</p>
                           </div>
                         )}
                       </div>
@@ -1253,19 +1309,19 @@ function SharedSessionContent({
                 const sizeClasses = getSketchContainerClasses(effectiveSize);
 
                 return (
-                  <Card key={`${id}-${index}`} className="overflow-hidden border-slate-200 shadow-sm print:break-inside-avoid print:border-slate-200">
+                  <Card key={`${id}-${index}`} className="overflow-hidden border border-slate-200/80 rounded-xl shadow-2xs bg-white hover:border-slate-300/80 transition-colors print:break-inside-avoid print:border-slate-200">
                     {/* Top Header bar for fullwidth layout */}
                     {effectiveSize === 'fullwidth' && (
-                      <div className="p-4 sm:p-5 border-b border-slate-200 bg-white flex flex-col sm:flex-row justify-between items-start gap-3 print:p-3 print:border-b">
+                      <div className="p-4 sm:p-5 border-b border-slate-100 bg-white flex flex-col sm:flex-row justify-between items-start gap-3 print:p-3 print:border-b">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
-                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 print:hidden">
-                              Fokus-Skizze (Volle Breite)
+                            <h4 className="text-base sm:text-lg font-bold text-slate-900 print:text-sm">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
+                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/60 print:hidden">
+                              Fokus-Skizze
                             </span>
                           </div>
-                          <p className="text-sm text-slate-500 print:text-xs mt-0.5">
-                            {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                          <p className="text-xs text-slate-500 print:text-xs mt-0.5">
+                            {typeof ex.phase === 'string' ? ex.phase : ''} · {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} · {getTrainerName(ex)}
                           </p>
                           {(ex.gamePhase || ex.principle) && (
                             <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
@@ -1273,7 +1329,7 @@ function SharedSessionContent({
                                 const items = getPhaseItems(ex.gamePhase);
                                 if (items.length === 0) {
                                   return (
-                                    <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md">
+                                    <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded text-[11px]">
                                       {ex.gamePhase}
                                     </span>
                                   );
@@ -1281,7 +1337,7 @@ function SharedSessionContent({
                                 return items.map((item, idx) => (
                                   <span
                                     key={idx}
-                                    className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md border ${
+                                    className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded border text-[11px] ${
                                       item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/60"
                                     }`}
                                   >
@@ -1294,7 +1350,7 @@ function SharedSessionContent({
                                 ));
                               })()}
                               {ex.principle && (
-                                <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md">
+                                <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded text-[11px]">
                                   <Compass className="w-3 h-3 text-indigo-600" />
                                   {Array.isArray(ex.principle) ? ex.principle.join(", ") : ex.principle}
                                 </span>
@@ -1304,8 +1360,8 @@ function SharedSessionContent({
                         </div>
                         <div className="flex items-center gap-2 flex-wrap justify-end">
                           {session.exerciseDurations?.[id] ? (
-                            <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-700">
-                              <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                            <div className="bg-slate-100 text-slate-800 border border-slate-200/70 px-2.5 py-0.5 rounded-md text-xs font-semibold flex items-center gap-1 print:text-xs">
+                              <Clock className="w-3.5 h-3.5 text-slate-500" /> {session.exerciseDurations[id]} Min.
                             </div>
                           ) : null}
                           {renderExerciseSizeSelector(id, effectiveSize)}
@@ -1333,7 +1389,7 @@ function SharedSessionContent({
                               const isHidden = selectedFrameValue !== 'all' && selectedFrameValue !== fIdx;
                               if (isHidden) return null;
                               return (
-                                <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-100 rounded-lg p-2 relative print:p-1 print:border-slate-200">
+                                <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-200/70 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                   <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
                                   <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={sizeClasses.frameImg} />
                                 </div>
@@ -1351,9 +1407,9 @@ function SharedSessionContent({
                         {effectiveSize !== 'fullwidth' && (
                           <div className="flex justify-between items-start mb-4 print:mb-2">
                             <div>
-                              <h4 className="text-lg font-bold text-slate-900 print:text-base">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
-                              <p className="text-sm text-slate-500 print:text-xs">
-                                {typeof ex.phase === 'string' ? ex.phase : ''} • {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} • {getTrainerName(ex)}
+                              <h4 className="text-base sm:text-lg font-bold text-slate-900 print:text-sm">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
+                              <p className="text-xs text-slate-500 print:text-xs mt-0.5">
+                                {typeof ex.phase === 'string' ? ex.phase : ''} · {Array.isArray(ex.goal) ? ex.goal.join(", ") : (ex.goal || '')} · {getTrainerName(ex)}
                               </p>
                               {(ex.gamePhase || ex.principle) && (
                                 <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
@@ -1361,7 +1417,7 @@ function SharedSessionContent({
                                     const items = getPhaseItems(ex.gamePhase);
                                     if (items.length === 0) {
                                       return (
-                                        <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded-md">
+                                        <span className="inline-flex items-center gap-1 font-semibold text-blue-900 bg-blue-50 border border-blue-200/60 px-2 py-0.5 rounded text-[11px]">
                                           {ex.gamePhase}
                                         </span>
                                       );
@@ -1369,7 +1425,7 @@ function SharedSessionContent({
                                     return items.map((item, idx) => (
                                       <span
                                         key={idx}
-                                        className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md border ${
+                                        className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded border text-[11px] ${
                                           item.config?.color?.badgePill || "text-blue-900 bg-blue-50 border-blue-200/60"
                                         }`}
                                       >
@@ -1382,7 +1438,7 @@ function SharedSessionContent({
                                     ));
                                   })()}
                                   {ex.principle && (
-                                    <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md">
+                                    <span className="inline-flex items-center gap-1 font-semibold text-indigo-900 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded text-[11px]">
                                       <Compass className="w-3 h-3 text-indigo-600" />
                                       {Array.isArray(ex.principle) ? ex.principle.join(", ") : ex.principle}
                                     </span>
@@ -1392,8 +1448,8 @@ function SharedSessionContent({
                             </div>
                             <div className="flex items-center gap-2 flex-wrap justify-end">
                               {session.exerciseDurations?.[id] ? (
-                                <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 print:text-xs print:bg-slate-100 print:text-slate-700">
-                                  <Clock className="w-4 h-4" /> {session.exerciseDurations[id]} Min.
+                                <div className="bg-slate-100 text-slate-800 border border-slate-200/70 px-2.5 py-0.5 rounded-md text-xs font-semibold flex items-center gap-1 print:text-xs">
+                                  <Clock className="w-3.5 h-3.5 text-slate-500" /> {session.exerciseDurations[id]} Min.
                                 </div>
                               ) : null}
                               {renderExerciseSizeSelector(id, effectiveSize)}
@@ -1403,15 +1459,15 @@ function SharedSessionContent({
 
                         <div className="grid grid-cols-2 gap-4 mb-4 print:gap-2 print:mb-2">
                           {ex.players && typeof ex.players === 'string' && (
-                            <div className="flex flex-col gap-1 print:gap-0">
-                              <span className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1 print:text-[10px]"><Users className="w-3 h-3" /> Spieler</span>
-                              <span className="text-sm font-medium print:text-xs">{ex.players}</span>
+                            <div className="flex flex-col gap-0.5 print:gap-0">
+                              <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1 print:text-[10px]"><Users className="w-3 h-3" /> Spieler</span>
+                              <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{ex.players}</span>
                             </div>
                           )}
                           {ex.type && typeof ex.type === 'string' && (
-                            <div className="flex flex-col gap-1 print:gap-0">
-                              <span className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1 print:text-[10px]"><Activity className="w-3 h-3" /> Typ</span>
-                              <span className="text-sm font-medium print:text-xs">{ex.type}</span>
+                            <div className="flex flex-col gap-0.5 print:gap-0">
+                              <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1 print:text-[10px]"><Activity className="w-3 h-3" /> Typ</span>
+                              <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{ex.type}</span>
                             </div>
                           )}
                         </div>
@@ -1427,28 +1483,28 @@ function SharedSessionContent({
                           const isCustomCoach = session.exerciseCoaching?.[id] !== undefined && session.exerciseCoaching[id] !== ex.coaching;
 
                           const contentAblauf = effectiveProcedure && typeof effectiveProcedure === 'string' ? (
-                            <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-5 print:mb-2.5'}>
+                            <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-4 print:mb-2'}>
                               <div className="flex items-center justify-between mb-1.5 print:mb-0.5">
                                 <span className="text-xs font-semibold text-slate-500 uppercase block print:text-[10px]">Ablauf</span>
                                 {isCustomProc && (
                                   <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
                                 )}
                               </div>
-                              <div className="max-h-[300px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed tabular-nums print:text-xs print:text-slate-800">
+                              <div className="max-h-[300px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed tabular-nums print:text-xs print:text-slate-800">
                                 {effectiveProcedure}
                               </div>
                             </div>
                           ) : null;
 
                           const contentCoaching = effectiveCoaching && typeof effectiveCoaching === 'string' ? (
-                            <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-5 print:mb-2.5'}>
+                            <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-4 print:mb-2'}>
                               <div className="flex items-center justify-between mb-1.5 print:mb-0.5">
-                                <span className="text-xs font-semibold text-emerald-600 uppercase block print:text-[10px]">Coaching-Punkte</span>
+                                <span className="text-xs font-semibold text-emerald-700 uppercase block print:text-[10px]">Coaching-Punkte</span>
                                 {isCustomCoach && (
                                   <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
                                 )}
                               </div>
-                              <div className="max-h-[200px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-medium border-l-4 border-emerald-100 pl-4 italic print:text-xs print:border-emerald-200 print:text-slate-800">
+                              <div className="max-h-[200px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-medium border-l-3 border-emerald-500 pl-3 italic print:text-xs print:border-emerald-300 print:text-slate-800">
                                 {effectiveCoaching}
                               </div>
                             </div>
@@ -1456,7 +1512,7 @@ function SharedSessionContent({
 
                           if (effectiveSize === 'fullwidth' && (contentAblauf || contentCoaching)) {
                             return (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print:grid-cols-2 print:gap-3 mb-5 print:mb-2.5">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print:grid-cols-2 print:gap-3 mb-4 print:mb-2">
                                 <div>{contentAblauf}</div>
                                 <div>{contentCoaching}</div>
                               </div>
@@ -1472,18 +1528,18 @@ function SharedSessionContent({
                         })()}
 
                         {ex.variations && typeof ex.variations === 'string' && (
-                          <div className="mb-5 print:mb-2.5">
-                            <span className="text-xs font-semibold text-amber-600 uppercase mb-1.5 block print:text-[10px] print:mb-0.5">Variationen</span>
-                            <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-sm text-slate-700 whitespace-pre-wrap leading-relaxed opacity-90 print:text-xs print:text-slate-800">
+                          <div className="mb-4 print:mb-2">
+                            <span className="text-xs font-semibold text-amber-700 uppercase mb-1 block print:text-[10px] print:mb-0.5">Variationen</span>
+                            <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed opacity-90 print:text-xs print:text-slate-800">
                               {ex.variations}
                             </div>
                           </div>
                         )}
 
                         {notes && typeof notes === 'string' && (
-                          <div className="mt-auto pt-5 border-t border-slate-100 print:pt-2.5 print:border-slate-200">
-                            <span className="text-xs font-semibold text-amber-600 uppercase mb-2 flex items-center gap-1.5 print:text-[10px] print:mb-1"><FileText className="w-4 h-4" /> Trainer-Notizen zur Einheit</span>
-                            <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-sm text-amber-900 bg-amber-50/50 p-4 rounded-xl border border-amber-100 whitespace-pre-wrap print:p-2.5 print:text-xs print:bg-amber-50/20 print:border-amber-100">
+                          <div className="mt-auto pt-4 border-t border-slate-100 print:pt-2 print:border-slate-200">
+                            <span className="text-xs font-semibold text-amber-700 uppercase mb-1.5 flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-amber-600" /> Trainer-Notizen zur Einheit</span>
+                            <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-amber-900 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/60 whitespace-pre-wrap print:p-2.5 print:text-xs">
                               {notes}
                             </div>
                           </div>
@@ -1497,6 +1553,39 @@ function SharedSessionContent({
           </CardContent>
         </Card>
       </div>
+
+      {/* Image / Screenshot Zoom Lightbox */}
+      <Dialog open={!!zoomedImage} onOpenChange={(open) => { if (!open) setZoomedImage(null); }}>
+        <DialogContent className="max-w-5xl w-[94vw] max-h-[92vh] p-0 flex flex-col overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0 print:hidden">
+          <DialogHeader className="px-5 py-3.5 pr-12 bg-white border-b border-slate-100 flex flex-row items-center justify-between shrink-0">
+            <DialogTitle className="text-sm font-bold tracking-tight flex items-center gap-2.5 text-slate-900 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-200/80 text-blue-600 flex items-center justify-center shrink-0">
+                <ImageIcon className="w-4 h-4" />
+              </span>
+              <span className="truncate">{zoomedImage?.title || "Bildvorschau"}</span>
+            </DialogTitle>
+            {zoomedImage && (
+              <a
+                href={zoomedImage.src}
+                download={`${(zoomedImage.title || "freitext-bild").toLowerCase().replace(/[^a-z0-9_-]/g, "_")}.jpg`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" /> Herunterladen
+              </a>
+            )}
+          </DialogHeader>
+          <div className="flex-1 bg-slate-50/70 p-4 flex items-center justify-center overflow-auto">
+            {zoomedImage && (
+              <img
+                src={zoomedImage.src}
+                alt={zoomedImage.title || "Bildvorschau"}
+                referrerPolicy="no-referrer"
+                className="max-w-full max-h-[76vh] object-contain rounded-lg border border-slate-200/80 bg-white shadow-xs"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

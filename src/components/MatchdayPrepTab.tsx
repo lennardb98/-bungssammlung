@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { 
   ClipboardList, 
   Clock, 
@@ -87,6 +88,8 @@ export function MatchdayPrepTab() {
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printMode, setPrintMode] = useState<"coach_cheat_sheet" | "team_locker_sheet">("coach_cheat_sheet");
   const [deleteConfirmPlanId, setDeleteConfirmPlanId] = useState<string | null>(null);
+  const [isResetTimelineConfirmOpen, setIsResetTimelineConfirmOpen] = useState(false);
+  const [prepNotice, setPrepNotice] = useState<{ type: "error" | "info"; text: string } | null>(null);
 
   // Load subscriptions
   useEffect(() => {
@@ -250,15 +253,14 @@ export function MatchdayPrepTab() {
   };
 
   const handleResetTimeline = () => {
-    if (window.confirm("Ablauf-Timeline wirklich auf Standard zurücksetzen?")) {
-      setTimeline(DEFAULT_TIMELINE_PRESET);
-    }
+    setIsResetTimelineConfirmOpen(true);
   };
 
   // Save handler
   const handleSave = async () => {
+    setPrepNotice(null);
     if (!opponent.trim()) {
-      alert("Bitte gib den Namen des Gegners ein.");
+      setPrepNotice({ type: "error", text: "Bitte gib den Namen des Gegners ein." });
       return;
     }
 
@@ -294,7 +296,7 @@ export function MatchdayPrepTab() {
       }
     } catch (err) {
       console.error("Fehler beim Speichern der Spieltagsvorbereitung:", err);
-      alert("Fehler beim Speichern. Bitte versuche es erneut.");
+      setPrepNotice({ type: "error", text: "Fehler beim Speichern. Bitte versuche es erneut." });
     } finally {
       setIsSaving(false);
     }
@@ -303,6 +305,7 @@ export function MatchdayPrepTab() {
   // Delete plan handler
   const handleDeletePlan = async () => {
     if (!deleteConfirmPlanId) return;
+    setPrepNotice(null);
     try {
       await deleteMatchdayPlan(deleteConfirmPlanId);
       if (selectedPlanId === deleteConfirmPlanId) {
@@ -311,7 +314,8 @@ export function MatchdayPrepTab() {
       setDeleteConfirmPlanId(null);
     } catch (err) {
       console.error("Fehler beim Löschen des Spieltagsplans:", err);
-      alert("Konnte den Spieltagsplan nicht löschen.");
+      setDeleteConfirmPlanId(null);
+      setPrepNotice({ type: "error", text: "Konnte den Spieltagsplan nicht löschen." });
     }
   };
 
@@ -397,6 +401,27 @@ export function MatchdayPrepTab() {
           </div>
         </div>
 
+        {prepNotice && (
+          <div className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 border ${
+            prepNotice.type === "error"
+              ? "bg-rose-50 text-rose-800 border-rose-200"
+              : "bg-slate-50 text-slate-700 border-slate-200"
+          }`}>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <span>{prepNotice.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPrepNotice(null)}
+              className="p-1 rounded-lg hover:bg-white/60 text-slate-500 hover:text-slate-800 cursor-pointer"
+              aria-label="Hinweis schließen"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
         {/* Existing plans bar */}
         {plans.length > 0 && (
           <div className="flex items-center gap-2 pt-3 border-t border-slate-100 overflow-x-auto pb-1 text-xs">
@@ -469,8 +494,13 @@ export function MatchdayPrepTab() {
               type="text"
               placeholder="z. B. VfL Bochum U17"
               value={opponent}
-              onChange={(e) => setOpponent(e.target.value)}
-              className="h-9 text-xs font-medium"
+              onChange={(e) => {
+                setOpponent(e.target.value);
+                if (prepNotice && e.target.value.trim()) {
+                  setPrepNotice(null);
+                }
+              }}
+              className={`h-9 text-xs font-medium ${prepNotice && !opponent.trim() ? "border-rose-300 ring-1 ring-rose-300" : ""}`}
             />
           </div>
 
@@ -757,25 +787,25 @@ export function MatchdayPrepTab() {
 
       {/* ----------------- DRUCK-VORSCHAU / MODAL ----------------- */}
       <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
-        <DialogContent className="max-w-4xl p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <div className="flex items-center justify-between">
+        <DialogContent className="max-w-4xl p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl max-h-[90vh] flex flex-col gap-0 print:max-h-none print:border-none print:shadow-none">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 shrink-0 print:hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <DialogTitle className="text-xl font-black text-slate-900 tracking-tight">
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
                   Druckausgabe & Kabinenaushang
                 </DialogTitle>
-                <p className="text-xs text-slate-500 mt-1">
-                  Wähle zwischen dem kompakten Spickzettel für den Trainer oder dem Kabinenaushang für das Team.
+                <p className="text-xs text-slate-500 mt-0.5 text-left">
+                  Wähle zwischen dem kompakten Trainer-Spickzettel oder dem Kabinenaushang für das Team.
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl mr-8">
+              <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0 self-start sm:self-center">
                 <button
                   type="button"
                   onClick={() => setPrintMode("coach_cheat_sheet")}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                     printMode === "coach_cheat_sheet"
-                      ? "bg-white text-emerald-800 shadow-xs"
+                      ? "bg-white text-slate-900 shadow-2xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -784,9 +814,9 @@ export function MatchdayPrepTab() {
                 <button
                   type="button"
                   onClick={() => setPrintMode("team_locker_sheet")}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                     printMode === "team_locker_sheet"
-                      ? "bg-white text-emerald-800 shadow-xs"
+                      ? "bg-white text-slate-900 shadow-2xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -797,7 +827,8 @@ export function MatchdayPrepTab() {
           </DialogHeader>
 
           {/* Printable Preview Container */}
-          <div className="border border-slate-200 rounded-2xl p-6 bg-white my-4 print:p-0 print:border-none">
+          <div className="flex-1 overflow-y-auto p-6 bg-slate-50/40 print:p-0 print:bg-white print:overflow-visible">
+            <div className="border border-slate-200/80 rounded-xl p-6 bg-white print:p-0 print:border-none">
             {printMode === "coach_cheat_sheet" ? (
               // 1. COACH CHEAT SHEET (DIN A4 COMPACT)
               <div className="space-y-5 text-slate-900 font-sans">
@@ -962,21 +993,22 @@ export function MatchdayPrepTab() {
                 </div>
               </div>
             )}
+            </div>
           </div>
 
-          <DialogFooter className="flex items-center justify-between sm:justify-between w-full pt-2">
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between sm:justify-between w-full shrink-0 print:hidden">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsPrintModalOpen(false)}
-              className="text-xs font-bold"
+              className="text-xs font-medium rounded-xl h-9 px-4 border-slate-200 text-slate-700 cursor-pointer"
             >
               Schließen
             </Button>
             <Button
               size="sm"
               onClick={handleTriggerPrint}
-              className="text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+              className="text-xs font-semibold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 px-4 cursor-pointer"
             >
               <Printer size={14} />
               Jetzt drucken
@@ -987,37 +1019,60 @@ export function MatchdayPrepTab() {
 
       {/* ----------------- DELETE CONFIRMATION MODAL ----------------- */}
       <Dialog open={!!deleteConfirmPlanId} onOpenChange={(open) => !open && setDeleteConfirmPlanId(null)}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center mb-3">
-              <Trash2 className="w-6 h-6" />
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                <Trash2 className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
+                  Spieltagsplan wirklich löschen?
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5 text-left">
+                  Aktion kann nicht rückgängig gemacht werden
+                </p>
+              </div>
             </div>
-            <DialogTitle className="text-lg font-black text-slate-900">
-              Spieltagsplan wirklich löschen?
-            </DialogTitle>
           </DialogHeader>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Möchtest du diesen gespeicherten Spieltag unwiderruflich aus der Datenbank entfernen?
-          </p>
-          <DialogFooter className="pt-4 flex gap-2">
+          <div className="p-6">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Möchtest du diesen gespeicherten Spieltag unwiderruflich aus der Datenbank entfernen?
+            </p>
+          </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setDeleteConfirmPlanId(null)}
-              className="text-xs font-bold"
+              className="text-xs font-medium rounded-xl h-9 px-4 border-slate-200 text-slate-700 cursor-pointer"
             >
               Abbrechen
             </Button>
             <Button
               size="sm"
               onClick={handleDeletePlan}
-              className="text-xs font-bold bg-red-600 hover:bg-red-700 text-white"
+              className="text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 px-4 cursor-pointer"
             >
               Ja, Plan löschen
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        isOpen={isResetTimelineConfirmOpen}
+        onClose={() => setIsResetTimelineConfirmOpen(false)}
+        onConfirm={() => {
+          setTimeline(DEFAULT_TIMELINE_PRESET);
+          setIsResetTimelineConfirmOpen(false);
+        }}
+        title="Ablauf-Timeline zurücksetzen?"
+        message="Möchtest du die Ablauf-Timeline wirklich auf die Standardwerte zurücksetzen?"
+        confirmLabel="Zurücksetzen"
+        cancelLabel="Abbrechen"
+        variant="warning"
+      />
     </div>
   );
 }

@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
 import { subscribeToClubSettings } from "@/lib/db";
@@ -57,7 +58,13 @@ function formatUserRole(role?: string) {
 
 function AppContent() {
   const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isStandardAbo } = useAuth();
-  const [activeTab, setActiveTab] = useState(() => (profile?.role === 'standard_abo' ? 'browse' : 'overview'));
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("audit") === "sessions") return "sessions";
+    }
+    return profile?.role === 'standard_abo' ? 'browse' : 'overview';
+  });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -72,6 +79,7 @@ function AppContent() {
   const [unsavedSource, setUnsavedSource] = useState<"periodization" | "designer">("periodization");
   const [isUnsavedTabModalOpen, setIsUnsavedTabModalOpen] = useState(false);
   const [pendingTabChange, setPendingTabChange] = useState<string | null>(null);
+  const [logoutConfirmSource, setLogoutConfirmSource] = useState<"designer" | "periodization" | null>(null);
   const [savingPeriodizationInTabChange, setSavingPeriodizationInTabChange] = useState(false);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -558,17 +566,11 @@ function AppContent() {
 
   const handleLogoutWithCheck = () => {
     if (designerHasUnsaved) {
-      if (window.confirm("Du hast ungespeicherte Änderungen in deiner Grafik! Möchtest du dich wirklich abmelden? Ungespeicherte Änderungen gehen verloren.")) {
-        setDesignerHasUnsaved(false);
-        logout();
-      }
+      setLogoutConfirmSource("designer");
       return;
     }
     if (periodizationHasUnsaved) {
-      if (window.confirm("Du hast ungespeicherte Änderungen in der Periodisierung! Möchtest du dich wirklich abmelden? Ungespeicherte Änderungen gehen verloren.")) {
-        setPeriodizationHasUnsaved(false);
-        logout();
-      }
+      setLogoutConfirmSource("periodization");
       return;
     }
     logout();
@@ -682,132 +684,138 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-emerald-50/30 flex flex-col md:flex-row overflow-hidden">
+    <div className="min-h-screen bg-slate-50/60 flex flex-col md:flex-row overflow-hidden">
       <TutorialOverlay />
       <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
       <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
       <CookieBanner onOpenLegal={(t) => setShowLegalModal(t)} />
       
       {/* Sidebar Desktop (Menüband) */}
-      <div className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 p-4 shrink-0 h-screen sticky top-0 transition-all duration-300 ease-in-out relative z-20 print:hidden`}>
+      <aside className={`hidden md:flex flex-col ${isSidebarCollapsed ? 'w-16' : 'w-[220px]'} bg-white border-r border-slate-200/80 p-3 shrink-0 h-screen sticky top-0 transition-all duration-200 ease-in-out relative z-20 print:hidden`}>
         <Button 
           variant="ghost" 
           size="icon" 
-          className="absolute -right-3 top-10 bg-white border border-slate-200 rounded-full h-6 w-6 shadow-sm z-10 hover:bg-emerald-50 hover:text-emerald-600 cursor-pointer"
+          className="absolute -right-3 top-7 bg-white border border-slate-200/80 rounded-full h-6 w-6 shadow-xs z-10 hover:bg-slate-50 text-slate-400 hover:text-slate-700 cursor-pointer"
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          title={isSidebarCollapsed ? "Menü ausklappen" : "Menü einklappen"}
         >
-          {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          {isSidebarCollapsed ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
         </Button>
 
-        <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} mb-10 cursor-pointer overflow-hidden`} onClick={handleLogoClick}>
+        <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5 px-2'} mb-6 mt-1 cursor-pointer overflow-hidden select-none`} onClick={handleLogoClick} title="CoachCanvas">
           <img 
             src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
             alt="CoachCanvas Logo" 
-            className="h-10 w-auto object-contain rounded-lg shrink-0 shadow-xs"
+            className="h-8 w-8 object-contain rounded-lg shrink-0 shadow-2xs"
             referrerPolicy="no-referrer"
           />
           {!isSidebarCollapsed && (
-            <h1 className="text-xl font-black text-slate-900 tracking-tight whitespace-nowrap animate-in fade-in duration-300">Coach<span className="text-emerald-500">Canvas</span></h1>
+            <div className="flex flex-col min-w-0">
+              <span className="text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap animate-in fade-in duration-200 leading-none">
+                Coach<span className="text-emerald-600">Canvas</span>
+              </span>
+              <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Trainer Suite</span>
+            </div>
           )}
         </div>
 
-        <nav className="flex-1 space-y-2">
+        <nav className="flex-1 space-y-1 overflow-y-auto pr-0.5 scrollbar-none">
           {isStandardAbo ? (
             <>
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={18} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={18} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={18} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
             </>
           ) : (
             <>
-              <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={20} />} label="Übersicht" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={20} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={20} />} label="Einheiten" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={20} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={20} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={20} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={18} />} label="Übersicht" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={18} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={18} />} label="Einheiten" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={18} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={18} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={18} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
               {isSuperuser && (
-                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={20} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
+                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={18} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
               )}
-              <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={20} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={18} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
             </>
           )}
         </nav>
 
-        <div className="pt-4 mt-auto border-t border-slate-100 flex flex-col gap-2">
+        <div className="pt-3 mt-auto border-t border-slate-100 flex flex-col gap-1.5">
           {/* Feedback Button */}
           <a
             href="https://forms.gle/vTEZJmD2ZYjgAAELA"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2 rounded-xl text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/60 transition-all font-semibold text-xs group cursor-pointer`}
+            className={`flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-slate-200/60 transition-colors font-medium text-[11px] group cursor-pointer`}
             title="Feedback geben"
           >
-            <MessageSquareHeart size={18} className="text-emerald-600 shrink-0" />
+            <MessageSquareHeart size={16} className="text-emerald-600 shrink-0" />
             {!isSidebarCollapsed && (
               <div className="flex items-center justify-between w-full">
                 <span>Feedback geben</span>
-                <ExternalLink size={12} className="text-emerald-600 opacity-60 group-hover:opacity-100 transition-opacity" />
+                <ExternalLink size={11} className="text-slate-400 group-hover:text-slate-600 transition-colors" />
               </div>
             )}
           </a>
 
           <div 
             onClick={() => setIsProfileModalOpen(true)}
-            className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-3'} px-2 py-2 rounded-xl hover:bg-slate-100/70 transition-all cursor-pointer group select-none`}
+            className={`flex items-center ${isSidebarCollapsed ? 'justify-center p-1' : 'gap-2.5 px-2 py-1.5'} rounded-lg hover:bg-slate-100/80 transition-colors cursor-pointer group select-none`}
             title="Mein Profil bearbeiten"
           >
-            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold shrink-0 ring-2 ring-emerald-500/20 group-hover:ring-emerald-500/40 transition-all">
+            <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-700 font-bold text-xs shrink-0 group-hover:border-slate-300 transition-colors">
               {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
             </div>
             {!isSidebarCollapsed && (
-              <div className="flex flex-col overflow-hidden animate-in fade-in duration-300 min-w-0 flex-1">
+              <div className="flex flex-col overflow-hidden min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-sm font-bold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
+                  <span className="text-xs font-semibold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
                   <Settings size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                 </div>
-                <div className="flex items-center gap-1.5 truncate">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 shrink-0">{formatUserRole(profile?.role)}</span>
+                <div className="flex items-center gap-1.5 truncate text-[10px] text-slate-500 font-medium">
+                  <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
                   {profile?.team && (
-                    <span className="text-[10px] font-bold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded truncate">
-                      ⚽ {profile.team}
-                    </span>
+                    <>
+                      <span>•</span>
+                      <span className="truncate">{profile.team}</span>
+                    </>
                   )}
                 </div>
               </div>
             )}
           </div>
-          <Button variant="ghost" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer`} onClick={handleLogoutWithCheck}>
-            <LogOut size={20} />
-            {!isSidebarCollapsed && <span className="font-semibold animate-in fade-in duration-300">Abmelden</span>}
+
+          <Button variant="ghost" size="sm" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2'} h-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg text-xs font-medium transition-colors cursor-pointer`} onClick={handleLogoutWithCheck}>
+            <LogOut size={16} />
+            {!isSidebarCollapsed && <span>Abmelden</span>}
           </Button>
 
           {!isSidebarCollapsed && (
-            <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-bold border-t border-slate-100 pt-2.5 flex-wrap">
-              <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
+            <div className="mt-1 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-medium border-t border-slate-100 pt-2 flex-wrap">
+              <button onClick={() => setShowLegalModal('impressum')} className="hover:text-slate-700 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
-              <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+              <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-slate-700 transition-colors cursor-pointer">Datenschutz</button>
             </div>
           )}
         </div>
-      </div>
+      </aside>
 
       {/* Mobile Header (Menüband) */}
-      <div className="md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-50 print:hidden">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2" onClick={handleLogoClick}>
-            <img 
-              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-              alt="CoachCanvas Logo" 
-              className="h-8 w-auto object-contain rounded-lg shadow-xs"
-              referrerPolicy="no-referrer"
-            />
-            <h1 className="text-lg font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-          </div>
-          <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="cursor-pointer">
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </Button>
+      <div className="md:hidden bg-white border-b border-slate-200/80 px-4 py-3 sticky top-0 z-50 print:hidden flex items-center justify-between">
+        <div className="flex items-center gap-2" onClick={handleLogoClick}>
+          <img 
+            src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
+            alt="CoachCanvas Logo" 
+            className="h-7 w-auto object-contain rounded-md"
+            referrerPolicy="no-referrer"
+          />
+          <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></span>
         </div>
+        <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="h-8 w-8 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+          {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        </Button>
       </div>
 
       {/* Mobile Menu Overlay */}
@@ -840,41 +848,44 @@ function AppContent() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="flex items-center justify-between w-full p-3 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 font-bold hover:bg-emerald-100 transition-colors cursor-pointer shadow-xs mt-1"
+            className="flex items-center justify-between w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100 transition-colors cursor-pointer text-xs mt-1"
           >
-            <div className="flex items-center gap-2.5">
-              <MessageSquareHeart size={20} className="text-emerald-600" />
-              <span className="text-sm">Feedback geben</span>
+            <div className="flex items-center gap-2">
+              <MessageSquareHeart size={16} className="text-emerald-600" />
+              <span>Feedback geben</span>
             </div>
-            <ExternalLink size={16} className="text-emerald-600" />
+            <ExternalLink size={14} className="text-slate-400" />
           </a>
           
           <div className="mt-auto pt-6 border-t border-slate-100">
-            <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mb-4 flex-wrap">
-              <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
+            <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-medium mb-4 flex-wrap">
+              <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-slate-700 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
-              <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+              <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-slate-700 transition-colors cursor-pointer">Datenschutz</button>
             </div>
             <div className="flex items-center justify-between">
               <div 
                 className="flex items-center gap-3 cursor-pointer"
                 onClick={() => { setIsProfileModalOpen(true); setIsMobileMenuOpen(false); }}
               >
-                <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
+                <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 font-bold text-sm">
                   {profile?.displayName?.[0] || user.displayName?.[0] || user.email?.[0].toUpperCase()}
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-bold text-slate-900">{profile?.displayName || user.displayName}</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">{formatUserRole(profile?.role)}</span>
+                  <span className="font-semibold text-slate-900 text-sm">{profile?.displayName || user.displayName}</span>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                    <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
                     {profile?.team && (
-                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">⚽ {profile.team}</span>
+                      <>
+                        <span>•</span>
+                        <span>{profile.team}</span>
+                      </>
                     )}
                   </div>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-red-500 cursor-pointer">
-                <LogOut size={24} />
+              <Button variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-400 hover:text-rose-600 cursor-pointer">
+                <LogOut size={20} />
               </Button>
             </div>
           </div>
@@ -959,29 +970,39 @@ function AppContent() {
 
       {/* UNSAVED CHANGES BEFORE TAB SWITCH MODAL */}
       <Dialog open={isUnsavedTabModalOpen} onOpenChange={(open) => { if (!open) handleCancelTabChange(); }}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mb-3">
-              <AlertTriangle className="w-6 h-6" />
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                <AlertTriangle className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
+                  {unsavedSource === "designer" 
+                    ? "Ungespeicherte Änderungen in der Grafik" 
+                    : "Ungespeicherte Änderungen in der Periodisierung"}
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Bereichswechsel bestätigen
+                </p>
+              </div>
             </div>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight text-left">
-              {unsavedSource === "designer" 
-                ? "Ungespeicherte Änderungen in der Grafik!" 
-                : "Ungespeicherte Änderungen in der Periodisierung!"}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600 font-medium text-left leading-relaxed mt-1">
+          </DialogHeader>
+
+          <div className="p-6">
+            <DialogDescription className="text-xs text-slate-600 font-normal text-left leading-relaxed">
               {unsavedSource === "designer"
                 ? "Du hast Änderungen an deiner Zeichnung oder den Übungsdetails vorgenommen, die noch nicht in der Datenbank gespeichert wurden. Möchtest du diese Änderungen jetzt speichern, bevor du den Bereich verlässt?"
                 : "Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen, die noch nicht in der Datenbank gespeichert wurden. Möchtest du diese Änderungen jetzt speichern, bevor du den Bereich verlässt?"}
             </DialogDescription>
-          </DialogHeader>
+          </div>
 
-          <DialogFooter className="flex-col sm:flex-col gap-2 pt-2 mt-2">
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex-col sm:flex-col gap-2">
             <Button
               type="button"
               onClick={handleSaveAndChangeTab}
               disabled={savingPeriodizationInTabChange}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl h-10 px-4 text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 cursor-pointer"
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9.5 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               {savingPeriodizationInTabChange ? (
                 <>
@@ -1001,7 +1022,7 @@ function AppContent() {
               variant="outline"
               disabled={savingPeriodizationInTabChange}
               onClick={handleDiscardAndChangeTab}
-              className="w-full border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+              className="w-full border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl h-9 px-4 text-xs cursor-pointer"
             >
               Ohne Speichern wechseln
             </Button>
@@ -1011,7 +1032,7 @@ function AppContent() {
               variant="ghost"
               disabled={savingPeriodizationInTabChange}
               onClick={handleCancelTabChange}
-              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 px-4 text-xs cursor-pointer"
+              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-medium rounded-xl h-8 px-4 text-xs cursor-pointer"
             >
               {unsavedSource === "designer" ? "Abbrechen (im Grafikeditor bleiben)" : "Abbrechen & im Plan bleiben"}
             </Button>
@@ -1025,6 +1046,29 @@ function AppContent() {
       />
 
       <DailyExerciseFeedbackModal />
+
+      <ConfirmDialog
+        isOpen={!!logoutConfirmSource}
+        onClose={() => setLogoutConfirmSource(null)}
+        onConfirm={() => {
+          if (logoutConfirmSource === "designer") {
+            setDesignerHasUnsaved(false);
+          } else if (logoutConfirmSource === "periodization") {
+            setPeriodizationHasUnsaved(false);
+          }
+          setLogoutConfirmSource(null);
+          logout();
+        }}
+        title={logoutConfirmSource === "designer" ? "Ungespeicherte Grafik-Änderungen verwerfen?" : "Ungespeicherte Periodisierungs-Änderungen verwerfen?"}
+        message={
+          logoutConfirmSource === "designer"
+            ? "Du hast ungespeicherte Änderungen in deiner Grafik! Möchtest du dich wirklich abmelden? Ungespeicherte Änderungen gehen verloren."
+            : "Du hast ungespeicherte Änderungen in der Periodisierung! Möchtest du dich wirklich abmelden? Ungespeicherte Änderungen gehen verloren."
+        }
+        confirmLabel="Verwerfen & abmelden"
+        cancelLabel="Abbrechen"
+        variant="danger"
+      />
     </div>
   );
 }
@@ -1033,15 +1077,17 @@ function NavButton({ active, onClick, icon, label, large, collapsed }: { active:
   return (
     <button 
       onClick={onClick} 
-      className={`w-full flex items-center ${collapsed ? 'justify-center' : 'gap-3'} rounded-xl font-bold transition-all duration-200 ${large ? 'p-5 text-lg' : 'p-3 text-sm'} ${
+      className={`w-full flex items-center ${collapsed ? 'justify-center px-0' : 'gap-2.5 px-3'} rounded-lg transition-colors duration-150 cursor-pointer ${
+        large ? 'p-3.5 text-base font-semibold' : 'py-2 text-xs font-medium'
+      } ${
         active 
-          ? "bg-emerald-600 text-white shadow-lg shadow-emerald-200 scale-[1.02]" 
-          : "text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 hover:translate-x-1"
+          ? "bg-slate-900 text-white font-semibold shadow-xs" 
+          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
       }`}
       title={collapsed ? label : undefined}
     >
-      <span className={`${active ? 'text-white' : 'text-emerald-500'} shrink-0`}>{icon}</span>
-      {!collapsed && <span className="truncate animate-in fade-in duration-300">{label}</span>}
+      <span className={`${active ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'} shrink-0`}>{icon}</span>
+      {!collapsed && <span className="truncate">{label}</span>}
     </button>
   );
 }

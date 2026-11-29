@@ -29,10 +29,12 @@ import {
   X,
   TrendingUp,
   Brain,
-  Award
+  Award,
+  FileSpreadsheet
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ExercisePreviewDialog } from './ExercisePreviewDialog';
+import { SessionAuditCsvModal } from './SessionAuditCsvModal';
 import { TACTICAL_PRINCIPLES_DATA } from '../lib/principles';
 import { GAME_PHASES_DATA, parseGamePhase } from '../lib/gamePhases';
 
@@ -176,6 +178,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
   const [selectedEx, setSelectedEx] = useState<Exercise | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isAuditOpen, setIsAuditOpen] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -538,34 +541,40 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-slate-50/50">
+      <DialogContent showCloseButton={false} className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-slate-50/40 gap-0">
         
         {/* Header Bar */}
-        <div className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-5 sm:p-6 shrink-0 border-b border-emerald-900/30 relative">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <BarChart3 size={12} className="text-emerald-400" />
-                  CoachCanvas Analytics Cockpit
-                </span>
-                <span className="text-xs text-slate-400">• Team-spezifische Auswertung</span>
-              </div>
-              <DialogTitle className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
+        <div className="bg-white px-6 py-4 shrink-0 border-b border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-medium text-slate-500">
+                CoachCanvas Analytics Cockpit · Team-spezifische Auswertung
+              </p>
+              <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 mt-0.5">
                 Trainings-DNA & Auswertung
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-300">
+              <DialogDescription className="text-xs text-slate-500 mt-0.5">
                 Präzise Analysen von Spielphasen, Belastungsprofilen und Übungsschwerpunkten – strikt getrennt nach Mannschaften.
               </DialogDescription>
             </div>
 
-            {/* Quick Actions (Print & Close) */}
-            <div className="flex items-center gap-2 self-end sm:self-center">
+            {/* Quick Actions (CSV Audit, Print & Close) */}
+            <div className="flex items-center gap-2 self-end sm:self-start shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsAuditOpen(true)}
+                className="border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-xl h-8.5 gap-1.5 cursor-pointer"
+                title="Feld-Nutzungs- & Übungs-Audit als CSV exportieren"
+              >
+                <FileSpreadsheet size={13} className="text-emerald-600" />
+                <span className="hidden sm:inline">CSV-Audit (Rework)</span>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handlePrint}
-                className="bg-white/10 hover:bg-white/20 text-white border-white/10 text-xs font-bold rounded-xl h-8.5 gap-1.5 cursor-pointer"
+                className="border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-xl h-8.5 gap-1.5 cursor-pointer"
                 title="Drucken / PDF-Export"
               >
                 <Printer size={13} />
@@ -573,72 +582,72 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               </Button>
               <button
                 onClick={onClose}
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 title="Schließen"
               >
                 <X size={18} />
               </button>
             </div>
           </div>
+        </div>
 
-          {/* 1. SEPARATED TEAM SELECTOR STRIP */}
-          <div className="mt-5 pt-4 border-t border-white/10">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                <Shield size={12} className="text-emerald-400" />
-                Mannschaft auswählen (strikte Datentrennung):
-              </span>
-              <span className="text-[11px] text-slate-400">
-                {distinctTeams.length} {distinctTeams.length === 1 ? 'Team erfasst' : 'Teams erfasst'}
-              </span>
-            </div>
+        {/* 1. SEPARATED TEAM SELECTOR STRIP */}
+        <div className="bg-slate-50/70 px-6 py-3 border-b border-slate-100 shrink-0">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+              <Shield size={12} className="text-emerald-600" />
+              Mannschaft auswählen (strikte Datentrennung)
+            </span>
+            <span className="text-[11px] text-slate-400 tabular-nums">
+              {distinctTeams.length} {distinctTeams.length === 1 ? 'Team erfasst' : 'Teams erfasst'}
+            </span>
+          </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-              {distinctTeams.map((teamName) => {
-                const isSelected = selectedTeam === teamName;
-                const count = sessions.filter(s => (s.team || '').trim().toLowerCase() === teamName.toLowerCase()).length;
-                return (
-                  <button
-                    key={teamName}
-                    onClick={() => {
-                      setSelectedTeam(teamName);
-                      if (activeTab === 'comparison') setActiveTab('tactics');
-                    }}
-                    className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 shrink-0 transition-all border cursor-pointer ${
-                      isSelected
-                        ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20 scale-[1.02]"
-                        : "bg-white/10 text-slate-200 border-white/10 hover:bg-white/20 hover:text-white"
-                    }`}
-                  >
-                    <Users size={13} className={isSelected ? "text-slate-950" : "text-emerald-400"} />
-                    <span>{teamName}</span>
-                    <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
-                      isSelected ? "bg-slate-950/20 text-slate-950" : "bg-black/30 text-slate-300"
-                    }`}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+            {distinctTeams.map((teamName) => {
+              const isSelected = selectedTeam === teamName && activeTab !== 'comparison';
+              const count = sessions.filter(s => (s.team || '').trim().toLowerCase() === teamName.toLowerCase()).length;
+              return (
+                <button
+                  key={teamName}
+                  onClick={() => {
+                    setSelectedTeam(teamName);
+                    if (activeTab === 'comparison') setActiveTab('tactics');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl font-medium text-xs flex items-center gap-1.5 shrink-0 transition-all border cursor-pointer tabular-nums ${
+                    isSelected
+                      ? "bg-slate-900 text-white border-slate-900 shadow-2xs font-semibold"
+                      : "bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100/70"
+                  }`}
+                >
+                  <Users size={13} className={isSelected ? "text-emerald-400" : "text-slate-400"} />
+                  <span>{teamName}</span>
+                  <span className={`text-[11px] font-mono ${
+                    isSelected ? "text-slate-300" : "text-slate-400"
+                  }`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
 
-              {/* Direct Tab to Multi-Team Comparison */}
-              <button
-                onClick={() => setActiveTab('comparison')}
-                className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 shrink-0 transition-all border cursor-pointer ${
-                  activeTab === 'comparison'
-                    ? "bg-indigo-600 text-white border-indigo-500 shadow-md"
-                    : "bg-white/5 text-indigo-300 border-indigo-400/30 hover:bg-white/15"
-                }`}
-              >
-                <TrendingUp size={13} />
-                <span>📊 Mannschafts-Vergleich</span>
-              </button>
-            </div>
+            {/* Direct Tab to Multi-Team Comparison */}
+            <button
+              onClick={() => setActiveTab('comparison')}
+              className={`px-3 py-1.5 rounded-xl font-medium text-xs flex items-center gap-1.5 shrink-0 transition-all border cursor-pointer ${
+                activeTab === 'comparison'
+                  ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-semibold"
+                  : "bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100/70"
+              }`}
+            >
+              <TrendingUp size={13} />
+              <span>Mannschafts-Vergleich</span>
+            </button>
           </div>
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
 
           {activeTab === 'comparison' ? (
             /* TAB: MULTI-TEAM COMPARISON */
@@ -671,21 +680,20 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                   </TableHeader>
                   <TableBody>
                     {crossTeamStats.map((item) => (
-                      <TableRow key={item.team} className="hover:bg-slate-50/60">
-                        <TableCell className="font-black text-slate-900 flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                      <TableRow key={item.team} className="hover:bg-slate-50/60 tabular-nums">
+                        <TableCell className="font-semibold text-slate-900">
                           {item.team}
                         </TableCell>
-                        <TableCell className="text-center font-bold text-slate-700 font-mono">
+                        <TableCell className="text-center font-semibold text-slate-700 font-mono">
                           {item.sessionCount}
                         </TableCell>
-                        <TableCell className="text-center text-xs font-semibold text-slate-600">
+                        <TableCell className="text-center text-xs font-medium text-slate-600">
                           {item.totalHours} Std.
                         </TableCell>
-                        <TableCell className="text-center text-xs font-semibold text-slate-600">
+                        <TableCell className="text-center text-xs font-medium text-slate-600">
                           {item.avgDur} Min.
                         </TableCell>
-                        <TableCell className="text-center font-semibold text-xs text-emerald-700">
+                        <TableCell className="text-center font-medium text-xs text-emerald-700">
                           {item.uniqueExercises} Übungen
                         </TableCell>
                         <TableCell>
@@ -762,13 +770,13 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               </div>
 
               {/* KPI CARDS FOR SELECTED TEAM */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-                  <div className="flex items-center justify-between text-slate-400 mb-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Einheiten</span>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80">
+                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                    <span className="text-[11px] font-medium">Einheiten</span>
                     <Calendar size={15} className="text-emerald-600" />
                   </div>
-                  <div className="text-2xl font-black text-slate-900">
+                  <div className="text-2xl font-bold text-slate-900">
                     {teamMetrics.totalSessions}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
@@ -776,25 +784,25 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-                  <div className="flex items-center justify-between text-slate-400 mb-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Netto-Trainingszeit</span>
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80">
+                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                    <span className="text-[11px] font-medium">Netto-Trainingszeit</span>
                     <Clock size={15} className="text-blue-600" />
                   </div>
-                  <div className="text-2xl font-black text-slate-900">
-                    {teamMetrics.totalHours} <span className="text-sm font-semibold text-slate-500">Std.</span>
+                  <div className="text-2xl font-bold text-slate-900">
+                    {teamMetrics.totalHours} <span className="text-sm font-medium text-slate-500">Std.</span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     Ø {teamMetrics.avgDuration} Min. pro Einheit
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-                  <div className="flex items-center justify-between text-slate-400 mb-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Übungs-Varianz</span>
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80">
+                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                    <span className="text-[11px] font-medium">Übungs-Varianz</span>
                     <Dumbbell size={15} className="text-purple-600" />
                   </div>
-                  <div className="text-2xl font-black text-slate-900">
+                  <div className="text-2xl font-bold text-slate-900">
                     {teamMetrics.uniqueExercisesCount}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
@@ -802,12 +810,12 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-                  <div className="flex items-center justify-between text-slate-400 mb-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Haupt-Fokus</span>
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80">
+                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                    <span className="text-[11px] font-medium">Haupt-Fokus</span>
                     <Target size={15} className="text-amber-500" />
                   </div>
-                  <div className="text-sm font-black text-slate-900 truncate" title={teamMetrics.topGamePhase}>
+                  <div className="text-sm font-bold text-slate-900 truncate" title={teamMetrics.topGamePhase}>
                     {teamMetrics.topGamePhase}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={teamMetrics.topPrinciple}>
@@ -1379,6 +1387,13 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
         exercise={selectedEx}
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
+      />
+
+      {/* Feature Rework CSV Audit Modal */}
+      <SessionAuditCsvModal
+        isOpen={isAuditOpen}
+        onClose={() => setIsAuditOpen(false)}
+        sessions={sessions}
       />
     </Dialog>
   );

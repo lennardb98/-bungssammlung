@@ -39,6 +39,8 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [isAddingCustom, setIsAddingCustom] = useState(false);
+  const [customPrincipleText, setCustomPrincipleText] = useState("");
   
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -116,6 +118,13 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setIsAddingCustom(false);
+      setCustomPrincipleText("");
+    }
+  }, [isOpen]);
+
   // Click outside and scroll listener
   useEffect(() => {
     if (!isOpen) return;
@@ -140,7 +149,12 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsOpen(false);
+        if (isAddingCustom) {
+          setIsAddingCustom(false);
+          setCustomPrincipleText("");
+        } else {
+          setIsOpen(false);
+        }
       }
     };
 
@@ -155,7 +169,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, isAddingCustom]);
 
   const handleSelect = (fullText: string) => {
     if (multiple) {
@@ -542,33 +556,85 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
 
             {/* Custom Input Option in Footer */}
             <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0 gap-2">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const custom = prompt("Eigenes taktisches Prinzip eingeben:", !multiple ? value : "");
-                    if (custom !== null && custom.trim()) {
-                      handleAddCustom(custom.trim());
-                    }
-                  }}
-                  className="text-[11px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
-                >
-                  + Eigenes Prinzip eingeben
-                </button>
-              </div>
-              {multiple ? (
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Fertig ({currentValues.length})</span>
-                </button>
+              {isAddingCustom ? (
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <input
+                    type="text"
+                    value={customPrincipleText}
+                    onChange={(e) => setCustomPrincipleText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (customPrincipleText.trim()) {
+                          handleAddCustom(customPrincipleText.trim());
+                          setIsAddingCustom(false);
+                          setCustomPrincipleText("");
+                        }
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsAddingCustom(false);
+                        setCustomPrincipleText("");
+                      }
+                    }}
+                    placeholder="Eigenes taktisches Prinzip eingeben..."
+                    autoFocus
+                    className="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customPrincipleText.trim()}
+                    onClick={() => {
+                      if (customPrincipleText.trim()) {
+                        handleAddCustom(customPrincipleText.trim());
+                        setIsAddingCustom(false);
+                        setCustomPrincipleText("");
+                      }
+                    }}
+                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                  >
+                    Übernehmen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingCustom(false);
+                      setCustomPrincipleText("");
+                    }}
+                    className="px-2 py-1 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-lg text-[11px] font-medium transition-colors cursor-pointer shrink-0"
+                  >
+                    Abbrechen
+                  </button>
+                </div>
               ) : (
-                <span className="text-[11px]">
-                  {TACTICAL_PRINCIPLES_DATA.reduce((acc, g) => acc + g.principles.length, 0)} Prinzipien
-                </span>
+                <>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomPrincipleText(!multiple && value && value !== "all" ? value : "");
+                        setIsAddingCustom(true);
+                      }}
+                      className="text-[11px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
+                    >
+                      + Eigenes Prinzip eingeben
+                    </button>
+                  </div>
+                  {multiple ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Fertig ({currentValues.length})</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px]">
+                      {TACTICAL_PRINCIPLES_DATA.reduce((acc, g) => acc + g.principles.length, 0)} Prinzipien
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </div>,

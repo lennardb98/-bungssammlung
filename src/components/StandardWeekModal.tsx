@@ -204,6 +204,8 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
   const [applyMode, setApplyMode] = useState<"current" | "subsequent" | "all" | "selected">("subsequent");
   const [selectedTargetWeekIds, setSelectedTargetWeekIds] = useState<string[]>([]);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [customTemplateError, setCustomTemplateError] = useState<string | null>(null);
 
   // Initialize and load templates on open
   useEffect(() => {
@@ -277,9 +279,10 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
   // Helper to save current draft as a new named custom template
   const handleSaveAsNamedCustomTemplate = () => {
     if (!newTemplateName.trim()) {
-      alert("Bitte gib einen Namen für die Standardwoche ein.");
+      setCustomTemplateError("Bitte gib einen Namen für die Standardwoche ein.");
       return;
     }
+    setCustomTemplateError(null);
 
     const newTemplate: CustomWeeklyTemplate = {
       id: `tmpl-custom-${Date.now()}`,
@@ -357,9 +360,10 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
       setTimeout(() => onClose(), 600);
     } else if (applyMode === "selected") {
       if (selectedTargetWeekIds.length === 0) {
-        alert("Bitte wähle mindestens eine Ziel-Woche aus.");
+        setValidationError("Bitte wähle mindestens eine Ziel-Woche aus.");
         return;
       }
+      setValidationError(null);
       onApplyToSelectedWeeks(selectedTargetWeekIds, draftDays);
       showFeedback(`Standardwoche auf ${selectedTargetWeekIds.length} ausgewählte Kalenderwochen angewendet!`);
       setTimeout(() => onClose(), 600);
@@ -372,49 +376,61 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden bg-slate-50 rounded-2xl border-slate-300 shadow-2xl">
+      <DialogContent showCloseButton={false} className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden bg-slate-50/40 rounded-2xl border border-slate-200/80 shadow-xl gap-0">
         {/* Modal Top Header */}
-        <div className="bg-[#0b2240] text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 shrink-0">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-emerald-500 text-white shadow-xs">
-                <SlidersHorizontal className="w-4 h-4" />
-              </span>
-              <DialogTitle className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
+        <div className="bg-white px-6 py-4 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+              <SlidersHorizontal className="w-4.5 h-4.5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-slate-500 tabular-nums">
+                Aktuell: KW {currentWeek.calendarWeek || currentWeek.weekNumber}{planTeam ? ` · ${planTeam}` : ""}
+              </p>
+              <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-slate-900 mt-0.5">
                 Standardwoche & Wochendramaturgie-Vorlagen
               </DialogTitle>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Hinterlege eine komplette Standard-Wochendramaturgie als Vorlage und lade sie flexibel in Folgewochen oder den gesamten Plan.
+              </p>
             </div>
-            <p className="text-xs text-slate-300">
-              Hinterlege eine komplette Standard-Wochendramaturgie als Vorlage und lade sie flexibel in Folgewochen oder den gesamten Plan.
-            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/40 text-xs font-bold px-2.5 py-1">
-              Aktuell: KW {currentWeek.calendarWeek || currentWeek.weekNumber}
-            </Badge>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
-              title="Schließen"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            title="Schließen"
+          >
+            <X className="w-4.5 h-4.5" />
+          </button>
         </div>
 
         {/* Feedback Alert if present */}
         {feedbackMessage && (
-          <div className="bg-emerald-600 text-white text-xs font-bold px-4 py-2 flex items-center justify-between gap-2 shadow-xs shrink-0 animate-in fade-in">
+          <div className="bg-emerald-50 border-b border-emerald-200/80 text-emerald-800 text-xs font-medium px-6 py-2.5 flex items-center justify-between gap-2 shrink-0 animate-in fade-in">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-200" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{feedbackMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => setFeedbackMessage(null)}
-              className="text-white/80 hover:text-white font-bold cursor-pointer"
+              className="text-emerald-600 hover:text-emerald-900 font-semibold cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* Inline Validation Error if present */}
+        {validationError && (
+          <div className="bg-rose-50 border-b border-rose-200/80 text-rose-700 text-xs font-medium px-6 py-2.5 flex items-center justify-between gap-2 shrink-0 animate-in fade-in">
+            <span>{validationError}</span>
+            <button
+              type="button"
+              onClick={() => setValidationError(null)}
+              className="text-rose-500 hover:text-rose-800 font-semibold cursor-pointer"
             >
               ✕
             </button>
@@ -533,27 +549,27 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
               const activeBuiltIn = BUILT_IN_STANDARD_PRESETS.find((p) => p.id === activePresetTab);
               if (!activeBuiltIn) return null;
               return (
-                <div className="mt-3 p-3.5 bg-slate-900 text-white rounded-xl border border-slate-700 shadow-xs space-y-2">
+                <div className="mt-3 p-4 bg-slate-50/80 text-slate-900 rounded-xl border border-slate-200/80 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Badge className="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 uppercase tracking-wide">
+                      <span className="text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
                         {activeBuiltIn.badge}
-                      </Badge>
-                      <h4 className="text-sm font-black text-white">{activeBuiltIn.name}</h4>
+                      </span>
+                      <h4 className="text-sm font-bold text-slate-900">{activeBuiltIn.name}</h4>
                     </div>
-                    <span className="text-[11px] font-bold text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-md border border-white/10">
+                    <span className="text-[11px] font-medium text-slate-600">
                       Rhythmus: {activeBuiltIn.matchdayRhythm}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-600 leading-relaxed">
                     {activeBuiltIn.description}
                   </p>
                   {/* Winterbetrieb Notice */}
-                  <div className="pt-2 border-t border-slate-800 flex items-start gap-2 text-[11px] text-sky-200 bg-sky-950/40 p-2.5 rounded-lg border border-sky-800/40">
-                    <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 text-[11px] text-sky-900 bg-sky-50/80 p-2.5 rounded-lg border border-sky-200/80">
+                    <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <strong className="font-black text-sky-300">Hinweis Winterbetrieb (begrenzte Platzverhältnisse):</strong>
-                      <p className="text-slate-300 leading-normal">
+                      <strong className="font-semibold text-sky-950">Hinweis Winterbetrieb (begrenzte Platzverhältnisse):</strong>
+                      <p className="text-sky-800 leading-normal">
                         {NLZ_WINTERPLATZ_HINWEIS}
                       </p>
                     </div>
@@ -1103,9 +1119,9 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="p-4 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-500 font-medium">
-            Plan: <strong>{planTitle || "Periodisierungsplan"}</strong> {planTeam ? `(${planTeam})` : ""}
+            Plan: <strong className="text-slate-800">{planTitle || "Periodisierungsplan"}</strong> {planTeam ? `(${planTeam})` : ""}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1113,7 +1129,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
               type="button"
               variant="outline"
               onClick={onClose}
-              className="text-xs font-bold text-slate-600 border-slate-300 rounded-xl h-9 px-3.5 cursor-pointer"
+              className="text-xs font-medium text-slate-700 border-slate-200 rounded-xl h-9 px-4 cursor-pointer"
             >
               Schließen
             </Button>
@@ -1121,7 +1137,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
             <Button
               type="button"
               onClick={handleExecuteApply}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl h-9 px-4.5 shadow-md shadow-emerald-600/20 gap-1.5 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl h-9 px-4 gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>
@@ -1140,29 +1156,41 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
       {/* Subdialog: Save named template */}
       {isSavingCustomModal && (
-        <Dialog open={isSavingCustomModal} onOpenChange={(open) => !open && setIsSavingCustomModal(false)}>
-          <DialogContent className="max-w-md bg-white rounded-2xl p-5 space-y-4">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-black text-slate-900 flex items-center gap-2">
-                <Bookmark className="w-4 h-4 text-emerald-600" />
-                Als eigene Vorlage abspeichern
-              </DialogTitle>
+        <Dialog open={isSavingCustomModal} onOpenChange={(open) => { if (!open) { setIsSavingCustomModal(false); setCustomTemplateError(null); } }}>
+          <DialogContent className="max-w-md p-0 overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0">
+            <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                  <Bookmark className="w-4 h-4" />
+                </div>
+                <div>
+                  <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
+                    Als eigene Vorlage abspeichern
+                  </DialogTitle>
+                  <p className="text-xs text-slate-500 mt-0.5 text-left">
+                    Aktuelle Wochendramaturgie benennen
+                  </p>
+                </div>
+              </div>
             </DialogHeader>
 
-            <div className="space-y-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Name der Vorlage *</label>
+            <div className="p-6 space-y-3 text-xs">
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700">Name der Vorlage *</label>
                 <Input
                   value={newTemplateName}
-                  onChange={(e) => setNewTemplateName(e.target.value)}
+                  onChange={(e) => {
+                    setNewTemplateName(e.target.value);
+                    if (customTemplateError) setCustomTemplateError(null);
+                  }}
                   placeholder="z.B. U19 5-Tage Belastungswoche"
-                  className="text-xs font-bold"
+                  className="text-xs font-medium"
                   autoFocus
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Beschreibung (optional)</label>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700">Beschreibung (optional)</label>
                 <Input
                   value={newTemplateDesc}
                   onChange={(e) => setNewTemplateDesc(e.target.value)}
@@ -1170,15 +1198,21 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   className="text-xs"
                 />
               </div>
+
+              {customTemplateError && (
+                <p className="text-xs text-rose-600 font-medium bg-rose-50 border border-rose-200/80 px-3 py-2 rounded-xl">
+                  {customTemplateError}
+                </p>
+              )}
             </div>
 
-            <DialogFooter className="gap-2 pt-2">
+            <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsSavingCustomModal(false)}
-                className="text-xs font-bold rounded-xl"
+                onClick={() => { setIsSavingCustomModal(false); setCustomTemplateError(null); }}
+                className="text-xs font-medium rounded-xl h-9 px-4 border-slate-200 text-slate-700 cursor-pointer"
               >
                 Abbrechen
               </Button>
@@ -1186,7 +1220,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 type="button"
                 size="sm"
                 onClick={handleSaveAsNamedCustomTemplate}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl h-9 px-4 cursor-pointer"
               >
                 Speichern
               </Button>

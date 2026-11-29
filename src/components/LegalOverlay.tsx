@@ -11,32 +11,26 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
   if (!type) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
+      <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
           <div className="flex items-center gap-3">
-            {type === "impressum" ? (
-              <div className="p-2.5 bg-emerald-100 text-emerald-700 rounded-xl">
-                <FileText size={20} />
-              </div>
-            ) : (
-              <div className="p-2.5 bg-blue-100 text-blue-700 rounded-xl">
-                <Shield size={20} />
-              </div>
-            )}
+            <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0">
+              {type === "impressum" ? <FileText size={18} /> : <Shield size={18} />}
+            </div>
             <div>
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">
                 {type === "impressum" ? "Impressum" : "Datenschutzerklärung"}
               </h2>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Rechtliche Informationen der CoachCanvas Web-App
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-xl hover:bg-slate-200 text-slate-500">
-            <X size={20} />
+          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
+            <X size={18} />
           </Button>
         </div>
 
@@ -46,7 +40,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
             <div className="space-y-4">
               <section className="space-y-2">
                 <h3 className="font-bold text-slate-900 text-base">Angaben gemäß § 5 TMG</h3>
-                <p className="text-slate-700 font-semibold text-lg">Lennard Berning</p>
+                <p className="text-slate-700 font-semibold text-base">Lennard Berning</p>
                 <p className="text-slate-600">
                   Dachsweg 36<br />
                   48607 Ochtrup
@@ -57,7 +51,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
 
               <section className="space-y-2">
                 <h3 className="font-bold text-slate-900 text-base">Kontakt</h3>
-                <p className="flex flex-col">
+                <p className="flex flex-col tabular-nums">
                   <span><strong className="text-slate-800">Telefon:</strong> 015142370955</span>
                   <span><strong className="text-slate-800">E-Mail:</strong> lennard.berning@gmx.de</span>
                 </p>
@@ -75,7 +69,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
               <hr className="border-slate-100" />
 
               <section className="space-y-2">
-                <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider text-slate-400">Haftung für Inhalte</h3>
+                <h3 className="font-semibold text-slate-800 text-xs">Haftung für Inhalte</h3>
                 <p className="text-slate-500 text-xs">
                   Als Diensteanbieter sind wir gemäß § 7 Abs.1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen. Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt.
                 </p>
@@ -100,7 +94,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
                 <p>
                   Der Verantwortliche für die Datenverarbeitung auf dieser Website ist:
                 </p>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
                   <p className="font-bold text-slate-800">Lennard Berning</p>
                   <p className="text-slate-600">
                     Dachsweg 36<br />
@@ -159,10 +153,10 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-100 flex justify-end bg-slate-50/50">
+        <div className="px-6 py-3.5 border-t border-slate-100 flex justify-end bg-slate-50/70">
           <Button 
             onClick={onClose} 
-            className="px-6 h-11 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+            className="px-5 h-9 bg-slate-900 hover:bg-slate-800 text-white text-xs rounded-xl font-semibold transition-colors cursor-pointer"
           >
             Schließen
           </Button>

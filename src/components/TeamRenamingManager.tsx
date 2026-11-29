@@ -364,38 +364,48 @@ export function TeamRenamingManager() {
 
       {/* CONFIRMATION DIALOG */}
       <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
-          <DialogHeader>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mb-2">
-              <Database className="w-5 h-5" />
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                <Database className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
+                  Mannschaft rückwirkend umbenennen?
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Systemweite Aktualisierung bestätigen
+                </p>
+              </div>
             </div>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight">
-              Mannschaft rückwirkend umbenennen?
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600 leading-relaxed mt-1">
-              Bist du sicher, dass du <strong className="text-slate-900">„{selectedOldName}“</strong> in <strong className="text-emerald-700">„{customNewName}“</strong> umbenennen möchtest?
-            </DialogDescription>
           </DialogHeader>
 
-          {customStats && (
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 text-xs font-semibold text-slate-700">
-              <div className="text-slate-500 text-[11px] uppercase tracking-wide font-extrabold">Auswirkungen:</div>
-              <ul className="space-y-1 text-slate-800 list-disc list-inside">
-                <li><strong>{customStats.sessionCount}</strong> Trainingseinheiten werden aktualisiert</li>
-                <li><strong>{customStats.planCount}</strong> Periodisierungspläne werden aktualisiert</li>
-                <li><strong>{customStats.userCount}</strong> Trainer-Freigaben & Zuordnungen werden angepasst</li>
-                <li>Der Mannschaftseintrag selbst wird umbenannt</li>
-              </ul>
-            </div>
-          )}
+          <div className="p-6 space-y-4">
+            <DialogDescription className="text-xs text-slate-600 leading-relaxed text-left">
+              Bist du sicher, dass du <strong className="text-slate-900">„{selectedOldName}“</strong> in <strong className="text-emerald-700">„{customNewName}“</strong> umbenennen möchtest?
+            </DialogDescription>
 
-          <DialogFooter className="gap-2 pt-2">
+            {customStats && (
+              <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 space-y-2 text-xs text-slate-700">
+                <div className="text-slate-500 text-[11px] font-semibold">Auswirkungen</div>
+                <ul className="space-y-1 text-slate-700 list-disc list-inside tabular-nums">
+                  <li><strong className="text-slate-900">{customStats.sessionCount}</strong> Trainingseinheiten werden aktualisiert</li>
+                  <li><strong className="text-slate-900">{customStats.planCount}</strong> Periodisierungspläne werden aktualisiert</li>
+                  <li><strong className="text-slate-900">{customStats.userCount}</strong> Trainer-Freigaben & Zuordnungen werden angepasst</li>
+                  <li>Der Mannschaftseintrag selbst wird umbenannt</li>
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
             <Button
               type="button"
               variant="outline"
               disabled={isProcessing}
               onClick={() => setIsConfirmDialogOpen(false)}
-              className="border-slate-200 text-slate-700 rounded-xl h-9 text-xs font-bold"
+              className="border-slate-200 text-slate-700 rounded-xl h-9 px-4 text-xs font-medium cursor-pointer"
             >
               Abbrechen
             </Button>
@@ -403,7 +413,7 @@ export function TeamRenamingManager() {
               type="button"
               disabled={isProcessing}
               onClick={handleExecuteCustomRename}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 text-xs font-extrabold"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer"
             >
               {isProcessing ? "Wird ausgeführt..." : "Jetzt umbenennen"}
             </Button>

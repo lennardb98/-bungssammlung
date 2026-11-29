@@ -2,15 +2,15 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
-import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel, createNewFreetextId, parseFreetextExercise, updateFreetextTitle, isPdfDocument } from "../lib/sessionUtils";
+import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel, createNewFreetextId, parseFreetextExercise, updateFreetextTitle, isPdfDocument, getFreetextAttachmentKind, isPdfFile, isSupportedImageFile, compressAttachmentImage } from "../lib/sessionUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, FileSpreadsheet, AlertTriangle, Lock, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -22,6 +22,7 @@ import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { PdfViewerEmbed } from "./PdfViewerEmbed";
+import { SessionAuditCsvModal } from "./SessionAuditCsvModal";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -167,6 +168,13 @@ export function SessionsTab({
     dayName?: string;
     weeklyGoal?: string;
   } | null>(null);
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(() => {
+    try {
+      return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("audit") === "sessions";
+    } catch (e) {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const unsub = subscribeToPeriodizationPlans((plans) => {
@@ -444,6 +452,7 @@ export function SessionsTab({
   });
   const [expandedExerciseCustomization, setExpandedExerciseCustomization] = useState<Record<string, boolean>>({});
   const [activeSketchTarget, setActiveSketchTarget] = useState<{ id: string; title?: string } | null>(null);
+  const [initialAiImportImage, setInitialAiImportImage] = useState<string | null>(null);
   const [categoryDurations, setCategoryDurations] = useState<CategoryDurations>(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -470,8 +479,22 @@ export function SessionsTab({
     day: any;
     conflicts: { field: string; label: string; sessionValue: string; periodizationValue: string }[];
     teamPasswordToSave?: string;
+    targetEditIdOverride?: string | null;
   } | null>(null);
   const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
+
+  // Duplicate Team+Date Session Confirmation State
+  const [duplicateSessionState, setDuplicateSessionState] = useState<{
+    existingSession: TrainingSession;
+    matchCount: number;
+  } | null>(null);
+  const [isDuplicateSessionModalOpen, setIsDuplicateSessionModalOpen] = useState(false);
+  const [pendingTargetEditId, setPendingTargetEditId] = useState<string | null>(null);
+
+  // Save lock & idempotency guards against double-clicks / duplicate writes
+  const [isSaving, setIsSaving] = useState(false);
+  const isSavingRef = useRef(false);
+  const submittedDraftKeysRef = useRef<Set<string>>(new Set());
 
   // New Team Password Modal State
   const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
@@ -553,7 +576,11 @@ export function SessionsTab({
         tempSessionId,
         periodizationLink
       };
-      localStorage.setItem("training_unit_draft", JSON.stringify(draft));
+      try {
+        localStorage.setItem("training_unit_draft", JSON.stringify(draft));
+      } catch (err) {
+        console.warn("Draft could not be saved to localStorage:", err);
+      }
     } else {
       localStorage.removeItem("training_unit_draft");
     }
@@ -659,12 +686,12 @@ export function SessionsTab({
     }
   }, [selectedSession]);
 
-  // Ensure tempSessionId is populated when creating
+  // Ensure tempSessionId is populated once per new-session draft
   useEffect(() => {
-    if (isCreating && !editId) {
+    if (isCreating && !editId && !tempSessionId) {
       setTempSessionId("temp_s_" + Date.now().toString());
     }
-  }, [isCreating, editId]);
+  }, [isCreating, editId, tempSessionId]);
 
 
   const [popupConfig, setPopupConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
@@ -706,48 +733,73 @@ export function SessionsTab({
     setSelectedExerciseIds(newIds);
   };
 
-  // PDF upload for freetext exercises
+  // PDF & Image/Screenshot upload + paste for freetext exercises
   const pdfTargetIdRef = useRef<string | null>(null);
   const hiddenPdfInputRef = useRef<HTMLInputElement>(null);
+  const activeFreetextTargetIdRef = useRef<string | null>(null);
+  const [zoomedAttachment, setZoomedAttachment] = useState<{ src: string; title: string } | null>(null);
 
   const triggerPdfUpload = (id: string) => {
     pdfTargetIdRef.current = id;
+    activeFreetextTargetIdRef.current = id;
     if (hiddenPdfInputRef.current) {
       hiddenPdfInputRef.current.value = "";
       hiddenPdfInputRef.current.click();
     }
   };
 
-  const onPdfFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    const targetId = pdfTargetIdRef.current;
-    if (!file || !targetId) return;
+  const processAttachmentFile = async (
+    file: File,
+    targetId: string,
+    source: "upload" | "paste" = "upload"
+  ) => {
+    if (isPdfFile(file)) {
+      if (file.size > 8 * 1024 * 1024) {
+        setPopupConfig({
+          isOpen: true,
+          title: "PDF-Datei zu groß",
+          message: "Die PDF-Datei darf maximal 8 MB groß sein.",
+          type: "error",
+        });
+        return;
+      }
 
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setPopupConfig({
-        isOpen: true,
-        title: "Ungültiges Dateiformat",
-        message: "Bitte wähle eine gültige PDF-Datei aus.",
-        type: "error",
-      });
+      const reader = new FileReader();
+      reader.onload = (uploadEvent) => {
+        const dataUrl = uploadEvent.target?.result as string;
+        if (dataUrl) {
+          setExerciseSketches((prev) => ({ ...prev, [targetId]: dataUrl }));
+          setExerciseCanvasStates((prev) => {
+            const updated = { ...prev };
+            delete updated[targetId];
+            return updated;
+          });
+          setPopupConfig({
+            isOpen: true,
+            title: "PDF erfolgreich hinzugefügt",
+            message: `Das Dokument "${file.name}" wurde für das Freitext-Element hinterlegt.`,
+            type: "success",
+          });
+        }
+      };
+      reader.readAsDataURL(file);
       return;
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-      setPopupConfig({
-        isOpen: true,
-        title: "PDF-Datei zu groß",
-        message: "Die PDF-Datei darf maximal 8 MB groß sein.",
-        type: "error",
-      });
-      return;
-    }
+    if (isSupportedImageFile(file)) {
+      if (file.size > 15 * 1024 * 1024) {
+        setPopupConfig({
+          isOpen: true,
+          title: "Bilddatei zu groß",
+          message: "Das Bild darf maximal 15 MB groß sein.",
+          type: "error",
+        });
+        return;
+      }
 
-    const reader = new FileReader();
-    reader.onload = (uploadEvent) => {
-      const dataUrl = uploadEvent.target?.result as string;
-      if (dataUrl) {
-        setExerciseSketches((prev) => ({ ...prev, [targetId]: dataUrl }));
+      try {
+        const compressedDataUrl = await compressAttachmentImage(file);
+        setExerciseSketches((prev) => ({ ...prev, [targetId]: compressedDataUrl }));
         setExerciseCanvasStates((prev) => {
           const updated = { ...prev };
           delete updated[targetId];
@@ -755,14 +807,156 @@ export function SessionsTab({
         });
         setPopupConfig({
           isOpen: true,
-          title: "PDF erfolgreich hinzugefügt",
-          message: `Das Dokument "${file.name}" wurde als Skizze für die Freitextübung hinterlegt.`,
+          title: source === "paste" ? "Screenshot eingefügt" : "Bild erfolgreich hinzugefügt",
+          message:
+            source === "paste"
+              ? "Der Screenshot aus der Zwischenablage wurde optimiert und am Freitext-Element angehängt."
+              : `Das Bild "${file.name || "Screenshot"}" wurde optimiert und am Freitext-Element angehängt.`,
           type: "success",
         });
+      } catch (err) {
+        console.error("Error compressing freetext image attachment:", err);
+        setPopupConfig({
+          isOpen: true,
+          title: "Fehler beim Bild-Import",
+          message: "Das Bild konnte nicht verarbeitet werden. Bitte versuche es mit JPG, PNG oder WebP erneut.",
+          type: "error",
+        });
       }
-    };
-    reader.readAsDataURL(file);
+      return;
+    }
+
+    setPopupConfig({
+      isOpen: true,
+      title: "Ungültiges Dateiformat",
+      message: "Bitte wähle eine PDF-Datei oder ein Bild (JPG, PNG, WebP) aus.",
+      type: "error",
+    });
   };
+
+  const onPdfFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = pdfTargetIdRef.current;
+    if (!file || !targetId) return;
+    void processAttachmentFile(file, targetId, "upload");
+  };
+
+  const extractImageFileFromClipboard = (clipboardData: DataTransfer | null): File | null => {
+    if (!clipboardData) return null;
+    if (clipboardData.items) {
+      for (let i = 0; i < clipboardData.items.length; i++) {
+        const item = clipboardData.items[i];
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) return file;
+        }
+      }
+    }
+    if (clipboardData.files) {
+      for (let i = 0; i < clipboardData.files.length; i++) {
+        const file = clipboardData.files[i];
+        if (file.type.startsWith("image/")) return file;
+      }
+    }
+    return null;
+  };
+
+  const handlePasteIntoFreetext = (e: React.ClipboardEvent, targetId: string) => {
+    const imageFile = extractImageFileFromClipboard(e.clipboardData);
+    if (!imageFile) return; // Let normal text paste work unhindered
+    e.preventDefault();
+    e.stopPropagation();
+    activeFreetextTargetIdRef.current = targetId;
+    void processAttachmentFile(imageFile, targetId, "paste");
+  };
+
+  const handleClipboardButtonPaste = async (targetId: string) => {
+    activeFreetextTargetIdRef.current = targetId;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
+        setPopupConfig({
+          isOpen: true,
+          title: "Direktes Einfügen per Tastatur",
+          message: "Klicke kurz in dieses Freitext-Feld und drücke Strg+V (bzw. Cmd+V), um einen Screenshot einzufügen.",
+          type: "info",
+        });
+        return;
+      }
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imgType = item.types.find((t) => t.startsWith("image/"));
+        if (imgType) {
+          const blob = await item.getType(imgType);
+          const ext = imgType.split("/")[1] || "png";
+          const file = new File([blob], `screenshot.${ext}`, { type: imgType });
+          await processAttachmentFile(file, targetId, "paste");
+          return;
+        }
+      }
+      setPopupConfig({
+        isOpen: true,
+        title: "Kein Bild in der Zwischenablage",
+        message: "Kopiere zuerst ein Bild oder erstelle einen Screenshot und füge ihn dann per Button oder Strg+V ein.",
+        type: "info",
+      });
+    } catch {
+      setPopupConfig({
+        isOpen: true,
+        title: "Einfügen per Strg+V / Cmd+V",
+        message: "Der Browser hat den direkten Zugriff auf die Zwischenablage blockiert. Klicke einfach in das Freitext-Feld und drücke Strg+V (bzw. Cmd+V).",
+        type: "info",
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!isCreating || activeSketchTarget) return;
+
+    const onWindowPaste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented) return;
+      const imageFile = extractImageFileFromClipboard(e.clipboardData);
+      if (!imageFile) return;
+
+      const freetextIds: string[] = [];
+      selectedExerciseIds.forEach((item) => {
+        if (Array.isArray(item)) {
+          item.forEach((subId) => {
+            if (typeof subId === "string" && subId.startsWith("text:")) {
+              freetextIds.push(subId);
+            }
+          });
+        } else if (typeof item === "string" && item.startsWith("text:")) {
+          freetextIds.push(item);
+        }
+      });
+
+      if (freetextIds.length === 0) return;
+
+      let targetId: string | null = null;
+      if (activeFreetextTargetIdRef.current && freetextIds.includes(activeFreetextTargetIdRef.current)) {
+        targetId = activeFreetextTargetIdRef.current;
+      } else if (freetextIds.length === 1) {
+        targetId = freetextIds[0];
+      }
+
+      if (!targetId) {
+        e.preventDefault();
+        setPopupConfig({
+          isOpen: true,
+          title: "Freitext-Element auswählen",
+          message: "Du hast mehrere Freitext-Elemente. Bitte klicke zuerst in das gewünschte Freitext-Feld und drücke dann Strg+V (bzw. Cmd+V).",
+          type: "info",
+        });
+        return;
+      }
+
+      e.preventDefault();
+      void processAttachmentFile(imageFile, targetId, "paste");
+    };
+
+    window.addEventListener("paste", onWindowPaste);
+    return () => window.removeEventListener("paste", onWindowPaste);
+  }, [isCreating, activeSketchTarget, selectedExerciseIds]);
 
   useEffect(() => {
     if (initialPrefill) {
@@ -969,10 +1163,23 @@ export function SessionsTab({
   const performSave = async (
     teamPasswordToSave?: string,
     conflictMode?: 'sync_from_session' | 'sync_from_periodization' | 'skip_sync',
-    conflictOverrideState = conflictState
+    conflictOverrideState = conflictState,
+    targetEditIdOverride?: string | null
   ) => {
+    if (isSavingRef.current) return;
+
+    const effectiveEditId = targetEditIdOverride ?? editId ?? null;
+    const activeDraftKey = !effectiveEditId && tempSessionId ? tempSessionId : null;
+    if (activeDraftKey && submittedDraftKeysRef.current.has(activeDraftKey)) {
+      return;
+    }
+
+    isSavingRef.current = true;
+    setIsSaving(true);
+    let createdSessionId: string | null = null;
+
     try {
-      if (!editId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
+      if (!effectiveEditId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
         await saveTeam({ name: team, password: teamPasswordToSave });
       }
 
@@ -983,6 +1190,9 @@ export function SessionsTab({
       const effectiveTitle = team
         ? `${team} (${formattedDateForTitle || date})`
         : (date ? `Training (${formattedDateForTitle || date})` : "Trainingseinheit");
+
+      const existingSession = effectiveEditId ? sessions.find(s => s.id === effectiveEditId) : null;
+      const effectiveLink = periodizationLink || existingSession?.periodizationLink;
 
       const sessionPayload: Partial<TrainingSession> = {
         title: effectiveTitle,
@@ -1019,7 +1229,7 @@ export function SessionsTab({
         lastEditedBy: user?.uid,
         lastEditedByName: user?.displayName || user?.email || "Trainer",
         updatedAt: Date.now(),
-        ...(periodizationLink ? { periodizationLink: { ...periodizationLink, weeklyGoal: weeklyGoal || periodizationLink.weeklyGoal || "" } } : {})
+        ...(effectiveLink ? { periodizationLink: { ...effectiveLink, weeklyGoal: weeklyGoal || effectiveLink.weeklyGoal || "" } } : {})
       };
 
       // If user chose to let Session lead in conflict resolution:
@@ -1052,17 +1262,14 @@ export function SessionsTab({
         if (d.playerCount) sessionPayload.playerCount = d.playerCount;
       }
 
-      const existingSession = editId ? sessions.find(s => s.id === editId) : null;
-      const effectiveLink = periodizationLink || existingSession?.periodizationLink;
-
-      if (editId) {
-        await updateSession(editId, sessionPayload);
+      if (effectiveEditId) {
+        await updateSession(effectiveEditId, sessionPayload);
         if (conflictMode !== 'skip_sync') {
           try {
             await syncSessionToPeriodizationDay(
               effectiveLink,
               sessionPayload,
-              editId
+              effectiveEditId
             );
           } catch (e) {
             console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
@@ -1075,7 +1282,16 @@ export function SessionsTab({
           type: 'success'
         });
       } else {
+        if (activeDraftKey) {
+          submittedDraftKeysRef.current.add(activeDraftKey);
+        }
         const newSessionId = await saveSession(sessionPayload as any);
+        if (!newSessionId) {
+          if (activeDraftKey) submittedDraftKeysRef.current.delete(activeDraftKey);
+          throw new Error("Speichern der Trainingseinheit fehlgeschlagen.");
+        }
+        createdSessionId = newSessionId;
+        setEditId(newSessionId);
 
         if (effectiveLink && newSessionId) {
           try {
@@ -1111,6 +1327,10 @@ export function SessionsTab({
           type: 'success'
         });
       }
+
+      try {
+        localStorage.removeItem("training_unit_draft");
+      } catch (e) {}
 
       setTitle("");
       setDate("");
@@ -1148,7 +1368,13 @@ export function SessionsTab({
       setIsCreating(false);
       setEditId(null);
       setTempSessionId("");
+      setPendingTargetEditId(null);
+      setDuplicateSessionState(null);
+      setIsDuplicateSessionModalOpen(false);
     } catch (error) {
+      if (activeDraftKey && !createdSessionId) {
+        submittedDraftKeysRef.current.delete(activeDraftKey);
+      }
       console.error("Fehler beim Speichern:", error);
       setPopupConfig({
         isOpen: true,
@@ -1156,10 +1382,29 @@ export function SessionsTab({
         message: "Es gab einen Fehler beim Speichern der Einheit.",
         type: 'error'
       });
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
     }
   };
 
-  const handleSave = async (forceBypassConflictCheck = false) => {
+  const handleSave = async (
+    optionsOrForce?: boolean | {
+      forceBypassConflictCheck?: boolean;
+      forceBypassDuplicateCheck?: boolean;
+      bypassNewTeamCheck?: boolean;
+      targetEditIdOverride?: string | null;
+      teamPasswordToSave?: string;
+    } | React.MouseEvent
+  ) => {
+    if (isSavingRef.current) return;
+
+    const opts = typeof optionsOrForce === "boolean"
+      ? { forceBypassConflictCheck: optionsOrForce }
+      : (optionsOrForce && typeof optionsOrForce === "object" && !("nativeEvent" in optionsOrForce))
+      ? optionsOrForce
+      : {};
+
     if (!date) {
       setPopupConfig({
         isOpen: true,
@@ -1170,14 +1415,35 @@ export function SessionsTab({
       return;
     }
 
-    if (!editId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
+    const effectiveEditId = opts.targetEditIdOverride ?? editId ?? null;
+
+    // Duplicate check: when creating a new session, check if another session already exists for same team & date
+    if (!effectiveEditId && !opts.forceBypassDuplicateCheck) {
+      const normDate = date.trim();
+      const normTeam = (team || "").trim().toLowerCase();
+      const matchingExisting = sessions
+        .filter((s) => (s.date || "").trim() === normDate && (s.team || "").trim().toLowerCase() === normTeam)
+        .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+      if (matchingExisting.length > 0) {
+        setDuplicateSessionState({
+          existingSession: matchingExisting[0],
+          matchCount: matchingExisting.length
+        });
+        setIsDuplicateSessionModalOpen(true);
+        return;
+      }
+    }
+
+    if (!effectiveEditId && !opts.bypassNewTeamCheck && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
+      setPendingTargetEditId(effectiveEditId);
       setNewTeamPassword("");
       setIsNewTeamPasswordModalOpen(true);
       return;
     }
 
     // Check for conflicts with Wochendramaturgie
-    if (!forceBypassConflictCheck) {
+    if (!opts.forceBypassConflictCheck) {
       const matched = findMatchingPeriodizationDay();
       if (matched) {
         const detectedConflicts: { field: string; label: string; sessionValue: string; periodizationValue: string }[] = [];
@@ -1269,7 +1535,9 @@ export function SessionsTab({
             plan: matched.plan,
             week: matched.week,
             day: matched.day,
-            conflicts: detectedConflicts
+            conflicts: detectedConflicts,
+            teamPasswordToSave: opts.teamPasswordToSave,
+            targetEditIdOverride: effectiveEditId
           });
           setIsConflictModalOpen(true);
           return;
@@ -1277,10 +1545,13 @@ export function SessionsTab({
       }
     }
 
-    await performSave();
+    await performSave(opts.teamPasswordToSave, undefined, undefined, effectiveEditId);
   };
 
   const handleCancel = () => {
+    try {
+      localStorage.removeItem("training_unit_draft");
+    } catch (e) {}
     setTitle("");
     setDate("");
     setTeam("");
@@ -1317,11 +1588,20 @@ export function SessionsTab({
     setIsCreating(false);
     setEditId(null);
     setTempSessionId("");
+    setPendingTargetEditId(null);
+    setDuplicateSessionState(null);
+    setIsDuplicateSessionModalOpen(false);
   };
 
   const confirmNewTeamPassword = async () => {
+    if (isSavingRef.current) return;
     setIsNewTeamPasswordModalOpen(false);
-    await performSave(newTeamPassword);
+    await handleSave({
+      bypassNewTeamCheck: true,
+      forceBypassDuplicateCheck: true,
+      targetEditIdOverride: pendingTargetEditId,
+      teamPasswordToSave: newTeamPassword
+    });
   };
 
   const confirmDelete = async () => {
@@ -1700,8 +1980,14 @@ export function SessionsTab({
                           />
                         </div>
                       ) : (
-                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-white p-2 flex justify-center">
-                          <img src={sketchOrPdf} alt="Skizze" className="max-h-40 object-contain rounded" />
+                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-white p-2 flex justify-center relative group">
+                          <img
+                            src={sketchOrPdf}
+                            alt={customText ? `Anhang: ${customText}` : `Gruppe ${splitIdx + 1}`}
+                            referrerPolicy="no-referrer"
+                            onClick={() => setZoomedAttachment({ src: sketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
+                            className="max-h-40 object-contain rounded cursor-zoom-in"
+                          />
                         </div>
                       )
                     )}
@@ -1869,7 +2155,13 @@ export function SessionsTab({
                       </div>
                     ) : (
                       <div className="col-span-2 rounded-xl overflow-hidden border border-slate-200 bg-white p-3 flex justify-center shadow-xs">
-                        <img src={sketchOrPdf} alt="Skizze" className="max-h-64 object-contain rounded-lg" />
+                        <img
+                          src={sketchOrPdf}
+                          alt={customText ? `Anhang: ${customText}` : "Freitext-Anhang"}
+                          referrerPolicy="no-referrer"
+                          onClick={() => setZoomedAttachment({ src: sketchOrPdf, title: customText || "Freitext-Anhang" })}
+                          className="max-h-64 object-contain rounded-lg cursor-zoom-in"
+                        />
                       </div>
                     )
                   )}
@@ -2221,6 +2513,16 @@ export function SessionsTab({
                 title="Enddatum"
               />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAuditModalOpen(true)}
+              className="border-slate-300 text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 gap-1.5 w-full sm:w-auto h-9 text-xs font-bold rounded-xl cursor-pointer shadow-2xs"
+              title="Feld-Nutzung & Min/Max/Median als CSV exportieren"
+            >
+              <FileSpreadsheet size={15} className="text-emerald-600" />
+              <span>CSV-Audit</span>
+            </Button>
             <Button onClick={() => setIsCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 w-full sm:w-auto">
               <Plus size={16} /> Neue Einheit planen
             </Button>
@@ -2245,31 +2547,87 @@ export function SessionsTab({
       )}
 
       {isCreating ? (
-        <Card className="border-emerald-200 shadow-md">
-          <CardHeader className="bg-emerald-50/50 border-b border-emerald-100 pb-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div>
-                <CardTitle className="text-xl text-emerald-900">
+        <Card className="border border-slate-200/80 shadow-2xs rounded-xl bg-white overflow-hidden">
+          {/* STICKY TOP ACTION BAR */}
+          <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-lg font-bold text-slate-900 tracking-tight">
                   {editId ? "Trainingseinheit bearbeiten" : "Neue Trainingseinheit"}
                 </CardTitle>
-                <CardDescription>
-                  {editId ? "Details und Übungen anpassen" : "Neue Einheit planen und mit Übungen belegen"}
-                </CardDescription>
+                {periodizationLink && (
+                  <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80">
+                    KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} · {periodizationLink.dayName}
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-2 self-end sm:self-center">
-                <Button variant="ghost" size="icon" onClick={handleCancel} title="Schließen" className="cursor-pointer">
-                  <X className="w-5 h-5 text-slate-500" />
-                </Button>
-              </div>
+              <CardDescription className="text-xs text-slate-500 mt-0.5">
+                {editId ? "Details und Übungen anpassen" : "Neue Einheit planen und mit Übungen belegen"}
+              </CardDescription>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-6 pt-6">
+            <div className="flex items-center gap-2 self-end sm:self-center">
+              {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleBackToDramaturgy}
+                  className="h-8 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer gap-1"
+                  id="btn-back-to-dramaturgy-header"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="hidden sm:inline">Wochendramaturgie</span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSaving}
+                onClick={handleCancel}
+                className="h-8 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg"
+              >
+                Abbrechen
+              </Button>
+              <Button
+                type="button"
+                disabled={isSaving}
+                onClick={() => handleSave()}
+                size="sm"
+                className="h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white cursor-pointer rounded-lg shadow-xs gap-1.5"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Speichere...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    Einheit speichern
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={isSaving}
+                onClick={handleCancel}
+                title="Schließen"
+                className="h-8 w-8 cursor-pointer ml-1 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+
+          <CardContent className="p-4 sm:p-6 space-y-6">
             {periodizationLink && (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold shadow-xs">
+              <div className="bg-emerald-50/60 border border-emerald-200/80 text-emerald-950 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-medium">
                 <div className="flex items-center gap-2.5">
                   <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Vorbefüllt aus Periodisierungsplan (<strong className="font-extrabold text-emerald-800">KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} • {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
+                    Vorbefüllt aus Periodisierungsplan (<strong className="font-semibold text-emerald-900">KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} · {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -2277,7 +2635,7 @@ export function SessionsTab({
                     type="button"
                     variant="default"
                     size="sm"
-                    className="h-7 text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold gap-1.5 cursor-pointer rounded-xl shadow-2xs"
+                    className="h-7 text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold gap-1.5 cursor-pointer rounded-lg shadow-2xs"
                     onClick={handleBackToDramaturgy}
                     id="btn-back-to-dramaturgy-banner"
                   >
@@ -2288,7 +2646,7 @@ export function SessionsTab({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-[11px] text-emerald-700 hover:text-emerald-900 font-extrabold cursor-pointer hover:bg-emerald-100/60 rounded-xl"
+                    className="h-7 text-[11px] text-emerald-700 hover:text-emerald-900 font-semibold cursor-pointer hover:bg-emerald-100/60 rounded-lg"
                     onClick={() => setPeriodizationLink(null)}
                   >
                     Verknüpfung auflösen
@@ -2296,433 +2654,175 @@ export function SessionsTab({
                 </div>
               </div>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
-                  <Calendar className="w-4 h-4 text-emerald-600" />
-                  Datum der Einheit *
-                </Label>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
-                  <Users className="w-4 h-4 text-blue-600" />
-                  Mannschaft
-                </Label>
-                <ComboboxInput
-                  options={uniqueTeams}
-                  value={team}
-                  onValueChange={setTeam}
-                  placeholder="z.B. U19 (Mannschaft wählen oder eingeben...)"
-                />
-              </div>
-            </div>
 
-            {/* SPIELPHASE & PRINZIPIEN */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
-                  <RefreshCcw className="w-4 h-4 text-emerald-600" />
-                  Spielphase & Unterphasen
-                </Label>
-                <GamePhaseSelect
-                  multiple
-                  value={gamePhase}
-                  onChange={setGamePhase}
-                  placeholder="Spielphase & Unterphasen wählen..."
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label className="flex items-center gap-1.5 font-bold text-slate-800">
-                  <Target className="w-4 h-4 text-blue-600" />
-                  Prinzipien (4 Spielphasen)
-                </Label>
-                <PrincipleSelect
-                  multiple
-                  value={principle}
-                  onChange={setPrinciple}
-                  placeholder="Taktische Prinzipien nach Spielphasen wählen..."
-                />
-              </div>
-            </div>
-
-            {/* WOCHENDRAMATURGIE & METHODIK BOX */}
-            <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200 space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <ClipboardList className="w-4 h-4 text-emerald-600" /> Wochendramaturgie & Methodik
-                </Label>
-                <span className="text-[11px] text-slate-500">Synchronisiert mit dem Periodisierungsplan</span>
-              </div>
-
-              {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-emerald-200 shadow-xs bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/30 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black shadow-xs">
-                      🎯
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* LEFT COLUMN: MAIN WORKFLOW (~65%) */}
+              <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+                {/* 1. BASISDATEN & TAKTISCHER SCHWERPUNKT */}
+                <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-emerald-600" /> Basisdaten & Mannschaft
                     </span>
-                    <div>
-                      <Label className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
-                        Übergeordnetes Ziel der Woche
-                      </Label>
-                      <p className="text-[11px] font-medium text-emerald-700/90">
-                        Strategischer Wochenschwerpunkt & Leitlinie dieser Trainingswoche
-                      </p>
+                    <span className="text-[11px] text-slate-500">Stammdaten der Einheit</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">Datum der Einheit *</Label>
+                      <Input
+                        type="date"
+                        value={date}
+                        onChange={e => setDate(e.target.value)}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">Mannschaft</Label>
+                      <ComboboxInput
+                        options={uniqueTeams}
+                        value={team}
+                        onValueChange={setTeam}
+                        placeholder="z.B. U19 (Mannschaft wählen oder eingeben...)"
+                      />
                     </div>
                   </div>
-                  {(periodizationLink?.calendarWeek || periodizationLink?.weekNumber) && (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/80">
-                      KW {periodizationLink.calendarWeek || periodizationLink.weekNumber}
-                      {periodizationLink.dayName ? ` • ${periodizationLink.dayName}` : ""}
-                    </span>
-                  )}
-                </div>
 
-                <Textarea
-                  value={weeklyGoal}
-                  onChange={e => setWeeklyGoal(e.target.value)}
-                  placeholder="Ziel der Woche eingeben oder aus dem Periodisierungsplan synchronisieren..."
-                  className="min-h-[58px] text-xs sm:text-sm font-semibold text-slate-800 bg-white/95 border-emerald-200/80 focus-visible:ring-emerald-500 leading-relaxed resize-y w-full whitespace-pre-wrap break-words"
-                  rows={2}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    📋 Tagesfunktion
-                  </Label>
-                  <Input
-                    value={dayFunction}
-                    onChange={e => setDayFunction(e.target.value)}
-                    placeholder="z.B. Belastungserhalt, Regeneration..."
-                    className="h-8 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    ⚙️ Methodik
-                  </Label>
-                  <Input
-                    value={methodology}
-                    onChange={e => setMethodology(e.target.value)}
-                    placeholder="z.B. Spielformen, Rondo, Taktik..."
-                    className="h-8 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-emerald-600" /> Dauer (Minuten)
-                  </Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={durationMinutes}
-                    onChange={e => setDurationMinutes(e.target.value ? parseInt(e.target.value) || 0 : "")}
-                    placeholder="90"
-                    className="h-8 text-xs font-semibold"
-                  />
-                </div>
-              </div>
-
-              {/* RAHMENBEDINGUNGEN & BELASTUNG */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
-                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                    <Zap className="w-3 h-3 text-amber-500" /> Intensität
-                  </Label>
-                  <select
-                    value={intensity}
-                    onChange={e => setIntensity(e.target.value)}
-                    className="w-full h-7 px-2 border border-slate-200 rounded-md text-xs bg-white text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  >
-                    <option value="Low">Low (Gering)</option>
-                    <option value="Medium">Medium (Mittel)</option>
-                    <option value="High">High (Hoch)</option>
-                    <option value="Recovery">Recovery (Reg.)</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                    <Brain className="w-3 h-3 text-purple-500" /> Kogn. Belastung
-                  </Label>
-                  <Input
-                    value={cognitiveLoad}
-                    onChange={e => setCognitiveLoad(e.target.value)}
-                    placeholder="Mittel / Hoch"
-                    className="h-7 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-red-500" /> Platz
-                  </Label>
-                  <Input
-                    value={pitch}
-                    onChange={e => setPitch(e.target.value)}
-                    placeholder="Rasen / Kura"
-                    className="h-7 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                    <Users className="w-3 h-3 text-blue-500" /> Spieleranzahl
-                  </Label>
-                  <Input
-                    value={playerCount}
-                    onChange={e => setPlayerCount(e.target.value)}
-                    placeholder="z.B. 18+2"
-                    className="h-7 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                    <Video className="w-3 h-3 text-indigo-500" /> Video-Input
-                  </Label>
-                  <Input
-                    value={videoInput}
-                    onChange={e => setVideoInput(e.target.value)}
-                    placeholder="Thema / Dauer..."
-                    className="h-7 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <Label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                    👥 Trainer-Team
-                  </Label>
-                  <Input
-                    value={coachTeam}
-                    onChange={e => setCoachTeam(e.target.value)}
-                    placeholder="Trainerbesetzung..."
-                    className="h-7 text-xs"
-                  />
-                </div>
-              </div>
-
-              {/* LERNZIEL DES TRAININGS - genau wie Wochenziel, unter den Infos */}
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-emerald-200 shadow-xs bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/30 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black shadow-xs">
-                      🎯
-                    </span>
-                    <div>
-                      <Label className="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
-                        Lernziel des Trainings
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <RefreshCcw className="w-3.5 h-3.5 text-emerald-600" /> Spielphase & Unterphasen
                       </Label>
-                      <p className="text-[11px] font-medium text-emerald-700/90">
-                        Konkreter Trainingsschwerpunkt, Verhaltensziele & Coachingpunkte dieser Einheit
-                      </p>
+                      <GamePhaseSelect
+                        multiple
+                        value={gamePhase}
+                        onChange={setGamePhase}
+                        placeholder="Spielphase wählen..."
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 text-blue-600" /> Prinzipien (4 Spielphasen)
+                      </Label>
+                      <PrincipleSelect
+                        multiple
+                        value={principle}
+                        onChange={setPrinciple}
+                        placeholder="Taktische Prinzipien wählen..."
+                      />
                     </div>
                   </div>
                 </div>
 
-                <Textarea
-                  value={learningGoal}
-                  onChange={e => setLearningGoal(e.target.value)}
-                  placeholder="z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."
-                  className="min-h-[58px] text-xs sm:text-sm font-semibold text-slate-800 bg-white/95 border-emerald-200/80 focus-visible:ring-emerald-500 leading-relaxed resize-y w-full whitespace-pre-wrap break-words"
-                  rows={2}
-                />
-
-                {/* Formulierungshilfe / Schablone */}
-                <div className="bg-white/90 p-2.5 rounded-lg border border-emerald-200/80 text-[11px] text-slate-700 leading-relaxed shadow-2xs space-y-1">
-                  <div className="font-semibold text-emerald-900 flex items-center gap-1">
-                    <span>💡</span>
-                    <span>Formulierungsschablone:</span>
-                    <span className="font-normal text-slate-800">
-                      „Die Spieler <strong className="text-blue-700">[Handlung]</strong>, indem sie <strong className="text-emerald-700">[beobachtbares Verhalten]</strong> in <strong className="text-amber-700">[konkreter Spielsituation]</strong> umsetzen.“
+                {/* 2. ZIELSETZUNGEN (WOCHENZIEL & LERNZIEL) */}
+                <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-2">
+                      <Target className="w-3.5 h-3.5 text-emerald-600" /> Zielsetzungen & Coaching
                     </span>
+                    {(periodizationLink?.calendarWeek || periodizationLink?.weekNumber) && (
+                      <span className="text-[11px] text-slate-500">
+                        Synchronisiert mit KW {periodizationLink.calendarWeek || periodizationLink.weekNumber}
+                      </span>
+                    )}
                   </div>
-                  <div className="text-[10.5px] text-slate-600 flex flex-wrap gap-x-2 pt-0.5 border-t border-slate-100">
-                    <span className="font-semibold text-slate-700">Beispiel:</span>
-                    <span><em>„Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät.“</em></span>
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label>Notizen / Schwerpunkte</Label>
-              <Textarea
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-                placeholder="Was ist das Hauptziel dieser Einheit? Worauf soll besonders geachtet werden?"
-                className="min-h-[90px]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label>Athletiktraining</Label>
-                <Input
-                  value={athleticNotes}
-                  onChange={e => setAthleticNotes(e.target.value)}
-                  placeholder="Inhalte oder Anmerkungen zum Athletiktraining..."
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Torwarttraining</Label>
-                <Input
-                  value={goalkeeperNotes}
-                  onChange={e => setGoalkeeperNotes(e.target.value)}
-                  placeholder="Inhalte oder Anmerkungen zum Torwarttraining..."
-                />
-              </div>
-            </div>
-
-            {/* GEPLANTE BRUTTO TRAININGSZEITEN IN KATEGORIEN */}
-            <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200 space-y-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div>
-                  <Label className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-emerald-600" /> Geplante Brutto Trainingszeit (in Min.)
-                  </Label>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Wird automatisch aus den Übungen des Trainingsplans berechnet – kann hier individuell bearbeitet werden.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <span className="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full border border-emerald-200">
-                    Gesamt: {(Number(categoryDurations.aufwaermen || 0) + Number(categoryDurations.athletik || 0) + Number(categoryDurations.spielen || 0) + Number(categoryDurations.ueben || 0))} Min.
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-2.5 text-xs gap-1 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border-slate-200 hover:border-emerald-300 transition-all bg-white"
-                    onClick={() => {
-                      setIsManualCategoryTimes(false);
-                      const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises, exerciseCategories);
-                      setCategoryDurations(computed);
-                    }}
-                    title="Zeiten aus den aktuellen Übungen neu berechnen"
-                  >
-                    <RefreshCcw className="w-3.5 h-3.5" /> Aus Übungen berechnen
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-amber-200/60 shadow-sm">
-                  <Label className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                    🔥 Aufwärmen
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min="0"
-                      value={categoryDurations.aufwaermen ?? ""}
-                      onChange={e => {
-                        setIsManualCategoryTimes(true);
-                        setCategoryDurations(prev => ({ ...prev, aufwaermen: parseInt(e.target.value) || 0 }));
-                      }}
-                      placeholder="0"
-                      className="pr-12 font-semibold text-slate-800 h-9"
+                  {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                        <span>🎯</span> Übergeordnetes Ziel der Woche
+                      </Label>
+                      <span className="text-[11px] text-slate-500">Strategischer Wochenschwerpunkt</span>
+                    </div>
+                    <Textarea
+                      value={weeklyGoal}
+                      onChange={e => setWeeklyGoal(e.target.value)}
+                      placeholder="Ziel der Woche eingeben oder aus dem Periodisierungsplan synchronisieren..."
+                      className="min-h-[50px] text-xs font-medium text-slate-800 leading-relaxed resize-y w-full"
+                      rows={2}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
                   </div>
-                </div>
 
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-teal-200/60 shadow-sm">
-                  <Label className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
-                    🏃 Athletik
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min="0"
-                      value={categoryDurations.athletik ?? ""}
-                      onChange={e => {
-                        setIsManualCategoryTimes(true);
-                        setCategoryDurations(prev => ({ ...prev, athletik: parseInt(e.target.value) || 0 }));
-                      }}
-                      placeholder="0"
-                      className="pr-12 font-semibold text-slate-800 h-9"
+                  {/* LERNZIEL DES TRAININGS */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                        <span>🎯</span> Lernziel des Trainings
+                      </Label>
+                      <span className="text-[11px] text-slate-500">Konkreter Schwerpunkt & Coachingpunkte</span>
+                    </div>
+                    <Textarea
+                      value={learningGoal}
+                      onChange={e => setLearningGoal(e.target.value)}
+                      placeholder="z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."
+                      className="min-h-[58px] text-xs font-medium text-slate-800 leading-relaxed resize-y w-full"
+                      rows={2}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
+                    <div className="p-2.5 rounded-lg bg-slate-50/70 border border-slate-200/70 text-[11px] text-slate-600 leading-relaxed space-y-1">
+                      <div className="font-medium text-slate-700 flex items-center gap-1">
+                        <span>💡</span>
+                        <span>Formulierungshilfe:</span>
+                        <span className="font-normal text-slate-600">
+                          „Die Spieler <strong className="font-semibold text-blue-700">[Handlung]</strong>, indem sie <strong className="font-semibold text-emerald-700">[beobachtbares Verhalten]</strong> in <strong className="font-semibold text-amber-700">[konkreter Spielsituation]</strong> umsetzen.“
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-blue-200/60 shadow-sm">
-                  <Label className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                    ⚽ Spielen
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min="0"
-                      value={categoryDurations.spielen ?? ""}
-                      onChange={e => {
-                        setIsManualCategoryTimes(true);
-                        setCategoryDurations(prev => ({ ...prev, spielen: parseInt(e.target.value) || 0 }));
-                      }}
-                      placeholder="0"
-                      className="pr-12 font-semibold text-slate-800 h-9"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 bg-white p-3 rounded-xl border border-indigo-200/60 shadow-sm">
-                  <Label className="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
-                    🎯 Üben
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min="0"
-                      value={categoryDurations.ueben ?? ""}
-                      onChange={e => {
-                        setIsManualCategoryTimes(true);
-                        setCategoryDurations(prev => ({ ...prev, ueben: parseInt(e.target.value) || 0 }));
-                      }}
-                      placeholder="0"
-                      className="pr-12 font-semibold text-slate-800 h-9"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">Min.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <Label className="text-base">Ausgewählte Übungen</Label>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" className="gap-2" onClick={() => setSelectedExerciseIds(prev => [...prev, ["", ""]])}>
-                    <Users size={14} /> Gruppen-Split
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => {
-                    const newId = createNewFreetextId();
-                    setSelectedExerciseIds(prev => [...prev, newId]);
-                    setExerciseCategories(prev => ({ ...prev, [newId]: 'ueben' }));
-                  }}>
-                    <FileText size={14} /> Freitext hinzufügen
-                  </Button>
-                  <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
-                    <DialogTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
-                      <Plus size={14} /> Übung hinzufügen
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[94vw] md:max-w-[90vw] lg:max-w-[85vw] xl:max-w-6xl w-[95vw] h-[92vh] max-h-[92vh] flex flex-col overflow-hidden p-0 rounded-2xl">
+                {/* 3. ÜBUNGSSEQUENZ & ABLAUF */}
+                <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900 flex items-center gap-2">
+                        <ClipboardList className="w-3.5 h-3.5 text-emerald-600" /> Übungssequenz
+                        <span className="text-[11px] font-normal text-slate-500">
+                          ({selectedExerciseIds.length} {selectedExerciseIds.length === 1 ? 'Übung' : 'Übungen'})
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Chronologischer Ablauf der Einheit mit Dauern, Kategorien & Coaching
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs gap-1.5 cursor-pointer rounded-lg"
+                        onClick={() => setSelectedExerciseIds(prev => [...prev, ["", ""]])}
+                      >
+                        <Users className="w-3.5 h-3.5" /> Gruppen-Split
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 cursor-pointer rounded-lg"
+                        onClick={() => {
+                          const newId = createNewFreetextId();
+                          activeFreetextTargetIdRef.current = newId;
+                          setSelectedExerciseIds(prev => [...prev, newId]);
+                          setExerciseCategories(prev => ({ ...prev, [newId]: 'ueben' }));
+                        }}
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Freitext
+                      </Button>
+                      <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
+                        <DialogTrigger render={<Button type="button" variant="default" size="sm" className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer rounded-lg shadow-2xs" />}>
+                          <Plus className="w-3.5 h-3.5" /> Übung hinzufügen
+                        </DialogTrigger>
+                    <DialogContent className="sm:max-w-[94vw] md:max-w-[90vw] lg:max-w-[85vw] xl:max-w-6xl w-[95vw] h-[92vh] max-h-[92vh] flex flex-col overflow-hidden p-0 rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
                       {/* Header */}
-                      <div className="p-4 sm:p-5 border-b border-slate-100 bg-white shrink-0">
+                      <div className="px-6 py-4 pr-12 border-b border-slate-100 bg-white shrink-0">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
-                            <DialogTitle className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
                               Übung zur Einheit hinzufügen
                               {splitTarget && (
-                                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-semibold">
-                                  Gruppe {splitTarget.splitIdx + 1}
+                                <span className="text-xs font-medium text-slate-500">
+                                  · Gruppe {splitTarget.splitIdx + 1}
                                 </span>
                               )}
                             </DialogTitle>
@@ -2732,11 +2832,11 @@ export function SessionsTab({
                           </div>
 
                           {/* Tabs */}
-                          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto sm:mr-8">
+                          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 shrink-0 self-start sm:self-auto">
                             <button
                               type="button"
                               onClick={() => setModalActiveTab("recommended")}
-                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                                 modalActiveTab === "recommended"
                                   ? "bg-white text-emerald-700 shadow-xs border border-slate-200/60"
                                   : "text-slate-600 hover:text-slate-900"
@@ -2744,21 +2844,21 @@ export function SessionsTab({
                             >
                               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                               <span>Smarte Empfehlungen</span>
-                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${modalActiveTab === "recommended" ? "bg-emerald-100 text-emerald-800 font-extrabold" : "bg-slate-200 text-slate-600"}`}>
+                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full tabular-nums ${modalActiveTab === "recommended" ? "bg-emerald-100 text-emerald-800 font-bold" : "bg-slate-200 text-slate-600"}`}>
                                 {scoredRecommendedExercises.length}
                               </span>
                             </button>
                             <button
                               type="button"
                               onClick={() => setModalActiveTab("all")}
-                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                                 modalActiveTab === "all"
                                   ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
                                   : "text-slate-600 hover:text-slate-900"
                               }`}
                             >
                               <span>Alle Übungen</span>
-                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${modalActiveTab === "all" ? "bg-slate-900 text-white font-extrabold" : "bg-slate-200 text-slate-600"}`}>
+                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full tabular-nums ${modalActiveTab === "all" ? "bg-slate-900 text-white font-bold" : "bg-slate-200 text-slate-600"}`}>
                                 {filteredExercises.length}
                               </span>
                             </button>
@@ -3314,11 +3414,11 @@ export function SessionsTab({
                       </ScrollArea>
 
                       {/* Footer */}
-                      <DialogFooter className="p-3 sm:p-4 border-t bg-white shrink-0 flex sm:justify-between items-center gap-2">
-                        <div className="text-xs text-slate-500 hidden sm:block">
+                      <DialogFooter className="mx-0 mb-0 px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 shrink-0 flex sm:justify-between items-center gap-2">
+                        <div className="text-xs text-slate-500 hidden sm:block tabular-nums">
                           {selectedExerciseIds.length} Übung{selectedExerciseIds.length === 1 ? "" : "en"} in dieser Einheit ausgewählt
                         </div>
-                        <Button onClick={() => setIsExerciseModalOpen(false)} className="rounded-xl px-5 font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+                        <Button onClick={() => setIsExerciseModalOpen(false)} className="rounded-xl h-9 px-4 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
                           Fertig
                         </Button>
                       </DialogFooter>
@@ -3411,9 +3511,16 @@ export function SessionsTab({
                               if (typeof splitId === 'string' && splitId.startsWith('text:')) {
                                 const { title: customText } = parseFreetextExercise(splitId);
                                 const currentSketchOrPdf = exerciseSketches[splitId];
-                                const isPdf = isPdfDocument(currentSketchOrPdf);
+                                const attachmentKind = getFreetextAttachmentKind(currentSketchOrPdf, exerciseCanvasStates[splitId]);
                                 return (
-                                  <div key={splitIdx} className="flex-1 border border-blue-200 bg-blue-50/30 rounded-md p-2 flex flex-col gap-2">
+                                  <div
+                                    key={splitIdx}
+                                    tabIndex={0}
+                                    onClick={() => { activeFreetextTargetIdRef.current = splitId; }}
+                                    onFocusCapture={() => { activeFreetextTargetIdRef.current = splitId; }}
+                                    onPaste={(e) => handlePasteIntoFreetext(e, splitId)}
+                                    className="flex-1 border border-blue-200 bg-blue-50/30 rounded-md p-2 flex flex-col gap-2 focus:outline-none focus-within:ring-1 focus-within:ring-blue-300"
+                                  >
                                     <div className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
                                     <div className="flex items-start gap-2">
                                       <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center shrink-0">
@@ -3426,6 +3533,9 @@ export function SessionsTab({
                                             const oldId = splitId;
                                             const newId = updateFreetextTitle(splitId, e.target.value);
                                             if (newId === oldId) return;
+                                            if (activeFreetextTargetIdRef.current === oldId) {
+                                              activeFreetextTargetIdRef.current = newId;
+                                            }
                                             setSelectedExerciseIds(prev => {
                                               const newIds = [...prev];
                                               const split = [...(newIds[index] as string[])];
@@ -3522,7 +3632,7 @@ export function SessionsTab({
                                         </select>
                                       </div>
                                       {currentSketchOrPdf ? (
-                                        isPdf ? (
+                                        attachmentKind === "pdf" ? (
                                           <div className="rounded border border-red-200 bg-red-50/50 p-1.5 flex items-center justify-between mt-1">
                                             <div className="flex items-center gap-1.5 min-w-0">
                                               <FileText className="w-3.5 h-3.5 text-red-600 shrink-0" />
@@ -3535,7 +3645,7 @@ export function SessionsTab({
                                                 size="sm"
                                                 onClick={() => triggerPdfUpload(splitId)}
                                                 className="h-5 text-[9px] px-1 text-red-700 hover:bg-red-100"
-                                                title="PDF austauschen"
+                                                title="PDF oder Bild austauschen"
                                               >
                                                 <FileUp size={10} className="mr-0.5" /> Ersetzen
                                               </Button>
@@ -3554,7 +3664,7 @@ export function SessionsTab({
                                               </Button>
                                             </div>
                                           </div>
-                                        ) : (
+                                        ) : attachmentKind === "sketch" ? (
                                           <div className="relative group rounded border border-blue-200 bg-white p-1 flex items-center justify-between mt-1">
                                             <img
                                               src={currentSketchOrPdf}
@@ -3586,27 +3696,100 @@ export function SessionsTab({
                                               </Button>
                                             </div>
                                           </div>
+                                        ) : (
+                                          <div className="rounded border border-slate-200 bg-white p-1.5 flex items-center justify-between gap-1.5 mt-1">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                              <img
+                                                src={currentSketchOrPdf}
+                                                alt={customText ? `Anhang: ${customText}` : `Anhang Gruppe ${splitIdx + 1}`}
+                                                referrerPolicy="no-referrer"
+                                                className="h-11 w-14 object-contain rounded border border-slate-100 bg-slate-50 cursor-zoom-in shrink-0"
+                                                onClick={() => setZoomedAttachment({ src: currentSketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
+                                              />
+                                              <span className="text-[10px] font-medium text-slate-600 truncate">Bild angehängt</span>
+                                            </div>
+                                            <div className="flex items-center gap-0.5 shrink-0">
+                                              {isSuperuser && (
+                                                <Button
+                                                  type="button"
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  onClick={() => {
+                                                    setInitialAiImportImage(currentSketchOrPdf);
+                                                    setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` });
+                                                  }}
+                                                  className="h-5 text-[9px] px-1.5 text-emerald-700 hover:bg-emerald-50 gap-0.5 font-semibold"
+                                                  title="Bild per KI in bearbeitbare CoachCanvas-Grafik übersetzen"
+                                                >
+                                                  <Sparkles size={10} /> In CoachCanvas
+                                                </Button>
+                                              )}
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setZoomedAttachment({ src: currentSketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
+                                                className="h-5 text-[9px] px-1 text-slate-600 hover:bg-slate-100"
+                                                title="Bild vergrößern"
+                                              >
+                                                <ZoomIn size={10} />
+                                              </Button>
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => triggerPdfUpload(splitId)}
+                                                className="h-5 text-[9px] px-1 text-blue-600 hover:bg-blue-50"
+                                                title="Bild oder PDF ersetzen"
+                                              >
+                                                <FileUp size={10} />
+                                              </Button>
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => {
+                                                  setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                  setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
+                                                }}
+                                                className="h-5 text-[9px] px-1 text-rose-600 hover:bg-rose-50"
+                                                title="Entfernen"
+                                              >
+                                                <X size={10} />
+                                              </Button>
+                                            </div>
+                                          </div>
                                         )
                                       ) : (
-                                        <div className="grid grid-cols-2 gap-1 mt-1">
+                                        <div className="grid grid-cols-3 gap-1 mt-1">
                                           <Button
                                             type="button"
                                             variant="outline"
                                             size="sm"
                                             onClick={() => setActiveSketchTarget({ id: splitId, title: customText ? `Skizze: ${customText}` : `Skizze Gruppe ${splitIdx + 1}` })}
-                                            className="h-6 text-[10px] border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 bg-white/80 gap-1 px-1"
+                                            className="h-6 text-[10px] border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 bg-white/80 gap-1 px-1 whitespace-nowrap"
                                           >
-                                            <PenTool size={11} /> Skizze
+                                            <PenTool size={10} /> Skizze
                                           </Button>
                                           <Button
                                             type="button"
                                             variant="outline"
                                             size="sm"
                                             onClick={() => triggerPdfUpload(splitId)}
-                                            className="h-6 text-[10px] border-dashed border-red-200 text-red-600 hover:bg-red-50 bg-white/80 gap-1 px-1"
-                                            title="PDF als Skizze hinterlegen"
+                                            className="h-6 text-[10px] border-dashed border-slate-300 text-slate-700 hover:bg-slate-50 bg-white/80 gap-1 px-1 whitespace-nowrap"
+                                            title="PDF, JPG, PNG oder WebP hochladen"
                                           >
-                                            <FileUp size={11} /> PDF
+                                            <Paperclip size={10} /> PDF/Bild
+                                          </Button>
+                                          <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => void handleClipboardButtonPaste(splitId)}
+                                            className="h-6 text-[10px] border-dashed border-slate-300 text-slate-700 hover:bg-slate-50 bg-white/80 gap-1 px-1 whitespace-nowrap"
+                                            title="Screenshot aus Zwischenablage einfügen (Strg+V)"
+                                          >
+                                            <Clipboard size={10} /> Strg+V
                                           </Button>
                                         </div>
                                       )}
@@ -3666,6 +3849,7 @@ export function SessionsTab({
                                         className="w-full h-8 text-xs border-dashed text-blue-600 border-blue-200 hover:bg-blue-50/50"
                                         onClick={() => {
                                           const newId = createNewFreetextId();
+                                          activeFreetextTargetIdRef.current = newId;
                                           setSelectedExerciseIds(prev => {
                                             const newIds = [...prev];
                                             const split = [...(newIds[index] as string[])];
@@ -3879,11 +4063,15 @@ export function SessionsTab({
                     if (id && id.startsWith('text:')) {
                       const { title: customText } = parseFreetextExercise(id);
                       const currentSketchOrPdf = exerciseSketches[id];
-                      const isPdf = isPdfDocument(currentSketchOrPdf);
+                      const attachmentKind = getFreetextAttachmentKind(currentSketchOrPdf, exerciseCanvasStates[id]);
                       return (
                         <div
                           key={`custom-${index}`}
-                          className={`flex flex-col p-3 border rounded-lg bg-blue-50 shadow-sm transition-colors ${draggedIndex === index ? 'opacity-50 border-blue-500' : 'border-blue-200 hover:border-blue-300'}`}
+                          tabIndex={0}
+                          onClick={() => { activeFreetextTargetIdRef.current = id; }}
+                          onFocusCapture={() => { activeFreetextTargetIdRef.current = id; }}
+                          onPaste={(e) => handlePasteIntoFreetext(e, id)}
+                          className={`flex flex-col p-3 border rounded-lg bg-blue-50 shadow-sm transition-colors focus:outline-none focus-within:ring-1 focus-within:ring-blue-400 ${draggedIndex === index ? 'opacity-50 border-blue-500' : 'border-blue-200 hover:border-blue-300'}`}
                           draggable
                           onDragStart={(e) => handleDragStart(e, index)}
                           onDragOver={(e) => handleDragOver(e, index)}
@@ -3905,6 +4093,9 @@ export function SessionsTab({
                                     const oldId = id;
                                     const newId = updateFreetextTitle(id, e.target.value);
                                     if (newId === oldId) return;
+                                    if (activeFreetextTargetIdRef.current === oldId) {
+                                      activeFreetextTargetIdRef.current = newId;
+                                    }
                                     setSelectedExerciseIds(prev => {
                                       const newIds = [...prev];
                                       newIds[index] = newId;
@@ -4033,33 +4224,49 @@ export function SessionsTab({
                                 <option value="spielen">⚽ Spielen</option>
                                 <option value="ueben">🎯 Üben</option>
                               </select>
-                              <div className="flex items-center gap-1">
+                              <div className="flex items-center gap-1 flex-wrap">
                                 <Button
                                   type="button"
                                   variant="outline"
                                   size="sm"
                                   onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
-                                  className="h-8 text-xs border-dashed border-blue-200 text-blue-600 hover:bg-blue-100/50 bg-white gap-1"
+                                  className="h-8 text-xs border-dashed border-blue-200 text-blue-600 hover:bg-blue-100/50 bg-white gap-1 whitespace-nowrap"
                                 >
                                   <PenTool size={13} />
-                                  {currentSketchOrPdf && !isPdf ? "Skizze bearbeiten" : "Skizze zeichnen"}
+                                  {attachmentKind === "sketch" ? "Skizze bearbeiten" : "Skizze zeichnen"}
                                 </Button>
                                 <Button
                                   type="button"
                                   variant="outline"
                                   size="sm"
                                   onClick={() => triggerPdfUpload(id)}
-                                  className="h-8 text-xs border-dashed border-red-200 text-red-600 hover:bg-red-50 bg-white gap-1"
-                                  title="PDF-Dokument als Skizze hinterlegen"
+                                  className="h-8 text-xs border-dashed border-slate-300 text-slate-700 hover:bg-slate-50 bg-white gap-1 whitespace-nowrap"
+                                  title="PDF, JPG, PNG oder WebP hochladen"
                                 >
-                                  <FileUp size={13} />
-                                  {currentSketchOrPdf && isPdf ? "PDF ersetzen" : "PDF hochladen"}
+                                  <Paperclip size={13} />
+                                  {attachmentKind === "pdf" || attachmentKind === "image" ? "PDF / Bild ersetzen" : "PDF / Bild"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => void handleClipboardButtonPaste(id)}
+                                  className="h-8 text-xs border-dashed border-slate-300 text-slate-700 hover:bg-slate-50 bg-white gap-1 whitespace-nowrap"
+                                  title="Screenshot aus Zwischenablage einfügen (Strg+V)"
+                                >
+                                  <Clipboard size={13} />
+                                  Screenshot (Strg+V)
                                 </Button>
                               </div>
                             </div>
                           </div>
+                          {!currentSketchOrPdf && (
+                            <p className="mt-1.5 pl-12 text-[11px] text-slate-500">
+                              Unterstützt PDF, JPG, PNG und WebP – Screenshots lassen sich in diesem Feld auch direkt mit <span className="font-medium text-slate-700">Strg+V</span> / <span className="font-medium text-slate-700">Cmd+V</span> einfügen.
+                            </p>
+                          )}
                           {currentSketchOrPdf && (
-                            isPdf ? (
+                            attachmentKind === "pdf" ? (
                               <div className="mt-2 pl-12 flex flex-col gap-2">
                                 <div className="flex items-center justify-between bg-white border border-red-200 rounded-xl p-3 shadow-2xs">
                                   <div className="flex items-center gap-3 min-w-0">
@@ -4100,7 +4307,7 @@ export function SessionsTab({
                                   </div>
                                 </div>
                               </div>
-                            ) : (
+                            ) : attachmentKind === "sketch" ? (
                               <div className="mt-2 pl-12 flex items-center justify-between bg-white border border-blue-100 rounded-lg p-2">
                                 <div className="flex items-center gap-3">
                                   <img
@@ -4130,6 +4337,83 @@ export function SessionsTab({
                                       setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
                                     }}
                                     className="h-7 text-xs text-rose-600 hover:bg-rose-50"
+                                  >
+                                    <X size={12} /> Entfernen
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="mt-2 pl-12 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200/80 rounded-xl p-2.5 shadow-2xs">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setZoomedAttachment({ src: currentSketchOrPdf, title: customText || "Freitext-Bild" })}
+                                    className="relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-50 shrink-0 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                    title="Bild vergrößern"
+                                  >
+                                    <img
+                                      src={currentSketchOrPdf}
+                                      alt={customText ? `Anhang: ${customText}` : "Freitext-Bild"}
+                                      referrerPolicy="no-referrer"
+                                      className="h-20 w-28 object-contain"
+                                    />
+                                    <span className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 transition-colors flex items-center justify-center">
+                                      <ZoomIn className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                                    </span>
+                                  </button>
+                                  <div className="min-w-0">
+                                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                                      <ImageIcon className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                      Bild / Screenshot angehängt
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 block mt-0.5">
+                                      Klicke auf das Vorschaubild für die Großansicht. Wird auch im Export &amp; Teilen-Link angezeigt.
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                  {isSuperuser && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        setInitialAiImportImage(currentSketchOrPdf);
+                                        setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" });
+                                      }}
+                                      className="h-7 text-xs text-emerald-700 hover:bg-emerald-50 border-emerald-200 bg-emerald-50/50 gap-1 font-semibold"
+                                      title="Bild per KI in bearbeitbare CoachCanvas-Grafik übersetzen"
+                                    >
+                                      <Sparkles size={12} /> In CoachCanvas
+                                    </Button>
+                                  )}
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setZoomedAttachment({ src: currentSketchOrPdf, title: customText || "Freitext-Bild" })}
+                                    className="h-7 text-xs text-slate-700 hover:bg-slate-50 border-slate-200 gap-1"
+                                  >
+                                    <ZoomIn size={12} /> Zoom
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => triggerPdfUpload(id)}
+                                    className="h-7 text-xs text-blue-700 hover:bg-blue-50 border-blue-200 gap-1"
+                                  >
+                                    <FileUp size={12} /> Ersetzen
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                      setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
+                                    }}
+                                    className="h-7 text-xs text-rose-600 hover:bg-rose-50 gap-1"
                                   >
                                     <X size={12} /> Entfernen
                                   </Button>
@@ -4460,15 +4744,295 @@ export function SessionsTab({
                 </div>
               )}
             </div>
+              </div>
 
+              {/* RIGHT COLUMN: PARAMETERS, TIME BUDGET & NOTES (~35%) */}
+              <div className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-16">
+                {/* 1. GEPLANTE BRUTTO TRAININGSZEIT */}
+                <div className="bg-white rounded-xl border border-slate-200/70 p-4 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-emerald-600" /> Brutto Trainingszeit
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-800">
+                      Gesamt: {(Number(categoryDurations.aufwaermen || 0) + Number(categoryDurations.athletik || 0) + Number(categoryDurations.spielen || 0) + Number(categoryDurations.ueben || 0))} Min.
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex-1">
+                      <Label className="text-[11px] font-medium text-slate-600">Geplante Gesamtdauer</Label>
+                      <div className="relative mt-1">
+                        <Input
+                          type="number"
+                          min="1"
+                          value={durationMinutes}
+                          onChange={e => setDurationMinutes(e.target.value ? parseInt(e.target.value) || 0 : "")}
+                          placeholder="90"
+                          className="h-8 text-xs font-semibold pr-10"
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">Min.</span>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-[11px] gap-1 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border-slate-200 cursor-pointer self-end rounded-lg"
+                      onClick={() => {
+                        setIsManualCategoryTimes(false);
+                        const computed = calculateCategoryDurationsFromExercises(selectedExerciseIds, exerciseDurations, exercises, exerciseCategories);
+                        setCategoryDurations(computed);
+                      }}
+                      title="Zeiten aus den aktuellen Übungen neu berechnen"
+                    >
+                      <RefreshCcw className="w-3 h-3" /> Aus Übungen
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
+                      <Label className="text-[11px] font-medium text-amber-900 flex items-center gap-1">
+                        🔥 Aufwärmen
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={categoryDurations.aufwaermen ?? ""}
+                          onChange={e => {
+                            setIsManualCategoryTimes(true);
+                            setCategoryDurations(prev => ({ ...prev, aufwaermen: parseInt(e.target.value) || 0 }));
+                          }}
+                          placeholder="0"
+                          className="h-7 text-xs font-medium pr-9 bg-white"
+                        />
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">Min.</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
+                      <Label className="text-[11px] font-medium text-teal-900 flex items-center gap-1">
+                        🏃 Athletik
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={categoryDurations.athletik ?? ""}
+                          onChange={e => {
+                            setIsManualCategoryTimes(true);
+                            setCategoryDurations(prev => ({ ...prev, athletik: parseInt(e.target.value) || 0 }));
+                          }}
+                          placeholder="0"
+                          className="h-7 text-xs font-medium pr-9 bg-white"
+                        />
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">Min.</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
+                      <Label className="text-[11px] font-medium text-blue-900 flex items-center gap-1">
+                        ⚽ Spielen
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={categoryDurations.spielen ?? ""}
+                          onChange={e => {
+                            setIsManualCategoryTimes(true);
+                            setCategoryDurations(prev => ({ ...prev, spielen: parseInt(e.target.value) || 0 }));
+                          }}
+                          placeholder="0"
+                          className="h-7 text-xs font-medium pr-9 bg-white"
+                        />
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">Min.</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
+                      <Label className="text-[11px] font-medium text-indigo-900 flex items-center gap-1">
+                        🎯 Üben
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={categoryDurations.ueben ?? ""}
+                          onChange={e => {
+                            setIsManualCategoryTimes(true);
+                            setCategoryDurations(prev => ({ ...prev, ueben: parseInt(e.target.value) || 0 }));
+                          }}
+                          placeholder="0"
+                          className="h-7 text-xs font-medium pr-9 bg-white"
+                        />
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">Min.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. RAHMENBEDINGUNGEN & BELASTUNG */}
+                <div className="bg-white rounded-xl border border-slate-200/70 p-4 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-amber-500" /> Belastung & Rahmen
+                    </span>
+                    <span className="text-[11px] text-slate-500">Trainingssteuerung</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700">Intensität</Label>
+                      <select
+                        value={intensity}
+                        onChange={e => setIntensity(e.target.value)}
+                        className="w-full h-8 px-2 border border-slate-200 rounded-lg text-xs bg-white text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
+                      >
+                        <option value="Low">Low (Gering)</option>
+                        <option value="Medium">Medium (Mittel)</option>
+                        <option value="High">High (Hoch)</option>
+                        <option value="Recovery">Recovery (Reg.)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700 flex items-center gap-1">
+                        <Brain className="w-3 h-3 text-purple-500" /> Kogn. Belastung
+                      </Label>
+                      <Input
+                        value={cognitiveLoad}
+                        onChange={e => setCognitiveLoad(e.target.value)}
+                        placeholder="Mittel / Hoch"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700">Tagesfunktion</Label>
+                      <Input
+                        value={dayFunction}
+                        onChange={e => setDayFunction(e.target.value)}
+                        placeholder="z.B. Belastungserhalt"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700">Methodik</Label>
+                      <Input
+                        value={methodology}
+                        onChange={e => setMethodology(e.target.value)}
+                        placeholder="z.B. Spielformen, Rondo"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-red-500" /> Platz
+                      </Label>
+                      <Input
+                        value={pitch}
+                        onChange={e => setPitch(e.target.value)}
+                        placeholder="Rasen / Kunstrasen"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700 flex items-center gap-1">
+                        <Users className="w-3 h-3 text-blue-500" /> Spieleranzahl
+                      </Label>
+                      <Input
+                        value={playerCount}
+                        onChange={e => setPlayerCount(e.target.value)}
+                        placeholder="z.B. 18+2"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700">Trainer-Team</Label>
+                      <Input
+                        value={coachTeam}
+                        onChange={e => setCoachTeam(e.target.value)}
+                        placeholder="Trainerbesetzung..."
+                        className="h-8 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-700 flex items-center gap-1">
+                        <Video className="w-3 h-3 text-indigo-500" /> Video-Input
+                      </Label>
+                      <Input
+                        value={videoInput}
+                        onChange={e => setVideoInput(e.target.value)}
+                        placeholder="Thema / Dauer..."
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. NOTIZEN & SPEZIALINHALTE */}
+                <div className="bg-white rounded-xl border border-slate-200/70 p-4 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5 text-slate-600" /> Notizen & Schwerpunkte
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Textarea
+                      value={notes}
+                      onChange={e => setNotes(e.target.value)}
+                      placeholder="Was ist das Hauptziel dieser Einheit? Worauf soll geachtet werden?"
+                      className="min-h-[70px] text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-600">Athletiktraining</Label>
+                      <Input
+                        value={athleticNotes}
+                        onChange={e => setAthleticNotes(e.target.value)}
+                        placeholder="Athletik-Notizen..."
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-medium text-slate-600">Torwarttraining</Label>
+                      <Input
+                        value={goalkeeperNotes}
+                        onChange={e => setGoalkeeperNotes(e.target.value)}
+                        placeholder="Torwart-Notizen..."
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* BOTTOM ACTION BAR */}
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div>
                 {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     onClick={handleBackToDramaturgy}
-                    className="gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-50 cursor-pointer rounded-xl h-9"
+                    className="gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg h-9"
                     id="btn-back-to-dramaturgy-footer"
                   >
                     <ChevronLeft className="w-4 h-4 text-emerald-600" />
@@ -4476,10 +5040,33 @@ export function SessionsTab({
                   </Button>
                 )}
               </div>
-              <div className="flex items-center gap-3">
-                <Button variant="outline" onClick={handleCancel}>Abbrechen</Button>
-                <Button onClick={handleSave} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  Einheit speichern
+              <div className="flex items-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSaving}
+                  onClick={handleCancel}
+                  className="h-9 px-4 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg"
+                >
+                  Abbrechen
+                </Button>
+                <Button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => handleSave()}
+                  className="h-9 px-5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white cursor-pointer rounded-lg shadow-xs gap-1.5"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Speichere...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" />
+                      Einheit speichern
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
@@ -4990,43 +5577,55 @@ export function SessionsTab({
         </div>
       )}
       <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Trainingseinheit löschen</DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Trainingseinheit löschen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Diese Aktion kann nicht rückgängig gemacht werden.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="p-6 space-y-4">
             {(() => {
               const sessionToDelete = sessions.find(s => s.id === deleteId);
               const canDelete = isSuperuser || (user?.uid && sessionToDelete?.createdBy === user.uid);
               if (canDelete) {
                 return (
-                  <p className="text-sm text-slate-600">
-                    Bist du sicher, dass du diese Trainingseinheit endgültig löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Bist du sicher, dass du diese Trainingseinheit endgültig löschen möchtest?
                   </p>
                 );
               }
               return (
-                <p className="text-sm text-red-500 font-semibold bg-red-50 border border-red-100 p-3 rounded-xl leading-relaxed">
+                <p className="text-xs text-rose-700 font-medium bg-rose-50 border border-rose-200/80 p-3 rounded-xl leading-relaxed">
                   Nur der Ersteller dieser Einheit und der Superuser sind berechtigt, diese zu löschen.
                 </p>
               );
             })()}
-            {deleteErrorMsg && <p className="text-xs text-red-500 font-semibold bg-red-50 border border-red-200 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
+            {deleteErrorMsg && <p className="text-xs text-rose-700 font-medium bg-rose-50 border border-rose-200/80 p-2.5 rounded-xl leading-relaxed">{deleteErrorMsg}</p>}
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
             {(() => {
               const sessionToDelete = sessions.find(s => s.id === deleteId);
               const canDelete = isSuperuser || (user?.uid && sessionToDelete?.createdBy === user.uid);
               if (canDelete) {
                 return (
                   <>
-                    <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
-                    <Button variant="destructive" onClick={confirmDelete}>Löschen</Button>
+                    <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
+                    <Button className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer" onClick={confirmDelete}>Löschen</Button>
                   </>
                 );
               }
               return (
-                <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
+                <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
               );
             })()}
           </DialogFooter>
@@ -5034,135 +5633,309 @@ export function SessionsTab({
       </Dialog>
 
       <Dialog open={isEditPasswordModalOpen} onOpenChange={setIsEditPasswordModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Passwort erforderlich</DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-700 shrink-0">
+                <Lock className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Passwort erforderlich
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Mannschaftsschutz zum Bearbeiten der Einheit
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-sm text-slate-500">Bitte gib das Passwort ein, um diese Einheit zu bearbeiten.</p>
+          <div className="p-6 space-y-3">
+            <p className="text-xs text-slate-600 leading-relaxed">Bitte gib das Passwort ein, um diese Einheit zu bearbeiten.</p>
             <Input
               type="password"
               placeholder="Passwort"
               value={editPassword}
               onChange={(e) => setEditPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && confirmEditPassword()}
+              className="rounded-xl h-9 text-sm"
             />
-            {editError && <p className="text-sm text-red-500">Falsches Passwort.</p>}
+            {editError && <p className="text-xs text-rose-600 font-medium">Falsches Passwort.</p>}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditPasswordModalOpen(false)}>Abbrechen</Button>
-            <Button onClick={confirmEditPassword}>Weiter</Button>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
+            <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => setIsEditPasswordModalOpen(false)}>Abbrechen</Button>
+            <Button className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer" onClick={confirmEditPassword}>Weiter</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isNewTeamPasswordModalOpen} onOpenChange={setIsNewTeamPasswordModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Neue Mannschaft erstellen</DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Neue Mannschaft erstellen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  {team ? `Mannschaft: ${team}` : "Passwortschutz festlegen"}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-sm text-slate-500">Du erstellst eine neue Mannschaft ({team}). Bitte vergib ein Passwort, um zukünftig die Einheiten dieser Mannschaft zu schützen.</p>
+          <div className="p-6 space-y-3">
+            <p className="text-xs text-slate-600 leading-relaxed">Du erstellst eine neue Mannschaft ({team}). Bitte vergib ein Passwort, um zukünftig die Einheiten dieser Mannschaft zu schützen.</p>
             <Input
               type="password"
               placeholder="Passwort für die Mannschaft"
               value={newTeamPassword}
               onChange={(e) => setNewTeamPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && confirmNewTeamPassword()}
+              className="rounded-xl h-9 text-sm"
             />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsNewTeamPasswordModalOpen(false)}>Abbrechen</Button>
-            <Button onClick={confirmNewTeamPassword}>Speichern</Button>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
+            <Button variant="outline" disabled={isSaving} className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => setIsNewTeamPasswordModalOpen(false)}>Abbrechen</Button>
+            <Button disabled={isSaving} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer gap-1.5" onClick={confirmNewTeamPassword}>
+              {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              Speichern
+            </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* DUPLICATE SESSION CHECK MODAL (TEAM + DATUM) */}
+      <Dialog
+        open={isDuplicateSessionModalOpen}
+        onOpenChange={(open) => {
+          if (!open && !isSaving) {
+            setIsDuplicateSessionModalOpen(false);
+            setDuplicateSessionState(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Einheit für diesen Tag bereits vorhanden
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  {team ? `${team} · ` : ""}
+                  {date ? new Date(date + (date.includes("T") ? "" : "T00:00:00")).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : ""}
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {duplicateSessionState && (
+            <>
+              <div className="p-6 space-y-4 text-left">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Für {team ? <strong className="text-slate-900">{team}</strong> : "dieses Datum"} existiert am gewählten Tag bereits{" "}
+                  {duplicateSessionState.matchCount > 1
+                    ? `${duplicateSessionState.matchCount} gespeicherte Trainingseinheiten`
+                    : "eine gespeicherte Trainingseinheit"}
+                  . Möchtest du die bestehende Einheit aktualisieren oder bewusst eine zweite Einheit anlegen?
+                </p>
+
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-1.5 text-xs">
+                  <div className="font-semibold text-slate-900">
+                    {duplicateSessionState.existingSession.title || duplicateSessionState.existingSession.team || "Bestehende Trainingseinheit"}
+                  </div>
+                  <div className="text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {duplicateSessionState.existingSession.dayFunction && (
+                      <span>{duplicateSessionState.existingSession.dayFunction}</span>
+                    )}
+                    {duplicateSessionState.existingSession.dayFunction && duplicateSessionState.existingSession.learningGoal && (
+                      <span aria-hidden="true">·</span>
+                    )}
+                    {duplicateSessionState.existingSession.learningGoal && (
+                      <span className="truncate max-w-full">{duplicateSessionState.existingSession.learningGoal}</span>
+                    )}
+                    {(!duplicateSessionState.existingSession.dayFunction && !duplicateSessionState.existingSession.learningGoal) && (
+                      <span>
+                        {(duplicateSessionState.existingSession.exerciseIds || []).length} Übungen hinterlegt
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex flex-col gap-2">
+                <Button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={async () => {
+                    const targetId = duplicateSessionState.existingSession.id;
+                    setIsDuplicateSessionModalOpen(false);
+                    setDuplicateSessionState(null);
+                    await handleSave({
+                      targetEditIdOverride: targetId,
+                      forceBypassDuplicateCheck: true
+                    });
+                  }}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4"
+                >
+                  <span>Bestehende Einheit aktualisieren</span>
+                  <span className="text-[11px] opacity-85 font-normal">Überschreibt vorhandenen Eintrag</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSaving}
+                  onClick={async () => {
+                    setIsDuplicateSessionModalOpen(false);
+                    setDuplicateSessionState(null);
+                    await handleSave({
+                      forceBypassDuplicateCheck: true
+                    });
+                  }}
+                  className="w-full border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4"
+                >
+                  <span>Als zweite Einheit anlegen</span>
+                  <span className="text-[11px] text-slate-500 font-normal">z. B. Doppeltraining am selben Tag</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={isSaving}
+                  onClick={() => {
+                    setIsDuplicateSessionModalOpen(false);
+                    setDuplicateSessionState(null);
+                  }}
+                  className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-medium rounded-xl h-8 text-xs cursor-pointer"
+                >
+                  Abbrechen
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
       {/* CONFLICT RESOLUTION MODAL: WOCHENDRAMATURGIE & EINHEITENPLANUNG */}
       <Dialog open={isConflictModalOpen} onOpenChange={setIsConflictModalOpen}>
-        <DialogContent className="max-w-xl p-6 rounded-3xl bg-white border shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <SlidersHorizontal className="text-purple-600 w-5 h-5 shrink-0" />
-              Planungsabgleich: Wochendramaturgie & Einheit
-            </DialogTitle>
+        <DialogContent className="max-w-xl p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
+                <SlidersHorizontal className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Planungsabgleich: Wochendramaturgie & Einheit
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Abweichende Ziel- oder Schwerpunktvorgaben abgleichen
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
 
           {conflictState && (
-            <div className="space-y-4 pt-2 text-left">
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900">
-                <p className="font-bold">
-                  Für den {conflictState.day.dayName}, {conflictState.day.date || date} ({team}) existieren abweichende Angaben in der Wochendramaturgie (KW {conflictState.week.calendarWeek || conflictState.week.weekNumber}).
-                </p>
-                <p className="mt-1 text-amber-800 font-medium">
-                  Bitte wähle, welche Werte führend übernommen werden sollen:
-                </p>
-              </div>
+            <>
+              <div className="p-6 space-y-4 text-left">
+                <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3.5 text-xs text-amber-900">
+                  <p className="font-semibold">
+                    Für den {conflictState.day.dayName}, {conflictState.day.date || date} ({team}) existieren abweichende Angaben in der Wochendramaturgie (KW {conflictState.week.calendarWeek || conflictState.week.weekNumber}).
+                  </p>
+                  <p className="mt-1 text-amber-800">
+                    Bitte wähle, welche Werte führend übernommen werden sollen:
+                  </p>
+                </div>
 
-              {/* Comparison table */}
-              <div className="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/50">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-600 font-extrabold border-b border-slate-200">
-                      <th className="py-2.5 px-3 text-left">Merkmal</th>
-                      <th className="py-2.5 px-3 text-left bg-purple-50/60 text-purple-950">Wochendramaturgie</th>
-                      <th className="py-2.5 px-3 text-left bg-emerald-50/60 text-emerald-950">Trainingseinheit</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {conflictState.conflicts.map((c, i) => (
-                      <tr key={i} className="hover:bg-white transition-colors">
-                        <td className="py-2.5 px-3 font-bold text-slate-700">{c.label}</td>
-                        <td className="py-2.5 px-3 text-purple-900 font-medium bg-purple-50/20">{c.periodizationValue}</td>
-                        <td className="py-2.5 px-3 text-emerald-900 font-bold bg-emerald-50/20">{c.sessionValue}</td>
+                {/* Comparison table */}
+                <div className="border border-slate-200/80 rounded-xl overflow-hidden bg-white">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                        <th className="py-2.5 px-3 text-left">Merkmal</th>
+                        <th className="py-2.5 px-3 text-left bg-slate-50 text-slate-700">Wochendramaturgie</th>
+                        <th className="py-2.5 px-3 text-left bg-emerald-50/50 text-emerald-900">Trainingseinheit</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {conflictState.conflicts.map((c, i) => (
+                        <tr key={i} className="hover:bg-slate-50/60 transition-colors">
+                          <td className="py-2.5 px-3 font-semibold text-slate-700">{c.label}</td>
+                          <td className="py-2.5 px-3 text-slate-600">{c.periodizationValue}</td>
+                          <td className="py-2.5 px-3 text-emerald-800 font-semibold bg-emerald-50/20">{c.sessionValue}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex flex-col gap-2">
                 <Button
+                  disabled={isSaving}
                   onClick={async () => {
                     const savedConflictState = conflictState;
                     setIsConflictModalOpen(false);
                     setConflictState(null);
-                    await performSave(savedConflictState.teamPasswordToSave, 'sync_from_session', savedConflictState);
+                    await performSave(
+                      savedConflictState.teamPasswordToSave,
+                      'sync_from_session',
+                      savedConflictState,
+                      savedConflictState.targetEditIdOverride
+                    );
                   }}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl h-10 text-xs shadow-xs cursor-pointer justify-between px-4"
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4"
                 >
                   <span>1. Werte aus Einheit übernehmen</span>
-                  <span className="text-[10px] opacity-80 font-normal">Aktualisiert Einheit & Wochendramaturgie</span>
+                  <span className="text-[11px] opacity-85 font-normal">Aktualisiert Einheit & Wochendramaturgie</span>
                 </Button>
 
                 <Button
+                  disabled={isSaving}
                   onClick={async () => {
                     const savedConflictState = conflictState;
                     setIsConflictModalOpen(false);
                     setConflictState(null);
-                    await performSave(savedConflictState.teamPasswordToSave, 'sync_from_periodization', savedConflictState);
+                    await performSave(
+                      savedConflictState.teamPasswordToSave,
+                      'sync_from_periodization',
+                      savedConflictState,
+                      savedConflictState.targetEditIdOverride
+                    );
                   }}
                   variant="outline"
-                  className="w-full border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-900 font-black rounded-xl h-10 text-xs cursor-pointer justify-between px-4"
+                  className="w-full border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4"
                 >
                   <span>2. Wochendramaturgie als führend übernehmen</span>
-                  <span className="text-[10px] opacity-80 font-normal">Übernimmt Werte der Periodisierung</span>
+                  <span className="text-[11px] text-slate-500 font-normal">Übernimmt Werte der Periodisierung</span>
                 </Button>
 
                 <Button
+                  disabled={isSaving}
                   onClick={async () => {
                     const savedConflictState = conflictState;
                     setIsConflictModalOpen(false);
                     setConflictState(null);
-                    await performSave(savedConflictState.teamPasswordToSave, 'skip_sync', savedConflictState);
+                    await performSave(
+                      savedConflictState.teamPasswordToSave,
+                      'skip_sync',
+                      savedConflictState,
+                      savedConflictState.targetEditIdOverride
+                    );
                   }}
                   variant="ghost"
-                  className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 text-xs cursor-pointer"
+                  className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-medium rounded-xl h-8 text-xs cursor-pointer"
                 >
                   3. Beides beibehalten (nicht synchronisieren)
                 </Button>
               </div>
-            </div>
+            </>
           )}
         </DialogContent>
       </Dialog>
@@ -5185,9 +5958,14 @@ export function SessionsTab({
 
       <SketchModal
         isOpen={!!activeSketchTarget}
-        onClose={() => setActiveSketchTarget(null)}
+        onClose={() => {
+          setActiveSketchTarget(null);
+          setInitialAiImportImage(null);
+        }}
         title={activeSketchTarget?.title || "Skizze für Freitext erstellen"}
         initialCanvasState={activeSketchTarget ? exerciseCanvasStates[activeSketchTarget.id] : undefined}
+        initialAiImportImage={isSuperuser ? initialAiImportImage : null}
+        onInitialAiImportConsumed={() => setInitialAiImportImage(null)}
         onSave={(sketchImage, canvasState) => {
           if (!activeSketchTarget) return;
           const targetId = activeSketchTarget.id;
@@ -5196,13 +5974,53 @@ export function SessionsTab({
         }}
       />
 
-      {/* Hidden file input for freetext PDF upload */}
+      {/* Hidden file input for freetext PDF and image upload */}
       <input
         type="file"
         ref={hiddenPdfInputRef}
         onChange={onPdfFileSelected}
-        accept="application/pdf,.pdf"
+        accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         className="hidden"
+      />
+
+      {/* Image / Screenshot Zoom Lightbox */}
+      <Dialog open={!!zoomedAttachment} onOpenChange={(open) => { if (!open) setZoomedAttachment(null); }}>
+        <DialogContent className="max-w-4xl w-[94vw] max-h-[90vh] p-0 flex flex-col overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-5 py-3.5 pr-12 bg-white border-b border-slate-100 flex flex-row items-center justify-between shrink-0">
+            <DialogTitle className="text-sm font-bold tracking-tight flex items-center gap-2.5 text-slate-900 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-200/80 text-blue-600 flex items-center justify-center shrink-0">
+                <ImageIcon className="w-4 h-4" />
+              </span>
+              <span className="truncate">{zoomedAttachment?.title || "Bildvorschau"}</span>
+            </DialogTitle>
+            {zoomedAttachment && (
+              <a
+                href={zoomedAttachment.src}
+                download={`${(zoomedAttachment.title || "freitext-bild").toLowerCase().replace(/[^a-z0-9_-]/g, "_")}.jpg`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" /> Herunterladen
+              </a>
+            )}
+          </DialogHeader>
+          <div className="flex-1 bg-slate-50/70 p-4 flex items-center justify-center overflow-auto">
+            {zoomedAttachment && (
+              <img
+                src={zoomedAttachment.src}
+                alt={zoomedAttachment.title || "Bildvorschau"}
+                referrerPolicy="no-referrer"
+                className="max-w-full max-h-[74vh] object-contain rounded-lg border border-slate-200/80 bg-white shadow-xs"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Feature Rework CSV Audit Modal */}
+      <SessionAuditCsvModal
+        isOpen={isAuditModalOpen}
+        onClose={() => setIsAuditModalOpen(false)}
+        sessions={sessions}
       />
     </div>
   );

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Exercise, MesoWeek, TrainingSession } from "@/types";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
 import { Button } from "@/components/ui/button";
-import { Printer, Share2, ArrowLeft, Check, FileDown, ExternalLink, Eye, LayoutTemplate, Sparkles, SlidersHorizontal } from "lucide-react";
+import { Printer, Share2, ArrowLeft, Check, FileDown, ExternalLink, Eye, LayoutTemplate, Sparkles, SlidersHorizontal, AlertCircle, X } from "lucide-react";
 import { exportElementToPdf } from "../lib/pdfExport";
 
 export interface SharedWeeklyPlanData {
@@ -30,6 +30,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isA4PreviewMode, setIsA4PreviewMode] = useState(false);
+  const [viewNotice, setViewNotice] = useState<{ type: "error" | "info"; text: string } | null>(null);
 
   // If autoPrint is requested in URL, trigger print after initial render
   useEffect(() => {
@@ -89,11 +90,12 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
   };
 
   const handleExportPdf = async () => {
+    setViewNotice(null);
     setIsExportingPdf(true);
     try {
       const el = document.getElementById("nlz-printable-canvas");
       if (!el) {
-        alert("Druckbereich nicht gefunden.");
+        setViewNotice({ type: "error", text: "Druckbereich nicht gefunden." });
         return;
       }
       const title = `Wochenplan_${planData.planTeam || "Team"}_KW${planData.week.weekNumber || ""}`;
@@ -103,7 +105,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
       });
     } catch (err: any) {
       console.error("PDF Export error:", err);
-      alert("Fehler beim PDF Export: " + (err?.message || "Unbekannter Fehler"));
+      setViewNotice({ type: "error", text: "Fehler beim PDF Export: " + (err?.message || "Unbekannter Fehler") });
     } finally {
       setIsExportingPdf(false);
     }
@@ -225,6 +227,29 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
           </div>
         </div>
       </header>
+
+      {viewNotice && (
+        <div className="max-w-7xl mx-auto w-full px-4 pt-3 print:hidden">
+          <div className={`rounded-xl px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3 border shadow-2xs ${
+            viewNotice.type === "error"
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : "bg-amber-50 border-amber-200 text-amber-800"
+          }`}>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <span>{viewNotice.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewNotice(null)}
+              className="p-1 rounded-lg hover:bg-white/60 text-slate-500 hover:text-slate-900 cursor-pointer"
+              aria-label="Meldung schließen"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Cockpit Container (Optimized for Screen & Print) */}
       <div className={`flex-1 ${isA4PreviewMode ? "p-3 sm:p-6 max-w-[1400px] mx-auto w-full bg-white shadow-2xl rounded-2xl my-4 border border-slate-300 ring-8 ring-slate-400/20" : "p-2 sm:p-4 md:p-6 max-w-7xl mx-auto w-full"}`}>

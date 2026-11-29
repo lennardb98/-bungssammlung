@@ -125,33 +125,33 @@ export function PdfViewerEmbed({
 
       {/* Fullscreen Dialog Modal */}
       <Dialog open={isFullscreenOpen} onOpenChange={setIsFullscreenOpen}>
-        <DialogContent className="max-w-[95vw] w-[95vw] h-[92vh] max-h-[92vh] p-0 flex flex-col overflow-hidden bg-slate-900 rounded-2xl border-slate-700">
-          <DialogHeader className="p-3 bg-slate-800/90 border-b border-slate-700 flex flex-row items-center justify-between text-white shrink-0">
-            <DialogTitle className="text-sm font-bold flex items-center gap-2 text-white">
-              <span className="w-6 h-6 rounded bg-red-600/30 text-red-400 flex items-center justify-center text-xs">
-                <FileText className="w-3.5 h-3.5" />
+        <DialogContent className="max-w-[95vw] w-[95vw] h-[92vh] max-h-[92vh] p-0 flex flex-col overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-5 py-3.5 pr-12 bg-white border-b border-slate-100 flex flex-row items-center justify-between shrink-0">
+            <DialogTitle className="text-sm font-bold tracking-tight flex items-center gap-2.5 text-slate-900 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4" />
               </span>
               <span className="truncate">{title}</span>
             </DialogTitle>
-            <div className="flex items-center gap-2 pr-6">
+            <div className="flex items-center gap-2">
               <a
                 href={pdfUrl}
                 download={downloadFileName}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-blue-600 hover:bg-blue-500 text-white"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
               >
                 <Download className="w-3.5 h-3.5" /> Herunterladen
               </a>
             </div>
           </DialogHeader>
-          <div className="flex-1 bg-slate-950 p-1">
+          <div className="flex-1 bg-slate-100 p-2">
             <object
               data={`${pdfUrl}#toolbar=1`}
               type="application/pdf"
-              className="w-full h-full border-0 rounded-lg"
+              className="w-full h-full border-0 rounded-xl bg-white"
             >
               <iframe
                 src={`${pdfUrl}#toolbar=1`}
-                className="w-full h-full border-0 rounded-lg"
+                className="w-full h-full border-0 rounded-xl bg-white"
                 title={title}
               />
             </object>

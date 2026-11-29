@@ -176,6 +176,108 @@ export function updateFreetextTitle(id: string, newTitle: string): string {
  */
 export function isPdfDocument(url?: string | null): boolean {
   if (!url || typeof url !== "string") return false;
-  return url.startsWith("data:application/pdf") || url.toLowerCase().includes(".pdf");
+  const lower = url.toLowerCase();
+  return lower.startsWith("data:application/pdf") || /\.pdf($|\?|#)/i.test(lower) || lower.includes(".pdf");
+}
+
+export type FreetextAttachmentKind = "pdf" | "sketch" | "image";
+
+/**
+ * Classifies a freetext attachment stored in `exerciseSketches`.
+ * - 'pdf': PDF data URL or PDF file URL
+ * - 'sketch': Taktiktafel drawing with serialized canvas state
+ * - 'image': Uploaded/pasted image or screenshot without Taktiktafel canvas state
+ */
+export function getFreetextAttachmentKind(
+  url?: string | null,
+  canvasState?: string | null
+): FreetextAttachmentKind | null {
+  if (!url || typeof url !== "string") return null;
+  if (isPdfDocument(url)) return "pdf";
+  if (canvasState && canvasState.trim().length > 0) return "sketch";
+  return "image";
+}
+
+/**
+ * Checks if a File object is a supported PDF document.
+ */
+export function isPdfFile(file: File): boolean {
+  const lowerName = (file.name || "").toLowerCase();
+  return file.type === "application/pdf" || lowerName.endsWith(".pdf");
+}
+
+/**
+ * Checks if a File object is a supported image/screenshot format (JPG, PNG, WebP).
+ */
+export function isSupportedImageFile(file: File): boolean {
+  const lowerType = (file.type || "").toLowerCase();
+  const lowerName = (file.name || "").toLowerCase();
+  return (
+    lowerType === "image/jpeg" ||
+    lowerType === "image/jpg" ||
+    lowerType === "image/png" ||
+    lowerType === "image/webp" ||
+    lowerType.startsWith("image/") && /\.(jpe?g|png|webp)$/i.test(lowerName) ||
+    lowerType.startsWith("image/") && !lowerName // e.g. clipboard screenshot blob without extension
+  ) || /\.(jpe?g|png|webp)$/i.test(lowerName);
+}
+
+/**
+ * Compresses an uploaded or clipboard-pasted image/screenshot onto a white-backdrop
+ * canvas so transparent PNGs never turn black and payload stays safely within Firestore limits.
+ */
+export function compressAttachmentImage(
+  file: File | Blob,
+  maxDimension = 1600,
+  maxTargetBytes = 280 * 1024
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const resultStr = e.target?.result as string;
+      if (!resultStr) {
+        reject(new Error("Bild konnte nicht eingelesen werden."));
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width || 1;
+        let height = img.height || 1;
+
+        if (width > maxDimension || height > maxDimension) {
+          const ratio = Math.min(maxDimension / width, maxDimension / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(resultStr);
+          return;
+        }
+
+        // Fill crisp white background first so transparent screenshots don't render black in JPEG
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const qualities = [0.85, 0.75, 0.65, 0.55];
+        let outputUrl = canvas.toDataURL("image/jpeg", qualities[0]);
+        for (let i = 1; i < qualities.length; i++) {
+          if (outputUrl.length <= maxTargetBytes * 1.37) break;
+          outputUrl = canvas.toDataURL("image/jpeg", qualities[i]);
+        }
+        resolve(outputUrl);
+      };
+      img.onerror = () => reject(new Error("Bild konnte nicht verarbeitet werden."));
+      img.src = resultStr;
+    };
+    reader.onerror = () => reject(new Error("Datei konnte nicht gelesen werden."));
+    reader.readAsDataURL(file);
+  });
 }
 

@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { 
   Image as ImageIcon, 
   Upload, 
@@ -74,6 +75,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [urlInput, setUrlInput] = useState<string>("");
   const [showUrlField, setShowUrlField] = useState<boolean>(false);
+  const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -215,10 +217,12 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
   };
 
   // Remove / reset background
-  const handleRemoveBackground = async () => {
-    if (!window.confirm(`Möchtest du das Hintergrundbild für "${selectedVerein}" wirklich entfernen?`)) {
-      return;
-    }
+  const handleRemoveBackground = () => {
+    setIsRemoveConfirmOpen(true);
+  };
+
+  const confirmRemoveBackground = async () => {
+    setIsRemoveConfirmOpen(false);
     setIsProcessing(true);
     setStatusMessage(null);
     try {
@@ -575,6 +579,17 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
           </div>
         </div>
       </CardContent>
+
+      <ConfirmDialog
+        isOpen={isRemoveConfirmOpen}
+        onClose={() => setIsRemoveConfirmOpen(false)}
+        onConfirm={confirmRemoveBackground}
+        title="Hintergrundbild entfernen?"
+        message={`Möchtest du das Hintergrundbild für "${selectedVerein}" wirklich entfernen?`}
+        confirmLabel="Hintergrund entfernen"
+        cancelLabel="Abbrechen"
+        variant="danger"
+      />
     </Card>
   );
 };

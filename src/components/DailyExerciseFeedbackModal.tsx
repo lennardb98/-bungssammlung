@@ -2,11 +2,10 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { useAuth } from "./AuthProvider";
 import { Exercise, TrainingSession, ExerciseRating } from "@/types";
 import { subscribeToSessions, subscribeToExercises, addExerciseRatingAsync } from "@/lib/db";
-import { Star, MessageSquare, Sparkles, CheckCircle2, Dumbbell, Calendar, Users, X, Send, ArrowRight } from "lucide-react";
+import { Star, MessageSquare, CheckCircle2, Dumbbell, X, Send, ArrowRight } from "lucide-react";
 
 const QUICK_TAGS = [
   "🔥 Hohe Intensität",
@@ -212,63 +211,59 @@ export function DailyExerciseFeedbackModal() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismissToday()}>
-      <DialogContent showCloseButton={false} className="max-w-lg p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-white">
-        {/* Header Banner */}
-        <div className="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 text-white p-6 relative">
+      <DialogContent showCloseButton={false} className="max-w-lg p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-white gap-0">
+        {/* Crisp White Header */}
+        <div className="bg-white border-b border-slate-100 px-6 py-4 relative">
           <button
             onClick={handleDismissToday}
-            className="absolute top-4 right-4 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
             title="Schließen"
           >
             <X size={18} />
           </button>
 
-          <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-emerald-50 backdrop-blur-xs">
-              <Sparkles size={12} className="text-yellow-300" />
-              Tägliches Trainer-Feedback
-            </span>
-          </div>
-
-          <DialogTitle className="text-xl font-black tracking-tight text-white">
-            Wie lief das Training mit deinem Team?
-          </DialogTitle>
-          <DialogDescription className="text-xs text-emerald-100/90 mt-1 leading-relaxed">
-            Bewerte kurz eine deiner genutzten Übungen aus dem Training, um die Trainingsqualität im Verein kontinuierlich zu steigern.
-          </DialogDescription>
-
-          {/* Context pill: Date & Team */}
-          {targetSession && (
-            <div className="mt-3.5 flex items-center gap-2 text-xs font-semibold text-emerald-50 bg-black/15 border border-white/10 px-3 py-1.5 rounded-xl w-fit">
-              <Calendar size={14} className="opacity-80" />
-              <span>{sessionDateFormatted}</span>
-              {targetSession.team && (
+          <div className="pr-8">
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1 tabular-nums">
+              <span className="text-emerald-600 font-semibold">Tägliches Trainer-Feedback</span>
+              {targetSession && (
                 <>
-                  <span className="opacity-40">•</span>
-                  <Users size={14} className="opacity-80" />
-                  <span>{targetSession.team}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{sessionDateFormatted}</span>
+                  {targetSession.team && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{targetSession.team}</span>
+                    </>
+                  )}
                 </>
               )}
             </div>
-          )}
+
+            <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+              Wie lief das Training mit deinem Team?
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Bewerte kurz eine deiner genutzten Übungen aus dem Training, um die Trainingsqualität im Verein kontinuierlich zu steigern.
+            </DialogDescription>
+          </div>
         </div>
 
         {submitted ? (
           /* Success State */
           <div className="p-8 text-center space-y-4">
-            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto animate-bounce">
-              <CheckCircle2 size={36} />
+            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200/70 text-emerald-600 rounded-xl flex items-center justify-center mx-auto">
+              <CheckCircle2 size={24} />
             </div>
             <div>
-              <h3 className="text-xl font-black text-slate-900">Vielen Dank für dein Feedback!</h3>
-              <p className="text-xs text-slate-500 mt-1.5 max-w-sm mx-auto">
-                Deine Bewertung zu <strong className="text-slate-800 font-bold">„{selectedExercise.name}“</strong> wurde erfolgreich gespeichert und hilft dir und deinen Trainerkollegen.
+              <h3 className="text-base font-bold tracking-tight text-slate-900">Vielen Dank für dein Feedback</h3>
+              <p className="text-xs text-slate-500 mt-1.5 max-w-sm mx-auto leading-relaxed">
+                Deine Bewertung zu <strong className="text-slate-800 font-semibold">„{selectedExercise.name}“</strong> wurde gespeichert.
               </p>
             </div>
             <div className="pt-2">
               <Button
                 onClick={() => setIsOpen(false)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl px-6"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-5 h-9 text-xs cursor-pointer"
               >
                 Fertig
               </Button>
@@ -276,149 +271,144 @@ export function DailyExerciseFeedbackModal() {
           </div>
         ) : (
           /* Rating Form */
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
-            {/* Multiple Exercise Selector if session has more than 1 */}
-            {sessionExercises.length > 1 && (
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Übung aus dieser Einheit auswählen:
-                </label>
-                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                  {sessionExercises.map(ex => {
-                    const isSelected = ex.id === selectedExerciseId;
-                    const alreadyRated = ex.ratings?.some(r => r.userId === user?.uid);
+          <form onSubmit={handleSubmit} className="flex flex-col">
+            <div className="p-6 space-y-5">
+              {/* Multiple Exercise Selector if session has more than 1 */}
+              {sessionExercises.length > 1 && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-slate-500">
+                    Übung aus dieser Einheit auswählen
+                  </label>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                    {sessionExercises.map(ex => {
+                      const isSelected = ex.id === selectedExerciseId;
+                      const alreadyRated = ex.ratings?.some(r => r.userId === user?.uid);
+                      return (
+                        <button
+                          key={ex.id}
+                          type="button"
+                          onClick={() => setSelectedExerciseId(ex.id)}
+                          className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors border shrink-0 cursor-pointer ${
+                            isSelected
+                              ? "bg-slate-900 text-white border-slate-900"
+                              : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          {alreadyRated ? "✓ " : ""}{ex.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Exercise Preview Summary */}
+              <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+                <div className="w-14 h-14 rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0">
+                  {selectedExercise.image || selectedExercise.imageCropped ? (
+                    <img
+                      src={selectedExercise.imageCropped || selectedExercise.image}
+                      alt={selectedExercise.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Dumbbell className="w-6 h-6 text-slate-400" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-slate-900 text-sm truncate">
+                    {selectedExercise.name}
+                  </h4>
+                  <div className="flex items-center gap-1.5 mt-0.5 text-xs text-slate-500">
+                    {selectedExercise.phase && <span>{selectedExercise.phase}</span>}
+                    {selectedExercise.phase && selectedExercise.type && <span aria-hidden="true">·</span>}
+                    {selectedExercise.type && <span>{selectedExercise.type}</span>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Star Rating Section */}
+              <div className="space-y-2 text-center bg-slate-50/70 p-4 rounded-xl border border-slate-200/70">
+                <div className="flex items-center justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const activeStar = (hoveredRating !== null ? hoveredRating : rating) >= star;
                     return (
                       <button
-                        key={ex.id}
+                        key={star}
                         type="button"
-                        onClick={() => setSelectedExerciseId(ex.id)}
-                        className={`text-xs px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer ${
+                        onMouseEnter={() => setHoveredRating(star)}
+                        onMouseLeave={() => setHoveredRating(null)}
+                        onClick={() => setRating(star)}
+                        className="p-1 hover:scale-110 transition-transform duration-150 cursor-pointer focus:outline-none"
+                      >
+                        <Star
+                          size={26}
+                          className={`${
+                            activeStar
+                              ? "text-amber-400 fill-amber-400"
+                              : "text-slate-300"
+                          } transition-colors`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs font-semibold text-slate-700">
+                  {RATING_LABELS[hoveredRating !== null ? hoveredRating : rating]}
+                </p>
+              </div>
+
+              {/* Comment Area */}
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+                  <span>Dein Kommentar / Praxistipp</span>
+                  <span className="text-[11px] text-slate-400 font-normal">Optional</span>
+                </label>
+                <Textarea
+                  placeholder="Wie haben die Spieler reagiert? Gab es Anpassungen bei Regeln, Spielfeldgröße oder Spielerzahl?"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="resize-none h-20 text-xs rounded-xl border-slate-200 focus-visible:ring-emerald-500"
+                />
+
+                {/* Quick Tags */}
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {QUICK_TAGS.map((tag) => {
+                    const isSelected = comment.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => handleTagClick(tag)}
+                        className={`text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                            ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                         }`}
                       >
-                        {alreadyRated ? "✓ " : ""}{ex.name}
+                        {tag}
                       </button>
                     );
                   })}
                 </div>
               </div>
-            )}
-
-            {/* Exercise Preview Card */}
-            <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-              <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
-                {selectedExercise.image || selectedExercise.imageCropped ? (
-                  <img
-                    src={selectedExercise.imageCropped || selectedExercise.image}
-                    alt={selectedExercise.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <Dumbbell className="w-7 h-7 text-emerald-600/60" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h4 className="font-extrabold text-slate-900 text-sm truncate">
-                  {selectedExercise.name}
-                </h4>
-                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                  {selectedExercise.phase && (
-                    <Badge variant="outline" className="text-[10px] py-0 px-2 font-bold bg-white text-emerald-700 border-emerald-200">
-                      {selectedExercise.phase}
-                    </Badge>
-                  )}
-                  {selectedExercise.type && (
-                    <span className="text-[11px] text-slate-500 font-medium">
-                      {selectedExercise.type}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Star Rating Section */}
-            <div className="space-y-2 text-center bg-emerald-50/40 p-4 rounded-2xl border border-emerald-100/60">
-              <div className="flex items-center justify-center gap-2">
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const activeStar = (hoveredRating !== null ? hoveredRating : rating) >= star;
-                  return (
-                    <button
-                      key={star}
-                      type="button"
-                      onMouseEnter={() => setHoveredRating(star)}
-                      onMouseLeave={() => setHoveredRating(null)}
-                      onClick={() => setRating(star)}
-                      className="p-1 hover:scale-125 transition-transform duration-150 cursor-pointer focus:outline-none"
-                    >
-                      <Star
-                        size={28}
-                        className={`${
-                          activeStar
-                            ? "text-amber-400 fill-amber-400 drop-shadow-xs"
-                            : "text-slate-300"
-                        } transition-colors`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs font-bold text-emerald-800">
-                {RATING_LABELS[hoveredRating !== null ? hoveredRating : rating]}
-              </p>
-            </div>
-
-            {/* Comment Area */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                <span>Dein Kommentar / Praxistipp</span>
-                <span className="text-[11px] text-slate-400 font-normal">Optional</span>
-              </label>
-              <Textarea
-                placeholder="Wie haben die Spieler reagiert? Gab es Anpassungen bei Regeln, Spielfeldgröße oder Spielerzahl?"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                className="resize-none h-20 text-xs rounded-xl border-slate-200 focus-visible:ring-emerald-500"
-              />
-
-              {/* Quick Tags */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {QUICK_TAGS.map((tag) => {
-                  const isSelected = comment.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => handleTagClick(tag)}
-                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                        isSelected
-                          ? "bg-emerald-100 border-emerald-300 text-emerald-800"
-                          : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                      }`}
-                    >
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {/* Footer Buttons */}
-            <DialogFooter className="pt-2 flex flex-col sm:flex-row gap-2">
+            <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={handleDismissToday}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto text-slate-400 hover:text-slate-600 text-xs font-semibold rounded-xl order-2 sm:order-1 cursor-pointer"
+                className="w-full sm:w-auto text-slate-500 hover:text-slate-800 text-xs font-medium rounded-xl order-2 sm:order-1 cursor-pointer h-9"
               >
                 Heute nicht / Später
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full sm:flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 order-1 sm:order-2 cursor-pointer h-10"
+                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 order-1 sm:order-2 cursor-pointer h-9 px-5"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

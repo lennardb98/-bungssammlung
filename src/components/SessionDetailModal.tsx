@@ -42,7 +42,7 @@ export function SessionDetailModal({
     <Dialog open={showModal} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent 
         showCloseButton={false}
-        className="max-w-5xl w-[96vw] max-h-[94vh] p-0 overflow-hidden bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col z-50 focus:outline-none"
+        className="max-w-5xl w-[96vw] max-h-[94vh] p-0 overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl flex flex-col z-50 focus:outline-none gap-0"
       >
         <DialogTitle className="sr-only">
           {session.title || (session.team ? `${session.team} – Training` : "Trainingseinheit")}

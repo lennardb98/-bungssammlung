@@ -4,7 +4,7 @@ import { Exercise, TrainingSession, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from './AuthProvider';
 import { 
   Calendar, 
@@ -22,7 +22,8 @@ import {
   Info,
   ExternalLink,
   Share2,
-  Check
+  Check,
+  X
 } from 'lucide-react';
 
 // MacroPhase layout type
@@ -132,6 +133,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
   });
   const [copied, setCopied] = useState(false);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [viewNotice, setViewNotice] = useState<string | null>(null);
 
   // Dialog inspection states
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
@@ -236,14 +238,14 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
   };
 
   const handlePrint = () => {
+    setViewNotice(null);
     try {
       window.focus();
       window.print();
     } catch (e) {
       console.error("Print failed:", e);
-      alert(
-        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden.\n\n" +
-        "Bitte klicke oben rechts auf den Button 'In neuem Tab öffnen', um die Anwendung zu maximieren. Dort kannst du den Periodisierungsplan perfekt drucken oder als PDF abspeichern!"
+      setViewNotice(
+        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden. Bitte klicke oben rechts auf 'In neuem Tab öffnen', um den Periodisierungsplan perfekt zu drucken oder als PDF zu speichern."
       );
     }
   };
@@ -360,6 +362,23 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
           )}
         </div>
       </div>
+
+      {viewNotice && (
+        <div className="max-w-6xl mx-auto mb-6 p-4 rounded-2xl border border-amber-200 bg-amber-50/80 text-amber-900 flex items-center justify-between gap-3 text-xs font-medium shadow-2xs print:hidden">
+          <div className="flex items-center gap-2.5">
+            <Info className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>{viewNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setViewNotice(null)}
+            className="p-1 rounded-lg hover:bg-white/60 text-amber-700 hover:text-amber-950 cursor-pointer shrink-0"
+            aria-label="Meldung schließen"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {isIframe && (
         <div className="max-w-6xl mx-auto mb-8 p-5 rounded-3xl border border-amber-200 bg-amber-50/40 flex items-start gap-4 shadow-sm shadow-amber-50/10 print:hidden">
@@ -764,87 +783,88 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
       {/* EXERCISE DETAIL POPUP DIALOG */}
       {/* ============================================== */}
       <Dialog open={!!selectedExercise} onOpenChange={(open) => !open && setSelectedExercise(null)}>
-        <DialogContent className="max-w-2xl w-[95vw] rounded-2xl max-h-[85vh] overflow-y-auto scrollbar-thin">
+        <DialogContent className="max-w-2xl w-[95vw] p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-white max-h-[88vh] flex flex-col gap-0">
           {selectedExercise && (
-            <div className="space-y-5">
-              <DialogHeader>
-                <div className="flex justify-between items-start gap-3">
-                  <div>
-                    <span className="text-[9px] font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">{selectedExercise.phase || "Taktische Übung"}</span>
-                    <DialogTitle className="text-xl font-extrabold text-slate-800 tracking-tight mt-1.5">{selectedExercise.name}</DialogTitle>
-                  </div>
-                </div>
+            <>
+              <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 shrink-0 text-left">
+                <p className="text-[11px] font-medium text-slate-500 text-left">
+                  {[
+                    selectedExercise.phase || "Taktische Übung",
+                    selectedExercise.type,
+                    selectedExercise.players ? `${selectedExercise.players} Spieler` : null,
+                    getTrainerName(selectedExercise)
+                  ].filter(Boolean).join(" · ")}
+                </p>
+                <DialogTitle className="text-lg font-bold text-slate-900 tracking-tight mt-0.5 text-left">
+                  {selectedExercise.name}
+                </DialogTitle>
               </DialogHeader>
 
-              {/* Graphic container if exists */}
-              {(selectedExercise.imageCropped || selectedExercise.image) && (
-                <div className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 flex justify-center">
-                  <img 
-                    src={selectedExercise.imageCropped || selectedExercise.image} 
-                    alt={selectedExercise.name} 
-                    className="max-h-[220px] object-contain rounded" 
-                  />
-                </div>
-              )}
+              <div className="flex-1 overflow-y-auto p-6 space-y-5 scrollbar-thin">
+                {/* Graphic container if exists */}
+                {(selectedExercise.imageCropped || selectedExercise.image) && (
+                  <div className="w-full bg-slate-50/60 border border-slate-200/80 rounded-xl p-3 flex justify-center">
+                    <img 
+                      src={selectedExercise.imageCropped || selectedExercise.image} 
+                      alt={selectedExercise.name} 
+                      className="max-h-[220px] object-contain rounded" 
+                    />
+                  </div>
+                )}
 
-              {/* Attributes row */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl text-left">
-                {selectedExercise.players && (
+                {/* Attributes */}
+                <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 py-3 border-y border-slate-100 text-left">
+                  {selectedExercise.players && (
+                    <div>
+                      <dt className="text-[11px] text-slate-500 font-medium">Spieler</dt>
+                      <dd className="text-xs font-semibold text-slate-900 mt-0.5 tabular-nums">{selectedExercise.players}</dd>
+                    </div>
+                  )}
+                  {selectedExercise.type && (
+                    <div>
+                      <dt className="text-[11px] text-slate-500 font-medium">Typ</dt>
+                      <dd className="text-xs font-semibold text-slate-900 mt-0.5">{selectedExercise.type}</dd>
+                    </div>
+                  )}
                   <div>
-                    <span className="text-[9px] text-slate-400 font-extrabold uppercase">Spieler</span>
-                    <p className="text-xs font-bold text-slate-800">{selectedExercise.players}</p>
+                    <dt className="text-[11px] text-slate-500 font-medium">Autor</dt>
+                    <dd className="text-xs font-semibold text-slate-900 mt-0.5 truncate">{getTrainerName(selectedExercise)}</dd>
                   </div>
-                )}
-                {selectedExercise.type && (
-                  <div>
-                    <span className="text-[9px] text-slate-400 font-extrabold uppercase">Typ</span>
-                    <p className="text-xs font-bold text-slate-800">{selectedExercise.type}</p>
-                  </div>
-                )}
-                <div>
-                  <span className="text-[9px] text-slate-400 font-extrabold uppercase">Autor</span>
-                  <p className="text-xs font-bold text-slate-850 truncate">{getTrainerName(selectedExercise)}</p>
+                  {selectedExercise.goal && selectedExercise.goal.length > 0 && (
+                    <div className="col-span-2 sm:col-span-3 pt-1">
+                      <dt className="text-[11px] text-slate-500 font-medium">Schwerpunkte / Ziele</dt>
+                      <dd className="text-xs font-semibold text-slate-900 mt-0.5">
+                        {selectedExercise.goal.join(" · ")}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
+                {/* Description blocks */}
+                <div className="space-y-4 text-left text-xs text-slate-700">
+                  {selectedExercise.procedure && (
+                    <div className="space-y-1">
+                      <h4 className="text-xs font-bold text-slate-900">Ablaufbeschreibung</h4>
+                      <p className="whitespace-pre-line leading-relaxed text-slate-600">{selectedExercise.procedure}</p>
+                    </div>
+                  )}
+
+                  {selectedExercise.coaching && (
+                    <div className="space-y-1 pt-3 border-t border-slate-100">
+                      <h4 className="text-xs font-bold text-slate-900">Coaching-Schlüsselpunkte</h4>
+                      <p className="whitespace-pre-line leading-relaxed text-slate-700">{selectedExercise.coaching}</p>
+                    </div>
+                  )}
+
+                  {selectedExercise.variations && (
+                    <div className="space-y-1 pt-3 border-t border-slate-100">
+                      <h4 className="text-xs font-bold text-slate-900">Variationen & Erschwerung</h4>
+                      <p className="whitespace-pre-line leading-relaxed text-slate-600">{selectedExercise.variations}</p>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {/* Goals list */}
-              {selectedExercise.goal && selectedExercise.goal.length > 0 && (
-                <div className="text-left">
-                  <span className="text-[9px] font-extrabold text-slate-405 uppercase tracking-wider block mb-1">Schwerpunkte / Ziele</span>
-                  <div className="flex flex-wrap gap-1">
-                    {selectedExercise.goal.map((g, i) => (
-                      <Badge key={i} variant="outline" className="text-[10px] bg-slate-100/50 border-slate-200">
-                        {g}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Description blocks */}
-              <div className="space-y-4 text-left text-xs text-slate-750">
-                {selectedExercise.procedure && (
-                  <div className="space-y-1.5">
-                    <span className="text-[9px] uppercase font-extrabold text-slate-400 block tracking-widest">Ablaufbeschreibung</span>
-                    <p className="bg-white border border-slate-100 p-3.5 rounded-xl whitespace-pre-line leading-relaxed">{selectedExercise.procedure}</p>
-                  </div>
-                )}
-
-                {selectedExercise.coaching && (
-                  <div className="space-y-1.5">
-                    <span className="text-[9px] uppercase font-extrabold text-emerald-600 block tracking-widest">Coaching-Schlüsselpunkte</span>
-                    <p className="bg-emerald-50/10 border border-emerald-100 p-3.5 rounded-xl whitespace-pre-line leading-relaxed font-semibold text-slate-750">{selectedExercise.coaching}</p>
-                  </div>
-                )}
-
-                {selectedExercise.variations && (
-                  <div className="space-y-1.5">
-                    <span className="text-[9px] uppercase font-extrabold text-amber-600 block tracking-widest">Variationen & Erschwerung</span>
-                    <p className="bg-amber-50/5 border border-amber-100/50 p-3.5 rounded-xl whitespace-pre-line leading-relaxed text-slate-650 italic">{selectedExercise.variations}</p>
-                  </div>
-                )}
-              </div>
-            </div>
+            </>
           )}
         </DialogContent>
       </Dialog>
@@ -853,50 +873,52 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
       {/* SESSION DETAIL HIGHLIGHT DIALOG */}
       {/* ============================================== */}
       <Dialog open={!!selectedSession} onOpenChange={(open) => !open && setSelectedSession(null)}>
-        <DialogContent className="max-w-xl w-[95vw] rounded-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl w-[95vw] p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-white max-h-[85vh] flex flex-col gap-0">
           {selectedSession && (
-            <div className="space-y-5">
-              <DialogHeader>
-                <div>
-                  <span className="text-[9px] font-extrabold uppercase bg-purple-150 text-purple-800 px-2 py-0.5 rounded-full">Kompakte Session-Info</span>
-                  <DialogTitle className="text-xl font-extrabold text-slate-850 tracking-tight mt-1.5">{selectedSession.title}</DialogTitle>
-                </div>
+            <>
+              <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 shrink-0 text-left">
+                <p className="text-[11px] font-medium text-slate-500 text-left">
+                  Kompakte Session-Info · {selectedSession.team || "Allgemein"} · {selectedSession.date || "Unbekannt"}
+                </p>
+                <DialogTitle className="text-lg font-bold text-slate-900 tracking-tight mt-0.5 text-left">
+                  {selectedSession.title}
+                </DialogTitle>
               </DialogHeader>
 
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-left">
-                <div>
-                  <span className="text-[9px] text-slate-400 font-extrabold uppercase">Mannschaft / Gruppe</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedSession.team || "Allgemein"}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] text-slate-400 font-extrabold uppercase">Geplantes Datum</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedSession.date || "Unbekannt"}</p>
-                </div>
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                <dl className="grid grid-cols-2 gap-4 py-3 border-y border-slate-100 text-left">
+                  <div>
+                    <dt className="text-[11px] text-slate-500 font-medium">Mannschaft / Gruppe</dt>
+                    <dd className="text-xs font-semibold text-slate-900 mt-0.5">{selectedSession.team || "Allgemein"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500 font-medium">Geplantes Datum</dt>
+                    <dd className="text-xs font-semibold text-slate-900 mt-0.5 tabular-nums">{selectedSession.date || "Unbekannt"}</dd>
+                  </div>
+                </dl>
+
+                {selectedSession.notes && (
+                  <div className="space-y-1 text-left">
+                    <h4 className="text-xs font-bold text-slate-900">Notizen des Trainers zur Einheit</h4>
+                    <p className="text-xs whitespace-pre-line leading-relaxed text-slate-600">
+                      {selectedSession.notes}
+                    </p>
+                  </div>
+                )}
               </div>
 
-              {selectedSession.notes && (
-                <div className="space-y-1 text-left">
-                  <span className="text-[9px] uppercase font-extrabold text-slate-400 block tracking-widest">Notizen des Trainers zur Einheit</span>
-                  <p className="text-xs bg-slate-50/50 border border-slate-100 p-3.5 rounded-xl whitespace-pre-line leading-relaxed text-slate-650 italic leading-relaxed">
-                    {selectedSession.notes}
-                  </p>
-                </div>
-              )}
-
-              <div className="pt-2 flex flex-col items-center gap-3">
-                <p className="text-[10px] text-slate-400 font-bold">Möchtest du das gesamte Trainingsprogramm mit allen Übungen einsehen?</p>
+              <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                <p className="text-[11px] text-slate-500">Gesamtes Trainingsprogramm mit allen Übungen ansehen:</p>
                 <Button
                   onClick={() => {
-                    // Navigate to the shared session page (changes query params seamlessly)
                     window.open(`?sharedSessionId=${selectedSession.id}`, "_blank");
                   }}
-                  className="bg-purple-600 hover:bg-purple-700 font-extrabold text-white text-xs py-2 px-4 rounded-xl flex items-center gap-1 shadow-sm"
+                  className="bg-emerald-600 hover:bg-emerald-700 font-semibold text-white text-xs h-9 px-4 rounded-xl flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
-                  <ExternalLink className="w-4 h-4" /> Vollständige Einheit in neuem Tab öffnen
+                  <ExternalLink className="w-3.5 h-3.5" /> Vollständige Einheit öffnen
                 </Button>
-              </div>
-
-            </div>
+              </DialogFooter>
+            </>
           )}
         </DialogContent>
       </Dialog>

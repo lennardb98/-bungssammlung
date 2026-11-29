@@ -634,13 +634,16 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
     const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
     unsubCollection = onSnapshot(q, (snapshot) => {
       const sessions: TrainingSession[] = [];
+      const seenIds = new Set<string>();
       snapshot.forEach((doc) => {
+        if (seenIds.has(doc.id)) return;
         const s = parseDocToSession(doc);
         const isOwn = s.createdBy === currentUser.uid;
         const sTeam = (s.team || "").trim().toLowerCase();
         const matchesTeam = sTeam !== "" && allowedTeamsSet.has(sTeam);
 
         if (canSeeAllSessions || isOwn || matchesTeam) {
+          seenIds.add(doc.id);
           sessions.push(s);
         }
       });

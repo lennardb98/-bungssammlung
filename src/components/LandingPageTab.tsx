@@ -363,38 +363,42 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       {/* ========================================================================= */}
       {/* 1. HEADER & GREETING BAR */}
       {/* ========================================================================= */}
-      <div className={`relative z-10 rounded-2xl p-5 md:p-6 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+      <div className={`relative z-10 rounded-xl p-4 sm:p-5 border border-slate-200/70 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 ${
         activeClubSetting?.backgroundImage ? "bg-white/95 backdrop-blur-md" : "bg-white"
       }`}>
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
-              canSwitchToCalendar && landingViewMode === "calendar"
-                ? "text-blue-700 bg-blue-50 border-blue-200/80"
-                : "text-emerald-600 bg-emerald-50 border-emerald-200/60"
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+            <span className={`inline-flex items-center gap-1.5 font-semibold ${
+              canSwitchToCalendar && landingViewMode === "calendar" ? "text-blue-700" : "text-emerald-700"
             }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${
+                canSwitchToCalendar && landingViewMode === "calendar" ? "bg-blue-600" : "bg-emerald-600"
+              }`} />
               {canSwitchToCalendar && landingViewMode === "calendar" ? "Mannschafts-Tabellen" : "Trainer-Cockpit"}
             </span>
             {canSwitchToCalendar && (
-              <span className="text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full">
-                Vereinsadmin
-              </span>
+              <>
+                <span className="text-slate-300">•</span>
+                <span className="text-amber-800 font-semibold">Vereinsadmin</span>
+              </>
             )}
             {profile?.team && (
-              <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full flex items-center gap-1">
-                ⚽ {profile.team}
-              </span>
+              <>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-700 font-medium">{profile.team}</span>
+              </>
             )}
             {(profile?.verein || activeClubSetting?.verein) && (
-              <span className="text-xs font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-full flex items-center gap-1">
-                🏟️ {profile?.verein || activeClubSetting?.verein}
-              </span>
+              <>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-500">{profile?.verein || activeClubSetting?.verein}</span>
+              </>
             )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
             Willkommen zurück, {userName || "Trainer"}!
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium">
+          <p className="text-xs text-slate-500 font-normal max-w-2xl leading-relaxed">
             {canSwitchToCalendar && landingViewMode === "calendar"
               ? "Tagesaktuelle Übersicht der Wochenziele und der 4-Tage-Trainingsdramaturgie für jede Mannschaft."
               : "Hier ist deine aktuelle Wochen-Übersicht, der jüngste Einheiten-Rückblick und der Ausblick auf den nächsten Matchday."}
@@ -405,13 +409,13 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         <div className="flex flex-wrap items-center gap-2 pt-1 md:pt-0 shrink-0">
           {/* Toggle for Vereinsadmin */}
           {canSwitchToCalendar && (
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/90 shadow-2xs mr-1">
+            <div className="flex items-center bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70 mr-1">
               <button
                 type="button"
                 onClick={() => handleViewModeChange("calendar")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                   landingViewMode === "calendar"
-                    ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60"
+                    ? "bg-white text-slate-900 shadow-2xs font-semibold"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -421,9 +425,9 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleViewModeChange("cockpit")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                   landingViewMode === "cockpit"
-                    ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60"
+                    ? "bg-white text-slate-900 shadow-2xs font-semibold"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -436,7 +440,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           <Button
             size="sm"
             onClick={() => onNavigateTab("sessions")}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 shadow-xs cursor-pointer gap-1.5"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg h-8 px-3 shadow-2xs cursor-pointer gap-1.5"
           >
             <Calendar className="w-3.5 h-3.5" />
             <span>Neue Einheit</span>
@@ -445,16 +449,16 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             size="sm"
             variant="outline"
             onClick={() => onNavigateTab("periodization")}
-            className="border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl h-9 px-3.5 cursor-pointer gap-1.5"
+            className="border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg h-8 px-3 cursor-pointer gap-1.5"
           >
-            <Layers className="w-3.5 h-3.5 text-emerald-600" />
+            <Layers className="w-3.5 h-3.5 text-slate-500" />
             <span>Wochenplan</span>
           </Button>
           <Button
             size="sm"
             variant="ghost"
             onClick={() => onNavigateTab("designer")}
-            className="text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 font-semibold text-xs rounded-xl h-9 px-3 cursor-pointer gap-1.5 hidden sm:flex"
+            className="text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium text-xs rounded-lg h-8 px-2.5 cursor-pointer gap-1.5 hidden sm:flex"
           >
             <PenTool className="w-3.5 h-3.5 text-slate-400" />
             <span>Taktiktafel</span>
@@ -484,27 +488,27 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       {/* ========================================================================= */}
       {/* 2. WOCHEN-COCKPIT: NUR WOCHENDRAMATURGIE (BOX E AUS PERIODISIERUNGS-TAB) */}
       {/* ========================================================================= */}
-      <section className="relative z-10 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-4 md:p-6 space-y-4">
+      <section className="relative z-10 bg-white rounded-xl border border-slate-200/70 shadow-2xs overflow-hidden p-4 md:p-5 space-y-4">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-emerald-600 text-white shadow-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="p-1.5 rounded-lg bg-slate-100 text-slate-700">
               <Layers className="w-4 h-4" />
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                   Wochendramaturgie
                 </h2>
                 {currentWeek && (
-                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 font-extrabold text-[11px] border-emerald-200">
+                  <span className="bg-slate-100 text-slate-700 font-mono font-semibold text-[11px] px-2 py-0.5 rounded-md border border-slate-200/70">
                     KW {currentKW}
-                  </Badge>
+                  </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
+              <p className="text-xs text-slate-500 font-normal mt-0.5">
                 {activePlan ? (
-                  <>Plan: <strong>{activePlan.title}</strong> {activePlan.team ? `(${activePlan.team})` : ""} • Verlauf der Trainingstage</>
+                  <>Plan: <strong className="font-semibold text-slate-700">{activePlan.title}</strong> {activePlan.team ? `(${activePlan.team})` : ""} • Verlauf der Trainingstage</>
                 ) : (
                   "Kein aktiver Periodisierungsplan vorhanden. Erstelle einen im Periodisierungs-Tab."
                 )}
@@ -515,7 +519,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {/* Week Selector buttons */}
             {activePlan?.weeks && activePlan.weeks.length > 1 && currentWeek && (
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+              <div className="flex items-center gap-1 bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70">
                 <button
                   type="button"
                   disabled={activePlan.weeks.findIndex((w) => w.id === currentWeek.id) <= 0}
@@ -523,12 +527,12 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     const idx = activePlan.weeks.findIndex((w) => w.id === currentWeek.id);
                     if (idx > 0) setSelectedCockpitWeekId(activePlan.weeks[idx - 1].id);
                   }}
-                  className="p-1 rounded-lg hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="p-1 rounded-md hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   title="Vorherige Kalenderwoche"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-xs font-black text-slate-800 px-2 min-w-[5rem] text-center">
+                <span className="text-xs font-mono font-bold text-slate-800 px-2 min-w-[4.5rem] text-center">
                   KW {currentKW}
                 </span>
                 <button
@@ -538,7 +542,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     const idx = activePlan.weeks.findIndex((w) => w.id === currentWeek.id);
                     if (idx < activePlan.weeks.length - 1) setSelectedCockpitWeekId(activePlan.weeks[idx + 1].id);
                   }}
-                  className="p-1 rounded-lg hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="p-1 rounded-md hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   title="Nächste Kalenderwoche"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -550,10 +554,10 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               size="sm"
               variant="outline"
               onClick={() => onNavigateTab("periodization")}
-              className="text-xs font-bold text-emerald-700 bg-emerald-50/70 border-emerald-200 hover:bg-emerald-100 self-start sm:self-auto cursor-pointer gap-1.5 rounded-xl h-9 px-3 shrink-0"
+              className="text-xs font-medium text-slate-700 border-slate-200 hover:bg-slate-50 self-start sm:self-auto cursor-pointer gap-1.5 rounded-lg h-8 px-2.5 shrink-0"
             >
               <span>Im Periodisierungs-Tab öffnen</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </Button>
           </div>
         </div>
@@ -585,18 +589,18 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       {/* ========================================================================= */}
       {/* 3. ZWEISPALTIGES MODUL: RÜCKBLICK & REFLEXION + MATCHDAY-AUSBLICK */}
       {/* ========================================================================= */}
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4">
         
         {/* LINKS: RÜCKBLICK & REFLEXION ZUR LETZTEN TRAININGSEINHEIT */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6 flex flex-col justify-between space-y-5">
+        <section className="bg-white rounded-xl border border-slate-200/70 shadow-2xs p-4 md:p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-blue-600 text-white shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-700">
                   <MessageSquare className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Rückblick & Trainer-Reflexion
                   </h3>
                   <p className="text-[11px] text-slate-400">
@@ -608,47 +612,51 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => onNavigateTab("sessions")}
-                className="text-xs text-blue-600 font-bold hover:bg-blue-50 h-8 cursor-pointer gap-1"
+                className="text-xs text-slate-600 hover:text-slate-900 font-medium hover:bg-slate-100 h-7 px-2 cursor-pointer gap-1"
               >
                 <span>Alle Einheiten</span>
-                <ChevronRight className="w-3 h-3" />
+                <ChevronRight className="w-3 h-3 text-slate-400" />
               </Button>
             </div>
 
             {recentSession ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* Session Summary Card */}
-                <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-2">
+                <div className="p-3 bg-slate-50/60 rounded-lg border border-slate-200/60 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-slate-900 truncate">
+                    <span className="text-xs font-bold text-slate-900 truncate">
                       {recentSession.title || "Trainingseinheit"}
                     </span>
-                    <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
+                    <span className="text-[10px] font-mono font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200/70">
                       {recentSession.date ? recentSession.date.split("-").reverse().join(".") : "Datum unbestimmt"}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-medium">
                     {recentSession.team && (
-                      <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">
-                        ⚽ {recentSession.team}
+                      <span className="text-emerald-700 font-semibold">
+                        Team {recentSession.team}
                       </span>
                     )}
                     {recentSession.gamePhase && (
-                      <span className="bg-slate-200/70 text-slate-700 px-1.5 py-0.5 rounded">
-                        {recentSession.gamePhase}
-                      </span>
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span>{recentSession.gamePhase}</span>
+                      </>
                     )}
                     {recentSession.exerciseIds && (
-                      <span>{recentSession.exerciseIds.length} Übungen</span>
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span>{recentSession.exerciseIds.length} Übungen</span>
+                      </>
                     )}
                   </div>
                 </div>
 
                 {/* Reflection Guided Questions */}
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       1. Was hat in Bezug auf das Hauptlernziel besonders gut funktioniert?
                     </label>
                     <textarea
@@ -656,13 +664,13 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                       value={reflectionPositive}
                       onChange={(e) => setReflectionPositive(e.target.value)}
                       placeholder="z.B. Hohe Passschärfe im Aufbau, schnelles Nachrücken nach Ballgewinn..."
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-blue-500 transition-all outline-none resize-none"
+                      className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white focus:border-slate-400 transition-colors outline-none resize-none"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
+                    <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                      <HelpCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                       2. Wo gab es noch Anpassungsbedarf (Spieler / Gruppen)?
                     </label>
                     <textarea
@@ -670,13 +678,13 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                       value={reflectionImprovement}
                       onChange={(e) => setReflectionImprovement(e.target.value)}
                       placeholder="z.B. Abstände zwischen 6er und Innenverteidiger waren phasenweise zu groß..."
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-blue-500 transition-all outline-none resize-none"
+                      className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white focus:border-slate-400 transition-colors outline-none resize-none"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Lightbulb className="w-3.5 h-3.5 text-blue-600" />
+                    <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       3. Schlüssel-Erkenntnis / Konsequenz für die nächste Einheit:
                     </label>
                     <textarea
@@ -684,7 +692,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                       value={reflectionTakeaway}
                       onChange={(e) => setReflectionTakeaway(e.target.value)}
                       placeholder="z.B. Im nächsten Einstiegsspiel direkt engeren Raum wählen und Vororientierung coachen..."
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-blue-500 transition-all outline-none resize-none"
+                      className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50/40 focus:bg-white focus:border-slate-400 transition-colors outline-none resize-none"
                     />
                   </div>
                 </div>
@@ -701,7 +709,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
               <span className="text-[11px] text-slate-400 font-medium">
                 {reflectionSavedSuccess ? (
-                  <span className="text-emerald-600 font-bold flex items-center gap-1">
+                  <span className="text-emerald-600 font-semibold flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" /> Reflexion gespeichert!
                   </span>
                 ) : (
@@ -713,7 +721,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 size="sm"
                 onClick={handleSaveReflection}
                 disabled={isSavingReflection}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl h-8.5 px-4 cursor-pointer gap-1.5 shadow-xs"
+                className="bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg h-7.5 px-3 cursor-pointer gap-1.5 shadow-2xs"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{isSavingReflection ? "Speichern..." : "Reflexion speichern"}</span>
@@ -723,15 +731,15 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         </section>
 
         {/* RECHTS: AUSBLICK AUF DEN NÄCHSTEN MATCHDAY */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6 flex flex-col justify-between space-y-5">
+        <section className="bg-white rounded-xl border border-slate-200/70 shadow-2xs p-4 md:p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-rose-600 text-white shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-700">
                   <Swords className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Ausblick auf den nächsten Matchday
                   </h3>
                   <p className="text-[11px] text-slate-400">
@@ -740,40 +748,40 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 </div>
               </div>
               {daysUntilMatch !== null && (
-                <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${
+                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
                   daysUntilMatch === 0
-                    ? "bg-rose-100 text-rose-800 border-rose-300 animate-pulse"
+                    ? "bg-rose-50 text-rose-700 border-rose-200"
                     : daysUntilMatch > 0
-                    ? "bg-amber-50 text-amber-800 border-amber-200"
-                    : "bg-slate-100 text-slate-600 border-slate-200"
+                    ? "bg-slate-100 text-slate-700 border-slate-200"
+                    : "bg-slate-50 text-slate-500 border-slate-200"
                 }`}>
-                  {daysUntilMatch === 0 ? "⚡ Heute Spieltag!" : daysUntilMatch > 0 ? `In ${daysUntilMatch} Tagen` : "Vergangenes Spiel"}
+                  {daysUntilMatch === 0 ? "⚡ Heute Spieltag" : daysUntilMatch > 0 ? `In ${daysUntilMatch} Tagen` : "Vergangenes Spiel"}
                 </span>
               )}
             </div>
 
             {nextMatchday ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* Match Banner Card */}
-                <div className="p-4 bg-gradient-to-br from-rose-500/10 via-rose-500/5 to-slate-50 rounded-2xl border border-rose-200/80 space-y-3">
+                <div className="p-3.5 bg-slate-50/60 rounded-lg border border-slate-200/70 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
                       Matchday • {nextMatchday.dayName}
                     </span>
-                    <span className="text-xs font-bold text-slate-600">
+                    <span className="text-xs font-mono font-medium text-slate-500">
                       {nextMatchday.date ? nextMatchday.date.split("-").reverse().join(".") : "Datum laut Wochenplan"}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 pt-1">
-                    <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-black shadow-xs shrink-0">
+                  <div className="flex items-center gap-3 pt-0.5">
+                    <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
                       VS
                     </div>
                     <div className="space-y-0.5 overflow-hidden">
-                      <h4 className="text-base font-black text-slate-900 truncate">
+                      <h4 className="text-sm font-bold text-slate-900 truncate">
                         {nextMatchday.opponent}
                       </h4>
-                      <p className="text-xs text-slate-500 font-semibold truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         {activePlan?.team || "Unsere Mannschaft"} vs. {nextMatchday.opponent}
                       </p>
                     </div>
@@ -781,19 +789,19 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 </div>
 
                 {/* Matchplan Focus & Opponent Demands */}
-                <div className="space-y-3">
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1">
-                    <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                <div className="space-y-2">
+                  <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
+                    <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
                       <Zap className="w-3.5 h-3.5 text-amber-500" />
                       Taktischer Transfer-Schwerpunkt:
                     </div>
-                    <p className="text-xs font-semibold text-slate-900">
+                    <p className="text-xs font-medium text-slate-900">
                       {nextMatchday.transferGoal || "Umsetzung des Wochenziels unter Wettkampfbedingungen"}
                     </p>
                   </div>
 
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1">
-                    <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                  <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
+                    <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
                       <Shield className="w-3.5 h-3.5 text-blue-500" />
                       Gegner-Anforderungen & Matchplan-Notizen:
                     </div>
@@ -819,10 +827,10 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               size="sm"
               variant="outline"
               onClick={() => onNavigateTab("periodization")}
-              className="text-xs font-bold text-rose-700 bg-rose-50/70 border-rose-200 hover:bg-rose-100 rounded-xl h-8.5 px-4 cursor-pointer gap-1.5"
+              className="text-xs font-medium text-slate-700 border-slate-200 hover:bg-slate-50 rounded-lg h-7.5 px-3 cursor-pointer gap-1.5"
             >
               <span>Matchplan im Cockpit ansehen</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </Button>
           </div>
         </section>
@@ -832,16 +840,16 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       {/* ========================================================================= */}
       {/* 4. SCHNELLE ZUGRIFFSLEISTE AUF DIE HAUPTBEREICHE */}
       {/* ========================================================================= */}
-      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
         <Card
           onClick={() => onNavigateTab("browse")}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 hover:shadow-md transition-all cursor-pointer group flex items-center gap-3"
+          className="p-3.5 rounded-xl bg-white border border-slate-200/70 hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group flex items-center gap-3"
         >
-          <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-200/70 transition-colors">
             <Folder className="w-4 h-4" />
           </div>
           <div className="overflow-hidden">
-            <div className="text-xs font-black text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+            <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
               Übungssammlung
             </div>
             <div className="text-[10px] text-slate-400 truncate">Katalog & Filter</div>
@@ -850,13 +858,13 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
 
         <Card
           onClick={() => onNavigateTab("sessions")}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group flex items-center gap-3"
+          className="p-3.5 rounded-xl bg-white border border-slate-200/70 hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group flex items-center gap-3"
         >
-          <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-200/70 transition-colors">
             <Calendar className="w-4 h-4" />
           </div>
           <div className="overflow-hidden">
-            <div className="text-xs font-black text-slate-900 group-hover:text-blue-700 transition-colors truncate">
+            <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
               Trainingseinheiten
             </div>
             <div className="text-[10px] text-slate-400 truncate">Planer & PDF-Export</div>
@@ -865,13 +873,13 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
 
         <Card
           onClick={() => onNavigateTab("periodization")}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:shadow-md transition-all cursor-pointer group flex items-center gap-3"
+          className="p-3.5 rounded-xl bg-white border border-slate-200/70 hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group flex items-center gap-3"
         >
-          <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-200/70 transition-colors">
             <Layers className="w-4 h-4" />
           </div>
           <div className="overflow-hidden">
-            <div className="text-xs font-black text-slate-900 group-hover:text-amber-700 transition-colors truncate">
+            <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
               Periodisierung
             </div>
             <div className="text-[10px] text-slate-400 truncate">NLZ Wochencockpit</div>

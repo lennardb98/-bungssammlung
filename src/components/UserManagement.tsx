@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Users, Mail, Shield, CheckCircle, Clock, Trash2, ChevronDown, Check, Pencil } from "lucide-react";
+import { UserPlus, Users, Mail, Shield, CheckCircle, Clock, Trash2, ChevronDown, Check, Pencil, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
@@ -62,9 +62,11 @@ export function UserManagement() {
   const [editPhone, setEditPhone] = useState("");
   const [editSpecialization, setEditSpecialization] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [editProfileError, setEditProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     if (editingUser) {
+      setEditProfileError(null);
       setEditDisplayName(editingUser.displayName || "");
       setEditEmail(editingUser.email || "");
       setEditRole(editingUser.role || "trainer");
@@ -74,6 +76,8 @@ export function UserManagement() {
       setEditPhone(editingUser.phone || "");
       setEditSpecialization(editingUser.specialization || "");
       setEditNotes(editingUser.notes || "");
+    } else {
+      setEditProfileError(null);
     }
   }, [editingUser]);
 
@@ -109,7 +113,7 @@ export function UserManagement() {
       setEditingUser(null);
     } catch (err: any) {
       console.error(err);
-      alert("Fehler beim Speichern des Profils: " + (err.message || "Unbekannter Fehler"));
+      setEditProfileError("Fehler beim Speichern des Profils: " + (err.message || "Unbekannter Fehler"));
     }
   };
 
@@ -257,7 +261,7 @@ export function UserManagement() {
 
   const handleDeleteUser = (uid: string, email: string) => {
     if (uid === currentUser?.uid) {
-      alert("Du kannst dich nicht selbst löschen.");
+      setStatusMessage({ type: "error", text: "Du kannst dich nicht selbst löschen." });
       return;
     }
     setUserToDeleteUid(uid);
@@ -792,22 +796,36 @@ export function UserManagement() {
 
       {/* Edit Profile Modal/Dialog */}
       {editingUser && (
-        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in duration-200">
-          <Card className="w-full max-w-lg border-slate-200 shadow-2xl bg-white max-h-[90vh] overflow-y-auto m-4">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="flex items-center gap-2 text-slate-900 font-bold text-lg">
-                <Pencil className="w-5 h-5 text-emerald-600" />
-                Trainer-Profil bearbeiten
-              </CardTitle>
-              <p className="text-xs text-slate-500">
-                Ändere den Namen, die E-Mail-Adresse, Kontaktdaten oder die Lizenz dieses Trainers.
-              </p>
-            </CardHeader>
-            <form onSubmit={handleSaveEditedProfile}>
-              <CardContent className="space-y-4 pt-6">
+        <div className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200/80 shadow-xl bg-white max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-white border-b border-slate-100 flex items-start justify-between gap-4 shrink-0">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-slate-900 font-bold text-base tracking-tight">
+                    Trainer-Profil bearbeiten
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Ändere Name, E-Mail-Adresse, Kontaktdaten oder die Lizenz dieses Trainers.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                title="Schließen"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditedProfile} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5 col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Name / Trainerrame</label>
+                    <label className="text-xs font-medium text-slate-600">Name / Trainername</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -819,7 +837,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5 col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">E-Mail-Adresse</label>
+                    <label className="text-xs font-medium text-slate-600">E-Mail-Adresse</label>
                     <Input
                       type="email"
                       className="text-xs"
@@ -831,7 +849,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5 col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">System-Rolle</label>
+                    <label className="text-xs font-medium text-slate-600">System-Rolle</label>
                     <Select value={editRole} onValueChange={(v: UserRole) => setEditRole(v)}>
                       <SelectTrigger className="h-9 text-xs">
                         <SelectValue />
@@ -849,7 +867,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Haupt-Mannschaft / Team</label>
+                    <label className="text-xs font-medium text-slate-600">Haupt-Mannschaft / Team</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -866,7 +884,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Verein</label>
+                    <label className="text-xs font-medium text-slate-600">Verein</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -877,7 +895,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Trainer-Lizenz</label>
+                    <label className="text-xs font-medium text-slate-600">Trainer-Lizenz</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -888,7 +906,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Mobil / WhatsApp</label>
+                    <label className="text-xs font-medium text-slate-600">Mobil / WhatsApp</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -899,7 +917,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5 col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Spezialisierung / Fokus</label>
+                    <label className="text-xs font-medium text-slate-600">Spezialisierung / Fokus</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -910,7 +928,7 @@ export function UserManagement() {
                   </div>
 
                   <div className="space-y-1.5 col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Spezielle Notizen / Qualifikationen</label>
+                    <label className="text-xs font-medium text-slate-600">Spezielle Notizen / Qualifikationen</label>
                     <Input
                       type="text"
                       className="text-xs"
@@ -920,91 +938,112 @@ export function UserManagement() {
                     />
                   </div>
                 </div>
-              </CardContent>
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 p-4 bg-slate-50 rounded-b-lg">
+              </div>
+              {editProfileError && (
+                <div className="mx-6 mb-3 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                  {editProfileError}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-6 py-3.5 bg-slate-50/70 shrink-0">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setEditingUser(null)}
-                  className="font-semibold text-xs h-9 cursor-pointer"
+                  className="font-medium text-xs h-9 px-4 rounded-xl border-slate-200 text-slate-700 cursor-pointer"
                 >
                   Abbrechen
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 cursor-pointer"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-9 px-4 rounded-xl cursor-pointer"
                 >
                   Speichern
                 </Button>
               </div>
             </form>
-          </Card>
+          </div>
         </div>
       )}
 
       {/* DELETE USER PROMPT */}
       <Dialog open={isDeleteUserModalOpen} onOpenChange={setIsDeleteUserModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Trash2 className="text-red-500 w-5 h-5 shrink-0" />
-              Nutzer wirklich löschen?
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                <Trash2 className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
+                  Nutzer wirklich löschen?
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5 text-left">
+                  Sofortiger Entzug des Zugriffs
+                </p>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Möchtest du den Nutzer <strong className="text-slate-800">{userToDeleteEmail}</strong> wirklich löschen? Er verliert sofort den Zugriff auf die App.
+          <div className="p-6 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Möchtest du den Nutzer <strong className="text-slate-900">{userToDeleteEmail}</strong> wirklich löschen? Er verliert sofort den Zugriff auf die App.
             </p>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsDeleteUserModalOpen(false)}
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                onClick={confirmDeleteUser}
-                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                Löschen
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2 flex justify-end">
+            <Button
+              onClick={() => setIsDeleteUserModalOpen(false)}
+              variant="outline"
+              className="border-slate-200 text-slate-700 hover:bg-slate-50 font-medium rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              onClick={confirmDeleteUser}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
+            >
+              Löschen
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* DELETE INVITATION PROMPT */}
       <Dialog open={isDeleteInvitationModalOpen} onOpenChange={setIsDeleteInvitationModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Trash2 className="text-red-500 w-5 h-5 shrink-0" />
-              Einladung löschen?
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                <Trash2 className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
+                  Einladung löschen?
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5 text-left">
+                  Ausstehende Einladung widerrufen
+                </p>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Möchtest du die Einladung für <strong className="text-slate-800">{invitationToDeleteEmail}</strong> wirklich löschen?
+          <div className="p-6 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Möchtest du die Einladung für <strong className="text-slate-900">{invitationToDeleteEmail}</strong> wirklich löschen?
             </p>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsDeleteInvitationModalOpen(false)}
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                onClick={confirmDeleteInvitation}
-                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                Löschen
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2 flex justify-end">
+            <Button
+              onClick={() => setIsDeleteInvitationModalOpen(false)}
+              variant="outline"
+              className="border-slate-200 text-slate-700 hover:bg-slate-50 font-medium rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              onClick={confirmDeleteInvitation}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
+            >
+              Löschen
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

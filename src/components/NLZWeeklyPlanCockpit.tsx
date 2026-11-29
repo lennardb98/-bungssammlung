@@ -21,21 +21,14 @@ import {
   Lightbulb,
   CheckCircle2,
   BookOpen,
-  Dumbbell,
-  Video,
   FileText,
   Save,
   X,
   ExternalLink,
   ChevronDown,
-  Compass,
   Trophy,
-  Zap,
-  HelpCircle,
   Share2,
   Download,
-  Maximize2,
-  ZoomIn,
   Image as ImageIcon,
   Loader2,
   FileDown,
@@ -53,7 +46,6 @@ import { syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
@@ -353,6 +345,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   const [activeSketchFrameIdx, setActiveSketchFrameIdx] = useState(0);
   const [isStandardWeekModalOpen, setIsStandardWeekModalOpen] = useState(false);
 
+  // Inline notice & template validation state (replaces browser alert())
+  const [cockpitNotice, setCockpitNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [saveTemplateError, setSaveTemplateError] = useState<string | null>(null);
+
+  const showCockpitNotice = (type: "success" | "error", text: string) => {
+    setCockpitNotice({ type, text });
+    setTimeout(() => {
+      setCockpitNotice((prev) => (prev?.text === text ? null : prev));
+    }, 4500);
+  };
+
   // PDF Export state
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [exportProgressText, setExportProgressText] = useState("");
@@ -413,9 +416,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     const shareUrl = getDirectShareUrl(autoPrint);
     const w = window.open(shareUrl, "_blank", "noopener,noreferrer");
     if (!w) {
-      // If popup blocked, copy link and notify
+      // If popup blocked, copy link and notify inline
       navigator.clipboard?.writeText(shareUrl);
-      alert("Neues Tab wurde vom Browser blockiert. Der Direktlink zum Wochenplan wurde in deine Zwischenablage kopiert!");
+      showCockpitNotice("success", "Neues Tab wurde blockiert – der Direktlink wurde in die Zwischenablage kopiert.");
     } else {
       setIsPrintModalOpen(false);
     }
@@ -432,7 +435,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
   const handleStartPrint = async () => {
     if (selectedPrintModules.length === 0) {
-      alert("Bitte wähle mindestens ein Modul zum Drucken aus.");
+      showCockpitNotice("error", "Bitte wähle mindestens ein Modul zum Drucken aus.");
       return;
     }
 
@@ -457,7 +460,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
   const handleExportSelectedModulesPdf = async () => {
     if (selectedPrintModules.length === 0) {
-      alert("Bitte wähle mindestens ein Modul für den PDF-Export aus.");
+      showCockpitNotice("error", "Bitte wähle mindestens ein Modul für den PDF-Export aus.");
       return;
     }
     setIsPrintModalOpen(false);
@@ -874,9 +877,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     if (e) e.preventDefault();
     const trimmedName = saveTemplateName.trim();
     if (!trimmedName) {
-      alert("Bitte gib einen Namen für die Vorlage ein.");
+      setSaveTemplateError("Bitte gib einen Namen für die Vorlage ein.");
       return;
     }
+    setSaveTemplateError(null);
 
     const newTemplate: CustomWeeklyTemplate = {
       id: `tmpl-${Date.now()}`,
@@ -1437,7 +1441,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       });
     } catch (err: any) {
       console.error("PDF export failed:", err);
-      alert("Der PDF-Export konnte nicht abgeschlossen werden: " + (err?.message || "Unbekannter Fehler"));
+      showCockpitNotice("error", "Der PDF-Export konnte nicht abgeschlossen werden: " + (err?.message || "Unbekannter Fehler"));
     } finally {
       setIsExportingPdf(false);
       setExportProgressText("");
@@ -1448,27 +1452,27 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   };
 
   return (
-    <div id="nlz-cockpit-container" className="w-full max-w-full 2xl:max-w-[2200px] mx-auto bg-slate-900/5 min-h-full p-1.5 sm:p-3 md:p-5 lg:p-6 space-y-4 sm:space-y-5 text-left">
+    <div id="nlz-cockpit-container" className="w-full max-w-full 2xl:max-w-[2200px] mx-auto bg-slate-50/40 min-h-full p-1.5 sm:p-3 md:p-5 lg:p-6 space-y-4 sm:space-y-5 text-left">
       {/* ACTION & VIEW CONTROLS (Floating Header) */}
       {!isSharedView && (
-        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-300 shadow-sm print:hidden">
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs print:hidden">
           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
             {/* Week & KW Badge */}
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#0b2240] text-white flex flex-col items-center justify-center font-black shadow-md border border-[#163b6d] shrink-0 leading-tight">
-              <span className="text-[9px] uppercase tracking-wider text-emerald-400">KW</span>
-              <span className="text-xs sm:text-sm font-mono font-black">{calculatedIsoKw || week.calendarWeek || week.weekNumber}</span>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200/80 text-slate-900 flex flex-col items-center justify-center shrink-0 leading-tight">
+              <span className="text-[9px] font-semibold text-slate-500">KW</span>
+              <span className="text-xs sm:text-sm font-bold tabular-nums">{calculatedIsoKw || week.calendarWeek || week.weekNumber}</span>
             </div>
 
             {/* Week Switcher Controls (Prev / Next / Select) */}
             {allWeeks.length > 1 && onSelectWeek && (
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
+              <div className="flex items-center bg-slate-50 p-0.5 rounded-xl border border-slate-200/80 shrink-0">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   disabled={!prevWeek}
                   onClick={() => prevWeek && onSelectWeek(prevWeek.id)}
-                  className="h-8 w-8 p-0 text-slate-700 hover:text-slate-900 disabled:opacity-30 rounded-lg cursor-pointer"
+                  className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded-lg cursor-pointer"
                   title={prevWeek ? "Zurück zur vorherigen Kalenderwoche" : "Erste Woche"}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -1477,7 +1481,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 <select
                   value={week.id}
                   onChange={(e) => onSelectWeek(e.target.value)}
-                  className="bg-transparent text-xs font-black text-slate-900 px-1.5 py-1 focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-semibold text-slate-800 px-2 py-0.5 focus:outline-none cursor-pointer tabular-nums"
                 >
                   {allWeeks.map((w) => {
                     const kw = getEffectiveWeekKw(w, planStartDate);
@@ -1495,7 +1499,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   size="sm"
                   disabled={!nextWeek}
                   onClick={() => nextWeek && onSelectWeek(nextWeek.id)}
-                  className="h-8 w-8 p-0 text-slate-700 hover:text-slate-900 disabled:opacity-30 rounded-lg cursor-pointer"
+                  className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded-lg cursor-pointer"
                   title={nextWeek ? "Vor zur nächsten Kalenderwoche" : "Letzte Woche"}
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -1504,30 +1508,30 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             )}
 
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                   Trainingswochenplan Cockpit
                 </h2>
-                <Badge className="bg-emerald-100 text-emerald-900 border-emerald-300 font-extrabold text-[10px] px-2 py-0.5">
-                  KW {calculatedIsoKw || week.calendarWeek || week.weekNumber}
-                </Badge>
+                <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  · KW <strong className="font-semibold text-slate-800">{calculatedIsoKw || week.calendarWeek || week.weekNumber}</strong>
+                </span>
                 {isCurrentTodayWeek && (
-                  <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-extrabold text-[10px] px-2 py-0.5 flex items-center gap-1 shadow-2xs">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-ping" />
-                    Aktuelle KW (Heute)
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Aktuelle KW
+                  </span>
                 )}
                 {matchedPhase && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-blue-50 text-blue-900 border border-blue-200">
-                    {matchedPhase.name}
+                  <span className="text-xs text-slate-500 font-medium">
+                    · {matchedPhase.name}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-normal truncate mt-0.5">
                 <span>NLZ Emsland Vorlage</span>
                 {mondayDate && (
-                  <span className="text-slate-600 font-bold font-mono">
-                    • {formatShortDate(mondayDate)} – {formatShortDate(sundayDate)} (KW {calculatedIsoKw || week.calendarWeek || week.weekNumber})
+                  <span className="tabular-nums text-slate-600 font-medium">
+                    · {formatShortDate(mondayDate)} – {formatShortDate(sundayDate)}
                   </span>
                 )}
               </div>
@@ -1535,40 +1539,43 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
           </div>
 
           {/* View Switchers & Top Actions */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <div className="flex items-center bg-slate-100 p-0.5 sm:p-1 rounded-xl border border-slate-200">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
               <button
                 type="button"
                 onClick={() => setViewMode("document")}
-                className={`px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === "document"
-                    ? "bg-[#0b2240] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/70"
+                    : "text-slate-600 hover:text-slate-900 font-medium"
                 }`}
               >
-                📄 <span className="hidden xs:inline">Original </span>Dokument
+                <FileText className="w-3.5 h-3.5 text-slate-500" />
+                <span>Dokument</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("matrix")}
-                className={`px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === "matrix"
-                    ? "bg-[#0b2240] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/70"
+                    : "text-slate-600 hover:text-slate-900 font-medium"
                 }`}
               >
-                ⚡ Matrix
+                <Layers className="w-3.5 h-3.5 text-slate-500" />
+                <span>Matrix</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("tabs")}
-                className={`px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === "tabs"
-                    ? "bg-[#0b2240] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/70"
+                    : "text-slate-600 hover:text-slate-900 font-medium"
                 }`}
               >
-                ✏️ Editor
+                <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                <span>Editor</span>
               </button>
             </div>
 
@@ -1577,10 +1584,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               variant="outline"
               size="sm"
               onClick={handleLoadNLZTemplateDemo}
-              className="text-[11px] sm:text-xs font-extrabold border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 rounded-xl h-8 sm:h-8.5 px-2 sm:px-3 gap-1 cursor-pointer shadow-2xs"
+              className="text-xs font-semibold border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 rounded-xl h-8.5 px-3 gap-1.5 cursor-pointer whitespace-nowrap"
               title="Vollständige NLZ-Musterdaten einsetzen"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
               <span className="hidden lg:inline">NLZ Muster</span>
             </Button>
 
@@ -1592,17 +1599,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 size="sm"
                 disabled={isExportingPdf}
                 onClick={() => setIsPrintModalOpen(true)}
-                className="text-[11px] sm:text-xs font-bold text-slate-800 border-slate-300 hover:bg-slate-50 rounded-l-xl rounded-r-none h-8 sm:h-8.5 px-2.5 sm:px-3 gap-1.5 cursor-pointer shadow-2xs border-r-0"
+                className="text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 rounded-l-xl rounded-r-none h-8.5 px-3 gap-1.5 cursor-pointer border-r-0 whitespace-nowrap"
                 title="Drucken, Teilen & PDF-Export öffnen"
               >
                 {isExportingPdf ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                    <span className="truncate max-w-[120px] text-emerald-700 font-extrabold">{exportProgressText || "Generiere..."}</span>
+                    <span className="truncate max-w-[120px] text-emerald-700 font-semibold">{exportProgressText || "Generiere..."}</span>
                   </>
                 ) : (
                   <>
-                    <Printer className="w-3.5 h-3.5 text-blue-600" />
+                    <Printer className="w-3.5 h-3.5 text-slate-600" />
                     <span>Drucken / Teilen</span>
                   </>
                 )}
@@ -1613,7 +1620,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 size="sm"
                 disabled={isExportingPdf}
                 onClick={() => setShowExportMenu(!showExportMenu)}
-                className="text-[11px] sm:text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-50 rounded-r-xl rounded-l-none h-8 sm:h-8.5 px-1.5 cursor-pointer shadow-2xs"
+                className="text-xs font-semibold text-slate-600 border-slate-200 hover:bg-slate-50 rounded-r-xl rounded-l-none h-8.5 px-1.5 cursor-pointer"
                 title="Weitere Optionen für Druck, Teilen und Export öffnen"
               >
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform ${showExportMenu ? "rotate-180" : ""}`} />
@@ -1626,8 +1633,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setShowExportMenu(false)}
                   />
-                  <div className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-24px)] bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 text-left">
-                    <div className="px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1">
+                  <div className="absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-24px)] bg-white rounded-2xl border border-slate-200/90 shadow-lg p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 text-left">
+                    <div className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-500 border-b border-slate-100 mb-1">
                       Drucken, Teilen & Export
                     </div>
 
@@ -1637,15 +1644,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         setShowExportMenu(false);
                         setIsPrintModalOpen(true);
                       }}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-900 transition-colors text-left cursor-pointer mb-0.5"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors text-left cursor-pointer mb-0.5"
                     >
-                      <Printer className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                      <Printer className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-extrabold flex items-center gap-1.5">
-                          <span>Wochenplan drucken</span>
-                          <span className="text-[9px] bg-blue-100 text-blue-800 font-extrabold px-1.5 py-0.2 rounded">Modular</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-normal">Module (A–H) gezielt für Druck & Export auswählen</div>
+                        <div className="font-semibold text-slate-900">Wochenplan drucken</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Module (A–H) gezielt für Druck & Export wählen</div>
                       </div>
                     </button>
 
@@ -1654,14 +1658,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       onClick={() => {
                         setShowExportMenu(false);
                         handleCopyShareLink();
-                        alert("Teilen-Link für diesen Wochenplan wurde in die Zwischenablage kopiert!");
+                        showCockpitNotice("success", "Teilen-Link für diesen Wochenplan wurde in die Zwischenablage kopiert.");
                       }}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-bold text-slate-800 hover:bg-indigo-50 hover:text-indigo-900 transition-colors text-left cursor-pointer mb-0.5"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors text-left cursor-pointer mb-0.5"
                     >
-                      <Share2 className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                      <Share2 className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-extrabold">Teilen-Link kopieren</div>
-                        <div className="text-[10px] text-slate-500 font-normal">Direktlink für Trainer & Staff (ohne Datenbank)</div>
+                        <div className="font-semibold text-slate-900">Teilen-Link kopieren</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Direktlink für Trainer & Staff</div>
                       </div>
                     </button>
 
@@ -1671,12 +1675,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         setShowExportMenu(false);
                         handleOpenInNewTab(false);
                       }}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 transition-colors text-left cursor-pointer mb-0.5"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors text-left cursor-pointer mb-0.5"
                     >
                       <ExternalLink className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-extrabold">In neuem Tab öffnen</div>
-                        <div className="text-[10px] text-slate-500 font-normal">Plan im Vollbild-Fenster betrachten</div>
+                        <div className="font-semibold text-slate-900">In neuem Tab öffnen</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Plan im Vollbild-Fenster betrachten</div>
                       </div>
                     </button>
 
@@ -1688,12 +1692,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         setShowExportMenu(false);
                         handleExportPdf("full");
                       }}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-900 transition-colors text-left cursor-pointer"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-emerald-50/70 hover:text-emerald-900 transition-colors text-left cursor-pointer"
                     >
                       <FileDown className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-extrabold">Vollständiger Wochenplan (PDF)</div>
-                        <div className="text-[10px] text-slate-500 font-normal">Offizielles Dokument A-H als PDF (A4)</div>
+                        <div className="font-semibold text-slate-900">Vollständiger Wochenplan (PDF)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Offizielles Dokument A–H als PDF (A4)</div>
                       </div>
                     </button>
 
@@ -1703,12 +1707,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         setShowExportMenu(false);
                         handleExportPdf("matrix");
                       }}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors text-left cursor-pointer"
                     >
-                      <Layers className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                      <Layers className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-extrabold">Wochendramaturgie Matrix (PDF)</div>
-                        <div className="text-[10px] text-slate-500 font-normal">Trainingswoche im Querformat (A4)</div>
+                        <div className="font-semibold text-slate-900">Wochendramaturgie Matrix (PDF)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Trainingswoche im Querformat (A4)</div>
                       </div>
                     </button>
                   </div>
@@ -1721,16 +1725,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 type="button"
                 size="sm"
                 onClick={handleTriggerSave}
-                className={`font-black text-[11px] sm:text-xs rounded-xl h-8 sm:h-8.5 px-3 sm:px-4 gap-1.5 shadow-sm transition-all cursor-pointer ${
+                className={`font-semibold text-xs rounded-xl h-8.5 px-3.5 gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   isSavedFeedback
                     ? "bg-emerald-700 text-white"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20"
+                    : "bg-emerald-600 hover:bg-emerald-700 text-white"
                 }`}
               >
                 {isSavedFeedback ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-200 animate-bounce" />
-                    <span className="hidden xs:inline">Gespeichert!</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-100" />
+                    <span className="hidden xs:inline">Gespeichert</span>
                   </>
                 ) : (
                   <>
@@ -1747,7 +1751,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl h-8 w-8 sm:h-8.5 sm:w-8.5 p-0 cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl h-8.5 w-8.5 p-0 cursor-pointer"
+                aria-label="Schließen"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -1756,26 +1761,54 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         </header>
       )}
 
+      {/* INLINE NOTICE BANNER (Replaces browser alert()) */}
+      {cockpitNotice && !isSharedView && (
+        <div
+          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 print:hidden ${
+            cockpitNotice.type === "error"
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {cockpitNotice.type === "error" ? (
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            )}
+            <span>{cockpitNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCockpitNotice(null)}
+            className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+            aria-label="Hinweis schließen"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* TABS SUB-NAVIGATION IF IN TABS MODE */}
       {viewMode === "tabs" && (
-        <div className="flex items-center gap-1.5 bg-white p-2 rounded-2xl border border-slate-200 shadow-2xs print:hidden overflow-x-auto scrollbar-thin">
+        <div className="flex items-center gap-1.5 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-2xs print:hidden overflow-x-auto scrollbar-thin">
           {[
-            { id: "matchday", label: "A: Letzter Matchday", color: "border-blue-500 text-blue-700" },
-            { id: "goal", label: "B: Wochenziel & Prinzipien", color: "border-emerald-500 text-emerald-700" },
-            { id: "individual", label: "C: Individualisierung", color: "border-purple-500 text-purple-700" },
-            { id: "specialists", label: "D: Spezialtrainer", color: "border-amber-500 text-amber-700" },
-            { id: "dramaturgy", label: "E: Wochendramaturgie", color: "border-teal-500 text-teal-700" },
-            { id: "transfer", label: "F: Transfer nächster MD", color: "border-indigo-500 text-indigo-700" },
-            { id: "evaluation", label: "H: Evaluation", color: "border-slate-500 text-slate-700" },
+            { id: "matchday", label: "A · Letzter Matchday" },
+            { id: "goal", label: "B · Wochenziel & Prinzipien" },
+            { id: "individual", label: "C · Individualisierung" },
+            { id: "specialists", label: "D · Spezialtrainer" },
+            { id: "dramaturgy", label: "E · Wochendramaturgie" },
+            { id: "transfer", label: "F · Transfer nächster MD" },
+            { id: "evaluation", label: "H · Evaluation" },
           ].map(tab => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap border shrink-0 ${
+              className={`px-3 py-1.5 rounded-xl text-xs transition-colors cursor-pointer whitespace-nowrap border shrink-0 ${
                 activeTab === tab.id
-                  ? "bg-[#0b2240] text-white border-[#0b2240] shadow-2xs"
-                  : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                  ? "bg-emerald-50 text-emerald-900 border-emerald-300 font-semibold"
+                  : "bg-slate-50/70 text-slate-600 border-slate-200/70 hover:bg-slate-100/80 hover:text-slate-900 font-medium"
               }`}
             >
               {tab.label}
@@ -1787,14 +1820,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       {/* ========================================================================= */}
       {/* OFFICIAL NLZ EMSLAND PRINTABLE DOCUMENT CANVAS */}
       {/* ========================================================================= */}
-      <main id="nlz-printable-canvas" className="bg-white rounded-xl sm:rounded-2xl border sm:border-2 border-slate-300 sm:border-slate-400 p-2.5 sm:p-4 md:p-6 lg:p-7 shadow-lg space-y-4 sm:space-y-6 text-slate-900 print:p-0 print:border-none print:shadow-none print:m-0">
+      <main id="nlz-printable-canvas" className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-5 md:p-7 shadow-2xs space-y-5 sm:space-y-6 text-slate-900 print:p-0 print:border-none print:shadow-none print:m-0">
         
-        {/* DOCUMENT HEADER BANNER (#0b2240 Deep Navy) */}
-        <section aria-label="Kopfbereich" className={`bg-[#0b2240] text-white rounded-xl p-3 sm:p-4 md:p-5 border border-[#163b6d] shadow-sm relative overflow-hidden ${!selectedPrintModules.includes("header") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
-            <div className="flex items-start sm:items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-emerald-400 font-black shadow-inner shrink-0 mt-0.5 sm:mt-0">
-                <Shield className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-300" />
+        {/* DOCUMENT HEADER BANNER (Bright Editorial Header) */}
+        <section aria-label="Kopfbereich" className={`bg-slate-50/70 text-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 relative overflow-hidden ${!selectedPrintModules.includes("header") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0 mt-0.5 sm:mt-0">
+                <Shield className="w-6 h-6 text-emerald-600" />
               </div>
               <div className="space-y-0.5 min-w-0 flex-1">
                 <input
@@ -1802,30 +1835,30 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   value={week.clubName || "NLZ EMSLAND / SV MEPPEN"}
                   onChange={(e) => onUpdateWeek(week.id, { clubName: e.target.value })}
                   placeholder="NLZ EMSLAND / SV MEPPEN"
-                  className="text-[10px] sm:text-xs font-black tracking-widest text-emerald-300 uppercase bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-emerald-400 rounded w-full"
+                  className="text-xs font-semibold tracking-wide text-emerald-700 bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-emerald-400 rounded w-full"
                 />
-                <h1 className="text-base sm:text-xl md:text-2xl font-black tracking-wider uppercase text-white font-mono leading-tight">
-                  TRAININGSWOCHENPLAN
+                <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-slate-900 leading-tight">
+                  Trainingswochenplan
                 </h1>
                 <input
                   type="text"
                   value={week.motto || "WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER."}
                   onChange={(e) => onUpdateWeek(week.id, { motto: e.target.value })}
                   placeholder="WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER."
-                  className="text-[10px] sm:text-[11px] font-bold text-slate-300 italic bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-emerald-400 rounded w-full"
+                  className="text-xs font-medium text-slate-500 bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-emerald-400 rounded w-full"
                 />
               </div>
             </div>
 
-            {/* Quick Meta Badge on Banner */}
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 text-xs">
-              <div className="bg-white/10 backdrop-blur-xs border border-white/20 p-1.5 sm:px-3 sm:py-1.5 rounded-lg text-center">
-                <span className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase block">Team</span>
-                <span className="text-xs sm:text-sm font-black text-white">{planTeam || "U17"}</span>
+            {/* Quick Meta Summary on Header */}
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 text-xs shrink-0">
+              <div className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-left sm:text-right">
+                <span className="text-[10px] text-slate-500 font-medium block">Team</span>
+                <span className="text-xs sm:text-sm font-bold text-slate-900">{planTeam || "U17"}</span>
               </div>
-              <div className="bg-white/10 backdrop-blur-xs border border-white/20 p-1.5 sm:px-3 sm:py-1.5 rounded-lg text-center">
-                <span className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase block">Woche</span>
-                <span className="text-xs sm:text-sm font-black text-emerald-300">KW {week.calendarWeek || week.weekNumber}</span>
+              <div className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-left sm:text-right">
+                <span className="text-[10px] text-slate-500 font-medium block">Woche</span>
+                <span className="text-xs sm:text-sm font-bold text-emerald-700 tabular-nums">KW {week.calendarWeek || week.weekNumber}</span>
               </div>
             </div>
           </div>
@@ -1834,37 +1867,37 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {/* METADATA GRID SECTION (Responsive: Desktop Table + Mobile Cards) */}
         <section aria-label="Metadaten" className={`w-full ${!selectedPrintModules.includes("meta") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
           {/* Desktop Table View (>= md and Print) */}
-          <div className="hidden md:block print:block overflow-x-auto">
-            <table className="w-full text-xs border-collapse border-2 border-[#0b2240]">
+          <div className="hidden md:block print:block overflow-x-auto rounded-xl border border-slate-200/80 print:border-slate-400">
+            <table className="w-full text-xs border-collapse">
               <tbody>
-                <tr className="divide-x-2 divide-[#0b2240] border-b-2 border-[#0b2240]">
-                  <td className="w-1/4 p-2 bg-slate-100 font-black text-slate-700 uppercase tracking-wider text-[11px]">
-                    MANNSCHAFT
+                <tr className="divide-x divide-slate-200/80 border-b border-slate-200/80">
+                  <td className="w-1/4 p-2.5 bg-slate-50/90 font-semibold text-slate-600 text-xs">
+                    Mannschaft
                   </td>
-                  <td className="w-1/4 p-2 bg-white font-extrabold text-slate-900">
+                  <td className="w-1/4 p-2.5 bg-white font-semibold text-slate-900">
                     {planTeam || "U17"}
                   </td>
-                  <td className="w-1/4 p-2 bg-slate-100 font-black text-slate-700 uppercase tracking-wider text-[11px]">
-                    KALENDERWOCHE
+                  <td className="w-1/4 p-2.5 bg-slate-50/90 font-semibold text-slate-600 text-xs">
+                    Kalenderwoche
                   </td>
-                  <td className="w-1/4 p-2 bg-white font-extrabold text-slate-900">
-                    <div className="flex items-center gap-1">
-                      <span>KW</span>
+                  <td className="w-1/4 p-2.5 bg-white font-semibold text-slate-900">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-slate-600">KW</span>
                       <input
                         type="text"
                         value={week.calendarWeek || calculatedIsoKw || week.weekNumber || ""}
                         onChange={(e) => onUpdateWeek(week.id, { calendarWeek: e.target.value })}
                         placeholder={`${calculatedIsoKw || week.weekNumber}`}
-                        className="w-14 bg-slate-50 border border-slate-300 rounded px-2 py-0.5 text-xs font-black text-slate-900"
+                        className="w-14 bg-slate-50/70 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-emerald-500"
                       />
                     </div>
                   </td>
                 </tr>
-                <tr className="divide-x-2 divide-[#0b2240]">
-                  <td className="p-2 bg-slate-100 font-black text-slate-700 uppercase tracking-wider text-[11px]">
-                    ZURÜCKLIEGENDER MATCHDAY
+                <tr className="divide-x divide-slate-200/80">
+                  <td className="p-2.5 bg-slate-50/90 font-semibold text-slate-600 text-xs">
+                    Zurückliegender Matchday
                   </td>
-                  <td className="p-2 bg-white font-bold text-slate-800">
+                  <td className="p-2.5 bg-white font-medium text-slate-800">
                     <input
                       type="text"
                       value={currentReview.lastMatch || ""}
@@ -1872,13 +1905,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         matchdayReview: { ...currentReview, lastMatch: e.target.value }
                       })}
                       placeholder="z.B. SV Meppen - HSV 1:2"
-                      className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-0.5 text-xs font-bold text-slate-900"
+                      className="w-full bg-slate-50/70 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
                     />
                   </td>
-                  <td className="p-2 bg-slate-100 font-black text-slate-700 uppercase tracking-wider text-[11px]">
-                    KOMMENDER MATCHDAY
+                  <td className="p-2.5 bg-slate-50/90 font-semibold text-slate-600 text-xs">
+                    Kommender Matchday
                   </td>
-                  <td className="p-2 bg-white font-bold text-slate-800">
+                  <td className="p-2.5 bg-white font-medium text-slate-800">
                     <input
                       type="text"
                       value={currentTransfer.nextMatch || ""}
@@ -1886,7 +1919,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         nextMatchdayTransfer: { ...currentTransfer, nextMatch: e.target.value }
                       })}
                       placeholder="z.B. NLZ Emsland - VfB Oldenburg"
-                      className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-0.5 text-xs font-bold text-slate-900"
+                      className="w-full bg-slate-50/70 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
                     />
                   </td>
                 </tr>
@@ -1895,26 +1928,26 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
           </div>
 
           {/* Mobile Card Grid (< md) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 md:hidden print:hidden border border-[#0b2240] rounded-xl p-2.5 bg-slate-50">
-            <div className="bg-white p-2 rounded-lg border border-slate-200 space-y-1">
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">Mannschaft & KW</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 md:hidden print:hidden border border-slate-200/80 rounded-xl p-2.5 bg-slate-50/70">
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 block">Mannschaft & KW</span>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900">{planTeam || "U17"}</span>
+                <span className="text-xs font-semibold text-slate-900">{planTeam || "U17"}</span>
                 <div className="flex items-center gap-1">
-                  <span className="text-xs font-bold text-slate-600">KW</span>
+                  <span className="text-xs font-medium text-slate-600">KW</span>
                   <input
                     type="text"
                     value={week.calendarWeek || calculatedIsoKw || week.weekNumber || ""}
                     onChange={(e) => onUpdateWeek(week.id, { calendarWeek: e.target.value })}
                     placeholder={`${calculatedIsoKw || week.weekNumber}`}
-                    className="w-12 bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-black text-slate-900 text-center"
+                    className="w-12 bg-slate-50 border border-slate-200 rounded-md px-1.5 py-0.5 text-xs font-semibold text-slate-900 text-center tabular-nums"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-2 rounded-lg border border-slate-200 space-y-1">
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">Letzter Matchday</span>
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 block">Letzter Matchday</span>
               <input
                 type="text"
                 value={currentReview.lastMatch || ""}
@@ -1922,12 +1955,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   matchdayReview: { ...currentReview, lastMatch: e.target.value }
                 })}
                 placeholder="z.B. SV Meppen - HSV 1:2"
-                className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-slate-900"
+                className="w-full bg-slate-50/70 border border-slate-200 rounded-md px-2 py-1 text-xs font-medium text-slate-900"
               />
             </div>
 
-            <div className="bg-white p-2 rounded-lg border border-slate-200 space-y-1">
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">Kommender Matchday</span>
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 block">Kommender Matchday</span>
               <input
                 type="text"
                 value={currentTransfer.nextMatch || ""}
@@ -1935,7 +1968,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   nextMatchdayTransfer: { ...currentTransfer, nextMatch: e.target.value }
                 })}
                 placeholder="z.B. NLZ Emsland - VfB Oldenburg"
-                className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-slate-900"
+                className="w-full bg-slate-50/70 border border-slate-200 rounded-md px-2 py-1 text-xs font-medium text-slate-900"
               />
             </div>
           </div>
@@ -1945,32 +1978,32 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {/* ROW 1: BOX A (MATCHDAY REVIEW) & BOX B (WOCHENZIEL) - UNTEREINANDER */}
         {/* ========================================================================= */}
         {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "matchday" || activeTab === "goal") && (
-          <div className={`grid grid-cols-1 gap-6 ${(!selectedPrintModules.includes("moduleA") && !selectedPrintModules.includes("moduleB")) ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+          <div className={`grid grid-cols-1 gap-5 ${(!selectedPrintModules.includes("moduleA") && !selectedPrintModules.includes("moduleB")) ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
             
             {/* BOX A: ERKENNTNISSE AUS DEM ZURÜCKLIEGENDEN MATCHDAY */}
             {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "matchday") && (
-              <section className={`border-2 border-[#0b2240] rounded-xl overflow-hidden flex flex-col bg-white shadow-2xs ${!selectedPrintModules.includes("moduleA") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+              <section className={`border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleA") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
                 {/* Header Bar */}
-                <div className="bg-[#0b2240] text-white p-2.5 px-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">A</span>
-                    <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                      ERKENNTNISSE AUS DEM ZURÜCKLIEGENDEN MATCHDAY
+                <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">A</span>
+                    <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                      Erkenntnisse aus dem zurückliegenden Matchday
                     </h3>
                   </div>
                 </div>
 
-                <div className="p-3.5 sm:p-5 space-y-5 flex-1">
+                <div className="p-4 sm:p-5 space-y-5 flex-1">
                   {/* A1 MANNSCHAFT */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs font-black text-[#0b2240] uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
-                      <Users className="w-4 h-4 text-blue-700" />
-                      A.1 MANNSCHAFT
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                      <Users className="w-4 h-4 text-slate-500" />
+                      A.1 Mannschaft
                     </h4>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200 space-y-1.5 flex flex-col justify-between">
-                        <span className="text-[11px] font-black text-emerald-800 uppercase flex items-center gap-1.5">
+                      <div className="bg-slate-50/60 p-3 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                        <span className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           Was hat sich bestätigt?
                         </span>
@@ -1980,12 +2013,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             matchdayReview: { ...currentReview, teamConfirmed: e.target.value }
                           })}
                           placeholder="z.B. Hohe Laufbereitschaft, gute Restabsicherung bei eigenem Ballbesitz..."
-                          className="text-xs sm:text-[13px] bg-white min-h-[115px] rounded-lg border-slate-300 p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-500 resize-y"
+                          className="text-xs sm:text-[13px] bg-white min-h-[115px] rounded-lg border-slate-200 p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-y"
                         />
                       </div>
 
-                      <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200 space-y-1.5 flex flex-col justify-between">
-                        <span className="text-[11px] font-black text-amber-800 uppercase flex items-center gap-1.5">
+                      <div className="bg-slate-50/60 p-3 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                        <span className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                           Entwicklungsbedarf?
                         </span>
@@ -1995,13 +2028,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             matchdayReview: { ...currentReview, teamNeedsImprovement: e.target.value }
                           })}
                           placeholder="z.B. Zu spätes Anlaufen bei gegn. Rückpass, Schnittstellenpässe im Zentrum..."
-                          className="text-xs sm:text-[13px] bg-white min-h-[115px] rounded-lg border-slate-300 p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-500 resize-y"
+                          className="text-xs sm:text-[13px] bg-white min-h-[115px] rounded-lg border-slate-200 p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-y"
                         />
                       </div>
 
-                      <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200 space-y-1.5 flex flex-col justify-between">
-                        <span className="text-[11px] font-black text-blue-800 uppercase flex items-center gap-1.5">
-                          <ArrowRight className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <div className="bg-slate-50/60 p-3 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                        <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                          <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           Was greifen wir auf?
                         </span>
                         <Textarea
@@ -2010,18 +2043,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             matchdayReview: { ...currentReview, teamActions: e.target.value }
                           })}
                           placeholder="z.B. Klare Pressingauslöser trainieren, Vororientierung der Sechser schulen..."
-                          className="text-xs sm:text-[13px] bg-white min-h-[115px] rounded-lg border-slate-300 p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-500 resize-y"
+                          className="text-xs sm:text-[13px] bg-white min-h-[115px] rounded-lg border-slate-200 p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-y"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* A2 INDIVIDUELLE ERKENNTNISSE */}
-                  <div className="space-y-2.5 pt-3 border-t border-slate-200">
+                  <div className="space-y-3 pt-3 border-t border-slate-100">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black text-[#0b2240] uppercase tracking-wider flex items-center gap-1.5">
-                        <Eye className="w-4 h-4 text-blue-700" />
-                        A.2 INDIVIDUELLE ERKENNTNISSE (Auswahl)
+                      <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                        <Eye className="w-4 h-4 text-slate-500" />
+                        A.2 Individuelle Erkenntnisse (Auswahl)
                       </h4>
                       <Button
                         type="button"
@@ -2040,27 +2073,27 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             matchdayReview: { ...currentReview, individualInsights: updated }
                           });
                         }}
-                        className="text-[10px] font-extrabold h-6 px-2.5 rounded-lg border-[#0b2240] text-[#0b2240] hover:bg-slate-100 gap-1 cursor-pointer print:hidden shadow-2xs"
+                        className="text-xs font-semibold h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 bg-white hover:bg-slate-50 gap-1 cursor-pointer print:hidden"
                       >
-                        <Plus className="w-3 h-3" /> Zeile +
+                        <Plus className="w-3 h-3" /> Zeile
                       </Button>
                     </div>
 
-                    <div className="overflow-x-auto border border-slate-300 rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
                       <table className="w-full text-xs text-left border-collapse">
                         <thead>
-                          <tr className="bg-slate-100 border-b border-slate-300 text-slate-800 font-black text-[10px] uppercase">
-                            <th className="p-2 w-[22%] border-r border-slate-300">Spieler/Gruppe</th>
-                            <th className="p-2 w-[30%] border-r border-slate-300">Beobachtung aus MD</th>
-                            <th className="p-2 w-[25%] border-r border-slate-300">Entwicklungsbedarf</th>
-                            <th className="p-2 w-[23%]">Konsequenz</th>
-                            <th className="p-2 w-7 text-center print:hidden"></th>
+                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[11px]">
+                            <th className="p-2.5 w-[22%] border-r border-slate-200/80">Spieler / Gruppe</th>
+                            <th className="p-2.5 w-[30%] border-r border-slate-200/80">Beobachtung aus MD</th>
+                            <th className="p-2.5 w-[25%] border-r border-slate-200/80">Entwicklungsbedarf</th>
+                            <th className="p-2.5 w-[23%]">Konsequenz</th>
+                            <th className="p-2.5 w-8 text-center print:hidden"></th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-200">
+                        <tbody className="divide-y divide-slate-200/80">
                           {(currentReview.individualInsights || []).map((ins, idx) => (
-                            <tr key={ins.id || idx} className="hover:bg-slate-50/80">
-                              <td className="p-1.5 border-r border-slate-200 align-top">
+                            <tr key={ins.id || idx} className="hover:bg-slate-50/50">
+                              <td className="p-1.5 border-r border-slate-200/80 align-top">
                                 <input
                                   type="text"
                                   value={ins.playerOrGroup}
@@ -2070,10 +2103,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onUpdateWeek(week.id, { matchdayReview: { ...currentReview, individualInsights: copy } });
                                   }}
                                   placeholder="z.B. Flügel (7/11)"
-                                  className="w-full bg-transparent px-2 py-1 text-xs font-black text-slate-900 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md"
+                                  className="w-full bg-transparent px-2 py-1 text-xs font-semibold text-slate-900 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg focus:outline-none"
                                 />
                               </td>
-                              <td className="p-1.5 border-r border-slate-200 align-top">
+                              <td className="p-1.5 border-r border-slate-200/80 align-top">
                                 <textarea
                                   rows={2}
                                   value={ins.observation}
@@ -2083,10 +2116,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onUpdateWeek(week.id, { matchdayReview: { ...currentReview, individualInsights: copy } });
                                   }}
                                   placeholder="Detaillierte Beobachtung..."
-                                  className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md min-h-[50px] resize-y leading-relaxed"
+                                  className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg min-h-[50px] resize-y leading-relaxed focus:outline-none"
                                 />
                               </td>
-                              <td className="p-1.5 border-r border-slate-200 align-top">
+                              <td className="p-1.5 border-r border-slate-200/80 align-top">
                                 <textarea
                                   rows={2}
                                   value={ins.need}
@@ -2096,7 +2129,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onUpdateWeek(week.id, { matchdayReview: { ...currentReview, individualInsights: copy } });
                                   }}
                                   placeholder="Entwicklungsbedarf..."
-                                  className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md min-h-[50px] resize-y leading-relaxed"
+                                  className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg min-h-[50px] resize-y leading-relaxed focus:outline-none"
                                 />
                               </td>
                               <td className="p-1.5 align-top">
@@ -2109,7 +2142,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onUpdateWeek(week.id, { matchdayReview: { ...currentReview, individualInsights: copy } });
                                   }}
                                   placeholder="Konsequenz / Maßnahme..."
-                                  className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md min-h-[50px] resize-y leading-relaxed"
+                                  className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg min-h-[50px] resize-y leading-relaxed focus:outline-none"
                                 />
                               </td>
                               <td className="p-1.5 text-center align-top print:hidden">
@@ -2119,7 +2152,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     const copy = (currentReview.individualInsights || []).filter((_, i) => i !== idx);
                                     onUpdateWeek(week.id, { matchdayReview: { ...currentReview, individualInsights: copy } });
                                   }}
-                                  className="text-slate-400 hover:text-red-600 p-1 cursor-pointer"
+                                  className="text-slate-400 hover:text-rose-600 p-1 rounded-md cursor-pointer transition-colors"
                                   title="Zeile entfernen"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2129,7 +2162,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           ))}
                           {(!currentReview.individualInsights || currentReview.individualInsights.length === 0) && (
                             <tr>
-                              <td colSpan={5} className="p-3 text-center text-[11px] text-slate-400 italic">
+                              <td colSpan={5} className="p-4 text-center text-xs text-slate-400">
                                 Keine individuellen Beobachtungen erfasst.
                               </td>
                             </tr>
@@ -2144,27 +2177,27 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
             {/* BOX B: WOCHENZIEL - WAS SOLLEN UNSERE SPIELER BESSER KÖNNEN? */}
             {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "goal") && (
-              <section className={`border-2 border-[#0b2240] rounded-xl overflow-hidden flex flex-col bg-white shadow-2xs ${!selectedPrintModules.includes("moduleB") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+              <section className={`border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleB") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
                 {/* Header Bar */}
-                <div className="bg-[#0b2240] text-white p-2.5 px-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">B</span>
-                    <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                      WOCHENZIEL – WAS SOLLEN UNSERE SPIELER BESSER KÖNNEN?
+                <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">B</span>
+                    <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                      Wochenziel – Was sollen unsere Spieler besser können?
                     </h3>
                   </div>
                 </div>
 
-                <div className="p-3.5 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
+                <div className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
                   {/* B1 WOCHENZIEL BESCHREIBUNG */}
-                  <div className="space-y-2.5 bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 flex-wrap">
-                      <label className="text-xs font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                        <Target className="w-4 h-4 text-emerald-700" />
-                        WOCHENZIEL (beobachtbares Verhalten auf dem Platz)
+                  <div className="space-y-2.5 bg-emerald-50/40 p-3.5 sm:p-4 rounded-xl border border-emerald-200/80">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 flex-wrap">
+                      <label className="text-xs font-semibold text-emerald-900 flex items-center gap-1.5">
+                        <Target className="w-4 h-4 text-emerald-600" />
+                        Wochenziel (beobachtbares Verhalten auf dem Platz)
                       </label>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] text-emerald-800 font-semibold bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[11px] text-emerald-800 font-medium">
                           Schablone: [Handlung] + [Verhalten] + [Spielsituation]
                         </span>
                         {isSuperuser && (
@@ -2174,12 +2207,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               setGoalAssistantType("weekly");
                               setIsGoalAssistantOpen(true);
                             }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold text-amber-950 bg-linear-to-r from-amber-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 border border-amber-300 rounded-md shadow-2xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 rounded-lg cursor-pointer transition-colors"
                             title="KI-Formulierungshilfe nach NLZ-Schablone (Superuser)"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-                            <span>KI-Formulierungshilfe</span>
-                            <span className="text-[9px] bg-amber-400/30 text-amber-900 px-1 rounded font-black">Superuser</span>
+                            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                            <span>Formulierungshilfe</span>
                           </button>
                         )}
                       </div>
@@ -2196,23 +2228,22 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         });
                       }}
                       placeholder="z. B. Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät."
-                      className="text-xs sm:text-[13px] font-semibold bg-white rounded-lg border-emerald-300 p-3 min-h-[110px] leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500 resize-y shadow-2xs"
+                      className="text-xs sm:text-[13px] font-medium bg-white rounded-lg border-emerald-200/90 p-3 min-h-[110px] leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-y"
                     />
 
                     {/* Formulierungsschablone & Beispielsatz aus Leitfaden */}
-                    <div className="bg-white/90 p-2.5 rounded-lg border border-emerald-200/90 text-slate-700 text-[11px] leading-relaxed shadow-2xs space-y-1">
-                      <div className="font-semibold text-emerald-900 flex items-center gap-1">
-                        <span>💡</span>
+                    <div className="bg-white/90 p-2.5 sm:p-3 rounded-lg border border-emerald-200/70 text-slate-700 text-[11px] leading-relaxed space-y-1">
+                      <div className="font-semibold text-emerald-900 flex items-center gap-1.5 flex-wrap">
+                        <Lightbulb className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span>Formulierungsschablone:</span>
-                        <span className="font-normal text-slate-800">
-                          „Die Spieler <strong className="text-blue-700">[zeigen konkrete Handlung]</strong>, indem sie <strong className="text-emerald-700">[beobachtbares Verhalten]</strong> in <strong className="text-amber-700">[konkreter Spielsituation]</strong> umsetzen.“
+                        <span className="font-normal text-slate-700">
+                          „Die Spieler <strong className="font-semibold text-slate-900">[zeigen konkrete Handlung]</strong>, indem sie <strong className="font-semibold text-emerald-800">[beobachtbares Verhalten]</strong> in <strong className="font-semibold text-slate-900">[konkreter Spielsituation]</strong> umsetzen.“
                         </span>
                       </div>
-                      <div className="text-[10.5px] text-slate-600 flex flex-wrap gap-x-2 pt-0.5 border-t border-slate-100">
-                        <span className="font-semibold text-slate-700">Beispiele:</span>
-                        <span>• <em>Spielaufbau:</em> „... schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät.“</span>
-                        <span>• <em>Gegenpressing:</em> „... erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren.“</span>
-                        <span>• <em>Tiefe:</em> „... bespielen die Tiefe, indem sie hinter die letzte Linie starten, wenn der Ballführende offen nach vorne spielen kann.“</span>
+                      <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-3 gap-y-0.5 pt-1 border-t border-slate-100">
+                        <span className="font-medium text-slate-600">Beispiele:</span>
+                        <span>· <em>Spielaufbau:</em> „... schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät.“</span>
+                        <span>· <em>Gegenpressing:</em> „... erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren.“</span>
                       </div>
                     </div>
                   </div>
@@ -2221,14 +2252,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                     
                     {/* Left: Verankerung Konzeption */}
-                    <div className="space-y-2.5 border border-slate-300 rounded-xl p-3 bg-slate-50/70">
-                      <h4 className="text-[11px] font-black text-[#0b2240] uppercase tracking-wider border-b border-slate-200 pb-1.5">
-                        VERANKERUNG IN UNSERER SPIEL- UND AUSBILDUNGSKONZEPTION
+                    <div className="space-y-2.5 border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50">
+                      <h4 className="text-xs font-semibold text-slate-800 border-b border-slate-200/70 pb-1.5">
+                        Verankerung in der Spiel- und Ausbildungskonzeption
                       </h4>
                       
-                      <div className="space-y-2 text-xs">
+                      <div className="space-y-2.5 text-xs">
                         <div>
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase mb-1">🔄 Spielphase & Unterphasen</span>
+                          <span className="text-[11px] font-medium text-slate-600 block mb-1">Spielphase & Unterphasen</span>
                           <GamePhaseSelect
                             variant="compact"
                             value={currentGoalDetails.gamePhase || week.gamePhase || ""}
@@ -2243,7 +2274,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         </div>
 
                         <div>
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase mb-0.5">Unterphase / Thema</span>
+                          <span className="text-[11px] font-medium text-slate-600 block mb-1">Unterphase / Thema</span>
                           <input
                             type="text"
                             value={currentGoalDetails.subPhase || ""}
@@ -2254,12 +2285,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               });
                             }}
                             placeholder="z.B. Hohes Pressing / Vororientierung"
-                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-500"
+                            className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
                           />
                         </div>
 
                         <div>
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase mb-0.5">Prinzipien (Auswahl)</span>
+                          <span className="text-[11px] font-medium text-slate-600 block mb-1">Prinzipien (Auswahl)</span>
                           <PrincipleSelect
                             value={week.principle || (currentGoalDetails.principles && currentGoalDetails.principles.join(", ")) || ""}
                             onChange={(val) => {
@@ -2280,9 +2311,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     </div>
 
                     {/* Right: Warum dieses Wochenziel? */}
-                    <div className="space-y-2.5 border border-slate-300 rounded-xl p-3 bg-slate-50/70 flex flex-col justify-between">
-                      <h4 className="text-[11px] font-black text-[#0b2240] uppercase tracking-wider border-b border-slate-200 pb-1.5">
-                        WARUM DIESES WOCHENZIEL? (Mehrfachauswahl)
+                    <div className="space-y-2.5 border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50 flex flex-col justify-between">
+                      <h4 className="text-xs font-semibold text-slate-800 border-b border-slate-200/70 pb-1.5">
+                        Warum dieses Wochenziel? (Mehrfachauswahl)
                       </h4>
 
                       <div className="space-y-2">
@@ -2291,7 +2322,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           return (
                             <label
                               key={reason}
-                              className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer select-none hover:text-slate-950"
+                              className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none hover:text-slate-950"
                             >
                               <input
                                 type="checkbox"
@@ -2307,9 +2338,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     weeklyGoalDetails: { ...currentGoalDetails, reasons: updated }
                                   });
                                 }}
-                                className="w-4 h-4 rounded border-slate-400 text-[#0b2240] focus:ring-[#0b2240]"
+                                className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                               />
-                              <span className="text-[11.5px] leading-tight">{reason}</span>
+                              <span className="text-xs leading-tight">{reason}</span>
                             </label>
                           );
                         })}
@@ -2328,16 +2359,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {/* ROW 2: BOX C (INDIVIDUALISIERUNG) & BOX D (SPEZIALTRAINER) - UNTEREINANDER */}
         {/* ========================================================================= */}
         {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "individual" || activeTab === "specialists") && (
-          <div className={`grid grid-cols-1 gap-6 ${(!selectedPrintModules.includes("moduleC") && !selectedPrintModules.includes("moduleD")) ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+          <div className={`grid grid-cols-1 gap-5 ${(!selectedPrintModules.includes("moduleC") && !selectedPrintModules.includes("moduleD")) ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
             
             {/* BOX C: INDIVIDUALISIERUNG */}
             {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "individual") && (
-              <section className={`border-2 border-[#0b2240] rounded-xl overflow-hidden flex flex-col bg-white shadow-2xs ${!selectedPrintModules.includes("moduleC") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
-                <div className="bg-[#0b2240] text-white p-2.5 px-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">C</span>
-                    <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                      INDIVIDUALISIERUNG – WEN FÖRDERN WIR WIE?
+              <section className={`border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleC") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+                <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">C</span>
+                    <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                      Individualisierung – Wen fördern wir wie?
                     </h3>
                   </div>
                   <Button
@@ -2356,29 +2387,29 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       const updated = [...currentIndividuals, newInd];
                       onUpdateWeek(week.id, { individualDevelopment: updated });
                     }}
-                    className="text-[10px] font-extrabold h-6 px-2.5 rounded-lg border-white/50 text-white bg-white/10 hover:bg-white/20 gap-1 cursor-pointer print:hidden shadow-2xs"
+                    className="text-xs font-semibold h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 bg-white hover:bg-slate-50 gap-1 cursor-pointer print:hidden"
                   >
-                    <Plus className="w-3 h-3" /> Spieler +
+                    <Plus className="w-3 h-3" /> Spieler
                   </Button>
                 </div>
 
-                <div className="p-3.5 sm:p-4.5 flex-1">
-                  <div className="overflow-x-auto border border-slate-300 rounded-xl">
+                <div className="p-4 sm:p-5 flex-1">
+                  <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
                     <table className="w-full text-xs text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-100 border-b border-slate-300 text-slate-800 font-black text-[10px] uppercase">
-                          <th className="p-2 w-[20%] border-r border-slate-300">Spieler / Gruppe</th>
-                          <th className="p-2 w-[28%] border-r border-slate-300">Entwicklungsziel</th>
-                          <th className="p-2 w-[28%] border-r border-slate-300">Maßnahme</th>
-                          <th className="p-2 w-[12%] border-r border-slate-300">Verantw.</th>
-                          <th className="p-2 w-[12%]">Wann?</th>
-                          <th className="p-2 w-7 text-center print:hidden"></th>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[11px]">
+                          <th className="p-2.5 w-[20%] border-r border-slate-200/80">Spieler / Gruppe</th>
+                          <th className="p-2.5 w-[28%] border-r border-slate-200/80">Entwicklungsziel</th>
+                          <th className="p-2.5 w-[28%] border-r border-slate-200/80">Maßnahme</th>
+                          <th className="p-2.5 w-[12%] border-r border-slate-200/80">Verantw.</th>
+                          <th className="p-2.5 w-[12%]">Wann?</th>
+                          <th className="p-2.5 w-8 text-center print:hidden"></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-slate-200/80">
                         {currentIndividuals.map((item, idx) => (
-                          <tr key={item.id || idx} className="hover:bg-slate-50/80">
-                            <td className="p-1.5 border-r border-slate-200 align-top">
+                          <tr key={item.id || idx} className="hover:bg-slate-50/50">
+                            <td className="p-1.5 border-r border-slate-200/80 align-top">
                               <input
                                 type="text"
                                 value={item.playerOrGroup}
@@ -2388,10 +2419,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
                                 placeholder="z.B. Spieler (8)"
-                                className="w-full bg-transparent px-2 py-1 text-xs font-black text-slate-900 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md"
+                                className="w-full bg-transparent px-2 py-1 text-xs font-semibold text-slate-900 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg focus:outline-none"
                               />
                             </td>
-                            <td className="p-1.5 border-r border-slate-200 align-top">
+                            <td className="p-1.5 border-r border-slate-200/80 align-top">
                               <textarea
                                 rows={2}
                                 value={item.target}
@@ -2401,10 +2432,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
                                 placeholder="Entwicklungsziel..."
-                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md min-h-[50px] resize-y leading-relaxed"
+                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg min-h-[50px] resize-y leading-relaxed focus:outline-none"
                               />
                             </td>
-                            <td className="p-1.5 border-r border-slate-200 align-top">
+                            <td className="p-1.5 border-r border-slate-200/80 align-top">
                               <textarea
                                 rows={2}
                                 value={item.measure}
@@ -2414,10 +2445,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
                                 placeholder="Konkrete Maßnahme..."
-                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md min-h-[50px] resize-y leading-relaxed"
+                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg min-h-[50px] resize-y leading-relaxed focus:outline-none"
                               />
                             </td>
-                            <td className="p-1.5 border-r border-slate-200 align-top">
+                            <td className="p-1.5 border-r border-slate-200/80 align-top">
                               <input
                                 type="text"
                                 value={item.responsible}
@@ -2427,7 +2458,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
                                 placeholder="Co-Trainer"
-                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md"
+                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-1.5 align-top">
@@ -2440,7 +2471,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
                                 placeholder="Di, Mi"
-                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-md"
+                                className="w-full bg-transparent px-2 py-1 text-xs text-slate-800 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 rounded-lg focus:outline-none"
                               />
                             </td>
                             <td className="p-1.5 text-center align-top print:hidden">
@@ -2450,7 +2481,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   const copy = currentIndividuals.filter((_, i) => i !== idx);
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
-                                className="text-slate-400 hover:text-red-600 p-1 cursor-pointer"
+                                className="text-slate-400 hover:text-rose-600 p-1 rounded-md cursor-pointer transition-colors"
                                 title="Entfernen"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2460,7 +2491,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         ))}
                         {currentIndividuals.length === 0 && (
                           <tr>
-                            <td colSpan={6} className="p-3 text-center text-[11px] text-slate-400 italic">
+                            <td colSpan={6} className="p-4 text-center text-xs text-slate-400">
                               Keine individuellen Maßnahmen hinterlegt.
                             </td>
                           </tr>
@@ -2474,12 +2505,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
             {/* BOX D: SPEZIALTRAINER */}
             {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "specialists") && (
-              <section className={`border-2 border-[#0b2240] rounded-xl overflow-hidden flex flex-col bg-white shadow-2xs ${!selectedPrintModules.includes("moduleD") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
-                <div className="bg-[#0b2240] text-white p-2.5 px-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">D</span>
-                    <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                      BEITRAG DER SPEZIALTRAINER ZUR TRAININGSWOCHE
+              <section className={`border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleD") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+                <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">D</span>
+                    <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                      Beitrag der Spezialtrainer zur Trainingswoche
                     </h3>
                   </div>
                   <Button
@@ -2496,27 +2527,27 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       const updated = [...currentSpecialists, newSpec];
                       onUpdateWeek(week.id, { specialistCoaches: updated });
                     }}
-                    className="text-[10px] font-extrabold h-6 px-2.5 rounded-lg border-white/50 text-white bg-white/10 hover:bg-white/20 gap-1 cursor-pointer print:hidden shadow-2xs"
+                    className="text-xs font-semibold h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 bg-white hover:bg-slate-50 gap-1 cursor-pointer print:hidden"
                   >
-                    <Plus className="w-3 h-3" /> Trainer +
+                    <Plus className="w-3 h-3" /> Trainer
                   </Button>
                 </div>
 
-                <div className="p-3.5 sm:p-4.5 flex-1">
-                  <div className="overflow-x-auto border border-slate-300 rounded-xl">
+                <div className="p-4 sm:p-5 flex-1">
+                  <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
                     <table className="w-full text-xs text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-100 border-b border-slate-300 text-slate-800 font-black text-[10px] uppercase">
-                          <th className="p-2 w-[24%] border-r border-slate-300">Bereich</th>
-                          <th className="p-2 w-[38%] border-r border-slate-300">Wochenziel des Bereichs</th>
-                          <th className="p-2 w-[38%]">Bezug zum Mannschaftsziel</th>
-                          <th className="p-2 w-7 text-center print:hidden"></th>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[11px]">
+                          <th className="p-2.5 w-[24%] border-r border-slate-200/80">Bereich</th>
+                          <th className="p-2.5 w-[38%] border-r border-slate-200/80">Wochenziel des Bereichs</th>
+                          <th className="p-2.5 w-[38%]">Bezug zum Mannschaftsziel</th>
+                          <th className="p-2.5 w-8 text-center print:hidden"></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-slate-200/80">
                         {currentSpecialists.map((spec, idx) => (
-                          <tr key={spec.id || idx} className="hover:bg-slate-50/80">
-                            <td className="p-2 border-r border-slate-200 font-bold text-[#0b2240] align-top">
+                          <tr key={spec.id || idx} className="hover:bg-slate-50/50">
+                            <td className="p-2 border-r border-slate-200/80 font-semibold text-slate-900 align-top">
                               <input
                                 type="text"
                                 value={spec.role}
@@ -2525,10 +2556,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   copy[idx] = { ...copy[idx], role: e.target.value };
                                   onUpdateWeek(week.id, { specialistCoaches: copy });
                                 }}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs font-black text-[#0b2240]"
+                                className="w-full bg-slate-50/70 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
                               />
                             </td>
-                            <td className="p-1.5 border-r border-slate-200 align-top">
+                            <td className="p-1.5 border-r border-slate-200/80 align-top">
                               <textarea
                                 rows={3}
                                 value={spec.weeklyGoal}
@@ -2538,7 +2569,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { specialistCoaches: copy });
                                 }}
                                 placeholder="z. B. Die Spieler bespielen die Tiefe, indem sie hinter die letzte Linie starten, wenn der Ballführende offen nach vorne spielen kann..."
-                                className="w-full bg-transparent px-2 py-1.5 text-xs text-slate-800 min-h-[75px] rounded-md border border-slate-200 hover:border-slate-300 focus:border-blue-500 resize-y leading-relaxed"
+                                className="w-full bg-transparent px-2 py-1.5 text-xs text-slate-800 min-h-[75px] rounded-lg border border-slate-200 hover:border-slate-300 focus:border-emerald-500 resize-y leading-relaxed focus:outline-none"
                               />
                             </td>
                             <td className="p-1.5 align-top">
@@ -2551,7 +2582,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   onUpdateWeek(week.id, { specialistCoaches: copy });
                                 }}
                                 placeholder="Konkreter Bezug zum Mannschaftsziel..."
-                                className="w-full bg-transparent px-2 py-1.5 text-xs text-slate-800 min-h-[75px] rounded-md border border-slate-200 hover:border-slate-300 focus:border-blue-500 resize-y leading-relaxed"
+                                className="w-full bg-transparent px-2 py-1.5 text-xs text-slate-800 min-h-[75px] rounded-lg border border-slate-200 hover:border-slate-300 focus:border-emerald-500 resize-y leading-relaxed focus:outline-none"
                               />
                             </td>
                             <td className="p-1.5 text-center align-top print:hidden">
@@ -2561,7 +2592,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   const copy = currentSpecialists.filter((_, i) => i !== idx);
                                   onUpdateWeek(week.id, { specialistCoaches: copy });
                                 }}
-                                className="text-slate-400 hover:text-red-600 p-1 cursor-pointer"
+                                className="text-slate-400 hover:text-rose-600 p-1 rounded-md cursor-pointer transition-colors"
                                 title="Entfernen"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2583,12 +2614,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {/* ROW 3: BOX E (WOCHENDRAMATURGIE – HORIZONTAL MATRIX & TAGESKARTEN) */}
         {/* ========================================================================= */}
         {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "dramaturgy") && (
-          <section className={`border sm:border-2 border-[#0b2240] rounded-xl overflow-hidden bg-white shadow-2xs ${!selectedPrintModules.includes("moduleE") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
-            <div className="bg-[#0b2240] text-white p-2 sm:p-2.5 px-3 sm:px-3.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">E</span>
-                <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                  WOCHENDRAMATURGIE – VERLAUF DER TRAININGSTAGE
+          <section className={`border border-slate-200/80 rounded-2xl overflow-hidden bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleE") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+            <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">E</span>
+                <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                  Wochendramaturgie – Verlauf der Trainingstage
                 </h3>
               </div>
               <div className="flex items-center gap-1.5 print:hidden">
@@ -2598,10 +2629,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   size="sm"
                   variant="outline"
                   onClick={() => setIsLoadTemplateDialogOpen(true)}
-                  className="text-[10px] sm:text-[11px] font-extrabold h-6.5 px-2.5 rounded-lg border-emerald-400/60 text-emerald-200 bg-emerald-950/60 hover:bg-emerald-900 hover:text-white gap-1.5 cursor-pointer shadow-xs"
+                  className="text-xs font-medium h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 bg-white hover:bg-slate-50 gap-1.5 cursor-pointer"
                   title="Übersicht aller Vorlagen öffnen und Standardwoche auswählen"
                 >
-                  <Download className="w-3 h-3 text-emerald-400" />
+                  <Download className="w-3 h-3 text-emerald-600" />
                   <span>Standardwoche laden</span>
                 </Button>
 
@@ -2611,35 +2642,36 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   size="sm"
                   variant="outline"
                   onClick={() => {
+                    setSaveTemplateError(null);
                     setSaveTemplateName(`Standardwoche KW ${calculatedIsoKw || week.calendarWeek || week.weekNumber}`);
                     setIsSaveCustomTemplateOpen(true);
                   }}
-                  className="text-[10px] sm:text-[11px] font-extrabold h-6.5 px-2.5 rounded-lg border-sky-400/60 text-sky-200 bg-sky-950/60 hover:bg-sky-900 hover:text-white gap-1.5 cursor-pointer shadow-xs"
+                  className="text-xs font-medium h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 bg-white hover:bg-slate-50 gap-1.5 cursor-pointer"
                   title="Aktuelle Wochendramaturgie als Vorlage benennen und speichern"
                 >
-                  <Bookmark className="w-3 h-3 text-sky-400" />
+                  <Bookmark className="w-3 h-3 text-slate-500" />
                   <span>Als Vorlage speichern</span>
                 </Button>
 
                 {/* Switcher between Matrix Table and Day Cards for mobile/tablet */}
-                <div className="flex items-center bg-white/10 p-0.5 rounded-lg border border-white/20">
+                <div className="flex items-center bg-slate-200/60 p-0.5 rounded-lg border border-slate-200/80">
                   <button
                     type="button"
                     onClick={() => setDramaturgyDisplay("matrix")}
-                    className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all cursor-pointer ${
-                      dramaturgyDisplay === "matrix" ? "bg-white text-[#0b2240] shadow-xs" : "text-white/80 hover:text-white"
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                      dramaturgyDisplay === "matrix" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    📊 Matrix
+                    Matrix
                   </button>
                   <button
                     type="button"
                     onClick={() => setDramaturgyDisplay("cards")}
-                    className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all cursor-pointer ${
-                      dramaturgyDisplay === "cards" ? "bg-white text-[#0b2240] shadow-xs" : "text-white/80 hover:text-white"
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                      dramaturgyDisplay === "cards" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    📱 Tages-Karten
+                    Tages-Karten
                   </button>
                 </div>
 
@@ -2671,78 +2703,77 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     const updated = [...currentDays, newDay];
                     onUpdateWeek(week.id, { trainingDays: updated });
                   }}
-                  className="text-[10px] font-extrabold h-6.5 px-2 rounded border-white/50 text-white bg-white/10 hover:bg-white/20 gap-1 cursor-pointer"
+                  className="text-xs font-medium h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 bg-white hover:bg-slate-50 gap-1 cursor-pointer"
                 >
-                  <Plus className="w-2.5 h-2.5" /> Tag +
+                  <Plus className="w-3 h-3" /> Tag
                 </Button>
               </div>
             </div>
 
             {/* Quick Actions Helper Strip */}
-            <div className="bg-slate-100/90 border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs print:hidden">
-              <div className="flex items-center gap-1.5 text-slate-600">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="font-bold text-[10px] sm:text-[11px] text-slate-700">
-                  Standardwochen & Vorlagen:
-                </span>
-              </div>
+            <div className="bg-slate-50/50 border-b border-slate-200/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs print:hidden">
+              <span className="font-medium text-xs text-slate-500">
+                Vorlagen & Übertrag:
+              </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setIsLoadTemplateDialogOpen(true)}
-                  className="text-[10px] sm:text-[11px] font-bold text-slate-800 hover:text-emerald-800 bg-white px-2.5 py-1 rounded-md border border-slate-300 hover:border-emerald-400 hover:bg-emerald-50 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  className="text-xs font-medium text-slate-700 hover:text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
                   title="Übersicht aller Vorlagen öffnen und Standardwoche auswählen"
                 >
                   <Download className="w-3 h-3 text-emerald-600" />
                   <span>Standardwoche laden</span>
-                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[9px] px-1 py-0 h-4">
-                    {allAvailableCustomTemplates.length + (defaultWeeklyTemplate && defaultWeeklyTemplate.length > 0 ? 1 : 0)}
-                  </Badge>
+                  <span className="text-[11px] text-slate-400 font-semibold tabular-nums">
+                    ({allAvailableCustomTemplates.length + (defaultWeeklyTemplate && defaultWeeklyTemplate.length > 0 ? 1 : 0)})
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
+                    setSaveTemplateError(null);
                     setSaveTemplateName(`Standardwoche KW ${calculatedIsoKw || week.calendarWeek || week.weekNumber}`);
                     setIsSaveCustomTemplateOpen(true);
                   }}
-                  className="text-[10px] sm:text-[11px] font-bold text-slate-800 hover:text-sky-800 bg-white px-2.5 py-1 rounded-md border border-slate-300 hover:border-sky-400 hover:bg-sky-50 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  className="text-xs font-medium text-slate-700 hover:text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
                   title="Aktuell ausgefüllte Tabelle als eigene Vorlage speichern & benennen"
                 >
-                  <Bookmark className="w-3 h-3 text-sky-600" />
+                  <Bookmark className="w-3 h-3 text-slate-500" />
                   <span>Als Vorlage speichern</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsStandardWeekModalOpen(true)}
-                  className="text-[10px] sm:text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-300 hover:bg-emerald-100 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 bg-emerald-50/80 px-2.5 py-1 rounded-lg border border-emerald-200 hover:bg-emerald-100/70 transition-colors flex items-center gap-1.5 cursor-pointer"
                   title="Wochendramaturgie auf Folgewochen übertragen"
                 >
                   <ArrowRight className="w-3 h-3 text-emerald-600" />
-                  <span>Auf Folgewochen übertragen...</span>
+                  <span>Auf Folgewochen übertragen</span>
                 </button>
               </div>
             </div>
 
             {/* Template Toast Feedback Banner */}
             {templateToast && (
-              <div className="bg-emerald-700 text-white text-xs font-bold px-4 py-2 flex items-center justify-between gap-2 shadow-xs print:hidden animate-in fade-in">
+              <div className="bg-emerald-50 border-b border-emerald-200 text-emerald-900 text-xs font-medium px-4 py-2.5 flex items-center justify-between gap-2 print:hidden animate-in fade-in">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-200" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{templateToast}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setTemplateToast(null)}
-                  className="text-white/80 hover:text-white font-bold cursor-pointer"
+                  className="text-emerald-700 hover:text-emerald-950 p-0.5 rounded cursor-pointer"
+                  aria-label="Hinweis schließen"
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
 
             {/* VIEW MODE 1: DAY-CARDS ACCORDION/TABS (Optimized for Mobile/Tablet) */}
             {dramaturgyDisplay === "cards" && (
-              <div className="p-2.5 sm:p-4 space-y-3 print:hidden">
+              <div className="p-3 sm:p-4 space-y-3 print:hidden">
                 {/* Day selector pills with Drag & Drop */}
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-thin">
                   {currentDays.map((day, idx) => {
@@ -2782,35 +2813,35 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           setDragOverDayIndex(null);
                         }}
                         onClick={() => setActiveDayIndex(idx)}
-                        className={`group px-2.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap border shrink-0 flex items-center gap-1.5 select-none ${
+                        className={`group px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap border shrink-0 flex items-center gap-1.5 select-none ${
                           isDragged
                             ? "opacity-40 border-dashed border-emerald-500 scale-95"
                             : isDragOver
-                            ? "bg-emerald-50 border-emerald-500 ring-2 ring-emerald-400"
+                            ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400"
                             : activeDayIndex === idx
-                            ? "bg-[#0b2240] text-white border-[#0b2240] shadow-sm"
-                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                            ? "bg-white text-slate-900 border-emerald-400 ring-2 ring-emerald-500/15 shadow-2xs"
+                            : "bg-slate-50/70 text-slate-700 border-slate-200/80 hover:bg-white hover:border-slate-300"
                         }`}
                         title="Klicken zum Auswählen, Greifen zum Verschieben"
                       >
                         <GripVertical className="w-3 h-3 opacity-40 group-hover:opacity-100 cursor-grab active:cursor-grabbing shrink-0" />
-                        <span className="font-black text-slate-800">{day.dayName}</span>
+                        <span>{day.dayName}</span>
                         <span
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border select-none ${
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium border select-none ${
                             day.type === "match"
-                              ? "bg-amber-400 text-slate-950 border-amber-300 shadow-2xs"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : day.type === "rest"
-                              ? "bg-slate-200 text-slate-700 border-slate-300"
-                              : "bg-emerald-600 text-white border-emerald-500 shadow-2xs"
+                              ? "bg-slate-100 text-slate-600 border-slate-200"
+                              : "bg-emerald-50 text-emerald-800 border-emerald-200"
                           }`}
                           title={day.type === "match" ? "Matchday" : day.type === "rest" ? "Frei" : "Training"}
                         >
-                          {day.type === "match" ? "🏆 MD" : day.type === "rest" ? "🧘 Frei" : "⚽ TE"}
+                          {day.type === "match" ? "MD" : day.type === "rest" ? "Frei" : "TE"}
                         </span>
                         <button
                           type="button"
                           onClick={(e) => handleDeleteDay(idx, e)}
-                          className="opacity-50 group-hover:opacity-100 hover:text-red-600 hover:bg-red-50 p-1 rounded ml-0.5 cursor-pointer transition-colors"
+                          className="opacity-40 group-hover:opacity-100 hover:text-rose-600 hover:bg-rose-50 p-1 rounded-md ml-0.5 cursor-pointer transition-colors"
                           title={`Tag "${day.dayName}" löschen`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2826,53 +2857,53 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   const idx = activeDayIndex;
                   const daySessions = getDaySessions(day);
                   return (
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                    <div className="bg-white border border-slate-200/80 rounded-xl p-4 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div className="flex items-center gap-2">
-                          <div className="bg-[#0b2240] text-white px-3 py-1 rounded-lg text-sm font-black tracking-wide uppercase shadow-2xs">
+                          <div className="bg-slate-100 border border-slate-200 text-slate-900 px-2.5 py-1 rounded-lg text-xs font-bold tracking-tight">
                             {day.dayName}
                           </div>
                           <select
                             value={day.type || "training"}
                             onChange={(e) => handleUpdateDayType(idx, e.target.value as any)}
-                            className={`text-xs font-black rounded-lg px-2.5 py-1 cursor-pointer transition-all border shadow-2xs ${
+                            className={`text-xs font-semibold rounded-lg px-2.5 py-1 cursor-pointer transition-all border ${
                               day.type === "match"
-                                ? "bg-amber-100 text-amber-950 border-amber-300"
+                                ? "bg-amber-50 text-amber-900 border-amber-200"
                                 : day.type === "rest"
-                                ? "bg-slate-100 text-slate-800 border-slate-300"
-                                : "bg-emerald-50 text-emerald-900 border-emerald-300"
+                                ? "bg-slate-50 text-slate-700 border-slate-200"
+                                : "bg-emerald-50 text-emerald-900 border-emerald-200"
                             }`}
                             title="Tagestyp auswählen: Training, Matchday oder Ruhetag/Frei"
                           >
-                            <option value="training">⚽ Trainingstag (TE)</option>
-                            <option value="match">🏆 Spieltag / Matchday (MD)</option>
-                            <option value="rest">🧘 Ruhetag / Frei (Pause)</option>
+                            <option value="training">Trainingstag (TE)</option>
+                            <option value="match">Spieltag / Matchday (MD)</option>
+                            <option value="rest">Ruhetag / Frei</option>
                           </select>
                         </div>
 
                         {/* Reorder Buttons & Delete */}
                         <div className="flex items-center gap-1.5">
-                          <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 shadow-2xs">
+                          <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5">
                             <button
                               type="button"
                               disabled={idx === 0}
                               onClick={() => handleReorderDays(idx, idx - 1)}
-                              className={`p-1 rounded text-xs font-bold transition-colors ${
-                                idx === 0 ? "opacity-30 cursor-not-allowed" : "text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              className={`p-1 rounded-md text-xs font-medium transition-colors ${
+                                idx === 0 ? "opacity-30 cursor-not-allowed" : "text-slate-600 hover:bg-slate-100 cursor-pointer"
                               }`}
                               title="Tag nach links verschieben"
                             >
                               <ChevronLeft className="w-3.5 h-3.5" />
                             </button>
-                            <span className="text-[10px] font-extrabold text-slate-500 px-1.5 select-none">
+                            <span className="text-[11px] font-medium text-slate-500 px-1.5 select-none tabular-nums">
                               {idx + 1} / {currentDays.length}
                             </span>
                             <button
                               type="button"
                               disabled={idx === currentDays.length - 1}
                               onClick={() => handleReorderDays(idx, idx + 1)}
-                              className={`p-1 rounded text-xs font-bold transition-colors ${
-                                idx === currentDays.length - 1 ? "opacity-30 cursor-not-allowed" : "text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              className={`p-1 rounded-md text-xs font-medium transition-colors ${
+                                idx === currentDays.length - 1 ? "opacity-30 cursor-not-allowed" : "text-slate-600 hover:bg-slate-100 cursor-pointer"
                               }`}
                               title="Tag nach rechts verschieben"
                             >
@@ -2880,8 +2911,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1 bg-white border border-slate-300 rounded px-2 py-0.5 text-xs font-bold text-slate-700">
-                            <Clock className="w-3 h-3 text-slate-500" />
+                          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700">
+                            <Clock className="w-3 h-3 text-slate-400" />
                             <input
                               type="number"
                               value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
@@ -2891,9 +2922,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 copy[idx] = { ...copy[idx], durationMinutes: e.target.value ? Number(e.target.value) : 0 };
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
-                              className="w-8 bg-transparent text-center font-black"
+                              className="w-8 bg-transparent text-center font-semibold tabular-nums focus:outline-none"
                             />
-                            <span>Min.</span>
+                            <span className="text-slate-500">Min.</span>
                           </div>
 
                           <Button
@@ -2901,7 +2932,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             variant="outline"
                             size="sm"
                             onClick={(e) => handleDeleteDay(idx, e)}
-                            className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 text-xs font-bold h-7 px-2 gap-1 rounded-lg cursor-pointer"
+                            className="text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300 text-xs font-medium h-7 px-2.5 gap-1 rounded-lg cursor-pointer"
                             title={`Tag "${day.dayName}" löschen`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2912,30 +2943,30 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
                       {day.type === "rest" ? (
                         /* FREIES NOTIZFELD BEI RUHETAG / FREI */
-                        <div className="bg-white border border-slate-200/90 rounded-xl p-3.5 sm:p-4 space-y-3.5 shadow-2xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div className="bg-slate-50/50 border border-slate-200/80 rounded-xl p-4 space-y-3.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-3">
                             <div className="flex items-center gap-2.5">
-                              <span className="p-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200">
+                              <span className="p-2 rounded-xl bg-white text-sky-700 border border-slate-200">
                                 <Coffee className="w-4 h-4" />
                               </span>
                               <div>
-                                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                                  <span>Freier Tag / Regeneration & Notizen</span>
+                                <h4 className="text-xs font-bold text-slate-900">
+                                  Freier Tag / Regeneration & Notizen
                                 </h4>
                                 <p className="text-[11px] text-slate-500">
                                   Keine taktische Einheit geplant. Nutze dieses Notizfeld für Regenerationshinweise, Hausaufgaben oder Absprachen.
                                 </p>
                               </div>
                             </div>
-                            <Badge className="bg-slate-100 text-slate-700 border-slate-300 text-[11px] font-bold">
-                              🧘 Trainingsfrei
-                            </Badge>
+                            <span className="bg-white text-slate-600 border border-slate-200 text-[11px] font-medium px-2.5 py-1 rounded-lg">
+                              Trainingsfrei
+                            </span>
                           </div>
 
                           {/* Quick Chips for Rest Day notes */}
                           <div className="space-y-1.5">
-                            <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">
-                              Schnellauswahl & Bausteine hinzufügen:
+                            <label className="text-xs font-semibold text-slate-700 block">
+                              Schnellauswahl & Bausteine hinzufügen
                             </label>
                             <div className="flex flex-wrap gap-1.5">
                               {[
@@ -2962,7 +2993,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     };
                                     onUpdateWeek(week.id, { trainingDays: copy });
                                   }}
-                                  className="text-[11px] font-medium bg-slate-50 hover:bg-sky-50 hover:text-sky-800 hover:border-sky-300 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                                  className="text-[11px] font-medium bg-white hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                                 >
                                   + {preset}
                                 </button>
@@ -2973,11 +3004,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           {/* Freies Notizfeld */}
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <label className="text-xs font-black uppercase text-slate-700 tracking-wider flex items-center gap-1.5">
-                                <FileText className="w-3.5 h-3.5 text-sky-600" />
+                              <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-slate-500" />
                                 Freies Notizfeld für diesen Tag
                               </label>
-                              <span className="text-[10px] text-slate-400">Automatisch im Wochenplan hinterlegt</span>
+                              <span className="text-[11px] text-slate-400">Automatisch im Wochenplan hinterlegt</span>
                             </div>
                             <Textarea
                               value={day.notes || ""}
@@ -2991,15 +3022,15 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="Freie Notizen zum Ruhetag eingeben (z.B. Hausaufgaben, Erholungsanweisungen, Blackroll-Dauer, Ernährungsempfehlungen, schulische Termine, Reha-Maßnahmen)..."
-                              className="text-xs sm:text-[13px] bg-slate-50/60 border-slate-300 rounded-xl p-3 min-h-[140px] leading-relaxed resize-y focus:ring-2 focus:ring-sky-500 focus:bg-white text-slate-900 shadow-2xs"
+                              className="text-xs sm:text-[13px] bg-white border-slate-200 rounded-xl p-3 min-h-[140px] leading-relaxed resize-y focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-900"
                             />
                           </div>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                           {/* 1. Schwerpunkttag */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Schwerpunkttag</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Schwerpunkttag</label>
                             <input
                               type="text"
                               list="cockpit-dayfunction-options"
@@ -3010,13 +3041,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="z.B. Entwickeln (Schwerpunkt), Zweikampftag, Aktivieren..."
-                              className="w-full bg-white border border-slate-300 text-xs font-bold rounded-lg px-2.5 py-1.5 text-slate-900 focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                              className="w-full bg-white border border-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                             />
                           </div>
 
                           {/* 2. Prinzip */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Prinzip</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Prinzip</label>
                             <PrincipleSelect
                               value={day.principle || ""}
                               onChange={(val) => {
@@ -3024,15 +3055,15 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 copy[idx] = { ...copy[idx], principle: val };
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
-                              placeholder="z.B. Rest, Linie Brechen, Gierig..."
+                              placeholder="z.B. Rest, Linie brechen, Gierig..."
                               variant="compact"
                               multiple={true}
                             />
                           </div>
 
                           {/* 3. Methodische Hinweise */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Methodische Hinweise</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Methodische Hinweise</label>
                             <input
                               type="text"
                               list="cockpit-methodology-options"
@@ -3043,14 +3074,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="z.B. Spielform, Positionsspiel, Rondo..."
-                              className="w-full bg-white border border-slate-300 text-xs font-semibold rounded-lg px-2.5 py-1.5 text-slate-900"
+                              className="w-full bg-white border border-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                             />
                           </div>
 
                           {/* 4. Spielphase & Unterphase */}
-                          <div className="space-y-1 sm:col-span-2 lg:col-span-3">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">
-                              🔄 Spielphase & Unterphase
+                          <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                            <label className="text-xs font-semibold text-slate-700 block">
+                              Spielphase & Unterphase
                             </label>
                             <GamePhaseSelect
                               value={day.gamePhase || ""}
@@ -3066,7 +3097,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
                           {/* 5. Trainingsziel */}
                           <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-                            <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider block">Trainingsziel</label>
+                            <label className="text-xs font-semibold text-slate-700 block">Trainingsziel</label>
                             <Textarea
                               value={day.learningGoal || day.dailyGoal || day.focus || ""}
                               onChange={(e) => {
@@ -3076,13 +3107,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="Trainingsziel und Schwerpunkt formulieren..."
-                              className="text-xs sm:text-[13px] bg-white border-slate-300 rounded-lg p-2.5 min-h-[75px] leading-relaxed resize-y focus:ring-2 focus:ring-blue-500 text-slate-900"
+                              className="text-xs sm:text-[13px] bg-white border-slate-200 rounded-lg p-2.5 min-h-[75px] leading-relaxed resize-y focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-slate-900"
                             />
                           </div>
 
                           {/* 6. Physische Belastung */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Physische Belastung</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Physische Belastung</label>
                             <select
                               value={day.intensity}
                               onChange={(e) => {
@@ -3090,26 +3121,26 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 copy[idx] = { ...copy[idx], intensity: e.target.value as any };
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
-                              className={`w-full text-xs font-bold rounded-lg p-2 border ${
+                              className={`w-full text-xs font-semibold rounded-lg p-2 border focus:outline-none focus:border-emerald-500 ${
                                 day.intensity === "High"
-                                  ? "bg-red-50 text-red-800 border-red-300"
+                                  ? "bg-rose-50 text-rose-800 border-rose-200"
                                   : day.intensity === "Medium"
-                                  ? "bg-amber-50 text-amber-800 border-amber-300"
+                                  ? "bg-amber-50 text-amber-800 border-amber-200"
                                   : day.intensity === "Recovery"
-                                  ? "bg-sky-50 text-sky-800 border-sky-300"
-                                  : "bg-emerald-50 text-emerald-800 border-emerald-300"
+                                  ? "bg-sky-50 text-sky-800 border-sky-200"
+                                  : "bg-emerald-50 text-emerald-800 border-emerald-200"
                               }`}
                             >
-                              <option value="Low">🟢 Gering (Low)</option>
-                              <option value="Medium">🟡 Mittel (Medium)</option>
-                              <option value="High">🔴 Hoch (High)</option>
-                              <option value="Recovery">🔵 Regenerativ</option>
+                              <option value="Low">Gering (Low)</option>
+                              <option value="Medium">Mittel (Medium)</option>
+                              <option value="High">Hoch (High)</option>
+                              <option value="Recovery">Regenerativ</option>
                             </select>
                           </div>
 
                           {/* 7. Kognitive Belastung */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Kognitive Belastung</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Kognitive Belastung</label>
                             <select
                               value={day.cognitiveLoad || "Mittel"}
                               onChange={(e) => {
@@ -3117,18 +3148,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 copy[idx] = { ...copy[idx], cognitiveLoad: e.target.value as any };
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
-                              className="w-full bg-white border border-slate-300 text-xs font-bold rounded-lg p-2 text-slate-800"
+                              className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-lg p-2 text-slate-800 focus:outline-none focus:border-emerald-500"
                             >
-                              <option value="Niedrig">🟢 Niedrig</option>
-                              <option value="Mittel">🟡 Mittel</option>
-                              <option value="Hoch">🔴 Hoch</option>
-                              <option value="Sehr hoch">🟣 Sehr hoch</option>
+                              <option value="Niedrig">Niedrig</option>
+                              <option value="Mittel">Mittel</option>
+                              <option value="Hoch">Hoch</option>
+                              <option value="Sehr hoch">Sehr hoch</option>
                             </select>
                           </div>
 
                           {/* 8. Videoanalyse */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Videoanalyse</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Videoanalyse</label>
                             <input
                               type="text"
                               value={day.videoInput || ""}
@@ -3138,13 +3169,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="z.B. Clip Gegneranalyse (10 Min.)"
-                              className="w-full bg-white border border-slate-300 text-xs rounded-lg px-2.5 py-1.5 text-slate-800"
+                              className="w-full bg-white border border-slate-200 text-xs rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"
                             />
                           </div>
 
                           {/* 9. Trainerteam */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Trainerteam</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Trainerteam</label>
                             <input
                               type="text"
                               value={day.coachTeam || ""}
@@ -3154,13 +3185,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="z.B. Cheftrainer + Co-Trainer"
-                              className="w-full bg-white border border-slate-300 text-xs rounded-lg px-2.5 py-1.5 text-slate-800"
+                              className="w-full bg-white border border-slate-200 text-xs rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"
                             />
                           </div>
 
                           {/* 10. Athletik */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Athletik</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Athletik</label>
                             <input
                               type="text"
                               value={day.athletics || day.specialistInput || ""}
@@ -3170,13 +3201,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="z.B. 15 Min. Schnelligkeit / Warm-up"
-                              className="w-full bg-white border border-slate-300 text-xs rounded-lg px-2.5 py-1.5 text-slate-800"
+                              className="w-full bg-white border border-slate-200 text-xs rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"
                             />
                           </div>
 
                           {/* 11. Torwart */}
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">Torwart</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-slate-700 block">Torwart</label>
                             <input
                               type="text"
                               value={day.goalkeeper || ""}
@@ -3186,18 +3217,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 onUpdateWeek(week.id, { trainingDays: copy });
                               }}
                               placeholder="z.B. TW-Trainer 20 Min. / Spieleröffnung"
-                              className="w-full bg-white border border-slate-300 text-xs rounded-lg px-2.5 py-1.5 text-slate-800"
+                              className="w-full bg-white border border-slate-200 text-xs rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"
                             />
                           </div>
 
                           {/* 12. Spieleranzahl, Platz, Trainingsdauer */}
-                          <div className="space-y-1 sm:col-span-2 lg:col-span-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                            <label className="text-[10px] font-black text-slate-700 uppercase tracking-wider block">
-                              ⚙️ Spieleranzahl, Platz & Trainingsdauer
+                          <div className="space-y-2 sm:col-span-2 lg:col-span-3 bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                            <label className="text-xs font-semibold text-slate-700 block">
+                              Spieleranzahl, Platz & Trainingsdauer
                             </label>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                               <div>
-                                <span className="text-[9px] font-bold text-slate-500 block mb-0.5">Spieleranzahl</span>
+                                <span className="text-[11px] font-medium text-slate-500 block mb-1">Spieleranzahl</span>
                                 <input
                                   type="text"
                                   value={day.playerCount || ""}
@@ -3207,11 +3238,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onUpdateWeek(week.id, { trainingDays: copy });
                                   }}
                                   placeholder="z.B. 18 Feld + 2 TW"
-                                  className="w-full bg-white border border-slate-300 text-xs font-semibold rounded-lg px-2.5 py-1 text-slate-800"
+                                  className="w-full bg-white border border-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 text-slate-800 tabular-nums focus:outline-none focus:border-emerald-500"
                                 />
                               </div>
                               <div>
-                                <span className="text-[9px] font-bold text-slate-500 block mb-0.5">Platz / Anlage</span>
+                                <span className="text-[11px] font-medium text-slate-500 block mb-1">Platz / Anlage</span>
                                 <input
                                   type="text"
                                   value={day.pitch || ""}
@@ -3221,11 +3252,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     onUpdateWeek(week.id, { trainingDays: copy });
                                   }}
                                   placeholder="z.B. Platz 1 (Rasen)"
-                                  className="w-full bg-white border border-slate-300 text-xs font-semibold rounded-lg px-2.5 py-1 text-slate-800"
+                                  className="w-full bg-white border border-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-emerald-500"
                                 />
                               </div>
                               <div>
-                                <span className="text-[9px] font-bold text-slate-500 block mb-0.5">Trainingsdauer</span>
+                                <span className="text-[11px] font-medium text-slate-500 block mb-1">Trainingsdauer</span>
                                 <div className="flex items-center gap-1.5">
                                   <input
                                     type="number"
@@ -3235,9 +3266,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                       copy[idx] = { ...copy[idx], durationMinutes: Number(e.target.value) };
                                       onUpdateWeek(week.id, { trainingDays: copy });
                                     }}
-                                    className="w-20 bg-white border border-slate-300 text-xs font-black rounded-lg px-2.5 py-1 text-center text-slate-800"
+                                    className="w-20 bg-white border border-slate-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 text-center text-slate-800 tabular-nums focus:outline-none focus:border-emerald-500"
                                   />
-                                  <span className="text-xs font-bold text-slate-600">Minuten</span>
+                                  <span className="text-xs font-medium text-slate-500">Minuten</span>
                                 </div>
                               </div>
                             </div>
@@ -3246,11 +3277,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       )}
 
                       {/* Action Bar for Day */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
                         {daySessions.length > 0 ? (
                           <div className="flex flex-wrap items-center justify-between gap-2 w-full">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-slate-700 font-extrabold text-xs flex items-center gap-1.5">
+                              <span className="text-slate-600 font-semibold text-xs flex items-center gap-1.5">
                                 <Calendar className="w-3.5 h-3.5 text-emerald-600" />
                                 <span>Verknüpfte Einheit:</span>
                               </span>
@@ -3260,10 +3291,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     type="button"
                                     size="sm"
                                     onClick={() => handleOpenSession(s)}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs h-8 px-3 rounded-lg gap-1.5 shadow-xs cursor-pointer"
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-8 px-3 rounded-lg gap-1.5 cursor-pointer"
                                     title={`Trainingseinheit ${s.team ? `(${s.team}) ` : ''}als Vorschau öffnen`}
                                   >
-                                    <Calendar className="w-3.5 h-3.5 text-emerald-200" />
+                                    <Calendar className="w-3.5 h-3.5 text-emerald-100" />
                                     <span className="truncate max-w-[220px]">{s.team ? `${s.team} Training` : (s.title || "Einheit anzeigen")}</span>
                                     <ExternalLink className="w-3 h-3 ml-0.5 opacity-80" />
                                   </Button>
@@ -3273,7 +3304,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                       size="sm"
                                       variant="outline"
                                       onClick={() => onEditSessionDirect(s.id)}
-                                      className="border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 font-bold text-xs h-8 px-2.5 rounded-lg gap-1 cursor-pointer"
+                                      className="border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 font-semibold text-xs h-8 px-2.5 rounded-lg gap-1 cursor-pointer"
                                       title="Einheit im Trainings-Editor öffnen und bearbeiten"
                                     >
                                       <Pencil className="w-3 h-3 text-emerald-600" />
@@ -3322,7 +3353,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     }
                                   });
                                 }}
-                                className="text-xs text-slate-500 hover:text-slate-900 h-8 px-2.5 cursor-pointer"
+                                className="text-xs text-slate-600 hover:text-slate-900 h-8 px-2.5 cursor-pointer"
                               >
                                 + Weitere Einheit planen
                               </Button>
@@ -3367,7 +3398,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   }
                                 });
                               }}
-                              className="text-xs font-bold bg-[#0b2240] hover:bg-slate-800 text-white rounded-lg h-8 px-3 gap-1.5 cursor-pointer"
+                              className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg h-8 px-3 gap-1.5 cursor-pointer"
                             >
                               <Calendar className="w-3.5 h-3.5" />
                               <span>Einheit im Planer anlegen</span>
@@ -3382,16 +3413,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             )}
 
             {/* VIEW MODE 2: HORIZONTAL MATRIX TABLE (Original DIN A4 Layout, default & for print) */}
-            <div className={`p-2 sm:p-3 overflow-x-auto ${dramaturgyDisplay === "cards" ? "hidden print:block" : "block"}`}>
+            <div className={`p-3 sm:p-4 overflow-x-auto ${dramaturgyDisplay === "cards" ? "hidden print:block" : "block"}`}>
               {/* Quick Day Focus Selector */}
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-0.5 print:hidden">
                 <div className="flex items-center gap-1.5 text-slate-700">
                   <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="font-extrabold text-[11px] text-[#0b2240]">
-                    Fokus-Tag (breiter dargestellt):
+                  <span className="font-semibold text-xs text-slate-800">
+                    Fokus-Tag:
                   </span>
-                  <span className="text-[10px] text-slate-500 hidden sm:inline">
-                    Klicke auf einen Tag in der Tabelle oder hier in der Leiste, um ihn zu vergrößern.
+                  <span className="text-[11px] text-slate-500 hidden sm:inline">
+                    Tag auswählen, um Spalte breiter darzustellen
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
@@ -3402,897 +3433,885 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         key={d.id || i}
                         type="button"
                         onClick={() => setActiveDayIndex(i)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-2.5 py-1 rounded-lg text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${
                           isSel
-                            ? "bg-[#0b2240] text-white shadow-xs ring-2 ring-emerald-400"
-                            : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
+                            ? "bg-emerald-50 text-emerald-900 border-emerald-300 font-semibold"
+                            : "bg-white text-slate-600 hover:bg-slate-50 border-slate-200 font-medium"
                         }`}
                         title={`${d.dayName} vergrößert darstellen`}
                       >
+                        {isSel && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
                         <span>{d.dayName}</span>
-                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-extrabold ${
-                          isSel ? "bg-emerald-400 text-slate-950 font-black" : "bg-slate-100 text-slate-500"
-                        }`}>
-                          {isSel ? "Breit" : "Schmal"}
-                        </span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <table className="w-full text-xs border-collapse border border-[#0b2240] min-w-[750px] table-fixed print:table-auto">
-                <thead>
-                  <tr className="bg-[#0b2240] text-white divide-x divide-white/30 border-b border-[#0b2240]">
-                    <th
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 w-36 text-left font-black text-[11px] uppercase tracking-wider bg-[#07162c] print:w-auto"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span>TAG</span>
-                        <span className="text-[9px] text-emerald-400/80 font-normal hidden sm:inline print:hidden" title="Tage per Drag & Drop nach links/rechts verschiebbar">
-                          (⇄ Ziehen)
-                        </span>
-                      </div>
-                    </th>
-                    {currentDays.map((day, idx) => {
-                      const isDragged = draggedDayIndex === idx;
-                      const isDragOver = dragOverDayIndex === idx;
-                      const isSelected = activeDayIndex === idx;
-                      const isExpanded = isSelected && !isPrintRenderingActive;
-                      return (
-                        <th
-                          key={day.id || idx}
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = "move";
-                            e.dataTransfer.setData("text/plain", `${idx}`);
-                            setDraggedDayIndex(idx);
-                          }}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            e.dataTransfer.dropEffect = "move";
-                          }}
-                          onDragEnter={() => {
-                            if (draggedDayIndex !== null && draggedDayIndex !== idx) {
-                              setDragOverDayIndex(idx);
-                            }
-                          }}
-                          onDragLeave={() => {
-                            if (dragOverDayIndex === idx) setDragOverDayIndex(null);
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault();
-                            if (draggedDayIndex !== null) {
-                              handleReorderDays(draggedDayIndex, idx);
-                            }
-                            setDraggedDayIndex(null);
-                            setDragOverDayIndex(null);
-                          }}
-                          onDragEnd={() => {
-                            setDraggedDayIndex(null);
-                            setDragOverDayIndex(null);
-                          }}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`p-1.5 sm:p-2 text-center font-black text-xs transition-all select-none relative group cursor-pointer ${
-                            isDragged
-                              ? "opacity-40 bg-blue-900 border-dashed border-emerald-400"
-                              : isDragOver
-                              ? "bg-[#184680] ring-2 ring-emerald-400 ring-inset"
-                              : isExpanded
-                              ? "bg-[#10335e] ring-2 ring-emerald-400 ring-inset shadow-md"
-                              : "bg-[#0b2240] hover:bg-[#143764] opacity-95 hover:opacity-100"
-                          } print:w-auto print:min-w-0 print:max-w-none print:bg-[#0b2240] print:ring-0`}
-                          title={isExpanded ? `${day.dayName} (Fokus-Tag aktiv)` : `Klicken, um ${day.dayName} vergrößert darzustellen`}
-                        >
-                          <div className="flex flex-col items-center gap-1">
-                            {/* Drag handle & action row */}
-                            <div className="w-full flex items-center justify-between gap-1 text-[10px] print:hidden">
-                              {/* Move Left */}
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleReorderDays(idx, idx - 1);
-                                }}
-                                className={`p-0.5 rounded transition-colors ${
-                                  idx === 0 ? "opacity-20 cursor-not-allowed" : "text-white/70 hover:text-white hover:bg-white/20 cursor-pointer"
-                                }`}
-                                title="Tag nach links verschieben"
-                              >
-                                <ChevronLeft className="w-3 h-3" />
-                              </button>
+              <div className="border border-slate-200/80 rounded-xl overflow-hidden print:border-slate-400 print:rounded-none">
+                <table className="w-full text-xs border-collapse min-w-[750px] table-fixed print:table-auto">
+                  <thead>
+                    <tr className="bg-slate-50/90 text-slate-900 divide-x divide-slate-200/80 border-b border-slate-200 print:bg-slate-100 print:divide-slate-300 print:border-slate-400">
+                      <th
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2.5 w-36 text-left font-semibold text-[11px] text-slate-700 bg-slate-100/80 print:w-auto print:bg-slate-100"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span>Tag</span>
+                          <span className="text-[10px] text-slate-400 font-normal hidden sm:inline print:hidden" title="Tage per Drag & Drop nach links/rechts verschiebbar">
+                            Ziehen
+                          </span>
+                        </div>
+                      </th>
+                      {currentDays.map((day, idx) => {
+                        const isDragged = draggedDayIndex === idx;
+                        const isDragOver = dragOverDayIndex === idx;
+                        const isSelected = activeDayIndex === idx;
+                        const isExpanded = isSelected && !isPrintRenderingActive;
+                        return (
+                          <th
+                            key={day.id || idx}
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", `${idx}`);
+                              setDraggedDayIndex(idx);
+                            }}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              e.dataTransfer.dropEffect = "move";
+                            }}
+                            onDragEnter={() => {
+                              if (draggedDayIndex !== null && draggedDayIndex !== idx) {
+                                setDragOverDayIndex(idx);
+                              }
+                            }}
+                            onDragLeave={() => {
+                              if (dragOverDayIndex === idx) setDragOverDayIndex(null);
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              if (draggedDayIndex !== null) {
+                                handleReorderDays(draggedDayIndex, idx);
+                              }
+                              setDraggedDayIndex(null);
+                              setDragOverDayIndex(null);
+                            }}
+                            onDragEnd={() => {
+                              setDraggedDayIndex(null);
+                              setDragOverDayIndex(null);
+                            }}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`p-2 text-center font-semibold text-xs transition-all select-none relative group cursor-pointer ${
+                              isDragged
+                                ? "opacity-40 bg-emerald-50 border-dashed border-emerald-400"
+                                : isDragOver
+                                ? "bg-emerald-50 ring-2 ring-emerald-400 ring-inset"
+                                : isExpanded
+                                ? "bg-emerald-50/60 border-b-2 border-b-emerald-500"
+                                : "bg-slate-50/60 hover:bg-slate-100/70"
+                            } print:w-auto print:min-w-0 print:max-w-none print:bg-slate-100 print:border-b print:border-b-slate-400`}
+                            title={isExpanded ? `${day.dayName} (Fokus-Tag aktiv)` : `Klicken, um ${day.dayName} vergrößert darzustellen`}
+                          >
+                            <div className="flex flex-col items-center gap-1">
+                              {/* Drag handle & action row */}
+                              <div className="w-full flex items-center justify-between gap-1 text-[10px] print:hidden">
+                                {/* Move Left */}
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleReorderDays(idx, idx - 1);
+                                  }}
+                                  className={`p-0.5 rounded transition-colors ${
+                                    idx === 0 ? "opacity-25 cursor-not-allowed text-slate-400" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 cursor-pointer"
+                                  }`}
+                                  title="Tag nach links verschieben"
+                                >
+                                  <ChevronLeft className="w-3 h-3" />
+                                </button>
 
-                              {/* Grip Handle / Active Badge */}
-                              {isExpanded ? (
-                                <div
-                                  className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950 font-black text-[9px] shadow-xs"
-                                  title="Dieser Tag ist aktuell vergrößert dargestellt"
-                                >
-                                  <Eye className="w-2.5 h-2.5" />
-                                  <span>BREIT (FOKUS)</span>
+                                {/* Grip Handle / Active Badge */}
+                                {isExpanded ? (
+                                  <div
+                                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-200/80 font-semibold text-[10px]"
+                                    title="Dieser Tag ist aktuell vergrößert dargestellt"
+                                  >
+                                    <Eye className="w-2.5 h-2.5 text-emerald-700" />
+                                    <span>Fokus</span>
+                                  </div>
+                                ) : (
+                                  <div
+                                    className="flex items-center gap-0.5 px-1 py-0.5 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-grab active:cursor-grabbing"
+                                    title="Tag greifen und nach links/rechts ziehen (Drag & Drop)"
+                                  >
+                                    <GripVertical className="w-3 h-3" />
+                                  </div>
+                                )}
+
+                                {/* Move Right & Delete */}
+                                <div className="flex items-center gap-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={idx === currentDays.length - 1}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleReorderDays(idx, idx + 1);
+                                    }}
+                                    className={`p-0.5 rounded transition-colors ${
+                                      idx === currentDays.length - 1 ? "opacity-25 cursor-not-allowed text-slate-400" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 cursor-pointer"
+                                    }`}
+                                    title="Tag nach rechts verschieben"
+                                  >
+                                    <ChevronRight className="w-3 h-3" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteDay(idx, e);
+                                    }}
+                                    className="p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+                                    title={`Tag "${day.dayName}" löschen`}
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
                                 </div>
+                              </div>
+
+                              {/* Fixed Wochentag Row */}
+                              <div className="w-full text-center pt-0.5">
+                                <span className={`${isExpanded ? "text-sm font-bold" : "text-xs font-semibold"} text-slate-900 block truncate`}>
+                                  {day.dayName}
+                                </span>
+                                {(() => {
+                                  const calcDate = day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName);
+                                  if (!calcDate) return null;
+                                  const parts = calcDate.split("-");
+                                  const dateFormatted = parts.length === 3 ? `${parts[2]}.${parts[1]}.` : calcDate;
+                                  return (
+                                    <span className="text-[11px] text-emerald-700 font-medium tabular-nums block mt-0.5">
+                                      {dateFormatted}
+                                    </span>
+                                  );
+                                })()}
+                              </div>
+
+                              {/* Editable Tagestyp Selector */}
+                              <div className="w-full flex items-center justify-center mt-1">
+                                <div className="print:hidden w-full">
+                                  <select
+                                    value={day.type || "training"}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) => handleUpdateDayType(idx, e.target.value as any)}
+                                    className={`w-full text-[11px] font-semibold rounded-lg px-1.5 py-1 cursor-pointer transition-all border text-center focus:outline-none ${
+                                      day.type === "match"
+                                        ? "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100/70"
+                                        : day.type === "rest"
+                                        ? "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70"
+                                        : "bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/70"
+                                    }`}
+                                    title="Tagestyp wählen: Training, Matchday oder Frei"
+                                  >
+                                    <option value="training" className="text-slate-900 bg-white">Training</option>
+                                    <option value="match" className="text-slate-900 bg-white">Matchday</option>
+                                    <option value="rest" className="text-slate-900 bg-white">Frei</option>
+                                  </select>
+                                </div>
+                                <div className="hidden print:block text-[11px] font-semibold text-slate-800">
+                                  {day.type === "match" ? "Matchday" : day.type === "rest" ? "Frei / Pause" : "Training"}
+                                </div>
+                              </div>
+                            </div>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200/80 print:divide-slate-300">
+                    {/* ROW 1: SCHWERPUNKTTAG */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Schwerpunkttag
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <input
+                              type="text"
+                              list="cockpit-dayfunction-options"
+                              value={day.dayFunction || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { dayFunction: e.target.value });
+                              }}
+                              placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Entwickeln / Zweikampf" : "Schwerpunkt..."}
+                              className={`w-full bg-white border border-slate-200 font-medium rounded-md text-slate-900 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-xs px-2 py-1.5" : "text-[11px] px-1.5 py-1 truncate"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 2: TRAININGSZIEL */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Trainingsziel
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <Textarea
+                              value={day.learningGoal || day.dailyGoal || day.focus || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                handleUpdateDay(idx, { learningGoal: val, dailyGoal: val, focus: val });
+                              }}
+                              placeholder={day.type === "rest" ? "" : "Trainingsziel..."}
+                              className={`rounded-md leading-snug w-full bg-white border-slate-200 text-slate-900 focus:border-emerald-500 ${
+                                isExpanded ? "text-xs min-h-[75px] p-2" : "text-[11px] min-h-[46px] p-1.5"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 3: SPIELPHASE & UNTERPHASE (Dropdown) */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-emerald-50/60 font-semibold text-emerald-900 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Spielphase
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            {day.type === "rest" ? (
+                              <div className="text-center text-[11px] font-medium text-slate-400 py-1 bg-slate-50/60 border border-slate-200/80 rounded-md truncate">
+                                –
+                              </div>
+                            ) : (
+                              <GamePhaseSelect
+                                value={day.gamePhase || ""}
+                                onChange={(val) => {
+                                  handleUpdateDay(idx, { gamePhase: val });
+                                }}
+                                placeholder={week.gamePhase || "Spielphase..."}
+                                variant="table-inline"
+                              />
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 4: PRINZIP */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Prinzip
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1 print:bg-transparent print:border-0`}
+                          >
+                            <PrincipleSelect
+                              value={day.principle || ""}
+                              onChange={(val) => {
+                                handleUpdateDay(idx, { principle: val });
+                              }}
+                              placeholder={day.type === "rest" ? "" : "Prinzip..."}
+                              variant="table-inline"
+                              disabled={day.type === "rest"}
+                              multiple={true}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 5: METHODISCHE HINWEISE */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Methodische Hinweise
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <input
+                              type="text"
+                              list="cockpit-methodology-options"
+                              value={day.methodology || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { methodology: e.target.value });
+                              }}
+                              placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Spielform / Rondo / 11v11..." : "Methodik..."}
+                              className={`w-full bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[11px] font-normal px-1.5 py-1 truncate"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 6: PHYSISCHE BELASTUNG */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Physische Belastung
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} text-center transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <select
+                              value={day.intensity || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { intensity: e.target.value as any });
+                              }}
+                              className={`w-full font-semibold rounded-md border focus:outline-none ${
+                                isExpanded ? "text-[11px] p-1.5" : "text-[11px] p-1"
+                              } ${
+                                day.intensity === "High"
+                                  ? "bg-rose-50 text-rose-800 border-rose-200"
+                                  : day.intensity === "Medium"
+                                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                                  : day.intensity === "Recovery"
+                                  ? "bg-sky-50 text-sky-800 border-sky-200"
+                                  : day.intensity === "Low"
+                                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                  : "bg-white text-slate-400 border-slate-200"
+                              }`}
+                            >
+                              <option value="">–</option>
+                              <option value="Low">Gering{isExpanded ? " (Low)" : ""}</option>
+                              <option value="Medium">Mittel{isExpanded ? " (Medium)" : ""}</option>
+                              <option value="High">Hoch{isExpanded ? " (High)" : ""}</option>
+                              <option value="Recovery">Regenerativ</option>
+                            </select>
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 7: KOGNITIVE BELASTUNG */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Kognitive Belastung
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} text-center transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <select
+                              value={day.cognitiveLoad || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { cognitiveLoad: e.target.value as any });
+                              }}
+                              className={`w-full bg-white border border-slate-200 font-medium rounded-md text-slate-800 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-[11px] p-1.5" : "text-[11px] p-1"
+                              }`}
+                            >
+                              <option value="">–</option>
+                              <option value="Niedrig">Niedrig</option>
+                              <option value="Mittel">Mittel</option>
+                              <option value="Hoch">Hoch</option>
+                              <option value="Sehr hoch">Sehr hoch</option>
+                            </select>
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 8: VIDEOANALYSE */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Videoanalyse
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <input
+                              type="text"
+                              value={day.videoInput || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { videoInput: e.target.value });
+                              }}
+                              placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Gegneranalyse 10 Min." : "Video..."}
+                              className={`w-full bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-xs font-normal px-2 py-1.5" : "text-[11px] font-normal px-1.5 py-1 truncate"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 9: TRAINERTEAM */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Trainerteam
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <input
+                              type="text"
+                              value={day.coachTeam || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { coachTeam: e.target.value });
+                              }}
+                              placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Cheftrainer + Co-Trainer" : "Trainer..."}
+                              className={`w-full bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-xs font-normal px-2 py-1.5" : "text-[11px] font-normal px-1.5 py-1 truncate"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 10: ATHLETIK */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Athletik
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <input
+                              type="text"
+                              value={day.athletics || day.specialistInput || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { athletics: e.target.value, specialistInput: e.target.value });
+                              }}
+                              placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. 15 Min. Schnelligkeit / Warm-up" : "Athletik..."}
+                              className={`w-full bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-xs font-normal px-2 py-1.5" : "text-[11px] font-normal px-1.5 py-1 truncate"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 11: TORWART */}
+                    <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-50 font-semibold text-slate-700 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Torwart
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
+                          >
+                            <input
+                              type="text"
+                              value={day.goalkeeper || ""}
+                              onFocus={() => setActiveDayIndex(idx)}
+                              onChange={(e) => {
+                                handleUpdateDay(idx, { goalkeeper: e.target.value });
+                              }}
+                              placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. TW-Trainer 20 Min. / Spieleröffnung" : "Torwart..."}
+                              className={`w-full bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:border-emerald-500 ${
+                                isExpanded ? "text-xs font-normal px-2 py-1.5" : "text-[11px] font-normal px-1.5 py-1 truncate"
+                              }`}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {/* ROW 12: SPIELERANZAHL, PLATZ, TRAININGSDAUER */}
+                    <tr className="divide-x divide-slate-200/80 bg-slate-50/40 print:divide-slate-300">
+                      <td
+                        style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
+                        className="p-2 bg-slate-100/80 font-semibold text-slate-800 text-[11px] print:w-auto print:bg-slate-100"
+                      >
+                        Spieleranzahl, Platz, Dauer
+                      </td>
+                      {currentDays.map((day, idx) => {
+                        const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
+                        const daySessions = getDaySessions(day);
+                        return (
+                          <td
+                            key={day.id || idx}
+                            onClick={() => setActiveDayIndex(idx)}
+                            style={!isPrintRenderingActive ? {
+                              width: isExpanded ? "420px" : "125px",
+                              minWidth: isExpanded ? "340px" : "110px",
+                              maxWidth: isExpanded ? "520px" : "145px",
+                            } : undefined}
+                            className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} text-left align-top transition-all print:w-auto print:p-2 print:bg-transparent print:border-0`}
+                          >
+                            <div className="space-y-1.5">
+                              {isExpanded ? (
+                                <>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-medium text-slate-500 w-11 shrink-0">Spieler:</span>
+                                    <input
+                                      type="text"
+                                      value={day.playerCount || ""}
+                                      onFocus={() => setActiveDayIndex(idx)}
+                                      onChange={(e) => {
+                                        handleUpdateDay(idx, { playerCount: e.target.value });
+                                      }}
+                                      placeholder={day.type === "rest" ? "" : "z.B. 18+2"}
+                                      className="w-full bg-white border border-slate-200 text-[11px] font-medium rounded-md px-1.5 py-0.5 text-slate-800 tabular-nums focus:outline-none focus:border-emerald-500"
+                                    />
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-medium text-slate-500 w-11 shrink-0">Platz:</span>
+                                    <input
+                                      type="text"
+                                      value={day.pitch || ""}
+                                      onFocus={() => setActiveDayIndex(idx)}
+                                      onChange={(e) => {
+                                        handleUpdateDay(idx, { pitch: e.target.value });
+                                      }}
+                                      placeholder={day.type === "rest" ? "" : "z.B. Platz 1"}
+                                      className="w-full bg-white border border-slate-200 text-[11px] font-medium rounded-md px-1.5 py-0.5 text-slate-800 focus:outline-none focus:border-emerald-500"
+                                    />
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-medium text-slate-500 w-11 shrink-0">Dauer:</span>
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="number"
+                                        value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
+                                        placeholder={day.type === "rest" ? "" : "90"}
+                                        onFocus={() => setActiveDayIndex(idx)}
+                                        onChange={(e) => {
+                                          handleUpdateDay(idx, { durationMinutes: e.target.value ? Number(e.target.value) : 0 });
+                                        }}
+                                        className="w-14 bg-white border border-slate-200 text-[11px] font-semibold rounded-md px-1.5 py-0.5 text-center text-slate-800 tabular-nums focus:outline-none focus:border-emerald-500"
+                                      />
+                                      <span className="text-[10px] text-slate-500 font-medium">Min.</span>
+                                    </div>
+                                  </div>
+                                </>
                               ) : (
-                                <div
-                                  className="flex items-center gap-0.5 px-1 py-0.5 rounded bg-white/10 hover:bg-white/20 cursor-grab active:cursor-grabbing text-white/80"
-                                  title="Tag greifen und nach links/rechts ziehen (Drag & Drop)"
-                                >
-                                  <GripVertical className="w-3 h-3 text-white/70" />
+                                <div className="space-y-1">
+                                  <div className="grid grid-cols-3 gap-0.5 text-[10px]">
+                                    <input
+                                      type="text"
+                                      value={day.playerCount || ""}
+                                      onFocus={() => setActiveDayIndex(idx)}
+                                      onChange={(e) => handleUpdateDay(idx, { playerCount: e.target.value })}
+                                      placeholder={day.type === "rest" ? "" : "Sp."}
+                                      title="Spieleranzahl"
+                                      className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[10px] font-medium tabular-nums focus:outline-none focus:border-emerald-500"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={day.pitch || ""}
+                                      onFocus={() => setActiveDayIndex(idx)}
+                                      onChange={(e) => handleUpdateDay(idx, { pitch: e.target.value })}
+                                      placeholder={day.type === "rest" ? "" : "Pl."}
+                                      title="Platz"
+                                      className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[10px] focus:outline-none focus:border-emerald-500"
+                                    />
+                                    <div className="flex items-center">
+                                      <input
+                                        type="number"
+                                        value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
+                                        placeholder={day.type === "rest" ? "" : "90"}
+                                        onFocus={() => setActiveDayIndex(idx)}
+                                        onChange={(e) => handleUpdateDay(idx, { durationMinutes: e.target.value ? Number(e.target.value) : 0 })}
+                                        title="Dauer in Minuten"
+                                        className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[10px] font-medium tabular-nums focus:outline-none focus:border-emerald-500"
+                                      />
+                                    </div>
+                                  </div>
                                 </div>
                               )}
 
-                              {/* Move Right & Delete */}
-                              <div className="flex items-center gap-0.5">
-                                <button
-                                  type="button"
-                                  disabled={idx === currentDays.length - 1}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleReorderDays(idx, idx + 1);
-                                  }}
-                                  className={`p-0.5 rounded transition-colors ${
-                                    idx === currentDays.length - 1 ? "opacity-20 cursor-not-allowed" : "text-white/70 hover:text-white hover:bg-white/20 cursor-pointer"
-                                  }`}
-                                  title="Tag nach rechts verschieben"
-                                >
-                                  <ChevronRight className="w-3 h-3" />
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteDay(idx, e);
-                                  }}
-                                  className="p-0.5 rounded text-red-300 hover:text-white hover:bg-red-600/80 cursor-pointer transition-colors"
-                                  title={`Tag "${day.dayName}" löschen`}
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Fixed Wochentag Row */}
-                            <div className="w-full text-center pt-0.5">
-                              <span className={`${isExpanded ? "text-sm sm:text-base font-black" : "text-xs font-bold"} text-white uppercase tracking-wider block truncate`}>
-                                {day.dayName}
-                              </span>
-                              {(() => {
-                                const calcDate = day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName);
-                                if (!calcDate) return null;
-                                const parts = calcDate.split("-");
-                                const dateFormatted = parts.length === 3 ? `${parts[2]}.${parts[1]}.` : calcDate;
-                                return (
-                                  <span className="text-[10px] text-emerald-300/90 font-mono font-bold block mt-0.5">
-                                    {dateFormatted}
-                                  </span>
-                                );
-                              })()}
-                            </div>
-
-                            {/* Editable Tagestyp & Icon Selector */}
-                            <div className="w-full flex items-center justify-center mt-1">
-                              <div className="print:hidden w-full">
-                                <select
-                                  value={day.type || "training"}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => handleUpdateDayType(idx, e.target.value as any)}
-                                  className={`w-full text-[10px] font-black rounded-lg px-1.5 py-1 cursor-pointer transition-all border shadow-xs text-center ${
-                                    day.type === "match"
-                                      ? "bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300"
-                                      : day.type === "rest"
-                                      ? "bg-slate-700 text-sky-200 border-slate-600 hover:bg-slate-600"
-                                      : "bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500"
-                                  }`}
-                                  title="Tagestyp wählen: ⚽ Training, 🏆 Matchday, 🧘 Frei"
-                                >
-                                  <option value="training" className="text-slate-900 bg-white">⚽ Training</option>
-                                  <option value="match" className="text-slate-900 bg-white">🏆 Matchday</option>
-                                  <option value="rest" className="text-slate-900 bg-white">🧘 Frei</option>
-                                </select>
-                                {!isExpanded && (
-                                  <span className="text-[9px] text-emerald-300/80 font-bold group-hover:text-white flex items-center justify-center gap-0.5 mt-0.5 pointer-events-none">
-                                    <Maximize2 className="w-2.5 h-2.5" /> Breit
-                                  </span>
-                                )}
-                              </div>
-                              <div className="hidden print:block text-[11px] font-black text-white">
-                                {day.type === "match" ? "🏆 Matchday" : day.type === "rest" ? "🧘 Frei / Pause" : "⚽ Training"}
-                              </div>
-                            </div>
-                          </div>
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-300">
-                  {/* ROW 1: SCHWERPUNKTTAG */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Schwerpunkttag
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <input
-                            type="text"
-                            list="cockpit-dayfunction-options"
-                            value={day.dayFunction || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { dayFunction: e.target.value });
-                            }}
-                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Entwickeln / Zweikampf" : "Schwerpunkt..."}
-                            className={`w-full bg-white border border-slate-200 font-bold rounded text-slate-900 focus:ring-1 focus:ring-blue-500 shadow-2xs ${
-                              isExpanded ? "text-xs px-2 py-1.5" : "text-[10px] px-1 py-1 truncate"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 2: TRAININGSZIEL */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Trainingsziel
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <Textarea
-                            value={day.learningGoal || day.dailyGoal || day.focus || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              handleUpdateDay(idx, { learningGoal: val, dailyGoal: val, focus: val });
-                            }}
-                            placeholder={day.type === "rest" ? "" : "Trainingsziel..."}
-                            className={`rounded leading-tight w-full ${
-                              isExpanded ? "text-xs min-h-[75px] p-2" : "text-[10px] min-h-[46px] p-1.5"
-                            } ${
-                              day.type === "rest" ? "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400" : "bg-white border-slate-200 text-slate-900"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 3: SPIELPHASE & UNTERPHASE (Dropdown) */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50 bg-emerald-50/20">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-emerald-50/80 font-black text-emerald-900 text-[10px] uppercase print:w-auto"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>🔄</span>
-                        <span>Spielphase</span>
-                      </div>
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          {day.type === "rest" ? (
-                            <div className="text-center text-[10px] font-semibold text-slate-400 py-1 bg-slate-50/60 border border-slate-200/80 rounded-md truncate">
-                              –
-                            </div>
-                          ) : (
-                            <GamePhaseSelect
-                              value={day.gamePhase || ""}
-                              onChange={(val) => {
-                                handleUpdateDay(idx, { gamePhase: val });
-                              }}
-                              placeholder={week.gamePhase || "Spielphase..."}
-                              variant="table-inline"
-                            />
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 4: PRINZIP */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Prinzip
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1 print:bg-transparent print:border-0`}
-                        >
-                          <PrincipleSelect
-                            value={day.principle || ""}
-                            onChange={(val) => {
-                              handleUpdateDay(idx, { principle: val });
-                            }}
-                            placeholder={day.type === "rest" ? "" : "Prinzip..."}
-                            variant="table-inline"
-                            disabled={day.type === "rest"}
-                            multiple={true}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 5: METHODISCHE HINWEISE */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Methodische Hinweise
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <input
-                            type="text"
-                            list="cockpit-methodology-options"
-                            value={day.methodology || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { methodology: e.target.value });
-                            }}
-                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Spielform / Rondo / 11v11..." : "Methodik..."}
-                            className={`w-full bg-white border border-slate-200 rounded text-slate-900 ${
-                              isExpanded ? "text-xs font-semibold px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 6: PHYSISCHE BELASTUNG */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Physische Belastung
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} text-center transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <select
-                            value={day.intensity || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { intensity: e.target.value as any });
-                            }}
-                            className={`w-full font-extrabold rounded border ${
-                              isExpanded ? "text-[11px] p-1.5" : "text-[10px] p-1"
-                            } ${
-                              day.intensity === "High"
-                                ? "bg-red-50 text-red-800 border-red-300"
-                                : day.intensity === "Medium"
-                                ? "bg-amber-50 text-amber-800 border-amber-300"
-                                : day.intensity === "Recovery"
-                                ? "bg-sky-50 text-sky-800 border-sky-300"
-                                : day.intensity === "Low"
-                                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                                : "bg-white text-slate-400 border-slate-200"
-                            }`}
-                          >
-                            <option value="">–</option>
-                            <option value="Low">🟢 Gering{isExpanded ? " (Low)" : ""}</option>
-                            <option value="Medium">🟡 Mittel{isExpanded ? " (Medium)" : ""}</option>
-                            <option value="High">🔴 Hoch{isExpanded ? " (High)" : ""}</option>
-                            <option value="Recovery">🔵 Regenerativ</option>
-                          </select>
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 7: KOGNITIVE BELASTUNG */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Kognitive Belastung
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} text-center transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <select
-                            value={day.cognitiveLoad || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { cognitiveLoad: e.target.value as any });
-                            }}
-                            className={`w-full bg-white border border-slate-200 font-bold rounded text-slate-800 ${
-                              isExpanded ? "text-[11px] p-1.5" : "text-[10px] p-1"
-                            }`}
-                          >
-                            <option value="">–</option>
-                            <option value="Niedrig">🟢 Niedrig</option>
-                            <option value="Mittel">🟡 Mittel</option>
-                            <option value="Hoch">🔴 Hoch</option>
-                            <option value="Sehr hoch">🟣 Sehr hoch</option>
-                          </select>
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 8: VIDEOANALYSE */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Videoanalyse
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <input
-                            type="text"
-                            value={day.videoInput || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { videoInput: e.target.value });
-                            }}
-                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Gegneranalyse 10 Min." : "Video..."}
-                            className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
-                              isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 9: TRAINERTEAM */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Trainerteam
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <input
-                            type="text"
-                            value={day.coachTeam || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { coachTeam: e.target.value });
-                            }}
-                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. Cheftrainer + Co-Trainer" : "Trainer..."}
-                            className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
-                              isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 10: ATHLETIK */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Athletik
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <input
-                            type="text"
-                            value={day.athletics || day.specialistInput || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { athletics: e.target.value, specialistInput: e.target.value });
-                            }}
-                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. 15 Min. Schnelligkeit / Warm-up" : "Athletik..."}
-                            className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
-                              isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 11: TORWART */}
-                  <tr className="divide-x divide-slate-300 hover:bg-slate-50/50">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-100 font-black text-slate-800 text-[10px] uppercase print:w-auto"
-                    >
-                      Torwart
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1 sm:p-1.5 hover:bg-slate-100/60 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
-                        >
-                          <input
-                            type="text"
-                            value={day.goalkeeper || ""}
-                            onFocus={() => setActiveDayIndex(idx)}
-                            onChange={(e) => {
-                              handleUpdateDay(idx, { goalkeeper: e.target.value });
-                            }}
-                            placeholder={day.type === "rest" ? "" : isExpanded ? "z.B. TW-Trainer 20 Min. / Spieleröffnung" : "Torwart..."}
-                            className={`w-full bg-white border border-slate-200 rounded text-slate-800 ${
-                              isExpanded ? "text-xs font-medium px-2 py-1.5" : "text-[10px] font-medium px-1 py-1 truncate"
-                            }`}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-
-                  {/* ROW 12: SPIELERANZAHL, PLATZ, TRAININGSDAUER */}
-                  <tr className="divide-x divide-slate-300 bg-slate-50/90">
-                    <td
-                      style={!isPrintRenderingActive ? { width: "135px", minWidth: "125px", maxWidth: "145px" } : undefined}
-                      className="p-2 bg-slate-200 font-black text-slate-900 text-[10px] uppercase print:w-auto"
-                    >
-                      Spieleranzahl, Platz, Trainingsdauer
-                    </td>
-                    {currentDays.map((day, idx) => {
-                      const isExpanded = activeDayIndex === idx && !isPrintRenderingActive;
-                      const daySessions = getDaySessions(day);
-                      return (
-                        <td
-                          key={day.id || idx}
-                          onClick={() => setActiveDayIndex(idx)}
-                          style={!isPrintRenderingActive ? {
-                            width: isExpanded ? "420px" : "125px",
-                            minWidth: isExpanded ? "340px" : "110px",
-                            maxWidth: isExpanded ? "520px" : "145px",
-                          } : undefined}
-                          className={`${isExpanded ? "p-2 bg-emerald-50/15 border-x-2 border-emerald-500/40" : "p-1.5 hover:bg-slate-100/60 cursor-pointer"} text-left align-top transition-all print:w-auto print:p-2 print:bg-transparent print:border-0`}
-                        >
-                          <div className="space-y-1.5">
-                            {isExpanded ? (
-                              <>
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[9px] font-extrabold text-slate-500 w-11 shrink-0">Spieler:</span>
-                                  <input
-                                    type="text"
-                                    value={day.playerCount || ""}
-                                    onFocus={() => setActiveDayIndex(idx)}
-                                    onChange={(e) => {
-                                      handleUpdateDay(idx, { playerCount: e.target.value });
-                                    }}
-                                    placeholder={day.type === "rest" ? "" : "z.B. 18+2"}
-                                    className="w-full bg-white border border-slate-200 text-[10px] font-bold rounded px-1.5 py-0.5 text-slate-800"
-                                  />
-                                </div>
-
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[9px] font-extrabold text-slate-500 w-11 shrink-0">Platz:</span>
-                                  <input
-                                    type="text"
-                                    value={day.pitch || ""}
-                                    onFocus={() => setActiveDayIndex(idx)}
-                                    onChange={(e) => {
-                                      handleUpdateDay(idx, { pitch: e.target.value });
-                                    }}
-                                    placeholder={day.type === "rest" ? "" : "z.B. Platz 1"}
-                                    className="w-full bg-white border border-slate-200 text-[10px] font-bold rounded px-1.5 py-0.5 text-slate-800"
-                                  />
-                                </div>
-
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[9px] font-extrabold text-slate-500 w-11 shrink-0">Dauer:</span>
-                                  <div className="flex items-center gap-1">
-                                    <input
-                                      type="number"
-                                      value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
-                                      placeholder={day.type === "rest" ? "" : "90"}
-                                      onFocus={() => setActiveDayIndex(idx)}
-                                      onChange={(e) => {
-                                        handleUpdateDay(idx, { durationMinutes: e.target.value ? Number(e.target.value) : 0 });
-                                      }}
-                                      className="w-14 bg-white border border-slate-200 text-[10px] font-black rounded px-1.5 py-0.5 text-center text-slate-800"
-                                    />
-                                    <span className="text-[9px] text-slate-500 font-bold">Min.</span>
-                                  </div>
-                                </div>
-                              </>
-                            ) : (
-                              <div className="space-y-1">
-                                <div className="grid grid-cols-3 gap-0.5 text-[9px]">
-                                  <input
-                                    type="text"
-                                    value={day.playerCount || ""}
-                                    onFocus={() => setActiveDayIndex(idx)}
-                                    onChange={(e) => handleUpdateDay(idx, { playerCount: e.target.value })}
-                                    placeholder={day.type === "rest" ? "" : "Sp."}
-                                    title="Spieleranzahl"
-                                    className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[9px] font-bold"
-                                  />
-                                  <input
-                                    type="text"
-                                    value={day.pitch || ""}
-                                    onFocus={() => setActiveDayIndex(idx)}
-                                    onChange={(e) => handleUpdateDay(idx, { pitch: e.target.value })}
-                                    placeholder={day.type === "rest" ? "" : "Pl."}
-                                    title="Platz"
-                                    className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[9px]"
-                                  />
-                                  <div className="flex items-center">
-                                    <input
-                                      type="number"
-                                      value={day.durationMinutes ? day.durationMinutes : (day.type === "rest" ? "" : 90)}
-                                      placeholder={day.type === "rest" ? "" : "90"}
-                                      onFocus={() => setActiveDayIndex(idx)}
-                                      onChange={(e) => handleUpdateDay(idx, { durationMinutes: e.target.value ? Number(e.target.value) : 0 })}
-                                      title="Dauer in Minuten"
-                                      className="w-full bg-white border border-slate-200 rounded px-0.5 py-0.5 text-center text-slate-800 text-[9px] font-bold"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Plan direct session or open planned session */}
-                            {daySessions.length > 0 ? (
-                              <div className="pt-1 flex flex-col gap-1 w-full print:hidden">
-                                {daySessions.map((s) => (
-                                  <div key={s.id} className="flex items-center gap-0.5 w-full">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleOpenSession(s);
-                                      }}
-                                      className="flex-1 inline-flex items-center justify-center gap-1 text-[9px] font-black bg-emerald-600 hover:bg-emerald-700 text-white px-1.5 py-1 rounded shadow-2xs cursor-pointer transition-all truncate group"
-                                      title={`Geplante Einheit ${s.team ? `(${s.team}) ` : ''}als Vorschau-Pop-Up öffnen`}
-                                    >
-                                      <Calendar className="w-2.5 h-2.5 shrink-0 text-emerald-200" />
-                                      <span className="truncate">{s.team ? `${s.team} Training` : (s.title || "Einheit aufrufen")}</span>
-                                      <ExternalLink className="w-2 h-2 shrink-0 opacity-70 group-hover:opacity-100" />
-                                    </button>
-                                    {onEditSessionDirect && (
+                              {/* Plan direct session or open planned session */}
+                              {daySessions.length > 0 ? (
+                                <div className="pt-1 flex flex-col gap-1 w-full print:hidden">
+                                  {daySessions.map((s) => (
+                                    <div key={s.id} className="flex items-center gap-0.5 w-full">
                                       <button
                                         type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          onEditSessionDirect(s.id);
+                                          handleOpenSession(s);
                                         }}
-                                        className="p-1 text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded text-[9px] cursor-pointer transition-colors shrink-0"
-                                        title="Im Einheiten-Editor bearbeiten"
+                                        className="flex-1 inline-flex items-center justify-center gap-1 text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-1.5 py-1 rounded-md cursor-pointer transition-colors truncate group"
+                                        title={`Geplante Einheit ${s.team ? `(${s.team}) ` : ''}als Vorschau-Pop-Up öffnen`}
                                       >
-                                        <Pencil className="w-2.5 h-2.5" />
+                                        <Calendar className="w-2.5 h-2.5 shrink-0 text-emerald-100" />
+                                        <span className="truncate">{s.team ? `${s.team} Training` : (s.title || "Einheit aufrufen")}</span>
+                                        <ExternalLink className="w-2 h-2 shrink-0 opacity-70 group-hover:opacity-100" />
                                       </button>
-                                    )}
-                                  </div>
-                                ))}
-                                {onPlanSessionDirect && day.type !== "rest" && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onPlanSessionDirect({
-                                        title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
-                                        date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
-                                        team: planTeam || "",
-                                        gamePhase: day.gamePhase || week.gamePhase || "",
-                                        learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
-                                        principle: day.principle || week.principle || "",
-                                        dayFunction: day.dayFunction || "",
-                                        methodology: day.methodology || week.methodology || "",
-                                        intensity: day.intensity || "Medium",
-                                        cognitiveLoad: day.cognitiveLoad || "Mittel",
-                                        videoInput: day.videoInput || "",
-                                        coachTeam: day.coachTeam || "",
-                                        athletics: day.athletics || day.specialistInput || "",
-                                        goalkeeper: day.goalkeeper || "",
-                                        playerCount: day.playerCount || "",
-                                        pitch: day.pitch || "",
-                                        durationMinutes: day.durationMinutes || 90,
-                                        athleticNotes: day.athletics || day.specialistInput || "",
-                                        goalkeeperNotes: day.goalkeeper || "",
-                                        notes: day.notes || "",
-                                        weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
-                                        periodizationLink: {
-                                          planId: planId || "",
-                                          weekId: week.id,
-                                          dayId: day.id,
-                                          weekNumber: week.weekNumber,
-                                          calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
-                                          dayName: day.dayName,
-                                          weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
-                                        }
-                                      });
-                                    }}
-                                    className="text-[8px] text-slate-400 hover:text-slate-700 underline text-center cursor-pointer"
-                                  >
-                                    + Weitere Einheit
-                                  </button>
-                                )}
-                              </div>
-                            ) : (
-                              onPlanSessionDirect && day.type !== "rest" && (
-                                <div className="pt-0.5 flex justify-center">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onPlanSessionDirect({
-                                        title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
-                                        date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
-                                        team: planTeam || "",
-                                        gamePhase: day.gamePhase || week.gamePhase || "",
-                                        learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
-                                        principle: day.principle || week.principle || "",
-                                        dayFunction: day.dayFunction || "",
-                                        methodology: day.methodology || week.methodology || "",
-                                        intensity: day.intensity || "Medium",
-                                        cognitiveLoad: day.cognitiveLoad || "Mittel",
-                                        videoInput: day.videoInput || "",
-                                        coachTeam: day.coachTeam || "",
-                                        athletics: day.athletics || day.specialistInput || "",
-                                        goalkeeper: day.goalkeeper || "",
-                                        playerCount: day.playerCount || "",
-                                        pitch: day.pitch || "",
-                                        durationMinutes: day.durationMinutes || 90,
-                                        athleticNotes: day.athletics || day.specialistInput || "",
-                                        goalkeeperNotes: day.goalkeeper || "",
-                                        notes: day.notes || "",
-                                        weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
-                                        periodizationLink: {
-                                          planId: planId || "",
-                                          weekId: week.id,
-                                          dayId: day.id,
-                                          weekNumber: week.weekNumber,
-                                          calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
-                                          dayName: day.dayName,
-                                          weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
-                                        }
-                                      });
-                                    }}
-                                    className="text-[9px] font-bold bg-[#0b2240] text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-all cursor-pointer print:hidden w-full text-center"
-                                  >
-                                    + Einheit planen
-                                  </button>
+                                      {onEditSessionDirect && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            onEditSessionDirect(s.id);
+                                          }}
+                                          className="p-1 text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-md text-[10px] cursor-pointer transition-colors shrink-0"
+                                          title="Im Einheiten-Editor bearbeiten"
+                                        >
+                                          <Pencil className="w-2.5 h-2.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  ))}
+                                  {onPlanSessionDirect && day.type !== "rest" && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onPlanSessionDirect({
+                                          title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
+                                          date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
+                                          team: planTeam || "",
+                                          gamePhase: day.gamePhase || week.gamePhase || "",
+                                          learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
+                                          principle: day.principle || week.principle || "",
+                                          dayFunction: day.dayFunction || "",
+                                          methodology: day.methodology || week.methodology || "",
+                                          intensity: day.intensity || "Medium",
+                                          cognitiveLoad: day.cognitiveLoad || "Mittel",
+                                          videoInput: day.videoInput || "",
+                                          coachTeam: day.coachTeam || "",
+                                          athletics: day.athletics || day.specialistInput || "",
+                                          goalkeeper: day.goalkeeper || "",
+                                          playerCount: day.playerCount || "",
+                                          pitch: day.pitch || "",
+                                          durationMinutes: day.durationMinutes || 90,
+                                          athleticNotes: day.athletics || day.specialistInput || "",
+                                          goalkeeperNotes: day.goalkeeper || "",
+                                          notes: day.notes || "",
+                                          weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
+                                          periodizationLink: {
+                                            planId: planId || "",
+                                            weekId: week.id,
+                                            dayId: day.id,
+                                            weekNumber: week.weekNumber,
+                                            calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
+                                            dayName: day.dayName,
+                                            weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
+                                          }
+                                        });
+                                      }}
+                                      className="text-[10px] text-slate-500 hover:text-slate-800 hover:underline text-center cursor-pointer"
+                                    >
+                                      + Weitere Einheit
+                                    </button>
+                                  )}
                                 </div>
-                              )
-                            )}
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                </tbody>
-              </table>
+                              ) : (
+                                onPlanSessionDirect && day.type !== "rest" && (
+                                  <div className="pt-0.5 flex justify-center">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onPlanSessionDirect({
+                                          title: `${day.dayName} – ${day.learningGoal || day.dailyGoal || day.focus || week.tacticalFocus || "Training"}`,
+                                          date: day.date || getCalculatedDateForDay(planStartDate, week.weekNumber, day.dayName) || "",
+                                          team: planTeam || "",
+                                          gamePhase: day.gamePhase || week.gamePhase || "",
+                                          learningGoal: day.learningGoal || day.dailyGoal || day.focus || "",
+                                          principle: day.principle || week.principle || "",
+                                          dayFunction: day.dayFunction || "",
+                                          methodology: day.methodology || week.methodology || "",
+                                          intensity: day.intensity || "Medium",
+                                          cognitiveLoad: day.cognitiveLoad || "Mittel",
+                                          videoInput: day.videoInput || "",
+                                          coachTeam: day.coachTeam || "",
+                                          athletics: day.athletics || day.specialistInput || "",
+                                          goalkeeper: day.goalkeeper || "",
+                                          playerCount: day.playerCount || "",
+                                          pitch: day.pitch || "",
+                                          durationMinutes: day.durationMinutes || 90,
+                                          athleticNotes: day.athletics || day.specialistInput || "",
+                                          goalkeeperNotes: day.goalkeeper || "",
+                                          notes: day.notes || "",
+                                          weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || "",
+                                          periodizationLink: {
+                                            planId: planId || "",
+                                            weekId: week.id,
+                                            dayId: day.id,
+                                            weekNumber: week.weekNumber,
+                                            calendarWeek: calculatedIsoKw ? String(calculatedIsoKw) : (week.calendarWeek ? String(week.calendarWeek) : undefined),
+                                            dayName: day.dayName,
+                                            weeklyGoal: week.weeklyGoal?.goalDescription || week.learningGoal || week.tacticalFocus || ""
+                                          }
+                                        });
+                                      }}
+                                      className="text-[10px] font-semibold bg-emerald-600 text-white px-2 py-1 rounded-md hover:bg-emerald-700 transition-colors cursor-pointer print:hidden w-full text-center"
+                                    >
+                                      + Einheit planen
+                                    </button>
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         )}
@@ -4303,21 +4322,21 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "transfer") && (
           <div className={`${!selectedPrintModules.includes("moduleF") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
             {/* BOX F: TRANSFER ZUM NÄCHSTEN MATCHDAY */}
-            <section className="border-2 border-[#0b2240] rounded-xl overflow-hidden flex flex-col bg-white shadow-2xs">
-              <div className="bg-[#0b2240] text-white p-2.5 px-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">F</span>
-                  <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                    TRANSFER ZUM NÄCHSTEN MATCHDAY
+            <section className="border border-slate-200/80 rounded-2xl overflow-hidden flex flex-col bg-white print:border-slate-300">
+              <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">F</span>
+                  <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                    Transfer zum nächsten Matchday
                   </h3>
                 </div>
               </div>
 
-              <div className="p-3.5 sm:p-5 space-y-4 flex-1">
-                <div className="space-y-2 bg-slate-50/80 p-3.5 sm:p-4 rounded-xl border border-slate-200">
-                  <label className="text-xs font-black text-[#0b2240] uppercase tracking-wider flex items-center gap-1.5">
-                    <Target className="w-4 h-4 text-indigo-700" />
-                    TRANSFERZIEL MATCHDAY
+              <div className="p-4 sm:p-5 space-y-4 flex-1">
+                <div className="space-y-2 bg-slate-50/50 p-4 rounded-xl border border-slate-200/80">
+                  <label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                    <Target className="w-4 h-4 text-emerald-600" />
+                    Transferziel Matchday
                   </label>
                   <p className="text-[11px] text-slate-500">
                     Was wollen wir aus unserem Wochenziel im Spiel wiedererkennen?
@@ -4328,7 +4347,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       nextMatchdayTransfer: { ...currentTransfer, transferGoal: e.target.value }
                     })}
                     placeholder="z.B. Wir erkennen mindestens 5 Pressingauslöser im Spiel und erobern 2 Bälle im vorderen Drittel..."
-                    className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-indigo-500 resize-y"
+                    className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-200 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-y"
                   />
                 </div>
               </div>
@@ -4340,19 +4359,19 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {/* ROW 5: BOX H (EVALUATION NACH DEM MATCHDAY) */}
         {/* ========================================================================= */}
         {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "evaluation") && (
-          <section className={`border-2 border-[#0b2240] rounded-xl overflow-hidden bg-white shadow-2xs ${!selectedPrintModules.includes("moduleH") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
-            <div className="bg-[#0b2240] text-white p-2.5 px-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-sm bg-white text-[#0b2240] font-black text-xs flex items-center justify-center">H</span>
-                <h3 className="font-black text-xs sm:text-sm tracking-wide uppercase">
-                  EVALUATION NACH DEM MATCHDAY (Kurzreflexion)
+          <section className={`border border-slate-200/80 rounded-2xl overflow-hidden bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleH") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+            <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">H</span>
+                <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900">
+                  Evaluation nach dem Matchday (Kurzreflexion)
                 </h3>
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200 space-y-1.5 flex flex-col justify-between">
-                <span className="text-[11px] font-black text-emerald-800 uppercase flex items-center gap-1.5">
+            <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="bg-slate-50/50 p-3.5 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   Was haben wir entwickelt? (Erfolge)
                 </span>
@@ -4362,13 +4381,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     matchdayEvaluation: { ...currentEvaluation, developedSuccesses: e.target.value }
                   })}
                   placeholder="z.B. Deutliche Steigerung bei der Pressingauslöser-Erkennung im Wettkampf..."
-                  className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-emerald-500 resize-y"
+                  className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-200 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-y"
                 />
               </div>
 
-              <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200 space-y-1.5 flex flex-col justify-between">
-                <span className="text-[11px] font-black text-blue-800 uppercase flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <div className="bg-slate-50/50 p-3.5 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-sky-800 flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                   Was konnten wir wiedererkennen?
                 </span>
                 <Textarea
@@ -4377,12 +4396,12 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     matchdayEvaluation: { ...currentEvaluation, matchdayRecognition: e.target.value }
                   })}
                   placeholder="z.B. 4 direkte Balleroberungen aus dem hohen Anlaufen..."
-                  className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-500 resize-y"
+                  className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-200 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-y"
                 />
               </div>
 
-              <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200 space-y-1.5 flex flex-col justify-between">
-                <span className="text-[11px] font-black text-amber-800 uppercase flex items-center gap-1.5">
+              <div className="bg-slate-50/50 p-3.5 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
                   <ArrowRight className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   Was bleibt offen / nächste Woche?
                 </span>
@@ -4392,7 +4411,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     matchdayEvaluation: { ...currentEvaluation, openTopics: e.target.value }
                   })}
                   placeholder="z.B. Restabsicherung bei eigenem Ballbesitz vertiefen..."
-                  className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-300 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:ring-2 focus:ring-amber-500 resize-y"
+                  className="text-xs sm:text-[13px] bg-white rounded-lg border-slate-200 min-h-[115px] p-2.5 leading-relaxed text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-y"
                 />
               </div>
             </div>
@@ -4402,9 +4421,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       </main>
 
       {/* FOOTER ACTIONS */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-300 shadow-sm print:hidden">
-        <div className="text-xs text-slate-500 font-semibold flex items-center gap-2">
-          <Shield className="w-4 h-4 text-[#0b2240]" />
+      <footer className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs print:hidden">
+        <div className="text-xs text-slate-500 font-medium flex items-center gap-2">
+          <Shield className="w-4 h-4 text-emerald-600" />
           <span>NLZ Emsland Ausbildungsdokument – Alle Änderungen werden synchronisiert.</span>
         </div>
 
@@ -4415,7 +4434,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               variant="outline"
               size="sm"
               onClick={onClose}
-              className="text-xs font-bold rounded-xl h-8.5 px-4 cursor-pointer"
+              className="text-xs font-semibold rounded-xl h-8.5 px-4 border-slate-200 text-slate-700 cursor-pointer"
             >
               Schließen
             </Button>
@@ -4425,7 +4444,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             <Button
               type="button"
               onClick={handleTriggerSave}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl h-8.5 px-5 gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl h-8.5 px-5 gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
               Wochenplan speichern
@@ -4475,33 +4494,40 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
       {/* ENLARGED SKETCH IMAGE MODAL */}
       <Dialog open={!!enlargedSketchImage} onOpenChange={(open) => !open && setEnlargedSketchImage(null)}>
-        <DialogContent showCloseButton={false} className="sm:max-w-[90vw] md:max-w-[80vw] lg:max-w-[70vw] w-[95vw] max-h-[90vh] p-4 flex flex-col bg-slate-900 border border-slate-700 text-white rounded-3xl shadow-2xl z-50">
+        <DialogContent showCloseButton={false} className="sm:max-w-[90vw] md:max-w-[80vw] lg:max-w-[70vw] w-[95vw] max-h-[90vh] p-0 overflow-hidden flex flex-col bg-white border border-slate-200/80 text-slate-900 rounded-2xl shadow-xl z-50 gap-0">
           {enlargedSketchImage && (
-            <div className="space-y-3 flex flex-col items-center">
-              <div className="w-full flex items-center justify-between border-b border-slate-700 pb-2.5">
-                <span className="text-sm font-black text-emerald-400 flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4" />
-                  {enlargedSketchImage.title}
-                </span>
+            <>
+              <div className="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold tracking-tight text-slate-900 truncate">
+                      {enlargedSketchImage.title}
+                    </h3>
+                    <p className="text-xs text-slate-500">Vergrößerte Skizzenansicht</p>
+                  </div>
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setEnlargedSketchImage(null)}
-                  className="text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer h-8 px-2"
+                  className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer h-8 px-2.5 text-xs font-medium"
                 >
                   <X className="w-4 h-4 mr-1" />
                   Schließen
                 </Button>
               </div>
-              <div className="w-full flex items-center justify-center p-2 bg-slate-950 rounded-2xl overflow-hidden max-h-[70vh]">
+              <div className="p-4 sm:p-6 bg-slate-50/70 flex items-center justify-center overflow-hidden max-h-[75vh]">
                 <img
                   src={enlargedSketchImage.src}
                   alt={enlargedSketchImage.title}
-                  className="max-h-[68vh] w-auto object-contain rounded-lg shadow-xl select-none"
+                  className="max-h-[68vh] w-auto object-contain rounded-xl border border-slate-200/80 bg-white shadow-sm select-none"
                 />
               </div>
-            </div>
+            </>
           )}
         </DialogContent>
       </Dialog>
@@ -4564,100 +4590,122 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       />
 
       {/* DIALOG 1: ALS VORLAGE SPEICHERN & BENENNEN */}
-      <Dialog open={isSaveCustomTemplateOpen} onOpenChange={setIsSaveCustomTemplateOpen}>
-        <DialogContent showCloseButton={false} className="max-w-xl bg-white p-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-200">
-          <div className="bg-[#0b2240] text-white p-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+      <Dialog
+        open={isSaveCustomTemplateOpen}
+        onOpenChange={(open) => {
+          setIsSaveCustomTemplateOpen(open);
+          if (!open) setSaveTemplateError(null);
+        }}
+      >
+        <DialogContent showCloseButton={false} className="max-w-xl bg-white p-0 rounded-2xl overflow-hidden shadow-xl border border-slate-200/80 gap-0">
+          <div className="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-600 shrink-0">
                 <Bookmark className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-black tracking-wide uppercase">Woche als Vorlage speichern</h3>
-                <p className="text-xs text-sky-200">Speichere die aktuelle Wochendramaturgie als benannte Vorlage ab</p>
+                <h3 className="text-base font-bold tracking-tight text-slate-900">Woche als Vorlage speichern</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Speichere die aktuelle Wochendramaturgie als benannte Vorlage ab</p>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => setIsSaveCustomTemplateOpen(false)}
-              className="text-white/70 hover:text-white text-lg font-bold p-1 rounded-md hover:bg-white/10"
+              onClick={() => {
+                setSaveTemplateError(null);
+                setIsSaveCustomTemplateOpen(false);
+              }}
+              className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-lg transition-colors cursor-pointer"
+              aria-label="Schließen"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          <form onSubmit={handleExecuteSaveCustomTemplate} className="p-5 space-y-4">
-            {/* Template Name */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black text-slate-800 uppercase tracking-wider block">
-                Name der Vorlage <span className="text-red-500">*</span>
-              </label>
-              <Input
-                type="text"
-                value={saveTemplateName}
-                onChange={(e) => setSaveTemplateName(e.target.value)}
-                placeholder="z.B. Standardwoche 4-Tage U17, Belastungswoche, Spielverlegungswoche..."
-                required
-                className="font-bold text-sm bg-slate-50 border-slate-300 focus:bg-white"
-                autoFocus
-              />
-            </div>
-
-            {/* Template Description */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black text-slate-800 uppercase tracking-wider block">
-                Beschreibung / Notiz (optional)
-              </label>
-              <Textarea
-                value={saveTemplateDesc}
-                onChange={(e) => setSaveTemplateDesc(e.target.value)}
-                placeholder="z.B. Für reguläre Ligawochen mit Spiel am Sonntag und Ruhetag am Montag..."
-                className="text-xs bg-slate-50 border-slate-300 focus:bg-white min-h-[60px]"
-              />
-            </div>
-
-            {/* Included Days Summary */}
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <span className="text-[11px] font-black text-slate-600 uppercase tracking-wider block mb-2">
-                Enthaltene Wochentage ({currentDays.length} Tage)
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {currentDays.map((d, i) => (
-                  <div key={i} className="bg-white border border-slate-200 rounded-lg p-1.5 text-[11px] shadow-2xs">
-                    <div className="font-bold text-slate-800 flex items-center justify-between">
-                      <span>{d.dayName}</span>
-                      <span className={`w-2 h-2 rounded-full ${d.type === 'match' ? 'bg-red-500' : d.type === 'rest' ? 'bg-slate-400' : 'bg-emerald-500'}`} />
-                    </div>
-                    <div className="text-[10px] text-slate-500 truncate">{d.dayFunction || d.focus || "-"}</div>
-                  </div>
-                ))}
+          <form onSubmit={handleExecuteSaveCustomTemplate}>
+            <div className="p-6 space-y-4">
+              {/* Template Name */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  Name der Vorlage <span className="text-rose-500">*</span>
+                </label>
+                <Input
+                  type="text"
+                  value={saveTemplateName}
+                  onChange={(e) => {
+                    setSaveTemplateName(e.target.value);
+                    if (saveTemplateError) setSaveTemplateError(null);
+                  }}
+                  placeholder="z.B. Standardwoche 4-Tage U17, Belastungswoche, Spielverlegungswoche..."
+                  className={`font-medium text-sm bg-white rounded-xl h-9 ${
+                    saveTemplateError ? "border-rose-300 focus-visible:ring-rose-500" : "border-slate-200"
+                  }`}
+                  autoFocus
+                />
+                {saveTemplateError && (
+                  <p className="text-xs font-medium text-rose-600">{saveTemplateError}</p>
+                )}
               </div>
+
+              {/* Template Description */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  Beschreibung / Notiz (optional)
+                </label>
+                <Textarea
+                  value={saveTemplateDesc}
+                  onChange={(e) => setSaveTemplateDesc(e.target.value)}
+                  placeholder="z.B. Für reguläre Ligawochen mit Spiel am Sonntag und Ruhetag am Montag..."
+                  className="text-xs bg-white border-slate-200 rounded-xl min-h-[60px]"
+                />
+              </div>
+
+              {/* Included Days Summary */}
+              <div className="bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80">
+                <span className="text-xs font-semibold text-slate-600 block mb-2 tabular-nums">
+                  Enthaltene Wochentage ({currentDays.length} Tage)
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {currentDays.map((d, i) => (
+                    <div key={i} className="bg-white border border-slate-200/80 rounded-lg p-1.5 text-[11px]">
+                      <div className="font-semibold text-slate-800 flex items-center justify-between">
+                        <span>{d.dayName}</span>
+                        <span className={`w-2 h-2 rounded-full ${d.type === 'match' ? 'bg-rose-500' : d.type === 'rest' ? 'bg-slate-400' : 'bg-emerald-500'}`} />
+                      </div>
+                      <div className="text-[10px] text-slate-500 truncate">{d.dayFunction || d.focus || "-"}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Option to set as default */}
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={saveAsPlanDefault}
+                  onChange={(e) => setSaveAsPlanDefault(e.target.checked)}
+                  className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+                />
+                <span className="text-xs font-medium text-slate-700">
+                  Diese Vorlage auch als primäre Standardwoche des Plans festlegen
+                </span>
+              </label>
             </div>
 
-            {/* Option to set as default */}
-            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={saveAsPlanDefault}
-                onChange={(e) => setSaveAsPlanDefault(e.target.checked)}
-                className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
-              />
-              <span className="text-xs font-bold text-slate-800">
-                Diese Vorlage auch als primäre Standardwoche des Plans festlegen
-              </span>
-            </label>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setIsSaveCustomTemplateOpen(false)}
-                className="text-xs font-bold"
+                onClick={() => {
+                  setSaveTemplateError(null);
+                  setIsSaveCustomTemplateOpen(false);
+                }}
+                className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer"
               >
                 Abbrechen
               </Button>
               <Button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs gap-1.5 shadow-sm"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs gap-1.5 cursor-pointer"
               >
                 <Bookmark className="w-3.5 h-3.5" />
                 Vorlage speichern
@@ -4669,37 +4717,38 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
       {/* DIALOG 2: STANDARDWOCHE / VORLAGE LADEN (ÜBERSICHT DER VORLAGEN) */}
       <Dialog open={isLoadTemplateDialogOpen} onOpenChange={setIsLoadTemplateDialogOpen}>
-        <DialogContent showCloseButton={false} className="max-w-3xl bg-white p-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
-          <div className="bg-[#0b2240] text-white p-4 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+        <DialogContent showCloseButton={false} className="max-w-3xl bg-white p-0 rounded-2xl overflow-hidden shadow-xl border border-slate-200/80 max-h-[90vh] flex flex-col gap-0">
+          <div className="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
                 <Download className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-black tracking-wide uppercase">Standardwoche / Vorlage laden</h3>
-                <p className="text-xs text-emerald-200">Wähle eine gespeicherte Vorlage für die Wochendramaturgie von KW {calculatedIsoKw || week.calendarWeek || week.weekNumber}</p>
+                <h3 className="text-base font-bold tracking-tight text-slate-900">Standardwoche / Vorlage laden</h3>
+                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">Wähle eine gespeicherte Vorlage für die Wochendramaturgie von KW {calculatedIsoKw || week.calendarWeek || week.weekNumber}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setIsLoadTemplateDialogOpen(false)}
-              className="text-white/70 hover:text-white text-lg font-bold p-1 rounded-md hover:bg-white/10"
+              className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-lg transition-colors cursor-pointer"
+              aria-label="Schließen"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Search & Action Bar */}
-          <div className="p-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0">
+          <div className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-100 space-y-2.5 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   type="text"
                   value={templateSearchQuery}
                   onChange={(e) => setTemplateSearchQuery(e.target.value)}
                   placeholder="Vorlage nach Name, Spieltag (z. B. Sa – Sa) oder Merkmal durchsuchen..."
-                  className="pl-8 text-xs bg-white h-8 font-medium"
+                  className="pl-8 text-xs bg-white h-9 rounded-xl border-slate-200"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -4711,10 +4760,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     setIsLoadTemplateDialogOpen(false);
                     setIsStandardWeekModalOpen(true);
                   }}
-                  className="text-xs font-bold text-slate-700 bg-white border-slate-300 hover:bg-slate-100 h-8 gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-slate-700 bg-white border-slate-200 hover:bg-slate-50 rounded-xl h-9 gap-1.5 cursor-pointer"
                   title="Wochenvorlagen im Detail anpassen"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
                   Vorlagen-Manager
                 </Button>
                 <Button
@@ -4723,26 +4772,27 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   variant="outline"
                   onClick={() => {
                     setIsLoadTemplateDialogOpen(false);
+                    setSaveTemplateError(null);
                     setSaveTemplateName(`Standardwoche KW ${calculatedIsoKw || week.calendarWeek || week.weekNumber}`);
                     setIsSaveCustomTemplateOpen(true);
                   }}
-                  className="text-xs font-bold text-sky-800 bg-sky-50 border-sky-300 hover:bg-sky-100 h-8 gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-slate-700 bg-white border-slate-200 hover:bg-slate-50 rounded-xl h-9 gap-1.5 cursor-pointer"
                 >
-                  <Bookmark className="w-3.5 h-3.5 text-sky-600" />
+                  <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
                   Aktuelle Woche als Vorlage speichern
                 </Button>
               </div>
             </div>
 
             {/* Category Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
               <button
                 type="button"
                 onClick={() => setLoadTemplateFilterTab("all")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer tabular-nums ${
                   loadTemplateFilterTab === "all"
-                    ? "bg-[#0b2240] text-white border-[#0b2240] shadow-2xs"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Alle ({NLZ_LEISTUNGSBEREICH_PRESETS.length + allAvailableCustomTemplates.length + (defaultWeeklyTemplate && defaultWeeklyTemplate.length > 0 ? 1 : 0)})
@@ -4750,53 +4800,51 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               <button
                 type="button"
                 onClick={() => setLoadTemplateFilterTab("builtin")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
                   loadTemplateFilterTab === "builtin"
-                    ? "bg-amber-500 text-slate-950 border-amber-500 shadow-2xs"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-amber-50"
+                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Sparkles className="w-3 h-3 text-amber-600" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                 <span>NLZ Leistungsbereich ({NLZ_LEISTUNGSBEREICH_PRESETS.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setLoadTemplateFilterTab("custom")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
                   loadTemplateFilterTab === "custom"
-                    ? "bg-purple-700 text-white border-purple-700 shadow-2xs"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-purple-50"
+                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Bookmark className="w-3 h-3 text-purple-600" />
+                <Bookmark className="w-3.5 h-3.5 text-sky-600" />
                 <span>Eigene Vorlagen ({allAvailableCustomTemplates.length})</span>
               </button>
             </div>
           </div>
 
           {/* Template List Body */}
-          <div className="p-4 space-y-5 overflow-y-auto flex-1 scrollbar-thin">
+          <div className="p-6 space-y-5 overflow-y-auto flex-1 scrollbar-thin bg-white">
             {/* Winterplatz-Hinweis Banner */}
-            <div className="p-3 bg-sky-50/80 border border-sky-200 rounded-xl flex items-start gap-2.5 text-xs text-sky-900 shadow-2xs">
+            <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start gap-2.5 text-xs text-slate-700">
               <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-black text-sky-950">Hinweis Winterbetrieb (begrenzte Platzverhältnisse): </span>
-                <span className="text-sky-900 leading-relaxed">{NLZ_WINTERPLATZ_HINWEIS}</span>
+                <span className="font-semibold text-slate-900">Hinweis Winterbetrieb (begrenzte Platzverhältnisse): </span>
+                <span className="text-slate-600 leading-relaxed">{NLZ_WINTERPLATZ_HINWEIS}</span>
               </div>
             </div>
 
             {/* 1. Plan Standardwoche (falls hinterlegt) */}
             {(loadTemplateFilterTab === "all" || loadTemplateFilterTab === "custom") && defaultWeeklyTemplate && defaultWeeklyTemplate.length > 0 && (
-              <div className="bg-emerald-50/70 border-2 border-emerald-300/90 rounded-xl p-3.5 shadow-2xs space-y-2.5">
+              <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-sm text-emerald-950">Plan-Standardwoche</span>
-                      <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 font-black uppercase">
-                        Aktiv als Plan-Standard
-                      </Badge>
+                      <span className="font-bold text-sm text-slate-900">Plan-Standardwoche</span>
+                      <span className="text-[11px] font-medium text-emerald-700">· Aktiv als Plan-Standard</span>
                     </div>
-                    <p className="text-xs text-emerald-800 mt-0.5">
+                    <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
                       Die für diesen Periodisierungsplan hinterlegte Standard-Wochendramaturgie ({defaultWeeklyTemplate.length} Tage).
                     </p>
                   </div>
@@ -4805,7 +4853,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       type="button"
                       size="sm"
                       onClick={() => handleApplyTemplateDirectly(defaultWeeklyTemplate, "Plan-Standardwoche")}
-                      className="bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs gap-1 h-7.5 shadow-2xs cursor-pointer"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs gap-1 h-8 px-3 cursor-pointer tabular-nums"
                     >
                       <Download className="w-3 h-3" />
                       In KW {calculatedIsoKw || week.calendarWeek || week.weekNumber} laden
@@ -4815,7 +4863,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       size="sm"
                       variant="outline"
                       onClick={() => handleApplyTemplateToSubsequentWeeks(defaultWeeklyTemplate, "Plan-Standardwoche")}
-                      className="border-emerald-300 text-emerald-900 hover:bg-emerald-100 font-bold text-xs h-7.5 cursor-pointer"
+                      className="border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl text-xs h-8 px-3 cursor-pointer"
                       title="Auf Folgewochen übertragen"
                     >
                       <ArrowRight className="w-3 h-3" />
@@ -4827,7 +4875,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 {/* Day tags preview */}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {defaultWeeklyTemplate.map((d, i) => (
-                    <span key={i} className="text-[10px] bg-white border border-emerald-200 text-emerald-900 rounded-md px-2 py-0.5 font-bold shadow-2xs">
+                    <span key={i} className="text-[11px] bg-white border border-emerald-200/80 text-slate-700 rounded-lg px-2 py-0.5 font-medium">
                       {d.dayName}: {d.focus || d.dayFunction || (d.type === 'rest' ? 'Ruhetag' : 'Training')}
                     </span>
                   ))}
@@ -4838,15 +4886,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             {/* 2. NLZ Leistungsbereich Vorlagen (Offizielle Vorlagen) */}
             {(loadTemplateFilterTab === "all" || loadTemplateFilterTab === "builtin") && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5 tabular-nums">
                       <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                       NLZ Leistungsbereich Vorlagen ({NLZ_LEISTUNGSBEREICH_PRESETS.length})
                     </span>
-                    <Badge className="bg-amber-100 text-amber-900 border-amber-200 text-[10px] font-bold">
-                      Standardstrukturen
-                    </Badge>
+                    <span className="text-[11px] text-slate-500">· Standardstrukturen</span>
                   </div>
                   <span className="text-[11px] text-slate-500">
                     6 Standardwochen (Sa–Sa, Sa–So, So–So, So–Sa, Sa–Mi, Mi–Sa)
@@ -4868,20 +4914,20 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     .map((preset) => (
                       <div
                         key={preset.id}
-                        className="bg-white border-2 border-slate-200 hover:border-amber-400/80 rounded-xl p-3.5 shadow-2xs space-y-2.5 transition-all hover:shadow-xs"
+                        className="bg-white border border-slate-200/80 hover:border-emerald-300 rounded-xl p-4 space-y-2.5 transition-colors"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <Badge className="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 uppercase tracking-wide">
+                              <span className="text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 px-2 py-0.5 rounded-lg">
                                 {preset.badge}
-                              </Badge>
-                              <h4 className="font-black text-sm text-slate-900">{preset.name}</h4>
+                              </span>
+                              <h4 className="font-bold text-sm text-slate-900">{preset.name}</h4>
                             </div>
                             <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
                               {preset.description}
                             </p>
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded inline-block">
+                            <span className="text-[11px] font-medium text-slate-500 inline-block">
                               Spieltags-Rhythmus: {preset.matchdayRhythm}
                             </span>
                           </div>
@@ -4891,7 +4937,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               type="button"
                               size="sm"
                               onClick={() => handleApplyTemplateDirectly(preset.days, preset.name)}
-                              className="bg-[#0b2240] hover:bg-[#123866] text-white font-black text-xs gap-1 h-7.5 shadow-2xs cursor-pointer"
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs gap-1 h-8 px-3 cursor-pointer tabular-nums"
                             >
                               <Download className="w-3 h-3" />
                               In KW {calculatedIsoKw || week.calendarWeek || week.weekNumber} laden
@@ -4901,7 +4947,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               size="sm"
                               variant="outline"
                               onClick={() => handleApplyTemplateToSubsequentWeeks(preset.days, preset.name)}
-                              className="border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs h-7.5 cursor-pointer"
+                              className="border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl text-xs h-8 px-3 cursor-pointer"
                               title="Auf Folgewochen übertragen"
                             >
                               <ArrowRight className="w-3 h-3" />
@@ -4911,25 +4957,25 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         </div>
 
                         {/* Visual 7-day strip with focus and load */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 pt-1.5 border-t border-slate-100">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 pt-2 border-t border-slate-100">
                           {preset.days.map((day, idx) => (
                             <div
                               key={idx}
                               className={`p-1.5 rounded-lg border text-[10px] space-y-0.5 ${
                                 day.type === 'match'
-                                  ? 'bg-red-50/80 border-red-200 text-red-950'
+                                  ? 'bg-rose-50/70 border-rose-200/80 text-rose-950'
                                   : day.type === 'rest'
-                                  ? 'bg-slate-50 border-slate-200 text-slate-500'
-                                  : 'bg-amber-50/40 border-amber-200/70 text-slate-900'
+                                  ? 'bg-slate-50 border-slate-200/80 text-slate-500'
+                                  : 'bg-amber-50/40 border-amber-200/60 text-slate-900'
                               }`}
                             >
-                              <div className="flex items-center justify-between font-black">
+                              <div className="flex items-center justify-between font-semibold">
                                 <span>{day.dayName.substring(0, 2)}</span>
-                                <span className="uppercase text-[9px] opacity-75">
+                                <span className="text-[9px] text-slate-500 tabular-nums">
                                   {day.type === 'match' ? 'Spiel' : day.type === 'rest' ? 'Frei' : `${day.durationMinutes || 90}m`}
                                 </span>
                               </div>
-                              <p className="font-bold line-clamp-1 text-slate-800">
+                              <p className="font-medium line-clamp-1 text-slate-800">
                                 {day.focus || (day.type === 'rest' ? 'Ruhetag' : 'Training')}
                               </p>
                               {day.type === 'training' && (
@@ -4950,21 +4996,21 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             {(loadTemplateFilterTab === "all" || loadTemplateFilterTab === "custom") && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-900 tabular-nums">
                     Gespeicherte Vorlagen ({allAvailableCustomTemplates.length})
                   </span>
                 </div>
 
                 {allAvailableCustomTemplates.length === 0 && (!defaultWeeklyTemplate || defaultWeeklyTemplate.length === 0) ? (
-                  <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center space-y-3 my-4">
-                    <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
-                      <Bookmark className="w-6 h-6" />
+                  <div className="bg-slate-50/70 border border-dashed border-slate-200 rounded-2xl p-8 text-center space-y-3 my-4">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center mx-auto">
+                      <Bookmark className="w-5 h-5" />
                     </div>
                     <div className="max-w-md mx-auto space-y-1">
-                      <h4 className="text-sm font-black text-slate-900">Noch keine Vorlagen hinterlegt</h4>
+                      <h4 className="text-sm font-bold text-slate-900">Noch keine Vorlagen hinterlegt</h4>
                       <p className="text-xs text-slate-500 leading-relaxed">
                         Fülle die Tabelle der Wochendramaturgie nach deinen Wünschen aus und klicke auf{" "}
-                        <span className="font-bold text-slate-700">„Als Vorlage speichern“</span>, um deine eigene Standardwoche abzuspeichern und hier jederzeit wiederzuverwenden.
+                        <span className="font-semibold text-slate-700">„Als Vorlage speichern“</span>, um deine eigene Standardwoche abzuspeichern und hier jederzeit wiederzuverwenden.
                       </p>
                     </div>
                     <Button
@@ -4972,17 +5018,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       size="sm"
                       onClick={() => {
                         setIsLoadTemplateDialogOpen(false);
+                        setSaveTemplateError(null);
                         setSaveTemplateName(`Standardwoche KW ${calculatedIsoKw || week.calendarWeek || week.weekNumber}`);
                         setIsSaveCustomTemplateOpen(true);
                       }}
-                      className="bg-[#0b2240] hover:bg-[#123866] text-white font-bold text-xs gap-1.5 h-8 mt-2 cursor-pointer"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs gap-1.5 h-9 px-4 mt-2 cursor-pointer"
                     >
                       <Bookmark className="w-3.5 h-3.5" />
                       Aktuelle Woche als Vorlage speichern
                     </Button>
                   </div>
                 ) : allAvailableCustomTemplates.length === 0 ? (
-                  <div className="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-center text-xs text-slate-500">
+                  <div className="bg-slate-50/70 border border-dashed border-slate-200 rounded-xl p-4 text-center text-xs text-slate-500">
                     Noch keine weiteren eigenen Vorlagen abgespeichert. Du kannst die aktuelle Woche jederzeit über „Als Vorlage speichern“ sichern.
                   </div>
                 ) : (
@@ -4996,20 +5043,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       .map((tmpl) => (
                         <div
                           key={tmpl.id}
-                          className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-3.5 shadow-2xs space-y-2.5 transition-all hover:shadow-xs"
+                          className="bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl p-4 space-y-2.5 transition-colors"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-black text-sm text-slate-900">{tmpl.name}</h4>
-                                <Badge className="bg-sky-50 text-sky-800 border-sky-200 text-[9px] px-1.5 py-0 font-bold">
-                                  {tmpl.days.length} Tage
-                                </Badge>
-                                {tmpl.createdAt && (
-                                  <span className="text-[10px] text-slate-400 font-medium">
-                                    {new Date(tmpl.createdAt).toLocaleDateString("de-DE")}
-                                  </span>
-                                )}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="font-bold text-sm text-slate-900">{tmpl.name}</h4>
+                                <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                                  · {tmpl.days.length} Tage
+                                  {tmpl.createdAt ? ` · ${new Date(tmpl.createdAt).toLocaleDateString("de-DE")}` : ""}
+                                </span>
                               </div>
                               {tmpl.description && (
                                 <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{tmpl.description}</p>
@@ -5021,7 +5064,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 type="button"
                                 size="sm"
                                 onClick={() => handleApplyTemplateDirectly(tmpl.days, tmpl.name)}
-                                className="bg-[#0b2240] hover:bg-[#123866] text-white font-black text-xs gap-1 h-7.5 shadow-2xs cursor-pointer"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs gap-1 h-8 px-3 cursor-pointer tabular-nums"
                               >
                                 <Download className="w-3 h-3" />
                                 In KW {calculatedIsoKw || week.calendarWeek || week.weekNumber} laden
@@ -5031,7 +5074,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleApplyTemplateToSubsequentWeeks(tmpl.days, tmpl.name)}
-                                className="border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs h-7.5 cursor-pointer"
+                                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl text-xs h-8 px-3 cursor-pointer"
                                 title="Auf Folgewochen übertragen"
                               >
                                 <ArrowRight className="w-3 h-3" />
@@ -5040,7 +5083,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               <button
                                 type="button"
                                 onClick={(e) => handleDeleteCustomTemplateDirectly(tmpl.id, tmpl.name, e)}
-                                className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-md border border-transparent hover:border-red-200 transition-colors cursor-pointer"
+                                className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
                                 title={`Vorlage "${tmpl.name}" löschen`}
                                 aria-label={`Vorlage ${tmpl.name} löschen`}
                               >
@@ -5050,16 +5093,16 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           </div>
 
                           {/* Mini Day Chips */}
-                          <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+                          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
                             {tmpl.days.map((d, i) => (
                               <span
                                 key={i}
-                                className={`text-[10px] rounded-md px-2 py-0.5 font-bold border shadow-2xs ${
+                                className={`text-[11px] rounded-lg px-2 py-0.5 font-medium border ${
                                   d.type === 'match'
-                                    ? 'bg-red-50 text-red-800 border-red-200'
+                                    ? 'bg-rose-50/70 text-rose-800 border-rose-200/80'
                                     : d.type === 'rest'
-                                    ? 'bg-slate-100 text-slate-600 border-slate-200'
-                                    : 'bg-slate-50 text-slate-800 border-slate-200'
+                                    ? 'bg-slate-100 text-slate-600 border-slate-200/80'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200/80'
                                 }`}
                               >
                                 {d.dayName}: {d.focus || d.dayFunction || (d.type === 'rest' ? 'Ruhetag' : 'Training')}
@@ -5074,8 +5117,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             )}
           </div>
 
-          <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-            <span className="text-xs text-slate-500 font-medium">
+          <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between shrink-0">
+            <span className="text-xs text-slate-500 tabular-nums">
               Ausgewählte Vorlage wird für die Wochendramaturgie von KW {calculatedIsoKw || week.calendarWeek || week.weekNumber} angewendet.
             </span>
             <Button
@@ -5083,7 +5126,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setIsLoadTemplateDialogOpen(false)}
-              className="text-xs font-bold"
+              className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer"
             >
               Schließen
             </Button>

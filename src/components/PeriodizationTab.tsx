@@ -20,6 +20,7 @@ import { AutoResizeInput } from "@/components/ui/auto-resize-input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Calendar,
@@ -808,6 +809,20 @@ export function PeriodizationTab({
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [templateDays, setTemplateDays] = useState<WeeklyTrainingDay[]>([]);
 
+  // Inline notice banner & reusable confirmation dialog state
+  const [periodizationNotice, setPeriodizationNotice] = useState<{ type: "error" | "info" | "success"; text: string } | null>(null);
+  const [confirmDialogConfig, setConfirmDialogConfig] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant?: "danger" | "warning" | "default";
+    onConfirm: () => void;
+  } | null>(null);
+
+  const showPeriodizationNotice = (type: "error" | "info" | "success", text: string) => {
+    setPeriodizationNotice({ type, text });
+  };
+
   const handleOpenTemplateModal = () => {
     if (activePlan?.defaultWeeklyTemplate && activePlan.defaultWeeklyTemplate.length > 0) {
       setTemplateDays(JSON.parse(JSON.stringify(activePlan.defaultWeeklyTemplate)));
@@ -842,7 +857,7 @@ export function PeriodizationTab({
       await savePeriodizationPlan(updatedPlan);
     } catch (err: any) {
       console.error("Error saving template:", err);
-      alert("Fehler beim Speichern der Vorlage: " + err.message);
+      showPeriodizationNotice("error", "Fehler beim Speichern der Vorlage: " + (err.message || "Unbekannter Fehler"));
     } finally {
       setSavingPlan(false);
     }
@@ -851,17 +866,27 @@ export function PeriodizationTab({
   const handleApplyTemplateToAllWeeks = () => {
     if (!activePlan) return;
     const currentTemplate = activePlan.defaultWeeklyTemplate || DEFAULT_WEEKLY_TEMPLATE;
-    if (window.confirm("Möchtest du das Standard-Wochenschema auf ALLE Wochen dieses Plans anwenden? Alle Tage in allen Wochen werden aktualisiert.")) {
-      const updatedWeeks = activePlan.weeks.map(week => ({
-        ...week,
-        trainingDays: createTemplateDays(currentTemplate)
-      }));
-      setActivePlan({
-        ...activePlan,
-        weeks: updatedWeeks
-      });
-      setIsDirty(true);
-    }
+    setConfirmDialogConfig({
+      title: "Standard-Wochenschema anwenden?",
+      message: "Möchtest du das Standard-Wochenschema auf ALLE Wochen dieses Plans anwenden? Alle Tage in allen Wochen werden aktualisiert.",
+      confirmLabel: "Auf alle Wochen anwenden",
+      variant: "warning",
+      onConfirm: () => {
+        setActivePlan(prev => {
+          if (!prev) return prev;
+          const updatedWeeks = prev.weeks.map(week => ({
+            ...week,
+            trainingDays: createTemplateDays(currentTemplate)
+          }));
+          return {
+            ...prev,
+            weeks: updatedWeeks
+          };
+        });
+        setIsDirty(true);
+        setConfirmDialogConfig(null);
+      }
+    });
   };
 
   const handleAddWeek = () => {
@@ -973,24 +998,31 @@ export function PeriodizationTab({
   const handleDeleteWeek = (weekId: string) => {
     if (!activePlan) return;
     if (activePlan.weeks.length <= 1) {
-      alert("Ein Periodisierungsplan muss mindestens eine Woche enthalten.");
+      showPeriodizationNotice("info", "Ein Periodisierungsplan muss mindestens eine Woche enthalten.");
       return;
     }
-    if (!window.confirm("Möchtest du diese Woche wirklich entfernen? Alle Trainingstage dieser Woche werden gelöscht.")) {
-      return;
-    }
-
-    const remainingWeeks = activePlan.weeks.filter(w => w.id !== weekId);
-    const renumberedWeeks = remainingWeeks.map((w, idx) => ({
-      ...w,
-      weekNumber: idx + 1
-    }));
-
-    setActivePlan({
-      ...activePlan,
-      weeks: renumberedWeeks
+    setConfirmDialogConfig({
+      title: "Woche entfernen?",
+      message: "Möchtest du diese Woche wirklich entfernen? Alle Trainingstage dieser Woche werden gelöscht.",
+      confirmLabel: "Woche entfernen",
+      variant: "danger",
+      onConfirm: () => {
+        setActivePlan(prev => {
+          if (!prev) return prev;
+          const remainingWeeks = prev.weeks.filter(w => w.id !== weekId);
+          const renumberedWeeks = remainingWeeks.map((w, idx) => ({
+            ...w,
+            weekNumber: idx + 1
+          }));
+          return {
+            ...prev,
+            weeks: renumberedWeeks
+          };
+        });
+        setIsDirty(true);
+        setConfirmDialogConfig(null);
+      }
     });
-    setIsDirty(true);
   };
 
   const handleDirectPlanSession = (week: MesoWeek, day: WeeklyTrainingDay, calculatedOrManualDate: string) => {
@@ -1056,7 +1088,7 @@ export function PeriodizationTab({
       setIsShareModalOpen(true);
     } catch (err: any) {
       console.error("Error sharing plan:", err);
-      alert("Fehler beim Erstellen des Teilungs-Links: " + err.message);
+      showPeriodizationNotice("error", "Fehler beim Erstellen des Teilungs-Links: " + (err.message || "Unbekannter Fehler"));
     } finally {
       setSharing(false);
     }
@@ -1371,18 +1403,30 @@ export function PeriodizationTab({
   }, [targetPlanId, targetWeekId, plans, activePlan]);
 
   // Set active plan
-  const handleSelectPlan = (plan: PeriodizationPlan) => {
-    if (isDirty) {
-      if (!window.confirm("Du hast ungespeicherte Änderungen. Möchtest du diese wirklich verwerfen und den Plan wechseln?")) {
-        return;
-      }
-    }
+  const applySelectPlan = (plan: PeriodizationPlan) => {
     setActivePlan(plan);
     setIsDirty(false);
     const currentWeekId = findCurrentOrClosestWeekId(plan);
     if (currentWeekId) {
       setCockpitWeekId(currentWeekId);
     }
+  };
+
+  const handleSelectPlan = (plan: PeriodizationPlan) => {
+    if (isDirty) {
+      setConfirmDialogConfig({
+        title: "Ungespeicherte Änderungen verwerfen?",
+        message: "Du hast ungespeicherte Änderungen. Möchtest du diese wirklich verwerfen und den Plan wechseln?",
+        confirmLabel: "Verwerfen & wechseln",
+        variant: "warning",
+        onConfirm: () => {
+          applySelectPlan(plan);
+          setConfirmDialogConfig(null);
+        }
+      });
+      return;
+    }
+    applySelectPlan(plan);
   };
 
   // Create customized plan
@@ -1731,7 +1775,7 @@ export function PeriodizationTab({
     if (!activePlan || !phaseToDelete) return;
 
     if (activePlan.phases.length <= 1) {
-      alert("Ein Periodisierungsplan muss mindestens eine Makrozyklus-Phase enthalten.");
+      showPeriodizationNotice("info", "Ein Periodisierungsplan muss mindestens eine Makrozyklus-Phase enthalten.");
       setIsDeletePhaseConfirmOpen(false);
       setPhaseToDelete(null);
       return;
@@ -1890,7 +1934,7 @@ export function PeriodizationTab({
       setIsDirty(false);
     } catch (err: any) {
       console.error("Error saving plan:", err);
-      alert("Fehler beim Speichern des Plans: " + err.message);
+      showPeriodizationNotice("error", "Fehler beim Speichern des Plans: " + (err.message || "Unbekannter Fehler"));
     } finally {
       setSavingPlan(false);
     }
@@ -1972,7 +2016,7 @@ export function PeriodizationTab({
       setPendingEditSessionId(null);
     } catch (err: any) {
       console.error("Error saving plan:", err);
-      alert("Fehler beim Speichern des Plans: " + err.message);
+      showPeriodizationNotice("error", "Fehler beim Speichern des Plans: " + (err.message || "Unbekannter Fehler"));
     } finally {
       setSavingPlan(false);
     }
@@ -2162,9 +2206,9 @@ export function PeriodizationTab({
       window.print();
     } catch (e) {
       console.error("Print failed:", e);
-      alert(
-        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden.\n\n" +
-        "Bitte klicke oben rechts auf den Button 'In neuem Tab öffnen', um die Anwendung zu maximieren. Dort kannst du den Periodisierungsplan perfekt drucken oder als PDF abspeichern!"
+      showPeriodizationNotice(
+        "info",
+        "Druckvorgang konnte nicht direkt im Vorschaufenster gestartet werden. Bitte öffne die App über 'In neuem Tab öffnen' oben rechts, um perfekt zu drucken oder als PDF zu speichern."
       );
     }
   };
@@ -2180,15 +2224,15 @@ export function PeriodizationTab({
       </div>
 
       {/* Top Controls Box (Sticky non-print header) */}
-      <div className="print:hidden bg-white/80 backdrop-blur-md sticky top-16 md:top-0 z-40 p-4 rounded-3xl border border-slate-100 shadow-md shadow-emerald-50/20 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+      <div className="print:hidden bg-white/95 backdrop-blur-md sticky top-16 md:top-0 z-40 p-3.5 sm:p-4 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           {/* Team selector */}
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-100 p-1.5 rounded-2xl">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-2">Mannschaft:</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-500">Mannschaft:</span>
             <select
               value={selectedTeam}
               onChange={(e) => handleTeamSelectChange(e.target.value)}
-              className="bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 py-1.5 shadow-2xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer min-w-[170px]"
+              className="bg-white border border-slate-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 transition-all cursor-pointer min-w-[170px] h-8"
             >
               <option value="all">
                 {canSeeAllPeriodizations 
@@ -2209,9 +2253,9 @@ export function PeriodizationTab({
           </div>
 
           {activePlan && (
-            <Badge variant="outline" className="bg-emerald-50 border-emerald-200 text-emerald-800 font-extrabold text-xs px-2.5 py-1 rounded-xl">
-              {activePlan.weeks.length} {activePlan.weeks.length === 1 ? "Trainingswoche angelegt" : "Trainingswochen angelegt"}
-            </Badge>
+            <span className="text-xs text-slate-500 font-medium">
+              · <strong className="font-semibold text-slate-800 tabular-nums">{activePlan.weeks.length}</strong> {activePlan.weeks.length === 1 ? "Trainingswoche" : "Trainingswochen"}
+            </span>
           )}
         </div>
 
@@ -2221,11 +2265,11 @@ export function PeriodizationTab({
             onClick={handleResetPresets}
             variant="outline"
             size="sm"
-            className="border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
+            className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer h-8 px-3 text-xs shadow-2xs"
             title="Standard-Periodisierungspläne (Muster-Vorlagen) laden"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            Musterpläne laden
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            Musterpläne
           </Button>
 
           {isSuperuser && (
@@ -2233,10 +2277,10 @@ export function PeriodizationTab({
               onClick={() => setIsEmergencyRecoveryModalOpen(true)}
               variant="outline"
               size="sm"
-              className="border-red-200 bg-red-50/70 hover:bg-red-100 text-red-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3 text-xs shadow-2xs"
+              className="border-rose-200 bg-rose-50/50 hover:bg-rose-100 text-rose-800 font-medium rounded-lg gap-1.5 cursor-pointer h-8 px-3 text-xs shadow-2xs"
               title="Notfall-Funktion für Superuser: Periodisierungspläne manuell aus Einheiten rekonstruieren"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-red-600 ${isSyncingFromSessions ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-rose-600 ${isSyncingFromSessions ? 'animate-spin' : ''}`} />
               Notfall-Sync
             </Button>
           )}
@@ -2245,17 +2289,17 @@ export function PeriodizationTab({
             <Button
               onClick={handleAddWeek}
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl gap-1.5 shadow-sm shadow-emerald-50/10 cursor-pointer h-9 px-3.5 text-xs"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg gap-1.5 shadow-xs cursor-pointer h-8 px-3 text-xs"
               title="Neue Woche zur Periodisierung hinzufügen"
             >
               <Plus className="w-3.5 h-3.5" />
-              + Weitere Woche planen
+              Woche hinzufügen
             </Button>
           ) : selectedTeam !== "all" ? (
             <Button
               onClick={() => handleStartTeamPeriodization(selectedTeam)}
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl gap-1.5 shadow-sm shadow-emerald-50/10 cursor-pointer h-9 px-3.5 text-xs"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg gap-1.5 shadow-xs cursor-pointer h-8 px-3 text-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Periodisierung für {selectedTeam} starten
@@ -2264,8 +2308,39 @@ export function PeriodizationTab({
         </div>
       </div>
 
+      {periodizationNotice && (
+        <div
+          className={`print:hidden rounded-xl p-3 flex items-center justify-between gap-3 text-xs font-medium shadow-2xs border animate-in fade-in slide-in-from-top-2 duration-200 ${
+            periodizationNotice.type === "error"
+              ? "bg-rose-50/90 border-rose-200 text-rose-900"
+              : periodizationNotice.type === "success"
+              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900"
+              : "bg-amber-50/90 border-amber-200 text-amber-900"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {periodizationNotice.type === "error" ? (
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : periodizationNotice.type === "success" ? (
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <Info className="w-4 h-4 text-amber-600 shrink-0" />
+            )}
+            <span>{periodizationNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPeriodizationNotice(null)}
+            className="p-1 rounded-lg hover:bg-white/60 text-slate-500 hover:text-slate-900 cursor-pointer shrink-0"
+            aria-label="Meldung schließen"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {autoRecoveryStatus && (
-        <div className="print:hidden bg-emerald-50 border border-emerald-300 rounded-2xl p-3 flex items-center justify-between gap-3 text-xs text-emerald-900 font-bold shadow-xs animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="print:hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-3 text-xs text-emerald-900 font-medium shadow-2xs animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Wochendramaturgie & Periodisierung synchronisiert: {autoRecoveryStatus}</span>
@@ -2281,42 +2356,43 @@ export function PeriodizationTab({
       )}
 
       {activePlan ? (
-        <div className="space-y-8">
+        <div className="space-y-6">
           
           {/* Active Plan Metadata Card (Description & Actions) */}
-          <div className="bg-white rounded-3xl border border-slate-150/80 p-6 flex flex-col md:flex-row justify-between gap-6 print:hidden">
-            <div className="space-y-2 max-w-xl">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Badge variant="outline" className="bg-emerald-50 border-emerald-200 text-emerald-700 font-bold uppercase text-[9px] px-2 py-0.5 tracking-widest">{activePlan.team}</Badge>
-                <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold font-mono">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {activePlan.startDate} bis {activePlan.endDate}
-                </div>
+          <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-2xs print:hidden">
+            <div className="space-y-1.5 max-w-xl">
+              <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                <span className="font-semibold text-emerald-800">{activePlan.team}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">{activePlan.startDate} – {activePlan.endDate}</span>
+                <span aria-hidden="true">·</span>
+                <span>{activePlan.weeks.length} Wochen</span>
               </div>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">{activePlan.title}</h2>
+              <h2 className="text-xl font-bold text-slate-900 tracking-tight leading-tight">{activePlan.title}</h2>
               {activePlan.description && (
-                <p className="text-xs text-slate-500 font-medium leading-relaxed">{activePlan.description}</p>
+                <p className="text-xs text-slate-500 font-normal leading-relaxed">{activePlan.description}</p>
               )}
             </div>
             
-            <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 self-stretch border-t md:border-t-0 pt-4 md:pt-0 border-slate-100">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-stretch md:self-auto border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
               <Button
                 onClick={handleOpenTemplateModal}
                 variant="outline"
-                className="border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/80 text-emerald-800 font-extrabold rounded-xl gap-1.5 cursor-pointer text-xs h-9 px-3.5 shadow-sm transition-all"
+                className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer text-xs h-8 px-3 shadow-2xs transition-all"
                 title="Universelle Wochenstruktur & Standard-Ablauf anpassen"
               >
-                <Clock className="w-4 h-4 text-emerald-600" />
+                <Clock className="w-3.5 h-3.5 text-slate-500" />
                 Standard-Wochenplan
               </Button>
 
               <Button
                 onClick={handleSharePlan}
                 disabled={sharing}
-                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold rounded-xl gap-1.5 cursor-pointer text-xs h-9 px-4 shadow-sm"
+                variant="outline"
+                className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer text-xs h-8 px-3 shadow-2xs"
               >
-                <Share2 className="w-4 h-4" />
-                {sharing ? "Generiere Link..." : "Plan per Link teilen"}
+                <Share2 className="w-3.5 h-3.5 text-slate-500" />
+                {sharing ? "Generiere Link..." : "Teilen"}
               </Button>
             </div>
           </div>
@@ -2325,36 +2401,36 @@ export function PeriodizationTab({
           <div className="space-y-4">
               
               {/* Header & Mode Controls Bar */}
-              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/70 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
-                    <TableIcon className="w-5 h-5" />
+                  <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                    <TableIcon className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-black text-slate-900 text-base tracking-tight flex items-center gap-2">
+                    <h3 className="font-semibold text-slate-900 text-sm tracking-tight flex items-center gap-2">
                       Periodisierungs-Kalendertabelle
                       {isDirty && (
-                        <span className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] px-2 py-0.5 rounded-full animate-pulse">
+                        <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[10px] px-2 py-0.5 rounded font-medium">
                           Ungespeicherte Änderungen
                         </span>
                       )}
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium">
-                      Tabellarische Übersicht & Direktbearbeitung
+                    <p className="text-xs text-slate-500 font-normal">
+                      Saisonüberblick & Detailsteuerung der Wochen
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
                   {/* Modus Umschalter: Cockpit vs Tabelle vs Direkt editieren */}
-                  <div className="flex items-center bg-white p-1 rounded-2xl border border-slate-200 shadow-2xs">
+                  <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/70">
                     <button
                       type="button"
                       onClick={() => setDayOverviewMode("cockpit")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                         dayOverviewMode === "cockpit"
-                          ? "bg-emerald-600 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          ? "bg-white text-slate-900 shadow-2xs font-semibold"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                       title="NLZ Wochenplan Cockpit (Zentrale Bearbeitung & Einheiten-Planung)"
                     >
@@ -2364,10 +2440,10 @@ export function PeriodizationTab({
                     <button
                       type="button"
                       onClick={() => setDayOverviewMode("table")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                         dayOverviewMode === "table"
-                          ? "bg-emerald-600 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          ? "bg-white text-slate-900 shadow-2xs font-semibold"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                       title="Kompakte Tabellen-Leseansicht"
                     >
@@ -2377,10 +2453,10 @@ export function PeriodizationTab({
                     <button
                       type="button"
                       onClick={() => setDayOverviewMode("table-edit")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                         dayOverviewMode === "table-edit"
-                          ? "bg-emerald-600 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          ? "bg-white text-slate-900 shadow-2xs font-semibold"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                       title="Tabelle mit Inline-Eingabefeldern direkt bearbeiten"
                     >
@@ -2395,7 +2471,7 @@ export function PeriodizationTab({
                     variant="outline"
                     disabled={isExportingPlanPdf}
                     onClick={handleExportPlanPdf}
-                    className="bg-white hover:bg-slate-100 text-slate-700 border-slate-200 font-bold text-xs h-9 px-3 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                    className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200 font-medium text-xs h-8 px-3 rounded-lg shadow-2xs gap-1.5 cursor-pointer"
                     title="Periodisierungsplan drucken oder als PDF herunterladen"
                   >
                     {isExportingPlanPdf ? (
@@ -2405,7 +2481,7 @@ export function PeriodizationTab({
                       </>
                     ) : (
                       <>
-                        <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                        <Printer className="w-3.5 h-3.5 text-slate-500" />
                         <span>Druck / PDF</span>
                       </>
                     )}
@@ -2422,17 +2498,17 @@ export function PeriodizationTab({
                   const selectedWeek = selectedWeekIndex >= 0 ? activePlan.weeks[selectedWeekIndex] : activePlan.weeks[0];
                   if (!selectedWeek) {
                     return (
-                      <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center">
+                      <div className="bg-white rounded-xl border border-slate-200/70 p-8 text-center shadow-2xs">
                         <p className="text-slate-500 text-sm mb-3">Keine Woche ausgewählt oder vorhanden.</p>
-                        <Button type="button" onClick={handleAddWeek} className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl">
-                          <Plus className="w-4 h-4 mr-1.5" /> Erste Woche anlegen
+                        <Button type="button" onClick={handleAddWeek} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-xs h-8 px-3">
+                          <Plus className="w-3.5 h-3.5 mr-1.5" /> Erste Woche anlegen
                         </Button>
                       </div>
                     );
                   }
 
                   return (
-                    <div className="bg-slate-100 rounded-3xl border border-slate-200/80 p-2 sm:p-4 shadow-xs">
+                    <div className="bg-white rounded-xl border border-slate-200/70 p-2 sm:p-4 shadow-2xs">
                       <NLZWeeklyPlanCockpit
                         week={selectedWeek}
                         planTitle={activePlan.title}
@@ -3517,92 +3593,117 @@ export function PeriodizationTab({
 
       {/* PRESETS IMPORT DIALOG MODAL */}
       <Dialog open={isResetPresetsModalOpen} onOpenChange={setIsResetPresetsModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Sparkles className="text-amber-500 w-5 h-5 shrink-0" />
-              Musterpläne als Vorlagen laden?
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Musterpläne als Vorlagen laden?
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Bestehende Pläne bleiben vollständig erhalten
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
+          <div className="p-6 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Möchtest du die Muster-Vorlagen (Umschalt- & Positionsspiel-Pläne) als Vorlagen laden? Deine bestehenden Pläne bleiben dabei vollständig erhalten.
             </p>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsResetPresetsModalOpen(false)}
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                onClick={confirmResetPresets}
-                className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                Musterpläne laden
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
+            <Button
+              onClick={() => setIsResetPresetsModalOpen(false)}
+              variant="outline"
+              className="border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              onClick={confirmResetPresets}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
+            >
+              Musterpläne laden
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* EMERGENCY RECOVERY CONFIRMATION MODAL (SUPERUSER ONLY) */}
       <Dialog open={isEmergencyRecoveryModalOpen} onOpenChange={setIsEmergencyRecoveryModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-red-950 tracking-tight flex items-center gap-2">
-              <AlertTriangle className="text-red-600 w-5 h-5 shrink-0" />
-              Notfall-Wiederherstellung (Superuser)
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Notfall-Wiederherstellung
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Superuser-Abgleich aus gespeicherten Einheiten
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-600 font-semibold leading-relaxed">
+          <div className="p-6 space-y-4 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Möchtest du manuell alle Periodisierungspläne und Wochendramaturgie-Tabellen anhand der in Firestore gespeicherten Trainingseinheiten konsolidieren und abgleichen?
             </p>
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 font-medium leading-relaxed">
-              <strong>Hinweis:</strong> Das automatische Überschreiben im Hintergrund ist dauerhaft deaktiviert. Dieser manuelle Abgleich dient zur einmaligen Reparatur.
+            <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed">
+              <strong className="font-semibold">Hinweis:</strong> Das automatische Überschreiben im Hintergrund ist dauerhaft deaktiviert. Dieser manuelle Abgleich dient zur einmaligen Reparatur.
             </div>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                onClick={() => setIsEmergencyRecoveryModalOpen(false)}
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                disabled={isSyncingFromSessions}
-                onClick={async () => {
-                  setIsEmergencyRecoveryModalOpen(false);
-                  await handleSyncFromSessions();
-                }}
-                className="bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-              >
-                {isSyncingFromSessions ? "Wiederherstellung läuft..." : "Wiederherstellung starten"}
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
+            <Button
+              onClick={() => setIsEmergencyRecoveryModalOpen(false)}
+              variant="outline"
+              className="border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              disabled={isSyncingFromSessions}
+              onClick={async () => {
+                setIsEmergencyRecoveryModalOpen(false);
+                await handleSyncFromSessions();
+              }}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
+            >
+              {isSyncingFromSessions ? "Wiederherstellung läuft..." : "Wiederherstellung starten"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* SHARE PLAN DIALOG MODAL */}
       <Dialog open={isShareModalOpen} onOpenChange={setIsShareModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Share2 className="text-purple-600 w-5 h-5 shrink-0" />
-              Periodisierungsplan teilen
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Share2 className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Periodisierungsplan teilen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5 truncate max-w-[280px]">
+                  {activePlan?.title || "Link & Offline-Export"}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Jeder, der diesen Link besitzt, kann deinen interaktiven Periodisierungsplan <strong className="text-slate-800">{activePlan?.title}</strong> ohne Registrierung oder Anmeldung ansehen und drucken.
+          <div className="p-6 space-y-4 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Jeder, der diesen Link besitzt, kann deinen interaktiven Periodisierungsplan <strong className="text-slate-900 font-semibold">{activePlan?.title}</strong> ohne Registrierung oder Anmeldung ansehen und drucken.
             </p>
 
-            <div className="bg-slate-50 border border-slate-100 p-3 rounded-2xl flex items-center justify-between gap-2 overflow-hidden">
+            <div className="bg-slate-50 border border-slate-200/80 p-3 rounded-xl flex items-center justify-between gap-2 overflow-hidden">
               <span className="text-xs font-mono text-slate-600 truncate select-all flex-1 pr-2 leading-relaxed">
                 {sharedLink}
               </span>
@@ -3614,10 +3715,10 @@ export function PeriodizationTab({
                     setTimeout(() => setCopiedLink(false), 2500);
                   }
                 }}
-                className={`text-xs font-extrabold h-8 px-3.5 rounded-xl shrink-0 transition-all cursor-pointer ${
+                className={`text-xs font-semibold h-8 px-3.5 rounded-lg shrink-0 transition-all cursor-pointer ${
                   copiedLink 
-                    ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs" 
-                    : "bg-purple-600 hover:bg-purple-700 text-white"
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white" 
+                    : "bg-slate-900 hover:bg-slate-800 text-white"
                 }`}
               >
                 {copiedLink ? (
@@ -3634,10 +3735,10 @@ export function PeriodizationTab({
               </Button>
             </div>
 
-            <div className="p-4 bg-emerald-50/40 rounded-2xl border border-emerald-100 flex flex-col gap-2">
-              <div className="text-xs font-bold text-emerald-800">Alternative: Standalone HTML Archiv</div>
+            <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80 flex flex-col gap-2">
+              <div className="text-xs font-semibold text-slate-900">Alternative: Standalone HTML Archiv</div>
               <p className="text-[11px] text-slate-500 leading-normal">
-                Herunterladen als eigenständige HTML-Webseite. Perfekt zum Teilen per E-Mail/WhatsApp oder zur fully-offline Archivierung auf deinem Rechner oder Tablet.
+                Herunterladen als eigenständige HTML-Webseite. Perfekt zum Teilen per E-Mail/WhatsApp oder zur Offline-Archivierung auf deinem Rechner oder Tablet.
               </p>
               <Button
                 onClick={() => {
@@ -3651,37 +3752,44 @@ export function PeriodizationTab({
                   const html = generatePeriodizationHtml(activePlan, planExs, planSess);
                   downloadStandaloneHtml(`${activePlan.title.replace(/\s+/g, "_")}.html`, html);
                 }}
-                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs h-9.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm mt-1 cursor-pointer"
-              >
-                <Download className="w-4 h-4" /> Standalone HTML herunterladen
-              </Button>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <Button
-                onClick={() => setIsShareModalOpen(false)}
                 variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+                className="border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs h-9 rounded-xl flex items-center justify-center gap-1.5 mt-1 cursor-pointer"
               >
-                Fertig
+                <Download className="w-3.5 h-3.5 text-emerald-600" /> Standalone HTML herunterladen
               </Button>
             </div>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100">
+            <Button
+              onClick={() => setIsShareModalOpen(false)}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Fertig
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* STANDARD WEEKLY TEMPLATE SETTINGS DIALOG MODAL */}
       <Dialog open={isTemplateModalOpen} onOpenChange={setIsTemplateModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Clock className="text-emerald-500 w-5 h-5 shrink-0" />
-              Standard-Wochenstruktur-Template (Wochenschema)
-            </DialogTitle>
+        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Standard-Wochenstruktur-Template
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Universelle Wochenvorlage mit Tageszielen, Spielphasen, Prinzipien und Methodiken
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left flex-1 overflow-hidden flex flex-col">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed shrink-0">
-              Definiere hier die universelle Wochenvorlage mit Tageszielen, Spielphasen, taktischen Prinzipien und Methodiken für deinen Verein / dein Trainerteam.
+          <div className="p-6 space-y-4 text-left flex-1 overflow-hidden flex flex-col">
+            <p className="text-xs text-slate-500 leading-relaxed shrink-0">
               Beim Anlegen neuer Wochen wird dieses Schema automatisch angewendet.
             </p>
 
@@ -3879,7 +3987,7 @@ export function PeriodizationTab({
                   setTemplateDays([...templateDays, newTmplDay]);
                 }}
                 variant="outline"
-                className="border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-100/60 text-emerald-800 font-extrabold text-xs h-9 rounded-xl gap-1.5 cursor-pointer"
+                className="border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-100/60 text-emerald-800 font-semibold text-xs h-9 rounded-xl gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Neuen Tag zum Schema hinzufügen
@@ -3891,39 +3999,40 @@ export function PeriodizationTab({
                 onClick={() => {
                   setTemplateDays(JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE)));
                 }}
-                className="text-xs text-slate-400 hover:text-amber-600 font-semibold h-8 cursor-pointer"
+                className="text-xs text-slate-500 hover:text-amber-600 font-medium h-8 cursor-pointer"
               >
                 Auf Standard-Preset zurücksetzen
               </Button>
             </div>
-
-            <DialogFooter className="pt-4 gap-2 flex flex-col sm:flex-row justify-end border-t border-slate-100 shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsTemplateModalOpen(false)}
-                className="border-slate-200 text-slate-600 font-bold rounded-xl h-10 px-4 text-xs cursor-pointer"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                type="button"
-                onClick={() => handleSaveTemplate(false)}
-                disabled={savingPlan}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl h-10 px-4 text-xs shadow-md cursor-pointer"
-              >
-                {savingPlan ? "Speichert..." : "Vorlage speichern"}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => handleSaveTemplate(true)}
-                disabled={savingPlan}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl h-10 px-4 text-xs shadow-md shadow-emerald-500/20 cursor-pointer"
-              >
-                {savingPlan ? "Speichert..." : "Vorlage speichern & auf alle Wochen anwenden"}
-              </Button>
-            </DialogFooter>
           </div>
+
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 gap-2 flex flex-col sm:flex-row justify-end bg-slate-50/70 border-t border-slate-100 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsTemplateModalOpen(false)}
+              className="border-slate-200 text-slate-700 font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              type="button"
+              onClick={() => handleSaveTemplate(false)}
+              disabled={savingPlan}
+              variant="outline"
+              className="border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              {savingPlan ? "Speichert..." : "Vorlage speichern"}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => handleSaveTemplate(true)}
+              disabled={savingPlan}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              {savingPlan ? "Speichert..." : "Vorlage speichern & auf alle Wochen anwenden"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -3931,91 +4040,102 @@ export function PeriodizationTab({
 
       {/* EDIT PHASE MODAL */}
       <Dialog open={isPhaseModalOpen} onOpenChange={setIsPhaseModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Sliders className="text-emerald-500 w-5 h-5 shrink-0" />
-              Taktische Phase anpassen
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Sliders className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Taktische Phase anpassen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Zeitraum, Thema und Farbgebung bearbeiten
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
           {editingPhase && (
-            <form onSubmit={handleSavePhaseEdit} className="space-y-4 pt-1 text-left">
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Phasen-Bezeichnung</label>
-                <Input
-                  required
-                  value={editingPhase.name}
-                  onChange={e => setEditingPhase({ ...editingPhase, name: e.target.value })}
-                  placeholder="z.B. Vorbereitungsphase I (Grundlagen)"
-                  className="h-10 text-xs rounded-xl font-medium"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Taktisches Phasenthema (Dominant)</label>
-                <Input
-                  required
-                  value={editingPhase.tacticalTheme}
-                  onChange={e => setEditingPhase({ ...editingPhase, tacticalTheme: e.target.value })}
-                  placeholder="z.B. Flaches Aufbauspiel & Feldzonen"
-                  className="h-10 text-xs rounded-xl font-medium"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleSavePhaseEdit}>
+              <div className="p-6 space-y-4 text-left">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Startwoche</label>
-                  <input
-                    type="number"
+                  <label className="text-xs font-semibold text-slate-700 block">Phasen-Bezeichnung</label>
+                  <Input
                     required
-                    min={1}
-                    max={activePlan?.weeks.length || 52}
-                    value={editingPhase.startWeek}
-                    onChange={e => setEditingPhase({ ...editingPhase, startWeek: Number(e.target.value) })}
-                    className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-2.5 h-10 shadow-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                    value={editingPhase.name}
+                    onChange={e => setEditingPhase({ ...editingPhase, name: e.target.value })}
+                    placeholder="z.B. Vorbereitungsphase I (Grundlagen)"
+                    className="h-9 text-xs rounded-xl font-medium"
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5 font-sans">Endwoche</label>
-                  <input
-                    type="number"
+                  <label className="text-xs font-semibold text-slate-700 block">Taktisches Phasenthema (Dominant)</label>
+                  <Input
                     required
-                    min={1}
-                    max={activePlan?.weeks.length || 52}
-                    value={editingPhase.endWeek}
-                    onChange={e => setEditingPhase({ ...editingPhase, endWeek: Number(e.target.value) })}
-                    className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-2.5 h-10 shadow-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                    value={editingPhase.tacticalTheme}
+                    onChange={e => setEditingPhase({ ...editingPhase, tacticalTheme: e.target.value })}
+                    placeholder="z.B. Flaches Aufbauspiel & Feldzonen"
+                    className="h-9 text-xs rounded-xl font-medium"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 block">Startwoche</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={activePlan?.weeks.length || 52}
+                      value={editingPhase.startWeek}
+                      onChange={e => setEditingPhase({ ...editingPhase, startWeek: Number(e.target.value) })}
+                      className="w-full bg-white border border-slate-200 text-xs font-medium tabular-nums rounded-xl px-2.5 h-9 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 block">Endwoche</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={activePlan?.weeks.length || 52}
+                      value={editingPhase.endWeek}
+                      onChange={e => setEditingPhase({ ...editingPhase, endWeek: Number(e.target.value) })}
+                      className="w-full bg-white border border-slate-200 text-xs font-medium tabular-nums rounded-xl px-2.5 h-9 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">Farbschema der Phase</label>
+                  <select
+                    value={editingPhase.color}
+                    onChange={e => setEditingPhase({ ...editingPhase, color: e.target.value })}
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-2.5 h-9 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer"
+                  >
+                    <option value="bg-emerald-500">🟢 Smaragd-Grün (Basis / Vorbereitung I)</option>
+                    <option value="bg-blue-500">🔵 Blau (Aufbau / Spielformen)</option>
+                    <option value="bg-purple-500">🟣 Lila (Taktik & Playoffs)</option>
+                    <option value="bg-amber-500">🟡 Bernstein (Tapering & Frische)</option>
+                    <option value="bg-orange-500">🟠 Orange (Wettkampfphase)</option>
+                    <option value="bg-rose-500">🔴 Rot (Höchstbelastung)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">Detailziele dieser Taktik-Phase</label>
+                  <Textarea
+                    value={editingPhase.goals}
+                    onChange={e => setEditingPhase({ ...editingPhase, goals: e.target.value })}
+                    placeholder="Welche konkreten sportlichen Vorgaben müssen am Ende dieser Phase erreicht worden sein?"
+                    className="min-h-[80px] text-xs rounded-xl"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Farbschema der Phase</label>
-                <select
-                  value={editingPhase.color}
-                  onChange={e => setEditingPhase({ ...editingPhase, color: e.target.value })}
-                  className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-2.5 h-10 shadow-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer"
-                >
-                  <option value="bg-emerald-500">🟢 Smaragd-Grün (Basis / Vorbereitung I)</option>
-                  <option value="bg-blue-500">🔵 Blau (Aufbau / Spielformen)</option>
-                  <option value="bg-purple-500">🟣 Lila (Taktik & Playoffs)</option>
-                  <option value="bg-amber-500">🟡 Bernstein (Tapering & Frische)</option>
-                  <option value="bg-orange-500">🟠 Orange (Wettkampfphase)</option>
-                  <option value="bg-rose-500">🔴 Rot (Höchstbelastung)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Detailziele dieser Taktik-Phase</label>
-                <Textarea
-                  value={editingPhase.goals}
-                  onChange={e => setEditingPhase({ ...editingPhase, goals: e.target.value })}
-                  placeholder="Welche konkreten sportlichen Vorgaben müssen am Ende dieser Phase erreicht worden sein?"
-                  className="min-h-[80px] text-xs rounded-xl"
-                />
-              </div>
-
-              <DialogFooter className="pt-2 gap-2 flex flex-col sm:flex-row justify-between items-center border-t border-slate-100">
+              <DialogFooter className="mx-0 mb-0 px-6 py-3.5 gap-2 flex flex-col sm:flex-row sm:justify-between items-center bg-slate-50/70 border-t border-slate-100">
                 <Button
                   type="button"
                   variant="ghost"
@@ -4023,7 +4143,7 @@ export function PeriodizationTab({
                     setPhaseToDelete(editingPhase);
                     setIsDeletePhaseConfirmOpen(true);
                   }}
-                  className="h-10 rounded-xl font-bold cursor-pointer text-xs text-red-500 hover:text-red-600 hover:bg-red-50 gap-1.5 w-full sm:w-auto"
+                  className="h-9 rounded-xl font-semibold cursor-pointer text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5 w-full sm:w-auto"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Phase löschen
@@ -4036,13 +4156,13 @@ export function PeriodizationTab({
                       setIsPhaseModalOpen(false);
                       setEditingPhase(null);
                     }}
-                    className="h-10 rounded-xl font-bold cursor-pointer text-xs border-slate-200 text-slate-500"
+                    className="h-9 rounded-xl font-semibold cursor-pointer text-xs border-slate-200 text-slate-700"
                   >
                     Abbrechen
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl h-10 px-4 text-xs shadow-md shadow-emerald-50/10 cursor-pointer"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
                   >
                     Speichern
                   </Button>
@@ -4055,89 +4175,100 @@ export function PeriodizationTab({
 
       {/* ADD PHASE MODAL */}
       <Dialog open={isAddPhaseModalOpen} onOpenChange={setIsAddPhaseModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Plus className="text-emerald-500 w-5 h-5 shrink-0" />
-              Neue Makrozyklus-Phase hinzufügen
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Plus className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Neue Makrozyklus-Phase hinzufügen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Dauer, Thema und Detailziele festlegen
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <form onSubmit={handleAddPhaseSubmit} className="space-y-4 pt-1 text-left">
-            <div className="space-y-1.5">
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Phasen-Bezeichnung</label>
-              <Input
-                required
-                value={newPhaseData.name}
-                onChange={e => setNewPhaseData({ ...newPhaseData, name: e.target.value })}
-                placeholder="z.B. Vorbereitung Phase 2, Playoffs, Winterpause"
-                className="h-10 text-xs rounded-xl font-medium"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Taktisches Phasenthema (Dominant)</label>
-              <Input
-                required
-                value={newPhaseData.tacticalTheme}
-                onChange={e => setNewPhaseData({ ...newPhaseData, tacticalTheme: e.target.value })}
-                placeholder="z.B. Gegenpressing, Umschaltspiel, Feldzonen"
-                className="h-10 text-xs rounded-xl font-medium"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+          <form onSubmit={handleAddPhaseSubmit}>
+            <div className="p-6 space-y-4 text-left">
               <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Dauer (in Wochen)</label>
-                <input
-                  type="number"
+                <label className="text-xs font-semibold text-slate-700 block">Phasen-Bezeichnung</label>
+                <Input
                   required
-                  min={1}
-                  max={20}
-                  value={newPhaseData.durationWeeks}
-                  onChange={e => setNewPhaseData({ ...newPhaseData, durationWeeks: Number(e.target.value) })}
-                  className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-2.5 h-10 shadow-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                  value={newPhaseData.name}
+                  onChange={e => setNewPhaseData({ ...newPhaseData, name: e.target.value })}
+                  placeholder="z.B. Vorbereitung Phase 2, Playoffs, Winterpause"
+                  className="h-9 text-xs rounded-xl font-medium"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Farbschema</label>
-                <select
-                  value={newPhaseData.color}
-                  onChange={e => setNewPhaseData({ ...newPhaseData, color: e.target.value })}
-                  className="w-full bg-white border border-slate-200 text-xs font-semibold rounded-xl px-2.5 h-10 shadow-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer"
-                >
-                  <option value="bg-purple-500">🟣 Lila (Playoffs / Spezial)</option>
-                  <option value="bg-emerald-500">🟢 Grün (Grundlagen / Basis)</option>
-                  <option value="bg-blue-500">🔵 Blau (Aufbau / Taktik)</option>
-                  <option value="bg-amber-500">🟡 Bernstein (Tapering)</option>
-                  <option value="bg-orange-500">🟠 Orange (Wettkampf)</option>
-                  <option value="bg-rose-500">🔴 Rot (Höchstbelastung)</option>
-                </select>
+                <label className="text-xs font-semibold text-slate-700 block">Taktisches Phasenthema (Dominant)</label>
+                <Input
+                  required
+                  value={newPhaseData.tacticalTheme}
+                  onChange={e => setNewPhaseData({ ...newPhaseData, tacticalTheme: e.target.value })}
+                  placeholder="z.B. Gegenpressing, Umschaltspiel, Feldzonen"
+                  className="h-9 text-xs rounded-xl font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">Dauer (in Wochen)</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={20}
+                    value={newPhaseData.durationWeeks}
+                    onChange={e => setNewPhaseData({ ...newPhaseData, durationWeeks: Number(e.target.value) })}
+                    className="w-full bg-white border border-slate-200 text-xs font-medium tabular-nums rounded-xl px-2.5 h-9 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">Farbschema</label>
+                  <select
+                    value={newPhaseData.color}
+                    onChange={e => setNewPhaseData({ ...newPhaseData, color: e.target.value })}
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-2.5 h-9 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer"
+                  >
+                    <option value="bg-purple-500">🟣 Lila (Playoffs / Spezial)</option>
+                    <option value="bg-emerald-500">🟢 Grün (Grundlagen / Basis)</option>
+                    <option value="bg-blue-500">🔵 Blau (Aufbau / Taktik)</option>
+                    <option value="bg-amber-500">🟡 Bernstein (Tapering)</option>
+                    <option value="bg-orange-500">🟠 Orange (Wettkampf)</option>
+                    <option value="bg-rose-500">🔴 Rot (Höchstbelastung)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">Detailziele dieser Phase</label>
+                <Textarea
+                  value={newPhaseData.goals}
+                  onChange={e => setNewPhaseData({ ...newPhaseData, goals: e.target.value })}
+                  placeholder="Konkrete Vorgaben oder Anmerkungen für diese Trainingsphase..."
+                  className="min-h-[80px] text-xs rounded-xl"
+                />
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block ml-0.5">Detailziele dieser Phase</label>
-              <Textarea
-                value={newPhaseData.goals}
-                onChange={e => setNewPhaseData({ ...newPhaseData, goals: e.target.value })}
-                placeholder="Konkrete Vorgaben oder Anmerkungen für diese Trainingsphase..."
-                className="min-h-[80px] text-xs rounded-xl"
-              />
-            </div>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
+            <DialogFooter className="mx-0 mb-0 px-6 py-3.5 gap-2 bg-slate-50/70 border-t border-slate-100">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsAddPhaseModalOpen(false)}
-                className="h-10 rounded-xl font-bold cursor-pointer text-xs border-slate-200 text-slate-500"
+                className="h-9 rounded-xl font-semibold cursor-pointer text-xs border-slate-200 text-slate-700"
               >
                 Abbrechen
               </Button>
               <Button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl h-10 px-4 text-xs shadow-md shadow-emerald-50/10 cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
               >
                 Phase hinzufügen
               </Button>
@@ -4148,67 +4279,84 @@ export function PeriodizationTab({
 
       {/* DELETE PHASE CONFIRMATION MODAL */}
       <Dialog open={isDeletePhaseConfirmOpen} onOpenChange={setIsDeletePhaseConfirmOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2 text-red-600">
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-              Makrozyklus-Phase löschen?
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Makrozyklus-Phase löschen?
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  {phaseToDelete?.name ? `${phaseToDelete.name} · Woche ${phaseToDelete.startWeek}–${phaseToDelete.endWeek}` : "Bestätigung erforderlich"}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
-            <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Möchtest du die Phase <strong className="text-slate-900 font-extrabold">"{phaseToDelete?.name}"</strong> (Woche {phaseToDelete?.startWeek}–{phaseToDelete?.endWeek}) wirklich löschen?
+          <div className="p-6 space-y-4 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed tabular-nums">
+              Möchtest du die Phase <strong className="text-slate-900 font-semibold">"{phaseToDelete?.name}"</strong> (Woche {phaseToDelete?.startWeek}–{phaseToDelete?.endWeek}) wirklich löschen?
             </p>
-            <div className="bg-amber-50 border border-amber-200 p-3 rounded-2xl text-[11px] text-amber-900 leading-normal space-y-1">
-              <p className="font-extrabold">⚡ Automatisches Anpassen:</p>
+            <div className="bg-amber-50/80 border border-amber-200/80 p-3 rounded-xl text-[11px] text-amber-900 leading-normal space-y-1">
+              <p className="font-semibold">Automatisches Anpassen</p>
               <p>Die verbleibenden Phasen und Gesamtwochen werden nahtlos zusammengerückt und neu nummeriert. Das Enddatum des Plans wird automatisch neu berechnet.</p>
             </div>
-
-            <DialogFooter className="pt-2 gap-2 flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setIsDeletePhaseConfirmOpen(false);
-                  setPhaseToDelete(null);
-                }}
-                className="h-10 rounded-xl font-bold cursor-pointer text-xs border-slate-200 text-slate-500"
-              >
-                Abbrechen
-              </Button>
-              <Button
-                type="button"
-                onClick={handleConfirmDeletePhase}
-                className="bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl h-10 px-4 text-xs shadow-md cursor-pointer"
-              >
-                Phase endgültig löschen
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 gap-2 bg-slate-50/70 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsDeletePhaseConfirmOpen(false);
+                setPhaseToDelete(null);
+              }}
+              className="h-9 rounded-xl font-semibold cursor-pointer text-xs border-slate-200 text-slate-700"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmDeletePhase}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+            >
+              Phase endgültig löschen
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* EXERCISE LINK DIALOG (REAL LIVE DATA SELECT) */}
       <Dialog open={isExerciseLinkOpen} onOpenChange={setIsExerciseLinkOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Sliders className="text-emerald-500 w-5 h-5 shrink-0" />
-              Übung aus Sammlung verknüpfen
-            </DialogTitle>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Sliders className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Übung aus Sammlung verknüpfen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Ausgewählte Übungen werden direkt zugeordnet
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
+          <div className="p-6 space-y-4 text-left">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
               <Input
                 value={searchExerciseTerm}
                 onChange={e => setSearchExerciseTerm(e.target.value)}
                 placeholder="Suche nach Name, Typ oder Taktik-Fokus..."
-                className="pl-9 h-10 text-xs rounded-xl"
+                className="pl-9 h-9 text-xs rounded-xl"
               />
             </div>
 
-            <ScrollArea className="h-64 rounded-xl border border-slate-100 p-1 bg-slate-50/50">
+            <ScrollArea className="h-64 rounded-xl border border-slate-200/80 p-1.5 bg-slate-50/50">
               <div className="space-y-1">
                 {exercisesFiltered().map((ex) => {
                   const alreadyLinked = isExerciseAlreadyLinked(ex.id);
@@ -4219,14 +4367,15 @@ export function PeriodizationTab({
                       onClick={() => handleToggleExerciseLink(ex.id)}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs text-left font-medium transition-all cursor-pointer ${
                         alreadyLinked 
-                          ? "bg-emerald-50 border border-emerald-100 text-emerald-800" 
-                          : "hover:bg-slate-100/80 text-slate-700"
+                          ? "bg-emerald-50 border border-emerald-200/80 text-emerald-900" 
+                          : "hover:bg-white text-slate-700"
                       }`}
                     >
                       <div className="min-w-0 pr-3 space-y-0.5">
-                        <span className="font-extrabold truncate block text-slate-800">{ex.name}</span>
-                        <div className="flex gap-1.5 items-center text-[10px] text-slate-400 font-bold">
-                          <span className="text-emerald-600 bg-emerald-50/50 px-1 py-0.2 rounded-full font-sans uppercase shrink-0">{ex.type}</span>
+                        <span className="font-semibold truncate block text-slate-900">{ex.name}</span>
+                        <div className="flex gap-1.5 items-center text-[11px] text-slate-500">
+                          <span className="text-emerald-700 font-medium shrink-0">{ex.type}</span>
+                          <span>·</span>
                           <span className="truncate">{Array.isArray(ex.goal) ? ex.goal.slice(0, 2).join(", ") : ex.goal}</span>
                         </div>
                       </div>
@@ -4245,54 +4394,55 @@ export function PeriodizationTab({
                 )}
               </div>
             </ScrollArea>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold h-10 rounded-xl text-xs cursor-pointer"
-                onClick={() => {
-                  setIsExerciseLinkOpen(false);
-                  setLinkingWeekId(null);
-                  setSearchExerciseTerm("");
-                }}
-              >
-                Fertig
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100">
+            <Button
+              type="button"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-9 px-4 rounded-xl text-xs cursor-pointer"
+              onClick={() => {
+                setIsExerciseLinkOpen(false);
+                setLinkingWeekId(null);
+                setSearchExerciseTerm("");
+              }}
+            >
+              Fertig
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* SESSION LINK DIALOG (REAL LIVE SESSIONS SELECT) */}
       <Dialog open={isSessionLinkOpen} onOpenChange={setIsSessionLinkOpen}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Calendar className="text-purple-500 w-5 h-5 shrink-0" />
-              Trainingseinheit verknüpfen
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              {activePlan?.team && activePlan.team !== "all" ? (
-                <span className="inline-flex items-center gap-1.5 text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-lg font-semibold mt-1">
-                  <span>🎯 Mannschaftsfilter: <strong>{activePlan.team}</strong></span>
-                </span>
-              ) : (
-                "Wähle eine Trainingseinheit zum Verknüpfen mit diesem Tag aus."
-              )}
-            </DialogDescription>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Trainingseinheit verknüpfen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  {activePlan?.team && activePlan.team !== "all"
+                    ? `Mannschaftsfilter: ${activePlan.team}`
+                    : "Wähle eine Trainingseinheit zum Verknüpfen aus."}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 pt-1 text-left">
+          <div className="p-6 space-y-4 text-left">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
               <Input
                 value={searchSessionTerm}
                 onChange={e => setSearchSessionTerm(e.target.value)}
                 placeholder={activePlan?.team && activePlan.team !== "all" ? `Suche Einheiten von ${activePlan.team}...` : "Nach Einheiten-Titel, Datum oder Team suchen..."}
-                className="pl-9 h-10 text-xs rounded-xl"
+                className="pl-9 h-9 text-xs rounded-xl"
               />
             </div>
 
-            <ScrollArea className="h-64 rounded-xl border border-slate-100 p-1 bg-slate-50/50">
+            <ScrollArea className="h-64 rounded-xl border border-slate-200/80 p-1.5 bg-slate-50/50">
               <div className="space-y-1">
                 {sessionsFiltered().map((sess) => {
                   const alreadyLinked = isSessionAlreadyLinked(sess.id);
@@ -4303,21 +4453,22 @@ export function PeriodizationTab({
                       onClick={() => handleToggleSessionLink(sess.id)}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs text-left font-medium transition-all cursor-pointer ${
                         alreadyLinked 
-                          ? "bg-purple-50 border border-purple-200 text-purple-800" 
-                          : "hover:bg-slate-100/80 text-slate-700"
+                          ? "bg-emerald-50 border border-emerald-200/80 text-emerald-900" 
+                          : "hover:bg-white text-slate-700"
                       }`}
                     >
                       <div className="min-w-0 pr-3 space-y-0.5">
-                        <span className="font-extrabold truncate block text-slate-800">{sess.team ? `${sess.team} Training` : (sess.title || "Einheit")}</span>
-                        <div className="flex gap-1.5 items-center text-[10px] text-slate-400 font-semibold font-mono">
-                          <span className="text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-full shrink-0 font-sans uppercase font-bold text-[9px] border border-purple-200">{sess.team || "Ohne Mannschaft"}</span>
-                          <span>| {sess.date}</span>
+                        <span className="font-semibold truncate block text-slate-900">{sess.team ? `${sess.team} Training` : (sess.title || "Einheit")}</span>
+                        <div className="flex gap-1.5 items-center text-[11px] text-slate-500 tabular-nums">
+                          <span className="text-emerald-700 font-medium shrink-0">{sess.team || "Ohne Mannschaft"}</span>
+                          <span>·</span>
+                          <span>{sess.date}</span>
                         </div>
                       </div>
                       {alreadyLinked ? (
-                        <Check className="h-4.5 w-4.5 text-purple-600 shrink-0 bg-purple-100 p-0.5 rounded-full" />
+                        <Check className="h-4.5 w-4.5 text-emerald-600 shrink-0 bg-emerald-100 p-0.5 rounded-full" />
                       ) : (
-                        <Plus className="h-4 w-4 text-slate-400 shrink-0 hover:text-purple-600" />
+                        <Plus className="h-4 w-4 text-slate-400 shrink-0 hover:text-emerald-600" />
                       )}
                     </button>
                   );
@@ -4331,50 +4482,55 @@ export function PeriodizationTab({
                 )}
               </div>
             </ScrollArea>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold h-10 rounded-xl text-xs cursor-pointer"
-                onClick={() => {
-                  setIsSessionLinkOpen(false);
-                  setLinkingSessionWeekId(null);
-                  setLinkingSessionDay(null);
-                  setSearchSessionTerm("");
-                }}
-              >
-                Fertig
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100">
+            <Button
+              type="button"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-9 px-4 rounded-xl text-xs cursor-pointer"
+              onClick={() => {
+                setIsSessionLinkOpen(false);
+                setLinkingSessionWeekId(null);
+                setLinkingSessionDay(null);
+                setSearchSessionTerm("");
+              }}
+            >
+              Fertig
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* EDIT DAY MODAL DIALOG */}
       <Dialog open={isEditDayModalOpen} onOpenChange={setIsEditDayModalOpen}>
-        <DialogContent className="sm:max-w-lg bg-white rounded-3xl p-6 border shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
-              <Pencil className="w-4 h-4 text-emerald-600" />
-              Trainingstag bearbeiten
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Passe Lernziel, Spielphase, Prinzip, Methodik, Datum, Typ und Belastung an.
-            </DialogDescription>
+        <DialogContent className="sm:max-w-lg p-0 overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Pencil className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Trainingstag bearbeiten
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Lernziel, Spielphase, Prinzip, Methodik, Datum und Belastung
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
 
           {editingDayData && (
-            <div className="space-y-4 py-2">
+            <div className="p-6 space-y-4 max-h-[68vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Wochentag</label>
+                  <label className="text-xs font-semibold text-slate-700">Wochentag</label>
                   <select
                     value={editingDayData.day.dayName}
                     onChange={(e) => setEditingDayData({
                       ...editingDayData,
                       day: { ...editingDayData.day, dayName: e.target.value }
                     })}
-                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
                     {WEEKDAY_NAMES.map(w => (
                       <option key={w} value={w}>{w}</option>
@@ -4383,7 +4539,7 @@ export function PeriodizationTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Datum (optional)</label>
+                  <label className="text-xs font-semibold text-slate-700">Datum (optional)</label>
                   <Input
                     type="date"
                     value={editingDayData.day.date || ""}
@@ -4398,14 +4554,14 @@ export function PeriodizationTab({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tagestyp</label>
+                  <label className="text-xs font-semibold text-slate-700">Tagestyp</label>
                   <select
                     value={editingDayData.day.type}
                     onChange={(e) => setEditingDayData({
                       ...editingDayData,
                       day: { ...editingDayData.day, type: e.target.value as any }
                     })}
-                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
                     <option value="training">⚽ Training</option>
                     <option value="match">🏆 Spieltag</option>
@@ -4415,14 +4571,14 @@ export function PeriodizationTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Belastungsstufe</label>
+                  <label className="text-xs font-semibold text-slate-700">Belastungsstufe</label>
                   <select
                     value={editingDayData.day.intensity}
                     onChange={(e) => setEditingDayData({
                       ...editingDayData,
                       day: { ...editingDayData.day, intensity: e.target.value as any }
                     })}
-                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
                     <option value="Low">🟢 Low Belastung</option>
                     <option value="Medium">🟡 Medium Belastung</option>
@@ -4435,8 +4591,8 @@ export function PeriodizationTab({
               {/* 1. Lernziel */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
-                  <span className="text-[10px] text-slate-400 font-medium">Schablone: [Handlung], indem sie [Verhalten] in [Situation]...</span>
+                  <label className="text-xs font-semibold text-slate-700">🎯 Lernziel (Tagesziel)</label>
+                  <span className="text-[10px] text-slate-400">Schablone: [Handlung], indem [Verhalten]...</span>
                 </div>
                 <Input
                   value={editingDayData.day.learningGoal || editingDayData.day.focus || ""}
@@ -4445,17 +4601,17 @@ export function PeriodizationTab({
                     day: { ...editingDayData.day, learningGoal: e.target.value, focus: e.target.value }
                   })}
                   placeholder="z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."
-                  className="h-9 text-xs rounded-xl font-medium"
+                  className="h-9 text-xs rounded-xl"
                 />
-                <p className="text-[10px] text-slate-500 italic">
-                  💡 Schablone: Die Spieler <strong>[Handlung]</strong>, indem sie <strong>[Verhalten]</strong> in <strong>[Spielsituation]</strong> umsetzen.
+                <p className="text-[11px] text-slate-500">
+                  Schablone: Die Spieler <strong className="font-semibold text-slate-700">[Handlung]</strong>, indem sie <strong className="font-semibold text-slate-700">[Verhalten]</strong> in <strong className="font-semibold text-slate-700">[Spielsituation]</strong> umsetzen.
                 </p>
               </div>
 
               {/* 2. Spielphase & 3. Prinzip */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🔄 Spielphase</label>
+                  <label className="text-xs font-semibold text-slate-700">🔄 Spielphase</label>
                   <GamePhaseSelect
                     variant="compact"
                     value={editingDayData.day.gamePhase || ""}
@@ -4468,7 +4624,7 @@ export function PeriodizationTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">📐 Taktisches Prinzip</label>
+                  <label className="text-xs font-semibold text-slate-700">📐 Taktisches Prinzip</label>
                   <PrincipleSelect
                     value={editingDayData.day.principle || ""}
                     onChange={(val) => setEditingDayData({
@@ -4484,7 +4640,7 @@ export function PeriodizationTab({
 
               {/* 4. Methodik */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🧪 Methodik</label>
+                <label className="text-xs font-semibold text-slate-700">🧪 Methodik</label>
                 <Input
                   value={editingDayData.day.methodology || ""}
                   onChange={(e) => setEditingDayData({
@@ -4492,13 +4648,13 @@ export function PeriodizationTab({
                     day: { ...editingDayData.day, methodology: e.target.value }
                   })}
                   placeholder="z. B. Spielform, Positionsspiel, Rondo..."
-                  className="h-9 text-xs rounded-xl font-medium"
+                  className="h-9 text-xs rounded-xl"
                 />
               </div>
 
               {/* 5. Individualisierung */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">👤 Individualisierung</label>
+                <label className="text-xs font-semibold text-slate-700">👤 Individualisierung</label>
                 <Input
                   value={editingDayData.day.individualization || ""}
                   onChange={(e) => setEditingDayData({
@@ -4506,12 +4662,12 @@ export function PeriodizationTab({
                     day: { ...editingDayData.day, individualization: e.target.value }
                   })}
                   placeholder="z. B. Sonderaufgaben für Flügelspieler, Reha, etc..."
-                  className="h-9 text-xs rounded-xl font-medium"
+                  className="h-9 text-xs rounded-xl"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Grobe Inhalte & Coaching Notes</label>
+                <label className="text-xs font-semibold text-slate-700">Grobe Inhalte & Coaching Notes</label>
                 <Textarea
                   value={editingDayData.day.notes || ""}
                   onChange={(e) => setEditingDayData({
@@ -4525,19 +4681,19 @@ export function PeriodizationTab({
             </div>
           )}
 
-          <DialogFooter className="gap-2">
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsEditDayModalOpen(false)}
-              className="text-xs rounded-xl h-9 cursor-pointer"
+              className="text-xs font-semibold rounded-xl h-9 px-4 border-slate-200 text-slate-700 cursor-pointer"
             >
               Abbrechen
             </Button>
             <Button
               type="button"
               onClick={handleSaveEditingDay}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl h-9 px-4 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl h-9 px-4 cursor-pointer"
             >
               Änderungen speichern
             </Button>
@@ -4547,25 +4703,31 @@ export function PeriodizationTab({
 
       {/* ADD DAY MODAL DIALOG */}
       <Dialog open={isAddDayModalOpen} onOpenChange={setIsAddDayModalOpen}>
-        <DialogContent className="sm:max-w-lg bg-white rounded-3xl p-6 border shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-emerald-600" />
-              Neuen Trainingstag hinzufügen
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Wähle die Zielwoche und trage die Parameter des neuen Tages ein.
-            </DialogDescription>
+        <DialogContent className="sm:max-w-lg p-0 overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+                <Plus className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
+                  Neuen Trainingstag hinzufügen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Zielwoche und Tagesparameter auswählen
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
 
           {activePlan && (
-            <div className="space-y-4 py-2">
+            <div className="p-6 space-y-4 max-h-[68vh] overflow-y-auto">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Ziel-Woche</label>
+                <label className="text-xs font-semibold text-slate-700">Ziel-Woche</label>
                 <select
                   value={targetWeekForNewDay}
                   onChange={(e) => setTargetWeekForNewDay(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                  className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                 >
                   {activePlan.weeks.map(w => {
                     const kw = getEffectiveWeekKw(w, activePlan.startDate);
@@ -4580,11 +4742,11 @@ export function PeriodizationTab({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Wochentag</label>
+                  <label className="text-xs font-semibold text-slate-700">Wochentag</label>
                   <select
                     value={newDayForm.dayName}
                     onChange={(e) => setNewDayForm({ ...newDayForm, dayName: e.target.value })}
-                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
                     {WEEKDAY_NAMES.map(w => (
                       <option key={w} value={w}>{w}</option>
@@ -4593,11 +4755,11 @@ export function PeriodizationTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tagestyp</label>
+                  <label className="text-xs font-semibold text-slate-700">Tagestyp</label>
                   <select
                     value={newDayForm.type}
                     onChange={(e) => setNewDayForm({ ...newDayForm, type: e.target.value as any })}
-                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
                     <option value="training">⚽ Training</option>
                     <option value="match">🏆 Spieltag</option>
@@ -4609,7 +4771,7 @@ export function PeriodizationTab({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Datum (optional)</label>
+                  <label className="text-xs font-semibold text-slate-700">Datum (optional)</label>
                   <Input
                     type="date"
                     value={newDayForm.date || ""}
@@ -4619,11 +4781,11 @@ export function PeriodizationTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Belastungsstufe</label>
+                  <label className="text-xs font-semibold text-slate-700">Belastungsstufe</label>
                   <select
                     value={newDayForm.intensity}
                     onChange={(e) => setNewDayForm({ ...newDayForm, intensity: e.target.value as any })}
-                    className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-white border border-slate-200 text-xs font-medium rounded-xl px-3 h-9 text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
                     <option value="Low">🟢 Low Belastung</option>
                     <option value="Medium">🟡 Medium Belastung</option>
@@ -4636,24 +4798,24 @@ export function PeriodizationTab({
               {/* 1. Lernziel */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🎯 Lernziel (Tagesziel)</label>
-                  <span className="text-[10px] text-slate-400 font-medium">Schablone: [Handlung], indem sie [Verhalten] in [Situation]...</span>
+                  <label className="text-xs font-semibold text-slate-700">🎯 Lernziel (Tagesziel)</label>
+                  <span className="text-[10px] text-slate-400">Schablone: [Handlung], indem [Verhalten]...</span>
                 </div>
                 <Input
                   value={newDayForm.learningGoal || newDayForm.focus}
                   onChange={(e) => setNewDayForm({ ...newDayForm, learningGoal: e.target.value, focus: e.target.value })}
                   placeholder="z. B. Die Spieler schaffen Anspielmöglichkeiten, indem sie sich aus dem Deckungsschatten lösen, wenn der Ballführende unter Druck gerät..."
-                  className="h-9 text-xs rounded-xl font-medium"
+                  className="h-9 text-xs rounded-xl"
                 />
-                <p className="text-[10px] text-slate-500 italic">
-                  💡 Schablone: Die Spieler <strong>[Handlung]</strong>, indem sie <strong>[Verhalten]</strong> in <strong>[Spielsituation]</strong> umsetzen.
+                <p className="text-[11px] text-slate-500">
+                  Schablone: Die Spieler <strong className="font-semibold text-slate-700">[Handlung]</strong>, indem sie <strong className="font-semibold text-slate-700">[Verhalten]</strong> in <strong className="font-semibold text-slate-700">[Spielsituation]</strong> umsetzen.
                 </p>
               </div>
 
               {/* 2. Spielphase & 3. Prinzip */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🔄 Spielphase</label>
+                  <label className="text-xs font-semibold text-slate-700">🔄 Spielphase</label>
                   <GamePhaseSelect
                     variant="compact"
                     value={newDayForm.gamePhase || ""}
@@ -4663,7 +4825,7 @@ export function PeriodizationTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">📐 Taktisches Prinzip</label>
+                  <label className="text-xs font-semibold text-slate-700">📐 Taktisches Prinzip</label>
                   <PrincipleSelect
                     value={newDayForm.principle || ""}
                     onChange={(val) => setNewDayForm({ ...newDayForm, principle: val })}
@@ -4676,28 +4838,28 @@ export function PeriodizationTab({
 
               {/* 4. Methodik */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">🧪 Methodik</label>
+                <label className="text-xs font-semibold text-slate-700">🧪 Methodik</label>
                 <Input
                   value={newDayForm.methodology || ""}
                   onChange={(e) => setNewDayForm({ ...newDayForm, methodology: e.target.value })}
                   placeholder="z. B. Spielform, Positionsspiel, Rondo..."
-                  className="h-9 text-xs rounded-xl font-medium"
+                  className="h-9 text-xs rounded-xl"
                 />
               </div>
 
               {/* 5. Individualisierung */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">👤 Individualisierung</label>
+                <label className="text-xs font-semibold text-slate-700">👤 Individualisierung</label>
                 <Input
                   value={newDayForm.individualization || ""}
                   onChange={(e) => setNewDayForm({ ...newDayForm, individualization: e.target.value })}
                   placeholder="z. B. Sonderaufgaben für Flügelspieler, Reha, etc..."
-                  className="h-9 text-xs rounded-xl font-medium"
+                  className="h-9 text-xs rounded-xl"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Notizen / Coaching Notes</label>
+                <label className="text-xs font-semibold text-slate-700">Notizen / Coaching Notes</label>
                 <Input
                   value={newDayForm.notes}
                   onChange={(e) => setNewDayForm({ ...newDayForm, notes: e.target.value })}
@@ -4708,19 +4870,19 @@ export function PeriodizationTab({
             </div>
           )}
 
-          <DialogFooter className="gap-2">
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsAddDayModalOpen(false)}
-              className="text-xs rounded-xl h-9 cursor-pointer"
+              className="text-xs font-semibold rounded-xl h-9 px-4 border-slate-200 text-slate-700 cursor-pointer"
             >
               Abbrechen
             </Button>
             <Button
               type="button"
               onClick={handleCreateNewDaySubmit}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl h-9 px-4 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl h-9 px-4 cursor-pointer"
             >
               Tag anlegen
             </Button>
@@ -4752,12 +4914,12 @@ export function PeriodizationTab({
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white rounded-2xl p-4 shadow-2xl shadow-emerald-950/20 border border-slate-800 flex items-center justify-between gap-6 max-w-lg w-[calc(100%-2rem)] print:hidden"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white shrink-0 animate-pulse">
-                <RefreshCw className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white shrink-0">
+                <RefreshCw className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-extrabold tracking-tight">Ungespeicherte Änderungen</p>
-                <p className="text-[10px] text-slate-400 font-medium truncate">"{activePlan.title}" hat ungespeicherte Änderungen</p>
+                <p className="text-xs font-bold tracking-tight">Ungespeicherte Änderungen</p>
+                <p className="text-[11px] text-slate-400 truncate">"{activePlan.title}" hat ungespeicherte Änderungen</p>
               </div>
             </div>
 
@@ -4766,7 +4928,7 @@ export function PeriodizationTab({
                 size="sm"
                 variant="ghost"
                 onClick={handleDiscardChanges}
-                className="text-slate-300 hover:text-white hover:bg-slate-800 font-bold rounded-xl text-xs h-9 px-3 cursor-pointer"
+                className="text-slate-300 hover:text-white hover:bg-slate-800 font-semibold rounded-xl text-xs h-9 px-3 cursor-pointer"
               >
                 Verwerfen
               </Button>
@@ -4774,7 +4936,7 @@ export function PeriodizationTab({
                 size="sm"
                 onClick={handleSaveActivePlan}
                 disabled={savingPlan}
-                className="bg-emerald-500 hover:bg-emerald-600 font-black text-white rounded-xl text-xs h-9 px-4 flex items-center gap-1.5 shadow-md shadow-emerald-500/10 cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-500 font-semibold text-white rounded-xl text-xs h-9 px-4 flex items-center gap-1.5 cursor-pointer"
               >
                 {savingPlan ? (
                   <>
@@ -4795,46 +4957,59 @@ export function PeriodizationTab({
 
       {/* UNSAVED CHANGES BEFORE SESSION PLANNING/EDITING MODAL */}
       <Dialog open={isUnsavedSessionModalOpen} onOpenChange={(open) => { if (!open) handleCancelProceedToSession(); }}>
-        <DialogContent className="max-w-md p-6 rounded-3xl bg-white border border-slate-200 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mb-3">
-              <AlertTriangle className="w-6 h-6" />
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight">
+                  Ungespeicherte Änderungen
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Änderungen in der Periodisierung vor dem Wechsel sichern
+                </DialogDescription>
+              </div>
             </div>
-            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight text-left">
-              Ungespeicherte Änderungen in der Periodisierung!
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-600 font-medium text-left leading-relaxed mt-1">
-              Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen (z.&nbsp;B. Wochenziele, Tagesziele oder Trainingsschwerpunkte), die noch nicht in der Datenbank gespeichert wurden.
-            </DialogDescription>
           </DialogHeader>
 
-          {pendingSessionPrefill && (
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 my-2 text-left">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Geplante Trainingseinheit:
-              </div>
-              <div className="text-xs font-bold text-slate-800 line-clamp-1">
-                {pendingSessionPrefill.title || "Trainingseinheit"}
-              </div>
-              <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                <span>📅 {pendingSessionPrefill.date || "Datum offen"}</span>
-                {pendingSessionPrefill.team && (
-                  <span>• ⚽ {pendingSessionPrefill.team}</span>
-                )}
-              </div>
-            </div>
-          )}
+          <div className="p-6 space-y-4 text-left">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Du hast Änderungen an deiner Periodisierungstabelle bzw. Wochendramaturgie vorgenommen (z.&nbsp;B. Wochenziele, Tagesziele oder Trainingsschwerpunkte), die noch nicht gespeichert wurden.
+            </p>
 
-          <div className="text-xs text-slate-600 font-medium text-left mb-2">
-            Möchtest du den Periodisierungsplan vor dem Wechsel in die Trainingsplanung speichern?
+            {pendingSessionPrefill && (
+              <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 text-left">
+                <div className="text-[11px] font-semibold text-slate-500 mb-1">
+                  Geplante Trainingseinheit
+                </div>
+                <div className="text-xs font-semibold text-slate-900 line-clamp-1">
+                  {pendingSessionPrefill.title || "Trainingseinheit"}
+                </div>
+                <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5 tabular-nums">
+                  <span>{pendingSessionPrefill.date || "Datum offen"}</span>
+                  {pendingSessionPrefill.team && (
+                    <>
+                      <span>·</span>
+                      <span>{pendingSessionPrefill.team}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <p className="text-xs text-slate-600">
+              Möchtest du den Periodisierungsplan vor dem Wechsel in die Trainingsplanung speichern?
+            </p>
           </div>
 
-          <DialogFooter className="flex-col sm:flex-col gap-2 pt-2">
+          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex-col sm:flex-col gap-2">
             <Button
               type="button"
               onClick={handleSaveAndProceedToSession}
               disabled={savingPlan}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl h-10 px-4 text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 cursor-pointer"
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               {savingPlan ? (
                 <>
@@ -4854,7 +5029,7 @@ export function PeriodizationTab({
               variant="outline"
               disabled={savingPlan}
               onClick={handleDiscardAndProceedToSession}
-              className="w-full border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-9 px-4 text-xs cursor-pointer"
+              className="w-full border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
             >
               Ohne Speichern zur Trainingsplanung
             </Button>
@@ -4864,7 +5039,7 @@ export function PeriodizationTab({
               variant="ghost"
               disabled={savingPlan}
               onClick={handleCancelProceedToSession}
-              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold rounded-xl h-8 px-4 text-xs cursor-pointer"
+              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-medium rounded-xl h-8 px-4 text-xs cursor-pointer"
             >
               Abbrechen & im Plan bleiben
             </Button>
@@ -4895,6 +5070,18 @@ export function PeriodizationTab({
           }}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={!!confirmDialogConfig}
+        onClose={() => setConfirmDialogConfig(null)}
+        onConfirm={() => {
+          confirmDialogConfig?.onConfirm();
+        }}
+        title={confirmDialogConfig?.title || ""}
+        message={confirmDialogConfig?.message || ""}
+        confirmLabel={confirmDialogConfig?.confirmLabel || "Bestätigen"}
+        variant={confirmDialogConfig?.variant || "default"}
+      />
 
     </div>
   );

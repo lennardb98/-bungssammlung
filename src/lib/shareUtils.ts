@@ -546,8 +546,8 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
                       <a href="${sketchOrPdf}" download="${textVal || 'dokument'}.pdf" style="display: inline-block; background: #2563eb; color: #ffffff; padding: 0.35rem 0.75rem; border-radius: 0.25rem; text-decoration: none; font-size: 0.75rem; font-weight: bold;">PDF herunterladen</a>
                     </div>
                   ` : `
-                    <div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.35rem; margin-top: 0.75rem;">
-                      <img src="${sketchOrPdf}" style="max-height: 150px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
+                    <div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.75rem; break-inside: avoid;">
+                      <img src="${sketchOrPdf}" alt="Anhang: ${textVal || 'Freitext'}" style="max-height: 220px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
                     </div>
                   `
                 ) : ''}
@@ -614,8 +614,8 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
                     <a href="${sketchOrPdf}" download="${textVal || 'dokument'}.pdf" style="display: inline-block; background: #2563eb; color: #ffffff; padding: 0.4rem 0.85rem; border-radius: 0.25rem; text-decoration: none; font-size: 0.8rem; font-weight: bold;">PDF herunterladen</a>
                   </div>
                 ` : `
-                  <div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.75rem;">
-                    <img src="${sketchOrPdf}" style="max-height: 220px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
+                  <div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.75rem; break-inside: avoid;">
+                    <img src="${sketchOrPdf}" alt="Anhang: ${textVal || 'Freitext'}" style="max-height: 360px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
                   </div>
                 `
               ) : ''}
