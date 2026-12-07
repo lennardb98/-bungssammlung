@@ -21,11 +21,12 @@ import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { UserManagement } from "./components/UserManagement";
 import { MatchdayPrepTab } from "./components/MatchdayPrepTab";
+import { VideoAnalysisTab } from "./components/VideoAnalysisTab";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { DailyExerciseFeedbackModal } from "./components/DailyExerciseFeedbackModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -733,6 +734,7 @@ function AppContent() {
               <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={18} />} label="Einheiten" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={18} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={18} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
+              <NavButton active={activeTab === "video-analysis"} onClick={() => handleTabChange("video-analysis")} icon={<MonitorPlay size={18} />} label="Videoanalyse" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={18} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
               {isSuperuser && (
                 <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={18} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
@@ -834,6 +836,7 @@ function AppContent() {
               <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
+              <NavButton active={activeTab === "video-analysis"} onClick={() => handleTabChange("video-analysis")} icon={<MonitorPlay size={24} />} label="Videoanalyse" large />
               <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
               {isSuperuser && (
                 <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
@@ -895,7 +898,7 @@ function AppContent() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-8 lg:p-10">
         <div className={`mx-auto w-full transition-all duration-200 ${
-          activeTab === "periodization" || activeTab === "matchday-prep"
+          activeTab === "periodization" || activeTab === "matchday-prep" || activeTab === "video-analysis"
             ? "max-w-[1920px] 2xl:max-w-[2200px] px-1 sm:px-3"
             : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams"
             ? "max-w-7xl 2xl:max-w-[1750px]"
@@ -963,6 +966,7 @@ function AppContent() {
               />
             </div>
           )}
+          {!isStandardAbo && activeTab === "video-analysis" && <VideoAnalysisTab />}
           {!isStandardAbo && activeTab === "matchday-prep" && <MatchdayPrepTab />}
           {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
         </div>

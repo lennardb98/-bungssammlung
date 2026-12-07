@@ -211,19 +211,24 @@ export function DailyExerciseFeedbackModal() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismissToday()}>
-      <DialogContent showCloseButton={false} className="max-w-lg p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-white gap-0">
-        {/* Crisp White Header */}
-        <div className="bg-white border-b border-slate-100 px-6 py-4 relative">
+      <DialogContent
+        showCloseButton={false}
+        className="flex flex-col w-[calc(100vw-1.5rem)] sm:w-full max-w-xl max-h-[90dvh] p-0 sm:p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-white gap-0"
+      >
+        {/* Fixed Header */}
+        <div className="shrink-0 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4 relative min-w-0">
           <button
+            type="button"
             onClick={handleDismissToday}
-            className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
             title="Schließen"
+            aria-label="Feedback-Fenster schließen"
           >
             <X size={18} />
           </button>
 
-          <div className="pr-8">
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1 tabular-nums">
+          <div className="pr-9 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 font-medium mb-1 tabular-nums">
               <span className="text-emerald-600 font-semibold">Tägliches Trainer-Feedback</span>
               {targetSession && (
                 <>
@@ -232,7 +237,7 @@ export function DailyExerciseFeedbackModal() {
                   {targetSession.team && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span>{targetSession.team}</span>
+                      <span className="truncate max-w-[220px]">{targetSession.team}</span>
                     </>
                   )}
                 </>
@@ -250,36 +255,37 @@ export function DailyExerciseFeedbackModal() {
 
         {submitted ? (
           /* Success State */
-          <div className="p-8 text-center space-y-4">
-            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200/70 text-emerald-600 rounded-xl flex items-center justify-center mx-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-4">
+            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200/70 text-emerald-600 rounded-xl flex items-center justify-center mx-auto shrink-0">
               <CheckCircle2 size={24} />
             </div>
-            <div>
+            <div className="min-w-0 max-w-sm">
               <h3 className="text-base font-bold tracking-tight text-slate-900">Vielen Dank für dein Feedback</h3>
-              <p className="text-xs text-slate-500 mt-1.5 max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed break-words">
                 Deine Bewertung zu <strong className="text-slate-800 font-semibold">„{selectedExercise.name}“</strong> wurde gespeichert.
               </p>
             </div>
-            <div className="pt-2">
+            <div className="pt-1">
               <Button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-5 h-9 text-xs cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-5 h-10 text-xs cursor-pointer"
               >
                 Fertig
               </Button>
             </div>
           </div>
         ) : (
-          /* Rating Form */
-          <form onSubmit={handleSubmit} className="flex flex-col">
-            <div className="p-6 space-y-5">
+          /* Rating Form with fixed footer & scrollable body */
+          <form onSubmit={handleSubmit} className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 min-w-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
               {/* Multiple Exercise Selector if session has more than 1 */}
               {sessionExercises.length > 1 && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-500">
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-medium text-slate-500 block">
                     Übung aus dieser Einheit auswählen
                   </label>
-                  <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto min-w-0">
                     {sessionExercises.map(ex => {
                       const isSelected = ex.id === selectedExerciseId;
                       const alreadyRated = ex.ratings?.some(r => r.userId === user?.uid);
@@ -288,7 +294,8 @@ export function DailyExerciseFeedbackModal() {
                           key={ex.id}
                           type="button"
                           onClick={() => setSelectedExerciseId(ex.id)}
-                          className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors border shrink-0 cursor-pointer ${
+                          title={ex.name}
+                          className={`text-xs px-2.5 py-1.5 rounded-lg font-medium transition-colors border max-w-full truncate cursor-pointer ${
                             isSelected
                               ? "bg-slate-900 text-white border-slate-900"
                               : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -302,34 +309,37 @@ export function DailyExerciseFeedbackModal() {
                 </div>
               )}
 
-              {/* Exercise Preview Summary */}
-              <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
-                <div className="w-14 h-14 rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0">
+              {/* Exercise Preview Summary (uncropped 16:10 tactical preview) */}
+              <div className="flex items-center gap-3 sm:gap-4 pb-4 border-b border-slate-100 min-w-0">
+                <div className="w-32 sm:w-40 aspect-[16/10] rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0 p-1">
                   {selectedExercise.image || selectedExercise.imageCropped ? (
                     <img
                       src={selectedExercise.imageCropped || selectedExercise.image}
                       alt={selectedExercise.name}
-                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-contain rounded-lg"
                     />
                   ) : (
                     <Dumbbell className="w-6 h-6 text-slate-400" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-bold text-slate-900 text-sm truncate">
+                  <h4 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 break-words">
                     {selectedExercise.name}
                   </h4>
-                  <div className="flex items-center gap-1.5 mt-0.5 text-xs text-slate-500">
-                    {selectedExercise.phase && <span>{selectedExercise.phase}</span>}
-                    {selectedExercise.phase && selectedExercise.type && <span aria-hidden="true">·</span>}
-                    {selectedExercise.type && <span>{selectedExercise.type}</span>}
-                  </div>
+                  {(selectedExercise.phase || selectedExercise.type) && (
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-xs text-slate-500">
+                      {selectedExercise.phase && <span>{selectedExercise.phase}</span>}
+                      {selectedExercise.phase && selectedExercise.type && <span aria-hidden="true">·</span>}
+                      {selectedExercise.type && <span>{selectedExercise.type}</span>}
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Star Rating Section */}
-              <div className="space-y-2 text-center bg-slate-50/70 p-4 rounded-xl border border-slate-200/70">
-                <div className="flex items-center justify-center gap-2">
+              <div className="space-y-1.5 text-center bg-slate-50/70 px-3 py-3 sm:py-3.5 rounded-xl border border-slate-200/70">
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2">
                   {[1, 2, 3, 4, 5].map((star) => {
                     const activeStar = (hoveredRating !== null ? hoveredRating : rating) >= star;
                     return (
@@ -339,7 +349,8 @@ export function DailyExerciseFeedbackModal() {
                         onMouseEnter={() => setHoveredRating(star)}
                         onMouseLeave={() => setHoveredRating(null)}
                         onClick={() => setRating(star)}
-                        className="p-1 hover:scale-110 transition-transform duration-150 cursor-pointer focus:outline-none"
+                        aria-label={`${star} von 5 Sternen`}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:scale-110 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                       >
                         <Star
                           size={26}
@@ -359,16 +370,16 @@ export function DailyExerciseFeedbackModal() {
               </div>
 
               {/* Comment Area */}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <div className="space-y-2 min-w-0">
+                <label className="text-xs font-semibold text-slate-700 flex items-center justify-between gap-2">
                   <span>Dein Kommentar / Praxistipp</span>
-                  <span className="text-[11px] text-slate-400 font-normal">Optional</span>
+                  <span className="text-[11px] text-slate-400 font-normal shrink-0">Optional</span>
                 </label>
                 <Textarea
                   placeholder="Wie haben die Spieler reagiert? Gab es Anpassungen bei Regeln, Spielfeldgröße oder Spielerzahl?"
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  className="resize-none h-20 text-xs rounded-xl border-slate-200 focus-visible:ring-emerald-500"
+                  className="w-full min-w-0 resize-none h-20 text-xs rounded-xl border-slate-200 focus-visible:ring-emerald-500"
                 />
 
                 {/* Quick Tags */}
@@ -380,7 +391,7 @@ export function DailyExerciseFeedbackModal() {
                         key={tag}
                         type="button"
                         onClick={() => handleTagClick(tag)}
-                        className={`text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                        className={`text-[11px] font-medium px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
                           isSelected
                             ? "bg-emerald-50 border-emerald-300 text-emerald-800"
                             : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
@@ -394,21 +405,21 @@ export function DailyExerciseFeedbackModal() {
               </div>
             </div>
 
-            {/* Footer Buttons */}
-            <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            {/* Fixed Footer Buttons */}
+            <DialogFooter className="shrink-0 mx-0 mb-0 sm:mx-0 sm:mb-0 px-4 sm:px-6 py-3 bg-slate-50/70 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={handleDismissToday}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto text-slate-500 hover:text-slate-800 text-xs font-medium rounded-xl order-2 sm:order-1 cursor-pointer h-9"
+                className="w-full sm:w-auto text-slate-500 hover:text-slate-800 text-xs font-medium rounded-xl cursor-pointer h-10"
               >
                 Heute nicht / Später
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 order-1 sm:order-2 cursor-pointer h-9 px-5"
+                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer h-10 px-5"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
