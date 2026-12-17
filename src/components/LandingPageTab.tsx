@@ -7,7 +7,7 @@ import { ReadOnlyWeeklyDramaturgyTable } from "./ReadOnlyWeeklyDramaturgyTable";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { VereinsAdminCalendarView } from "./VereinsAdminCalendarView";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "./EmptyState";
+import { EmptyState, LoadingState } from "./EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import {
@@ -62,6 +62,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
   const [clubSettings, setClubSettings] = useState<ClubSetting[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
 
   // Vereinsadmin or Superuser toggle between standard Cockpit and Vereins-Kalender
   const canSwitchToCalendar = Boolean(isVereinsadmin || isSuperuser || profile?.role === "vereinsadmin");
@@ -100,6 +101,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     });
     const unsubSessions = subscribeToSessions((loadedSessions) => {
       setSessions(loadedSessions);
+      setSessionsLoaded(true);
     });
     const unsubExercises = subscribeToExercises((loadedExercises) => {
       setExercises(loadedExercises);
@@ -510,6 +512,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               <p className="text-xs text-slate-500 font-normal mt-0.5">
                 {activePlan ? (
                   <>Plan: <strong className="font-semibold text-slate-700">{activePlan.title}</strong> {activePlan.team ? `(${activePlan.team})` : ""} • Verlauf der Trainingstage</>
+                ) : loading ? (
+                  "Plan wird geladen …"
                 ) : (
                   "Kein aktiver Periodisierungsplan vorhanden. Erstelle einen im Periodisierungs-Tab."
                 )}
@@ -580,6 +584,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               onOpenInPeriodizationTab={() => onNavigateTab("periodization")}
             />
           </div>
+        ) : loading ? (
+          <LoadingState compact label="Wochendramaturgie wird geladen …" />
         ) : (
           <div className="bg-slate-50 rounded-xl border border-dashed border-slate-200">
             <EmptyState
@@ -709,6 +715,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   </div>
                 </div>
               </div>
+            ) : !sessionsLoaded ? (
+              <LoadingState compact label="Einheiten werden geladen …" />
             ) : (
               <EmptyState
                 compact
@@ -832,6 +840,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   </div>
                 </div>
               </div>
+            ) : loading ? (
+              <LoadingState compact label="Spielplan wird geladen …" />
             ) : (
               <EmptyState
                 compact

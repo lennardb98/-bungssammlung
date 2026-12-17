@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
+import { LoadingState } from "./EmptyState";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
 import { getSessionShareLink, generateSessionHtml, downloadStandaloneHtml } from "../lib/shareUtils";
-import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel, createNewFreetextId, parseFreetextExercise, updateFreetextTitle, isPdfDocument, getFreetextAttachmentKind, isPdfFile, isSupportedImageFile, compressAttachmentImage } from "../lib/sessionUtils";
+import { calculateCategoryDurationsFromExercises, getCategoryDurations, getCategoryLabel, createNewFreetextId, parseFreetextExercise, isFreetextExercise, updateFreetextTitle, isPdfDocument, getFreetextAttachmentKind, isPdfFile, isSupportedImageFile, compressAttachmentImage } from "../lib/sessionUtils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, FileSpreadsheet, AlertTriangle, Lock, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, ImageOff, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, FileSpreadsheet, AlertTriangle, Lock, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -156,6 +157,8 @@ export function SessionsTab({
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [exercisesLoaded, setExercisesLoaded] = useState(false);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
   const [teams, setTeams] = useState<Team[]>([]);
   const [periodizationPlans, setPeriodizationPlans] = useState<PeriodizationPlan[]>([]);
   const [openedFromPeriodization, setOpenedFromPeriodization] = useState(false);
@@ -1108,13 +1111,17 @@ export function SessionsTab({
   useEffect(() => {
     const unsubscribeSessions = subscribeToSessions((data) => {
       setSessions(data);
+      setSessionsLoaded(true);
     });
     const unsubscribeTeams = subscribeToTeams((data) => {
       setTeams(data);
     });
     const unsubscribeUsers = subscribeToUsers(setAllUsers);
 
-    const unsubscribeEx = subscribeToExercises(setExercises);
+    const unsubscribeEx = subscribeToExercises((data) => {
+      setExercises(data);
+      setExercisesLoaded(true);
+    });
 
     return () => {
       unsubscribeSessions();
@@ -2355,9 +2362,9 @@ export function SessionsTab({
             <span className="font-semibold text-teal-900">🏃 Athletik</span>
             <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">{cd.athletik || 0} Min.</span>
           </div>
-          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-blue-900">⚽ Spielen</span>
-            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
+          <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
+            <span className="font-semibold text-purple-900">⚽ Spielen</span>
+            <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
           </div>
           <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
             <span className="font-semibold text-blue-900">🎯 Üben</span>
@@ -4832,7 +4839,7 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-[11px] font-medium text-blue-900 flex items-center gap-1">
+                      <Label className="text-[11px] font-medium text-purple-900 flex items-center gap-1">
                         ⚽ Spielen
                       </Label>
                       <div className="relative">
@@ -5403,7 +5410,11 @@ export function SessionsTab({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredSessions.length === 0 ? (
+          {!sessionsLoaded ? (
+            <div className="col-span-full bg-white rounded-2xl border border-slate-200">
+              <LoadingState label="Trainingseinheiten werden geladen …" />
+            </div>
+          ) : filteredSessions.length === 0 ? (
             <div className="col-span-full text-center py-12 bg-white rounded-xl border border-slate-200 shadow-sm">
               <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-slate-900 mb-1">Keine Trainingseinheiten gefunden</h3>
@@ -5414,15 +5425,15 @@ export function SessionsTab({
             filteredSessions.map(session => (
               <Card key={session.id} className="overflow-hidden flex flex-col cursor-pointer hover:border-emerald-300 transition-colors" onClick={() => { setSelectedSession(session); setCurrentExerciseIndex(0); setSessionDetailTab("exercises"); }}>
                 <CardHeader className="bg-slate-50 border-b border-slate-100 pb-4">
-                  <div className="flex justify-between items-start">
-                    <div>
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0 flex-1">
                       <CardTitle className="text-lg text-slate-900 line-clamp-1">
                         {session.team ? session.team : (session.title || "Trainingseinheit")}
                       </CardTitle>
-                      <div className="flex items-center gap-3 mt-1">
-                        <CardDescription className="flex items-center gap-1 font-semibold text-slate-700">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">
+                        <CardDescription className="flex items-center gap-1 font-semibold text-slate-700 whitespace-nowrap">
                           <Calendar className="w-3 h-3 text-emerald-600" />
-                          {new Date(session.date + (session.date.includes('T') ? '' : 'T00:00:00')).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
+                          {new Date(session.date + (session.date.includes('T') ? '' : 'T00:00:00')).toLocaleDateString('de-DE', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
                         </CardDescription>
                         {(() => {
                           const totalDuration = (session.exerciseIds || []).reduce((sum, item) => {
@@ -5435,7 +5446,7 @@ export function SessionsTab({
                             return sum + Number(session.exerciseDurations?.[item || ''] || 0);
                           }, 0);
                           return (totalDuration as number) > 0 ? (
-                            <CardDescription className="flex items-center gap-1">
+                            <CardDescription className="flex items-center gap-1 whitespace-nowrap">
                               <Clock className="w-3 h-3" />
                               {totalDuration} Min.
                             </CardDescription>
@@ -5459,7 +5470,7 @@ export function SessionsTab({
                         );
                       })()}
                     </div>
-                    <div className="flex gap-1 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
+                    <div className="flex shrink-0 gap-0.5 -mt-1 -mr-2" onClick={e => e.stopPropagation()}>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -5554,13 +5565,31 @@ export function SessionsTab({
                         }
                         const id = item as string;
                         if (typeof id !== 'string') return null;
+                        // Freitext-Übungen (direkt in der Einheit notiert) haben keine Skizze
+                        if (isFreetextExercise(id)) {
+                          const ftTitle = parseFreetextExercise(id).title || "Freitext-Übung";
+                          return (
+                            <div key={idx} className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500" title={`Freitext: ${ftTitle}`}>
+                              <FileText className="w-4 h-4" />
+                            </div>
+                          );
+                        }
                         const ex = exercises.find(e => e.id === id);
-                        return ex ? (
-                          <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
-                            <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                        if (ex) {
+                          return (
+                            <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
+                              <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                            </div>
+                          );
+                        }
+                        // Übungen laden noch: neutraler Platzhalter statt Fragezeichen
+                        if (!exercisesLoaded) {
+                          return <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 animate-pulse" aria-hidden="true" />;
+                        }
+                        return (
+                          <div key={idx} className="w-8 h-8 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-slate-400" title="Übung nicht mehr vorhanden (gelöscht oder nicht freigegeben)">
+                            <ImageOff className="w-3.5 h-3.5" />
                           </div>
-                        ) : (
-                          <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400">?</div>
                         );
                       })}
                       {(session.exerciseIds || []).length > 5 && (

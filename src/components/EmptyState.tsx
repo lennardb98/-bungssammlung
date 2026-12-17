@@ -33,3 +33,20 @@ export function EmptyState({ icon, title, description, actions, compact, classNa
     </div>
   );
 }
+
+/**
+ * Platzhalter, solange Daten noch geladen werden. Verhindert, dass beim
+ * ersten Öffnen kurz „Noch keine …“ erscheint, obwohl Daten vorhanden sind.
+ */
+export function LoadingState({ label = "Wird geladen …", compact, className = "" }: { label?: string; compact?: boolean; className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`flex flex-col items-center justify-center text-center mx-auto gap-3 ${compact ? "py-8 px-4" : "py-12 px-6"} ${className}`}
+    >
+      <div className="h-7 w-7 rounded-full border-2 border-slate-200 border-t-emerald-600 animate-spin" />
+      <p className="text-sm text-slate-500">{label}</p>
+    </div>
+  );
+}

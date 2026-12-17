@@ -266,7 +266,7 @@ interface NLZWeeklyPlanCockpitProps {
   isSharedView?: boolean;
   planId?: string;
   onSelectWeek?: (weekId: string) => void;
-  onUpdateWeek: (weekId: string, updates: Partial<MesoWeek>) => void;
+  onUpdateWeek: (weekId: string, updates: Partial<MesoWeek>, options?: { silent?: boolean }) => void;
   onSavePlan?: () => void;
   onClose?: () => void;
   onPlanSessionDirect?: (prefill: {
@@ -1133,10 +1133,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     }));
   }, [week.trainingDays]);
 
-  // Ensure new/empty weeks automatically receive and store the 7 days (Montag - Sonntag)
+  // Leere Wochen bekommen lokal die 7 Standard-Tage (Montag – Sonntag), damit
+  // Tage bearbeitet werden können. „silent“: Das ist keine Änderung durch den
+  // Nutzer – also weder als ungespeichert markieren noch automatisch speichern.
+  // Gespeichert wird erst, wenn der Trainer tatsächlich etwas ändert.
   useEffect(() => {
     if (!week.trainingDays || week.trainingDays.length === 0) {
-      onUpdateWeek(week.id, { trainingDays: currentDays });
+      onUpdateWeek(week.id, { trainingDays: currentDays }, { silent: true });
     }
   }, [week.id, week.trainingDays, currentDays, onUpdateWeek]);
   const currentTransfer = week.nextMatchdayTransfer || {

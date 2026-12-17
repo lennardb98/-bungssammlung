@@ -945,9 +945,9 @@ function SharedSessionContent({
                       <span className="font-medium text-teal-900">🏃 Athletik</span>
                       <span className="font-bold text-teal-800 bg-teal-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.athletik || 0} Min.</span>
                     </div>
-                    <div className="bg-blue-50/60 border border-blue-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-blue-900">⚽ Spielen</span>
-                      <span className="font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.spielen || 0} Min.</span>
+                    <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
+                      <span className="font-medium text-purple-900">⚽ Spielen</span>
+                      <span className="font-bold text-purple-800 bg-purple-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.spielen || 0} Min.</span>
                     </div>
                     <div className="bg-blue-50/60 border border-blue-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
                       <span className="font-medium text-blue-900">🎯 Üben</span>

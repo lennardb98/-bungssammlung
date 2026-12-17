@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { EmptyState } from "./EmptyState";
+import { EmptyState, LoadingState } from "./EmptyState";
 import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy, UploadCloud, Pencil, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,6 +30,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [exercisesLoaded, setExercisesLoaded] = useState(false);
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   
   const [filterGamePhases, setFilterGamePhases] = useState<string[]>([]);
@@ -94,6 +95,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   useEffect(() => {
     const unsubscribeEx = subscribeToExercises((data) => {
       setExercises(data);
+      setExercisesLoaded(true);
     });
     const unsubscribeUsers = subscribeToUsers(setAllUsers);
     return () => {
@@ -547,7 +549,11 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         )}
       </div>
 
-      {exercises.length === 0 ? (
+      {!exercisesLoaded ? (
+        <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
+          <LoadingState label="Übungen werden geladen …" />
+        </div>
+      ) : exercises.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
           <EmptyState
             icon={<ClipboardList className="w-8 h-8" />}

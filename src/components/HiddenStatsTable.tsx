@@ -1197,8 +1197,8 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                       {[
                         { label: "Aufwärmen", mins: teamMetrics.categoryTotals.aufwaermen, color: "text-amber-600 bg-amber-50 border-amber-200" },
                         { label: "Üben (Hauptteil I)", mins: teamMetrics.categoryTotals.ueben, color: "text-blue-600 bg-blue-50 border-blue-200" },
-                        { label: "Spielen (Hauptteil II)", mins: teamMetrics.categoryTotals.spielen, color: "text-emerald-600 bg-emerald-50 border-emerald-200" },
-                        { label: "Athletik", mins: teamMetrics.categoryTotals.athletik, color: "text-purple-600 bg-purple-50 border-purple-200" }
+                        { label: "Spielen (Hauptteil II)", mins: teamMetrics.categoryTotals.spielen, color: "text-purple-600 bg-purple-50 border-purple-200" },
+                        { label: "Athletik", mins: teamMetrics.categoryTotals.athletik, color: "text-teal-600 bg-teal-50 border-teal-200" }
                       ].map(cat => (
                         <div key={cat.label} className={`p-4 rounded-xl border ${cat.color}`}>
                           <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">

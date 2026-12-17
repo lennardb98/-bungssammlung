@@ -1651,7 +1651,7 @@ export function PeriodizationTab({
   };
 
   // Update a single week fields (Local only, marks as dirty; auto-saves if trainingDays changed)
-  const handleUpdateWeek = (weekId: string, updates: Partial<MesoWeek>) => {
+  const handleUpdateWeek = (weekId: string, updates: Partial<MesoWeek>, options?: { silent?: boolean }) => {
     if (!activePlan) return;
 
     const targetWeek = activePlan.weeks.find(w => w.id === weekId);
@@ -1664,6 +1664,11 @@ export function PeriodizationTab({
 
     const updatedPlan = { ...activePlan, weeks: updatedWeeks };
     setActivePlan(updatedPlan);
+
+    // Automatische Ergänzungen beim Anzeigen (z. B. Standard-Tage für leere
+    // Wochen) nur lokal übernehmen – nicht speichern, nicht als geändert markieren.
+    if (options?.silent) return;
+
     setIsDirty(true);
 
     if (updates.trainingDays && targetWeek) {
@@ -2586,7 +2591,7 @@ export function PeriodizationTab({
                           }}
                           onSelectWeek={(wId) => setCockpitWeekId(wId)}
                           planId={activePlan.id}
-                          onUpdateWeek={(wId, updates) => handleUpdateWeek(wId, updates)}
+                          onUpdateWeek={(wId, updates, options) => handleUpdateWeek(wId, updates, options)}
                           onPlanSessionDirect={handlePlanSessionWithUnsavedCheck}
                           onEditSessionDirect={handleEditSessionWithUnsavedCheck}
                           onViewSession={(s) => setViewingSession(s)}

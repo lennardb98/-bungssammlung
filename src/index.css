@@ -14,6 +14,9 @@
  *   rose     Fehler, Löschen, gefährliche Aktionen (kein „red“ mehr)
  *   blue     Information, Links (kein „sky“/„indigo“ mehr)
  *
+ * Trainingsinhalte (überall gleich):
+ *   Aufwärmen amber · Üben blue · Spielen purple · Athletik teal
+ *
  * Kategorie-Farben (purple, teal, cyan, orange …) nur dort, wo sie Daten
  * unterscheiden: Spielphasen (src/lib/gamePhases.ts), Prinzipien
  * (src/lib/principles.ts), Mannschaften und Trainingsinhalte.
