@@ -3,27 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UploadTab } from "./components/UploadTab";
-import { BrowseTab } from "./components/BrowseTab";
-import { DesignerTab } from "./components/DesignerTab";
-import { SessionsTab } from "./components/SessionsTab";
-import { PeriodizationTab } from "./components/PeriodizationTab";
-import { ChangingTeamsTab } from "./components/ChangingTeamsTab";
-import { LandingPageTab } from "./components/LandingPageTab";
-import { SharedSessionView } from "./components/SharedSessionView";
-import { SharedPeriodizationView } from "./components/SharedPeriodizationView";
-import { SharedExerciseView } from "./components/SharedExerciseView";
-import { SharedWeeklyPlanView } from "./components/SharedWeeklyPlanView";
-import { HiddenStatsTable } from "./components/HiddenStatsTable";
-import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
-import { UserManagement } from "./components/UserManagement";
-import { MatchdayPrepTab } from "./components/MatchdayPrepTab";
-import { VideoAnalysisTab } from "./components/VideoAnalysisTab";
-import { UserProfileModal } from "./components/UserProfileModal";
-import { DailyExerciseFeedbackModal } from "./components/DailyExerciseFeedbackModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
 import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay } from "lucide-react";
@@ -35,6 +17,41 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
 import { subscribeToClubSettings } from "@/lib/db";
+
+// Große Bereiche werden erst geladen, wenn sie gebraucht werden. So muss der
+// Browser für die Login-Seite nicht das komplette App-Bundle herunterladen.
+function lazyNamed<M extends Record<K, React.ComponentType<any>>, K extends keyof M>(
+  loader: () => Promise<M>,
+  name: K,
+): React.LazyExoticComponent<M[K]> {
+  return lazy(() => loader().then((m) => ({ default: m[name] })));
+}
+
+const BrowseTab = lazyNamed(() => import("./components/BrowseTab"), "BrowseTab");
+const DesignerTab = lazyNamed(() => import("./components/DesignerTab"), "DesignerTab");
+const SessionsTab = lazyNamed(() => import("./components/SessionsTab"), "SessionsTab");
+const PeriodizationTab = lazyNamed(() => import("./components/PeriodizationTab"), "PeriodizationTab");
+const ChangingTeamsTab = lazyNamed(() => import("./components/ChangingTeamsTab"), "ChangingTeamsTab");
+const LandingPageTab = lazyNamed(() => import("./components/LandingPageTab"), "LandingPageTab");
+const SharedSessionView = lazyNamed(() => import("./components/SharedSessionView"), "SharedSessionView");
+const SharedPeriodizationView = lazyNamed(() => import("./components/SharedPeriodizationView"), "SharedPeriodizationView");
+const SharedExerciseView = lazyNamed(() => import("./components/SharedExerciseView"), "SharedExerciseView");
+const SharedWeeklyPlanView = lazyNamed(() => import("./components/SharedWeeklyPlanView"), "SharedWeeklyPlanView");
+const HiddenStatsTable = lazyNamed(() => import("./components/HiddenStatsTable"), "HiddenStatsTable");
+const TutorialOverlay = lazyNamed(() => import("./components/TutorialOverlay"), "TutorialOverlay");
+const UserManagement = lazyNamed(() => import("./components/UserManagement"), "UserManagement");
+const MatchdayPrepTab = lazyNamed(() => import("./components/MatchdayPrepTab"), "MatchdayPrepTab");
+const VideoAnalysisTab = lazyNamed(() => import("./components/VideoAnalysisTab"), "VideoAnalysisTab");
+const UserProfileModal = lazyNamed(() => import("./components/UserProfileModal"), "UserProfileModal");
+const DailyExerciseFeedbackModal = lazyNamed(() => import("./components/DailyExerciseFeedbackModal"), "DailyExerciseFeedbackModal");
+
+function PageLoader() {
+  return (
+    <div className="min-h-[50vh] w-full flex items-center justify-center text-slate-400">
+      <Loader2 className="h-8 w-8 animate-spin" aria-label="Wird geladen" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -388,31 +405,31 @@ function AppContent() {
   };
 
   if (sharedWeeklyPlanData) {
-    return <SharedWeeklyPlanView planData={sharedWeeklyPlanData} />;
+    return <Suspense fallback={<PageLoader />}><SharedWeeklyPlanView planData={sharedWeeklyPlanData} /></Suspense>;
   }
 
   if (sharedPeriodizationData) {
-    return <SharedPeriodizationView planData={sharedPeriodizationData} />;
+    return <Suspense fallback={<PageLoader />}><SharedPeriodizationView planData={sharedPeriodizationData} /></Suspense>;
   }
 
   if (sharedPeriodizationId) {
-    return <SharedPeriodizationView planId={sharedPeriodizationId} />;
+    return <Suspense fallback={<PageLoader />}><SharedPeriodizationView planId={sharedPeriodizationId} /></Suspense>;
   }
 
   if (sharedSessionData) {
-    return <SharedSessionView sessionData={sharedSessionData} />;
+    return <Suspense fallback={<PageLoader />}><SharedSessionView sessionData={sharedSessionData} /></Suspense>;
   }
 
   if (sharedSessionId) {
-    return <SharedSessionView sessionId={sharedSessionId} />;
+    return <Suspense fallback={<PageLoader />}><SharedSessionView sessionId={sharedSessionId} /></Suspense>;
   }
 
   if (sharedExerciseData) {
-    return <SharedExerciseView exerciseData={sharedExerciseData} />;
+    return <Suspense fallback={<PageLoader />}><SharedExerciseView exerciseData={sharedExerciseData} /></Suspense>;
   }
 
   if (sharedExerciseId) {
-    return <SharedExerciseView exerciseId={sharedExerciseId} />;
+    return <Suspense fallback={<PageLoader />}><SharedExerciseView exerciseId={sharedExerciseId} /></Suspense>;
   }
 
   if (!user) {
@@ -686,8 +703,12 @@ function AppContent() {
 
   return (
     <div className="min-h-screen bg-slate-50/60 flex flex-col md:flex-row overflow-hidden">
-      <TutorialOverlay />
-      <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
+      <Suspense fallback={null}>
+        <TutorialOverlay />
+        {isStatsTableOpen && (
+          <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
+        )}
+      </Suspense>
       <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
       <CookieBanner onOpenLegal={(t) => setShowLegalModal(t)} />
       
@@ -904,6 +925,7 @@ function AppContent() {
             ? "max-w-7xl 2xl:max-w-[1750px]"
             : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
         }`}>
+          <Suspense fallback={<PageLoader />}>
           {!isStandardAbo && activeTab === "overview" && (
             <LandingPageTab 
               onNavigateTab={handleTabChange}
@@ -969,6 +991,7 @@ function AppContent() {
           {!isStandardAbo && activeTab === "video-analysis" && <VideoAnalysisTab />}
           {!isStandardAbo && activeTab === "matchday-prep" && <MatchdayPrepTab />}
           {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
+          </Suspense>
         </div>
       </main>
 
@@ -1044,12 +1067,14 @@ function AppContent() {
         </DialogContent>
       </Dialog>
 
-      <UserProfileModal 
-        isOpen={isProfileModalOpen} 
-        onClose={() => setIsProfileModalOpen(false)} 
-      />
+      <Suspense fallback={null}>
+        <UserProfileModal 
+          isOpen={isProfileModalOpen} 
+          onClose={() => setIsProfileModalOpen(false)} 
+        />
 
-      <DailyExerciseFeedbackModal />
+        <DailyExerciseFeedbackModal />
+      </Suspense>
 
       <ConfirmDialog
         isOpen={!!logoutConfirmSource}

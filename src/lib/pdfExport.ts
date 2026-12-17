@@ -1,5 +1,3 @@
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 
 export interface PdfExportOptions {
   filename?: string;
@@ -32,6 +30,13 @@ export async function exportElementToPdf(
     if (!element) {
       throw new Error("Element für PDF-Export wurde nicht gefunden.");
     }
+
+    // html2canvas und jsPDF sind groß (~500 KB) und werden nur für den Export gebraucht,
+    // daher erst hier nachladen statt beim Öffnen der Seite.
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import("html2canvas"),
+      import("jspdf"),
+    ]);
 
     if (onProgress) onProgress("Grafiken & Layout rendern...");
 
