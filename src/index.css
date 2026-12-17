@@ -1,3 +1,24 @@
+/*
+ * Gestaltungsregeln für CoachCanvas
+ *
+ * Ecken (Tailwind-Klassen):
+ *   rounded-lg   kleine Elemente: Buttons, Eingabefelder, Badges, Chips
+ *   rounded-xl   Boxen innerhalb einer Karte
+ *   rounded-2xl  Karten, Panels, Dialoge
+ *   rounded-full Pillen, Avatare, Punkte
+ *
+ * Farben mit fester Bedeutung (für Oberfläche, Buttons, Hinweise):
+ *   slate    Text, Rahmen, Flächen (neutral)
+ *   emerald  Hauptaktion, aktiv, erfolgreich
+ *   amber    Hinweis, Achtung, „angepasst“
+ *   rose     Fehler, Löschen, gefährliche Aktionen (kein „red“ mehr)
+ *   blue     Information, Links (kein „sky“/„indigo“ mehr)
+ *
+ * Kategorie-Farben (purple, teal, cyan, orange …) nur dort, wo sie Daten
+ * unterscheiden: Spielphasen (src/lib/gamePhases.ts), Prinzipien
+ * (src/lib/principles.ts), Mannschaften und Trainingsinhalte.
+ */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

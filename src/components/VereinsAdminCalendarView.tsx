@@ -555,10 +555,10 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => handleToggleTeam(teamName)}
-                              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                              className="h-4 w-4 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                             />
                             <div
-                              className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black shrink-0 border"
+                              className="w-5 h-5 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0 border"
                               style={{
                                 backgroundColor: colors.bg || "#f1f5f9",
                                 color: colors.text || "#0f172a",
@@ -674,7 +674,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                   title={`Nur ${teamName} anzeigen (Klicken zum Umschalten)`}
                 >
                   <div
-                    className={`w-4 h-4 rounded-md flex items-center justify-center text-[9px] font-black border shrink-0 ${
+                    className={`w-4 h-4 rounded-lg flex items-center justify-center text-[9px] font-black border shrink-0 ${
                       isSelected ? "border-white/30 text-white" : ""
                     }`}
                     style={{

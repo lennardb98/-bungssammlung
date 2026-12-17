@@ -210,7 +210,7 @@ export function DesignerToolbar({
     <div className="relative w-full flex justify-center">
       <div 
         ref={toolbarContainerRef} 
-        className={className || "bg-white p-2 rounded-3xl shadow-xl mb-3 flex flex-wrap justify-center gap-1.5 sm:gap-2 border border-slate-200 items-center w-full max-w-[850px] relative z-40"}
+        className={className || "bg-white p-2 rounded-2xl shadow-xl mb-3 flex flex-wrap justify-center gap-1.5 sm:gap-2 border border-slate-200 items-center w-full max-w-[850px] relative z-40"}
       >
         {/* Spielfeld-Layout */}
         <div className="flex gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200/60 shrink-0">
@@ -290,7 +290,7 @@ export function DesignerToolbar({
         {/* Basis-Werkzeuge */}
         <div className="flex items-center gap-1 shrink-0">
           <Tool active={selectedTool === 'select'} onClick={() => setSelectedTool('select')} icon={<MousePointer2 size={17}/>} label="Wählen" />
-          <Tool active={selectedTool === 'eraser'} onClick={() => setSelectedTool(selectedTool === 'eraser' ? 'select' : 'eraser')} icon={<Eraser size={17}/>} label="Löschen" color="hover:text-red-500" />
+          <Tool active={selectedTool === 'eraser'} onClick={() => setSelectedTool(selectedTool === 'eraser' ? 'select' : 'eraser')} icon={<Eraser size={17}/>} label="Löschen" color="hover:text-rose-500" />
           
           <button
             onClick={undo}

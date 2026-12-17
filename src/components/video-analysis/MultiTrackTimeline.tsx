@@ -268,7 +268,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                 key={spd}
                 type="button"
                 onClick={() => onChangeSpeed(spd)}
-                className={`px-2 py-1 rounded-md text-[11px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                   playbackSpeed === spd
                     ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -307,7 +307,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
               className="absolute top-1 bottom-1 w-px bg-emerald-600 pointer-events-none"
               style={{ left: `${playheadPercent}%` }}
             >
-              <div className="w-2.5 h-2.5 bg-emerald-600 rounded-xs rotate-45 -translate-x-[4.5px] -translate-y-0.5" />
+              <div className="w-2.5 h-2.5 bg-emerald-600 rounded-lg rotate-45 -translate-x-[4.5px] -translate-y-0.5" />
             </div>
           </div>
         </div>
@@ -366,7 +366,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                         type="button"
                         onClick={() => onToggleHidden(d.id)}
                         title={d.hidden ? 'Einblenden' : 'Ausblenden'}
-                        className="p-1 rounded text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                       >
                         {d.hidden ? (
                           <EyeOff className="w-3.5 h-3.5" />
@@ -378,7 +378,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                         type="button"
                         onClick={() => onDeleteDrawing(d.id)}
                         title="Löschen"
-                        className="p-1 rounded text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -412,7 +412,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                         left: `${startPct}%`,
                         width: `${widthPct}%`
                       }}
-                      className={`absolute h-5 rounded-md border flex items-center transition-colors cursor-grab active:cursor-grabbing ${
+                      className={`absolute h-5 rounded-lg border flex items-center transition-colors cursor-grab active:cursor-grabbing ${
                         isSelected
                           ? 'bg-emerald-500/20 border-emerald-600'
                           : 'bg-slate-200/80 border-slate-300 hover:border-slate-400'
@@ -433,7 +433,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                           });
                         }}
                         title="Startzeit ziehen"
-                        className="w-2 h-full bg-emerald-600/80 hover:bg-emerald-700 rounded-l cursor-ew-resize shrink-0"
+                        className="w-2 h-full bg-emerald-600/80 hover:bg-emerald-700 rounded-l-lg cursor-ew-resize shrink-0"
                       />
 
                       <div className="flex-1 h-full relative overflow-visible">
@@ -473,7 +473,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                           });
                         }}
                         title="Endzeit ziehen"
-                        className="w-2 h-full bg-emerald-600/80 hover:bg-emerald-700 rounded-r cursor-ew-resize shrink-0"
+                        className="w-2 h-full bg-emerald-600/80 hover:bg-emerald-700 rounded-r-lg cursor-ew-resize shrink-0"
                       />
                     </div>
                   </div>

@@ -42,13 +42,13 @@ export const getTeamColors = (teamName?: string) => {
   const index = Math.abs(hash) % 7;
 
   const tailwindColors = [
-    { bg: "bg-blue-50 hover:bg-blue-100", border: "border-blue-200 hover:border-blue-305", text: "text-blue-800", dot: "bg-blue-500", badge: "bg-blue-100 text-blue-800" },
-    { bg: "bg-purple-50 hover:bg-purple-100", border: "border-purple-200 hover:border-purple-305", text: "text-purple-800", dot: "bg-purple-500", badge: "bg-purple-100 text-purple-800" },
-    { bg: "bg-amber-50 hover:bg-amber-100", border: "border-amber-200 hover:border-amber-305", text: "text-amber-800", dot: "bg-amber-500", badge: "bg-amber-100 text-amber-800" },
-    { bg: "bg-rose-50 hover:bg-rose-100", border: "border-rose-200 hover:border-rose-305", text: "text-rose-800", dot: "bg-rose-500", badge: "bg-rose-100 text-rose-800" },
-    { bg: "bg-cyan-50 hover:bg-cyan-100", border: "border-cyan-200 hover:border-cyan-305", text: "text-cyan-800", dot: "bg-cyan-500", badge: "bg-cyan-100 text-cyan-800" },
-    { bg: "bg-emerald-50 hover:bg-emerald-100", border: "border-emerald-200 hover:border-emerald-305", text: "text-emerald-800", dot: "bg-emerald-500", badge: "bg-emerald-100 text-emerald-800" },
-    { bg: "bg-orange-50 hover:bg-orange-100", border: "border-orange-200 hover:border-orange-305", text: "text-orange-800", dot: "bg-orange-500", badge: "bg-orange-100 text-orange-800" },
+    { bg: "bg-blue-50 hover:bg-blue-100", border: "border-blue-200 hover:border-blue-300", text: "text-blue-800", dot: "bg-blue-500", badge: "bg-blue-100 text-blue-800" },
+    { bg: "bg-purple-50 hover:bg-purple-100", border: "border-purple-200 hover:border-purple-300", text: "text-purple-800", dot: "bg-purple-500", badge: "bg-purple-100 text-purple-800" },
+    { bg: "bg-amber-50 hover:bg-amber-100", border: "border-amber-200 hover:border-amber-300", text: "text-amber-800", dot: "bg-amber-500", badge: "bg-amber-100 text-amber-800" },
+    { bg: "bg-rose-50 hover:bg-rose-100", border: "border-rose-200 hover:border-rose-300", text: "text-rose-800", dot: "bg-rose-500", badge: "bg-rose-100 text-rose-800" },
+    { bg: "bg-cyan-50 hover:bg-cyan-100", border: "border-cyan-200 hover:border-cyan-300", text: "text-cyan-800", dot: "bg-cyan-500", badge: "bg-cyan-100 text-cyan-800" },
+    { bg: "bg-emerald-50 hover:bg-emerald-100", border: "border-emerald-200 hover:border-emerald-300", text: "text-emerald-800", dot: "bg-emerald-500", badge: "bg-emerald-100 text-emerald-800" },
+    { bg: "bg-orange-50 hover:bg-orange-100", border: "border-orange-200 hover:border-orange-300", text: "text-orange-800", dot: "bg-orange-500", badge: "bg-orange-100 text-orange-800" },
   ];
 
   return tailwindColors[index];
@@ -1802,7 +1802,7 @@ export function SessionsTab({
         const matchedWord = goalWords.find(w => exGoals.includes(w) || exName.includes(w));
         if (matchedWord) {
           score += 25;
-          reasons.push({ label: "Ziel", text: matchedWord, color: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+          reasons.push({ label: "Ziel", text: matchedWord, color: "bg-blue-100 text-blue-800 border-blue-200" });
         }
       }
 
@@ -1986,7 +1986,7 @@ export function SessionsTab({
                             alt={customText ? `Anhang: ${customText}` : `Gruppe ${splitIdx + 1}`}
                             referrerPolicy="no-referrer"
                             onClick={() => setZoomedAttachment({ src: sketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
-                            className="max-h-40 object-contain rounded cursor-zoom-in"
+                            className="max-h-40 object-contain rounded-lg cursor-zoom-in"
                           />
                         </div>
                       )
@@ -2029,7 +2029,7 @@ export function SessionsTab({
                         <span className="text-[10px] font-bold text-blue-600 mb-1 flex items-center gap-1">
                           <PenTool size={11} /> Abgewandelte Skizze (Einheit)
                         </span>
-                        <img src={selectedSession.exerciseSketches[splitId]} alt={ex.name} className="max-w-full max-h-[150px] object-contain rounded" />
+                        <img src={selectedSession.exerciseSketches[splitId]} alt={ex.name} className="max-w-full max-h-[150px] object-contain rounded-lg" />
                       </div>
                     </div>
                   ) : ex.frames && ex.frames.length > 0 ? (
@@ -2081,7 +2081,7 @@ export function SessionsTab({
                             <div className="flex items-center justify-between mb-0.5">
                               <span className="text-slate-500 block text-[10px] font-semibold uppercase">Ablauf</span>
                               {isCustomProcedure && (
-                                <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded">Angepasst</span>
+                                <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded-lg">Angepasst</span>
                               )}
                             </div>
                             <p className="whitespace-pre-wrap text-slate-700 text-xs leading-relaxed">{effectiveProcedure}</p>
@@ -2092,7 +2092,7 @@ export function SessionsTab({
                             <div className="flex items-center justify-between mb-0.5">
                               <span className="text-slate-500 block text-[10px] font-semibold uppercase">Coachingpunkte</span>
                               {isCustomCoaching && (
-                                <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded">Angepasst</span>
+                                <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded-lg">Angepasst</span>
                               )}
                             </div>
                             <p className="whitespace-pre-wrap text-slate-700 text-xs leading-relaxed">{effectiveCoaching}</p>
@@ -2120,7 +2120,7 @@ export function SessionsTab({
           {specificNote && (
             <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm animate-in fade-in-50 duration-200">
               <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-indigo-500" /> Notizen für diese Übung
+                <FileText className="w-4 h-4 text-blue-500" /> Notizen für diese Übung
               </h3>
               <p className="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{specificNote}</p>
             </div>
@@ -2349,19 +2349,19 @@ export function SessionsTab({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
             <span className="font-semibold text-amber-900">🔥 Aufwärmen</span>
-            <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">{cd.aufwaermen || 0} Min.</span>
+            <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">{cd.aufwaermen || 0} Min.</span>
           </div>
           <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
             <span className="font-semibold text-teal-900">🏃 Athletik</span>
-            <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-md">{cd.athletik || 0} Min.</span>
+            <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">{cd.athletik || 0} Min.</span>
           </div>
           <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
             <span className="font-semibold text-blue-900">⚽ Spielen</span>
-            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-md">{cd.spielen || 0} Min.</span>
+            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
           </div>
-          <div className="bg-indigo-50/80 border border-indigo-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-indigo-900">🎯 Üben</span>
-            <span className="font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-md">{cd.ueben || 0} Min.</span>
+          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
+            <span className="font-semibold text-blue-900">🎯 Üben</span>
+            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.ueben || 0} Min.</span>
           </div>
         </div>
       </div>
@@ -2415,7 +2415,7 @@ export function SessionsTab({
                 variant="ghost"
                 size="sm"
                 onClick={() => setViewType("grid")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "grid" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "grid" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
               >
                 <Grid size={14} /> Liste
               </Button>
@@ -2423,7 +2423,7 @@ export function SessionsTab({
                 variant="ghost"
                 size="sm"
                 onClick={() => setViewType("week")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "week" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "week" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
               >
                 <Calendar size={14} /> Woche
               </Button>
@@ -2431,7 +2431,7 @@ export function SessionsTab({
                 variant="ghost"
                 size="sm"
                 onClick={() => setViewType("calendar")}
-                className={`px-3 py-1.5 text-xs rounded-md transition-all gap-1 h-8 cursor-pointer ${viewType === "calendar" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "calendar" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
               >
                 <Calendar size={14} /> Monat
               </Button>
@@ -2441,7 +2441,7 @@ export function SessionsTab({
               <button
                 type="button"
                 onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
-                className="flex items-center justify-between gap-2 px-3 py-2 border border-slate-200 rounded-md text-sm bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700 w-full sm:w-[180px] md:w-[200px] select-none cursor-pointer h-[38px]"
+                className="flex items-center justify-between gap-2 px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700 w-full sm:w-[180px] md:w-[200px] select-none cursor-pointer h-[38px]"
               >
                 <span className="truncate">
                   {filterTeams.length === 0
@@ -2471,7 +2471,7 @@ export function SessionsTab({
                       return (
                         <label
                           key={teamName}
-                          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-sm font-medium cursor-pointer select-none transition-colors w-full"
+                          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-sm font-medium cursor-pointer select-none transition-colors w-full"
                         >
                           <input
                             type="checkbox"
@@ -2483,7 +2483,7 @@ export function SessionsTab({
                                 setFilterTeams([...filterTeams, teamName]);
                               }
                             }}
-                            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                            className="h-4 w-4 rounded-lg border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                           />
                           <span className="truncate text-slate-700">{teamName}</span>
                         </label>
@@ -2556,7 +2556,7 @@ export function SessionsTab({
                   {editId ? "Trainingseinheit bearbeiten" : "Neue Trainingseinheit"}
                 </CardTitle>
                 {periodizationLink && (
-                  <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80">
+                  <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200/80">
                     KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} · {periodizationLink.dayName}
                   </span>
                 )}
@@ -2895,22 +2895,22 @@ export function SessionsTab({
                                     Fokus dieser Einheit:
                                   </span>
                                   {gamePhase && (
-                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-lg font-medium text-[11px] shadow-2xs">
                                       <span className="text-emerald-500 font-bold">Phase:</span> {gamePhase}
                                     </span>
                                   )}
                                   {principle && (
-                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-lg font-medium text-[11px] shadow-2xs">
                                       <span className="text-emerald-500 font-bold">Prinzip:</span> {principle}
                                     </span>
                                   )}
                                   {(learningGoal || weeklyGoal) && (
-                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-lg font-medium text-[11px] shadow-2xs">
                                       <span className="text-emerald-500 font-bold">Ziel:</span> {learningGoal || weeklyGoal}
                                     </span>
                                   )}
                                   {dayFunction && (
-                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md font-medium text-[11px] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-lg font-medium text-[11px] shadow-2xs">
                                       <span className="text-purple-600 font-bold">Tag:</span> {dayFunction}
                                     </span>
                                   )}
@@ -3069,7 +3069,7 @@ export function SessionsTab({
                                     return (
                                       <span
                                         key={phaseItem}
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-semibold border ${badgeClass}`}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg font-semibold border ${badgeClass}`}
                                       >
                                         <span>⚽</span>
                                         {info?.config ? `${info.config.shortLabel}: ` : ""}{label}
@@ -3088,7 +3088,7 @@ export function SessionsTab({
                                     return (
                                       <span
                                         key={p}
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-semibold border ${
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg font-semibold border ${
                                           grp ? grp.badgeColor : "bg-blue-100 text-blue-800 border-blue-200"
                                         }`}
                                       >
@@ -3195,7 +3195,7 @@ export function SessionsTab({
                                             </p>
                                           </div>
                                           {ex.isHidden && (
-                                            <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold uppercase shrink-0">
+                                            <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-lg font-bold uppercase shrink-0">
                                               Versteckt
                                             </span>
                                           )}
@@ -3206,7 +3206,7 @@ export function SessionsTab({
                                             {reasons.slice(0, 2).map((r, i) => (
                                               <span
                                                 key={i}
-                                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border flex items-center gap-1 ${r.color}`}
+                                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-lg border flex items-center gap-1 ${r.color}`}
                                               >
                                                 <Sparkles className="w-2.5 h-2.5 shrink-0 text-amber-600" />
                                                 <span className="truncate max-w-[130px]">{r.text}</span>
@@ -3217,16 +3217,16 @@ export function SessionsTab({
 
                                         <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] text-slate-500">
                                           {ex.gamePhase ? (
-                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium truncate max-w-[120px]">
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-lg font-medium truncate max-w-[120px]">
                                               {ex.gamePhase}
                                             </span>
                                           ) : ex.phase ? (
-                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-lg font-medium">
                                               {ex.phase}
                                             </span>
                                           ) : null}
                                           {ex.type && (
-                                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-lg">
                                               {ex.type}
                                             </span>
                                           )}
@@ -3337,7 +3337,7 @@ export function SessionsTab({
                                             </p>
                                           </div>
                                           {ex.isHidden && (
-                                            <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold uppercase shrink-0">
+                                            <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-lg font-bold uppercase shrink-0">
                                               Versteckt
                                             </span>
                                           )}
@@ -3345,16 +3345,16 @@ export function SessionsTab({
 
                                         <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] text-slate-500">
                                           {ex.gamePhase ? (
-                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium truncate max-w-[120px]">
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-lg font-medium truncate max-w-[120px]">
                                               {ex.gamePhase}
                                             </span>
                                           ) : ex.phase ? (
-                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                                            <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-lg font-medium">
                                               {ex.phase}
                                             </span>
                                           ) : null}
                                           {ex.type && (
-                                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-lg">
                                               {ex.type}
                                             </span>
                                           )}
@@ -3498,7 +3498,7 @@ export function SessionsTab({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-slate-400 hover:text-red-500 cursor-pointer"
+                                className="h-7 w-7 text-slate-400 hover:text-rose-500 cursor-pointer"
                                 onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
                                 title="Entfernen"
                               >
@@ -3519,11 +3519,11 @@ export function SessionsTab({
                                     onClick={() => { activeFreetextTargetIdRef.current = splitId; }}
                                     onFocusCapture={() => { activeFreetextTargetIdRef.current = splitId; }}
                                     onPaste={(e) => handlePasteIntoFreetext(e, splitId)}
-                                    className="flex-1 border border-blue-200 bg-blue-50/30 rounded-md p-2 flex flex-col gap-2 focus:outline-none focus-within:ring-1 focus-within:ring-blue-300"
+                                    className="flex-1 border border-blue-200 bg-blue-50/30 rounded-lg p-2 flex flex-col gap-2 focus:outline-none focus-within:ring-1 focus-within:ring-blue-300"
                                   >
                                     <div className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Gruppe {splitIdx + 1} (Freitext)</div>
                                     <div className="flex items-start gap-2">
-                                      <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center shrink-0">
+                                      <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                                         <FileText className="w-4 h-4 text-blue-500" />
                                       </div>
                                       <div className="flex-1">
@@ -3590,7 +3590,7 @@ export function SessionsTab({
                                           placeholder="Freitext Übung beschreiben..."
                                         />
                                       </div>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" onClick={() => {
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
                                         setSelectedExerciseIds(prev => {
                                           const newIds = [...prev];
                                           const split = [...(newIds[index] as string[])];
@@ -3623,7 +3623,7 @@ export function SessionsTab({
                                           onChange={(e) => {
                                             setExerciseCategories(prev => ({ ...prev, [splitId]: e.target.value }));
                                           }}
-                                          className="h-6 text-[10px] bg-white border border-blue-100 rounded px-1 text-slate-700 w-1/2 focus:outline-none focus:ring-1 focus:ring-blue-400 font-medium"
+                                          className="h-6 text-[10px] bg-white border border-blue-100 rounded-lg px-1 text-slate-700 w-1/2 focus:outline-none focus:ring-1 focus:ring-blue-400 font-medium"
                                         >
                                           <option value="aufwaermen">🔥 Aufwärmen</option>
                                           <option value="athletik">🏃 Athletik</option>
@@ -3633,10 +3633,10 @@ export function SessionsTab({
                                       </div>
                                       {currentSketchOrPdf ? (
                                         attachmentKind === "pdf" ? (
-                                          <div className="rounded border border-red-200 bg-red-50/50 p-1.5 flex items-center justify-between mt-1">
+                                          <div className="rounded-lg border border-rose-200 bg-rose-50/50 p-1.5 flex items-center justify-between mt-1">
                                             <div className="flex items-center gap-1.5 min-w-0">
-                                              <FileText className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                                              <span className="text-[10px] font-bold text-red-800 truncate">PDF angehängt</span>
+                                              <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                                              <span className="text-[10px] font-bold text-rose-800 truncate">PDF angehängt</span>
                                             </div>
                                             <div className="flex gap-1 ml-1 shrink-0">
                                               <Button
@@ -3644,7 +3644,7 @@ export function SessionsTab({
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => triggerPdfUpload(splitId)}
-                                                className="h-5 text-[9px] px-1 text-red-700 hover:bg-red-100"
+                                                className="h-5 text-[9px] px-1 text-rose-700 hover:bg-rose-100"
                                                 title="PDF oder Bild austauschen"
                                               >
                                                 <FileUp size={10} className="mr-0.5" /> Ersetzen
@@ -3665,7 +3665,7 @@ export function SessionsTab({
                                             </div>
                                           </div>
                                         ) : attachmentKind === "sketch" ? (
-                                          <div className="relative group rounded border border-blue-200 bg-white p-1 flex items-center justify-between mt-1">
+                                          <div className="relative group rounded-lg border border-blue-200 bg-white p-1 flex items-center justify-between mt-1">
                                             <img
                                               src={currentSketchOrPdf}
                                               alt="Skizze"
@@ -3697,13 +3697,13 @@ export function SessionsTab({
                                             </div>
                                           </div>
                                         ) : (
-                                          <div className="rounded border border-slate-200 bg-white p-1.5 flex items-center justify-between gap-1.5 mt-1">
+                                          <div className="rounded-lg border border-slate-200 bg-white p-1.5 flex items-center justify-between gap-1.5 mt-1">
                                             <div className="flex items-center gap-1.5 min-w-0">
                                               <img
                                                 src={currentSketchOrPdf}
                                                 alt={customText ? `Anhang: ${customText}` : `Anhang Gruppe ${splitIdx + 1}`}
                                                 referrerPolicy="no-referrer"
-                                                className="h-11 w-14 object-contain rounded border border-slate-100 bg-slate-50 cursor-zoom-in shrink-0"
+                                                className="h-11 w-14 object-contain rounded-lg border border-slate-100 bg-slate-50 cursor-zoom-in shrink-0"
                                                 onClick={() => setZoomedAttachment({ src: currentSketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
                                               />
                                               <span className="text-[10px] font-medium text-slate-600 truncate">Bild angehängt</span>
@@ -3799,18 +3799,18 @@ export function SessionsTab({
                               }
                               const ex = exercises.find(e => e.id === splitId);
                               return (
-                                <div key={splitIdx} className="flex-1 border border-slate-200 bg-white rounded-md p-2 flex flex-col gap-2">
+                                <div key={splitIdx} className="flex-1 border border-slate-200 bg-white rounded-lg p-2 flex flex-col gap-2">
                                   <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">Gruppe {splitIdx + 1}</div>
                                   {ex ? (
                                     <div className="flex items-start gap-2">
-                                      <div className="w-10 h-10 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                                      <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
                                         <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
                                       </div>
                                       <div className="flex-1">
                                         <h4 className="font-semibold text-xs text-slate-900 line-clamp-1">{ex.name}</h4>
                                         <p className="text-[10px] text-slate-500 line-clamp-1">{ex.goal}</p>
                                       </div>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" onClick={() => {
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
                                         setSelectedExerciseIds(prev => {
                                           const newIds = [...prev];
                                           const split = [...(newIds[index] as string[])];
@@ -3881,7 +3881,7 @@ export function SessionsTab({
                                         className="h-7 text-xs bg-slate-50"
                                       />
                                       {exerciseSketches[ex.id] ? (
-                                        <div className="relative group rounded border border-blue-200 bg-blue-50/50 p-1 flex items-center justify-between mt-1">
+                                        <div className="relative group rounded-lg border border-blue-200 bg-blue-50/50 p-1 flex items-center justify-between mt-1">
                                           <img 
                                             src={exerciseSketches[ex.id]} 
                                             alt="Abgewandelte Skizze" 
@@ -3949,7 +3949,7 @@ export function SessionsTab({
                                             <button
                                               type="button"
                                               onClick={() => setExerciseSelectedFrames(prev => ({ ...prev, [ex.id]: 'all' }))}
-                                              className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                                              className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-lg transition-all cursor-pointer ${
                                                 (exerciseSelectedFrames[ex.id] === undefined || exerciseSelectedFrames[ex.id] === 'all')
                                                   ? 'bg-white text-slate-800 shadow-sm'
                                                   : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/30'
@@ -3962,7 +3962,7 @@ export function SessionsTab({
                                                 key={fIdx}
                                                 type="button"
                                                 onClick={() => setExerciseSelectedFrames(prev => ({ ...prev, [ex.id]: fIdx }))}
-                                                className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                                                className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-lg transition-all cursor-pointer ${
                                                   exerciseSelectedFrames[ex.id] === fIdx
                                                     ? 'bg-emerald-500 text-white shadow-sm'
                                                     : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/30'
@@ -3991,7 +3991,7 @@ export function SessionsTab({
                                                 <span className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
                                                   <ClipboardList className="w-3 h-3 text-emerald-600" /> Ablauf & Coaching
                                                   {hasCustomFields && (
-                                                    <span className="text-[8px] font-bold bg-purple-100 text-purple-700 px-1 py-0.2 rounded">Angepasst</span>
+                                                    <span className="text-[8px] font-bold bg-purple-100 text-purple-700 px-1 py-0.2 rounded-lg">Angepasst</span>
                                                   )}
                                                 </span>
                                                 <Button
@@ -4082,7 +4082,7 @@ export function SessionsTab({
                               <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-sm font-bold text-blue-500 shrink-0">
                                 {index + 1}
                               </div>
-                              <div className="w-12 h-12 rounded bg-white border border-blue-100 flex items-center justify-center shrink-0">
+                              <div className="w-12 h-12 rounded-lg bg-white border border-blue-100 flex items-center justify-center shrink-0">
                                 <FileText className="w-6 h-6 text-blue-400" />
                               </div>
                               <div className="flex-1">
@@ -4186,7 +4186,7 @@ export function SessionsTab({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-slate-400 hover:text-red-500 cursor-pointer"
+                                className="h-7 w-7 text-slate-400 hover:text-rose-500 cursor-pointer"
                                 onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
                                 title="Entfernen"
                               >
@@ -4217,7 +4217,7 @@ export function SessionsTab({
                                 onChange={(e) => {
                                   setExerciseCategories(prev => ({ ...prev, [id]: e.target.value }));
                                 }}
-                                className="h-8 text-xs bg-white/50 border border-blue-100 rounded-md px-2 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-400"
+                                className="h-8 text-xs bg-white/50 border border-blue-100 rounded-lg px-2 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-400"
                               >
                                 <option value="aufwaermen">🔥 Aufwärmen</option>
                                 <option value="athletik">🏃 Athletik</option>
@@ -4268,9 +4268,9 @@ export function SessionsTab({
                           {currentSketchOrPdf && (
                             attachmentKind === "pdf" ? (
                               <div className="mt-2 pl-12 flex flex-col gap-2">
-                                <div className="flex items-center justify-between bg-white border border-red-200 rounded-xl p-3 shadow-2xs">
+                                <div className="flex items-center justify-between bg-white border border-rose-200 rounded-xl p-3 shadow-2xs">
                                   <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                                       <FileText className="w-5 h-5" />
                                     </div>
                                     <div className="min-w-0">
@@ -4288,7 +4288,7 @@ export function SessionsTab({
                                       variant="outline"
                                       size="sm"
                                       onClick={() => triggerPdfUpload(id)}
-                                      className="h-7 text-xs text-red-700 hover:bg-red-50 border-red-200"
+                                      className="h-7 text-xs text-rose-700 hover:bg-rose-50 border-rose-200"
                                     >
                                       <FileUp size={12} className="mr-1" /> Ersetzen
                                     </Button>
@@ -4313,7 +4313,7 @@ export function SessionsTab({
                                   <img
                                     src={currentSketchOrPdf}
                                     alt="Skizze"
-                                    className="max-h-20 max-w-[200px] object-contain rounded border border-slate-100 cursor-pointer"
+                                    className="max-h-20 max-w-[200px] object-contain rounded-lg border border-slate-100 cursor-pointer"
                                     onClick={() => setActiveSketchTarget({ id, title: customText ? `Skizze: ${customText}` : "Skizze für Freitext" })}
                                   />
                                   <span className="text-xs text-slate-500 italic">Skizze ist an diese Freitext-Übung angehängt</span>
@@ -4441,7 +4441,7 @@ export function SessionsTab({
                             <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500 shrink-0">
                               {index + 1}
                             </div>
-                            <div className="w-12 h-12 rounded bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                            <div className="w-12 h-12 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
                               <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
@@ -4486,7 +4486,7 @@ export function SessionsTab({
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 text-slate-400 hover:text-red-500 cursor-pointer"
+                              className="h-7 w-7 text-slate-400 hover:text-rose-500 cursor-pointer"
                               onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
                               title="Entfernen"
                             >
@@ -4518,7 +4518,7 @@ export function SessionsTab({
                               <img
                                 src={exerciseSketches[id]}
                                 alt="Abgewandelte Skizze"
-                                className="max-h-16 max-w-[160px] object-contain rounded border border-slate-200 bg-white cursor-pointer"
+                                className="max-h-16 max-w-[160px] object-contain rounded-lg border border-slate-200 bg-white cursor-pointer"
                                 onClick={() => {
                                   const defaultState = ex.canvasState || ex.frames?.[0]?.canvasState;
                                   if (defaultState && !exerciseCanvasStates[id]) {
@@ -4852,7 +4852,7 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-[11px] font-medium text-indigo-900 flex items-center gap-1">
+                      <Label className="text-[11px] font-medium text-blue-900 flex items-center gap-1">
                         🎯 Üben
                       </Label>
                       <div className="relative">
@@ -4935,7 +4935,7 @@ export function SessionsTab({
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label className="text-[11px] font-medium text-slate-700 flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-red-500" /> Platz
+                        <MapPin className="w-3 h-3 text-rose-500" /> Platz
                       </Label>
                       <Input
                         value={pitch}
@@ -4971,7 +4971,7 @@ export function SessionsTab({
 
                     <div className="space-y-1">
                       <Label className="text-[11px] font-medium text-slate-700 flex items-center gap-1">
-                        <Video className="w-3 h-3 text-indigo-500" /> Video-Input
+                        <Video className="w-3 h-3 text-blue-500" /> Video-Input
                       </Label>
                       <Input
                         value={videoInput}
@@ -5175,7 +5175,7 @@ export function SessionsTab({
                           </p>
                         </div>
                         {isToday && (
-                          <span className="text-[9px] font-bold bg-emerald-600 text-white rounded px-1.5 py-0.5">
+                          <span className="text-[9px] font-bold bg-emerald-600 text-white rounded-lg px-1.5 py-0.5">
                             Heute
                           </span>
                         )}
@@ -5382,7 +5382,7 @@ export function SessionsTab({
                               setCurrentExerciseIndex(0);
                               setSessionDetailTab("exercises");
                             }}
-                            className={`px-1.5 py-1 text-[10px] leading-tight font-semibold rounded ${tc.bg} border ${tc.border} ${tc.text} transition-colors flex flex-col select-none shadow-[0_0.5px_1px_rgba(0,0,0,0.05)] cursor-pointer`}
+                            className={`px-1.5 py-1 text-[10px] leading-tight font-semibold rounded-lg ${tc.bg} border ${tc.border} ${tc.text} transition-colors flex flex-col select-none shadow-[0_0.5px_1px_rgba(0,0,0,0.05)] cursor-pointer`}
                             title={`${session.team ? `${session.team} • ` : ""}${session.date}`}
                           >
                             <span className="truncate font-bold">{session.team || session.title || "Training"}</span>
@@ -5446,7 +5446,7 @@ export function SessionsTab({
                         const parsed = parseGamePhase(session.gamePhase);
                         const phaseData = GAME_PHASES_DATA[parsed.mainPhase];
                         return (
-                          <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-700 max-w-full truncate">
+                          <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700 max-w-full truncate">
                             {phaseData?.icon && <span>{phaseData.icon}</span>}
                             <span className="truncate">{parsed.mainPhase || session.gamePhase}</span>
                             {parsed.subPhases.length > 0 && (
@@ -5509,7 +5509,7 @@ export function SessionsTab({
                         <Edit className="w-4 h-4" />
                       </Button>
                       {(isSuperuser || (user?.uid && session.createdBy === user.uid)) && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500" onClick={() => setDeleteId(session.id)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-rose-500" onClick={() => setDeleteId(session.id)}>
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       )}
@@ -5547,7 +5547,7 @@ export function SessionsTab({
                         if (!item) return null;
                         if (Array.isArray(item)) {
                           return (
-                            <div key={idx} className="w-8 h-8 rounded bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600" title="Gruppen-Split">
+                            <div key={idx} className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600" title="Gruppen-Split">
                               <Users className="w-4 h-4" />
                             </div>
                           );
@@ -5556,15 +5556,15 @@ export function SessionsTab({
                         if (typeof id !== 'string') return null;
                         const ex = exercises.find(e => e.id === id);
                         return ex ? (
-                          <div key={idx} className="w-8 h-8 rounded bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
+                          <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
                             <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
                           </div>
                         ) : (
-                          <div key={idx} className="w-8 h-8 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400">?</div>
+                          <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400">?</div>
                         );
                       })}
                       {(session.exerciseIds || []).length > 5 && (
-                        <div className="w-8 h-8 rounded bg-slate-50 border border-slate-200 flex items-center justify-center text-xs font-medium text-slate-500">
+                        <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-xs font-medium text-slate-500">
                           +{(session.exerciseIds || []).length - 5}
                         </div>
                       )}

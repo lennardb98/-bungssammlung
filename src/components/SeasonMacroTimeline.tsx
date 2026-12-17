@@ -63,7 +63,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
   }, [activePlan.weeks, activePlan.startDate, todayInfo, getCalculatedDateForDay, getISOWeekNumber]);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4 print:hidden">
+    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4 print:hidden">
       {/* Top Bar: Title, Meta, Current KW and Phase Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2.5">
@@ -233,7 +233,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                 {/* Header with KW Badge */}
                 <div className="flex items-center justify-between gap-1 w-full">
                   <div className="flex items-center gap-1">
-                    <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-md flex items-center gap-1 ${
+                    <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 ${
                       isSelected ? "bg-emerald-500 text-slate-950" : isCurrentTodayWeek ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"
                     }`}>
                       KW {isoKw}
@@ -272,7 +272,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                   <span className={isSelected ? "text-slate-300" : "text-slate-500"}>
                     {daysCount} Tage ({trainingCount}T/{matchCount}S)
                   </span>
-                  <span className={`px-1.5 py-0.2 rounded font-mono ${
+                  <span className={`px-1.5 py-0.2 rounded-lg font-mono ${
                     w.physicalLoad === "High"
                       ? "bg-rose-500/20 text-rose-300"
                       : w.physicalLoad === "Medium"
@@ -338,7 +338,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                     e.stopPropagation();
                     onMovePhase(phase.id, "up");
                   }}
-                  className="p-0.5 rounded text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
+                  className="p-0.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
                   title="Phase nach links verschieben"
                 >
                   <ArrowLeft className="w-3 h-3" />
@@ -350,7 +350,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                     e.stopPropagation();
                     onMovePhase(phase.id, "down");
                   }}
-                  className="p-0.5 rounded text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
+                  className="p-0.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
                   title="Phase nach rechts verschieben"
                 >
                   <ArrowRight className="w-3 h-3" />
@@ -369,7 +369,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeletePhase(phase)}
-                  className="text-slate-400 hover:text-red-600 p-0.5 cursor-pointer"
+                  className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
                   title="Phase löschen"
                 >
                   <Trash2 className="w-3 h-3" />

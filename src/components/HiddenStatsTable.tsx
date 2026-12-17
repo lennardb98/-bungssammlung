@@ -655,7 +655,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                    <TrendingUp className="text-indigo-600" size={20} />
+                    <TrendingUp className="text-blue-600" size={20} />
                     Vereins- & Jahrgangsvergleich (NLZ-Übersicht)
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -954,7 +954,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                   {subPhasesEntries.slice(0, 5).map(([subName, subCount]) => (
                                     <span 
                                       key={subName}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-medium text-slate-700 shadow-2xs"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-medium text-slate-700 shadow-2xs"
                                     >
                                       <span>{subName}</span>
                                       <span className="font-bold font-mono text-emerald-700">{subCount}x</span>
@@ -989,7 +989,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                         return (
                                           <div key={s.id || idx} className="py-2 px-2 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 rounded-lg">
                                             <div className="min-w-0 flex items-center gap-2.5">
-                                              <span className="font-mono font-bold text-slate-500 shrink-0 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">
+                                              <span className="font-mono font-bold text-slate-500 shrink-0 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-lg">
                                                 {sessionDate}
                                               </span>
                                               <div className="min-w-0">
@@ -1064,7 +1064,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                           principlesAnalysis.trained.map((p, idx) => (
                             <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
                               <div className="flex items-center gap-2 min-w-0 pr-2">
-                                <span className="w-5 h-5 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] shrink-0">
+                                <span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] shrink-0">
                                   {idx + 1}
                                 </span>
                                 <span className="font-bold text-slate-800 truncate" title={p.name}>
@@ -1083,7 +1083,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                     {/* Untrained Principles / Opportunity Radar */}
                     <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
                       <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                        <Sparkles className="text-indigo-600" size={16} />
+                        <Sparkles className="text-blue-600" size={16} />
                         Noch ungenutzte Prinzipien ({principlesAnalysis.untrained.length})
                       </h4>
                       <p className="text-[11px] text-slate-500">
@@ -1150,7 +1150,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                     {/* Cognitive Load */}
                     <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
                       <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                        <Brain className="text-indigo-600" size={16} />
+                        <Brain className="text-blue-600" size={16} />
                         Kognitive Belastung (Entscheidungsdruck)
                       </h4>
                       <p className="text-xs text-slate-500">
@@ -1271,7 +1271,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                          <Layers className="text-indigo-600" size={16} />
+                          <Layers className="text-blue-600" size={16} />
                           Übungen nach Trainingsziel ({Object.keys(exercisesByGoal).length} Ziele)
                         </h4>
                         <p className="text-xs text-slate-500">

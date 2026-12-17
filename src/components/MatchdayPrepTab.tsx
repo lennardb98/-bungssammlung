@@ -328,7 +328,7 @@ export function MatchdayPrepTab() {
   if (!isSuperuser) {
     return (
       <div className="max-w-4xl mx-auto py-12 px-4">
-        <Card className="p-8 border border-amber-200 bg-amber-50/50 rounded-3xl text-center space-y-4">
+        <Card className="p-8 border border-amber-200 bg-amber-50/50 rounded-2xl text-center space-y-4">
           <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
             <Shield className="w-8 h-8" />
           </div>
@@ -449,7 +449,7 @@ export function MatchdayPrepTab() {
                         e.stopPropagation();
                         setDeleteConfirmPlanId(p.id);
                       }}
-                      className="text-slate-400 hover:text-red-600 transition-colors ml-1"
+                      className="text-slate-400 hover:text-rose-600 transition-colors ml-1"
                       title="Spieltagsplan löschen"
                     >
                       <X size={12} />
@@ -510,7 +510,7 @@ export function MatchdayPrepTab() {
               <button
                 type="button"
                 onClick={() => setIsHomeMatch(true)}
-                className={`flex-1 text-xs font-semibold rounded-md transition-colors ${
+                className={`flex-1 text-xs font-semibold rounded-lg transition-colors ${
                   isHomeMatch ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -519,7 +519,7 @@ export function MatchdayPrepTab() {
               <button
                 type="button"
                 onClick={() => setIsHomeMatch(false)}
-                className={`flex-1 text-xs font-semibold rounded-md transition-colors ${
+                className={`flex-1 text-xs font-semibold rounded-lg transition-colors ${
                   !isHomeMatch ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -776,7 +776,7 @@ export function MatchdayPrepTab() {
                 variant="ghost"
                 size="icon"
                 onClick={() => handleRemoveTimelineItem(item.id)}
-                className="h-8 w-8 text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
+                className="h-8 w-8 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0"
               >
                 <Trash2 size={14} />
               </Button>
@@ -873,7 +873,7 @@ export function MatchdayPrepTab() {
                     </div>
                     <div className="pt-1">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Trainer-Notizen:</span>
-                      <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded border border-slate-200">
+                      <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {introduction.notes || "Keine Notizen hinterlegt."}
                       </pre>
                     </div>
@@ -895,7 +895,7 @@ export function MatchdayPrepTab() {
                     </div>
                     <div className="pt-1">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Taktik & Wochenthema:</span>
-                      <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded border border-slate-200">
+                      <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {mainPart.notes || "Keine Notizen hinterlegt."}
                       </pre>
                     </div>
@@ -917,7 +917,7 @@ export function MatchdayPrepTab() {
                     </div>
                     <div className="pt-1">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Finaler Impuls:</span>
-                      <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded border border-slate-200">
+                      <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {conclusion.notes || "Keine Notizen hinterlegt."}
                       </pre>
                     </div>
@@ -973,7 +973,7 @@ export function MatchdayPrepTab() {
                           </div>
                         </div>
                         {item.location && (
-                          <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+                          <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
                             {item.location}
                           </span>
                         )}

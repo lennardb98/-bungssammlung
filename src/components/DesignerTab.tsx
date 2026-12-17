@@ -500,7 +500,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-100 rounded-full"
+                  className="h-6 w-6 text-rose-500 hover:text-rose-600 hover:bg-rose-100 rounded-full"
                   onClick={() => setAiSuggestions(prev => {
                     const next = { ...prev };
                     delete next[field];
@@ -636,7 +636,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 </div>
                 {frames.length > 1 && (
                   <button 
-                    className="absolute top-1 right-1 bg-white/80 hover:bg-red-100 text-red-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
+                    className="absolute top-1 right-1 bg-white/80 hover:bg-rose-100 text-rose-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
                     onClick={(e) => {
                       e.stopPropagation();
                       saveHistory();
@@ -806,7 +806,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 px-2.5 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200 hover:border-indigo-300 gap-1.5 shadow-sm rounded-lg transition-all"
+                  className="h-8 px-2.5 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 hover:border-blue-300 gap-1.5 shadow-sm rounded-lg transition-all"
                   onClick={handleOptimizeAll}
                   disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim() && !organization.trim())}
                 >

@@ -319,13 +319,13 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                               <div className="text-[10px] font-mono text-slate-400">{f.key}</div>
                             </td>
                             <td className="py-2.5 px-3 text-slate-600 font-medium">
-                              <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-[10px]">
+                              <span className="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-[10px]">
                                 {f.category}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-center">
                               <span
-                                className={`font-mono font-bold px-2 py-0.5 rounded-md text-[11px] ${
+                                className={`font-mono font-bold px-2 py-0.5 rounded-lg text-[11px] ${
                                   isHighUsage
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                     : "bg-slate-50 text-slate-700"
@@ -349,9 +349,9 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                             </td>
                             <td className="py-2.5 px-3 text-center">
                               <span
-                                className={`font-mono font-bold px-2 py-0.5 rounded-md text-[11px] ${
+                                className={`font-mono font-bold px-2 py-0.5 rounded-lg text-[11px] ${
                                   f.userInputPct > 30
-                                    ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                    ? "bg-blue-50 text-blue-700 border border-blue-200"
                                     : "text-slate-500"
                                 }`}
                               >
@@ -444,7 +444,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
 
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                     <div className="text-[10px] font-bold uppercase text-slate-400">Parallelschienen (Splits)</div>
-                    <div className="text-xl font-black text-indigo-600">
+                    <div className="text-xl font-black text-blue-600">
                       {exerciseResults.parallelTracksPct}%
                     </div>
                     <div className="text-[11px] text-slate-500">
@@ -533,7 +533,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                             </span>
                           </div>
                           <span
-                            className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${
+                            className={`text-[11px] font-medium px-2 py-0.5 rounded-lg ${
                               item.pct >= 15
                                 ? "bg-emerald-50 text-emerald-700"
                                 : "bg-slate-100 text-slate-600"

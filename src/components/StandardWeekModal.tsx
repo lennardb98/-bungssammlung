@@ -505,7 +505,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   }`}
                 >
                   <span>{preset.name}</span>
-                  <span className="text-[10px] opacity-70 bg-black/10 px-1.5 py-0.2 rounded font-normal">
+                  <span className="text-[10px] opacity-70 bg-black/10 px-1.5 py-0.2 rounded-lg font-normal">
                     {preset.badge}
                   </span>
                 </button>
@@ -535,7 +535,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       e.stopPropagation();
                       handleDeleteCustomTemplate(custom.id);
                     }}
-                    className="pr-2 pl-1 py-1.5 hover:text-red-300 opacity-60 hover:opacity-100 cursor-pointer"
+                    className="pr-2 pl-1 py-1.5 hover:text-rose-300 opacity-60 hover:opacity-100 cursor-pointer"
                     title="Vorlage löschen"
                   >
                     ✕
@@ -552,7 +552,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 <div className="mt-3 p-4 bg-slate-50/80 text-slate-900 rounded-xl border border-slate-200/80 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                      <span className="text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-lg">
                         {activeBuiltIn.badge}
                       </span>
                       <h4 className="text-sm font-bold text-slate-900">{activeBuiltIn.name}</h4>
@@ -565,11 +565,11 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     {activeBuiltIn.description}
                   </p>
                   {/* Winterbetrieb Notice */}
-                  <div className="flex items-start gap-2 text-[11px] text-sky-900 bg-sky-50/80 p-2.5 rounded-lg border border-sky-200/80">
-                    <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 text-[11px] text-blue-900 bg-blue-50/80 p-2.5 rounded-lg border border-blue-200/80">
+                    <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <strong className="font-semibold text-sky-950">Hinweis Winterbetrieb (begrenzte Platzverhältnisse):</strong>
-                      <p className="text-sky-800 leading-normal">
+                      <strong className="font-semibold text-blue-950">Hinweis Winterbetrieb (begrenzte Platzverhältnisse):</strong>
+                      <p className="text-blue-800 leading-normal">
                         {NLZ_WINTERPLATZ_HINWEIS}
                       </p>
                     </div>
@@ -773,7 +773,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         onClick={() => {
                           setDraftDays(draftDays.filter((_, i) => i !== idx));
                         }}
-                        className="text-slate-400 hover:text-red-600 hover:bg-red-50 h-7 w-7 p-0 rounded-lg cursor-pointer"
+                        className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 h-7 w-7 p-0 rounded-lg cursor-pointer"
                         title="Tag entfernen"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -786,14 +786,14 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-2.5 shadow-2xs">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="p-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">
+                          <span className="p-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
                             <Coffee className="w-3.5 h-3.5" />
                           </span>
                           <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
                             Freies Notizfeld (Ruhetag / Erholung)
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
                           🧘 Trainingsfrei
                         </span>
                       </div>
@@ -817,7 +817,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                               copy[idx] = { ...copy[idx], notes: next, focus: next, learningGoal: next };
                               setDraftDays(copy);
                             }}
-                            className="text-[10px] font-medium bg-slate-50 hover:bg-sky-50 hover:text-sky-800 text-slate-600 border border-slate-200 hover:border-sky-300 px-2 py-0.5 rounded-md cursor-pointer transition-colors"
+                            className="text-[10px] font-medium bg-slate-50 hover:bg-blue-50 hover:text-blue-800 text-slate-600 border border-slate-200 hover:border-blue-300 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
                           >
                             + {preset}
                           </button>
@@ -833,7 +833,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                           setDraftDays(copy);
                         }}
                         placeholder="Freies Notizfeld für diesen Ruhetag (z.B. Erholungsvorgaben, Hausaufgaben, Absprachen)..."
-                        className="text-xs bg-slate-50 border-slate-300 rounded-lg p-2.5 min-h-[85px] leading-relaxed resize-y focus:ring-2 focus:ring-sky-500 focus:bg-white text-slate-900"
+                        className="text-xs bg-slate-50 border-slate-300 rounded-lg p-2.5 min-h-[85px] leading-relaxed resize-y focus:ring-2 focus:ring-blue-500 focus:bg-white text-slate-900"
                       />
                     </div>
                   ) : (
@@ -1106,7 +1106,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                               setSelectedTargetWeekIds(selectedTargetWeekIds.filter((id) => id !== w.id));
                             }
                           }}
-                          className="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded-lg text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                         />
                         <span>KW {w.calendarWeek || w.weekNumber}</span>
                       </label>

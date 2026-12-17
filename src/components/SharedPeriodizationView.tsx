@@ -105,10 +105,10 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-red-50 p-8">
-          <h2 className="text-2xl font-bold text-red-700 mb-4">Ein Fehler ist aufgetreten</h2>
-          <p className="text-red-600 mb-4">Der Periodisierungsplan konnte nicht geladen werden.</p>
-          <pre className="bg-white p-4 rounded border border-red-200 text-sm text-red-800 max-w-2xl overflow-auto">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-rose-50 p-8">
+          <h2 className="text-2xl font-bold text-rose-700 mb-4">Ein Fehler ist aufgetreten</h2>
+          <p className="text-rose-600 mb-4">Der Periodisierungsplan konnte nicht geladen werden.</p>
+          <pre className="bg-white p-4 rounded-lg border border-rose-200 text-sm text-rose-800 max-w-2xl overflow-auto">
             {this.state.error?.toString()}
           </pre>
         </div>
@@ -300,7 +300,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
         <p className="text-slate-500 max-w-md">Der angeforderte Link ist ungültig oder der Plan wurde gelöscht.</p>
         
         {errorDetails && (
-          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+          <div className="text-left bg-rose-50 text-rose-800 p-4 rounded-2xl border border-rose-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
             <span className="font-bold block mb-1">Fehlerdetails:</span>
             {errorDetails}
           </div>
@@ -381,7 +381,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
       )}
 
       {isIframe && (
-        <div className="max-w-6xl mx-auto mb-8 p-5 rounded-3xl border border-amber-200 bg-amber-50/40 flex items-start gap-4 shadow-sm shadow-amber-50/10 print:hidden">
+        <div className="max-w-6xl mx-auto mb-8 p-5 rounded-2xl border border-amber-200 bg-amber-50/40 flex items-start gap-4 shadow-sm shadow-amber-50/10 print:hidden">
           <div className="bg-amber-100 p-2.5 rounded-2xl text-amber-800 shrink-0">
             <Printer className="w-5 h-5" />
           </div>
@@ -419,7 +419,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
       <div className="max-w-6xl mx-auto space-y-6">
         
         {/* TOP COMPACT SUMMARY CARD (HIDDEN ON PRINT OR REDESIGNED SLIGHTLY) */}
-        <Card className="border-emerald-100 shadow-sm rounded-3xl overflow-hidden print:border-slate-200">
+        <Card className="border-emerald-100 shadow-sm rounded-2xl overflow-hidden print:border-slate-200">
           <CardHeader className="bg-white border-b border-emerald-50/60 pb-5 pt-6 print:pb-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
@@ -446,7 +446,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 print:grid-cols-1">
           
           {/* MacroPhases Timeline Column */}
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-150 p-6 space-y-5 shadow-sm print:border-slate-250 print:p-4">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-150 p-6 space-y-5 shadow-sm print:border-slate-250 print:p-4">
             <div className="flex items-center gap-2">
               <Layers className="text-emerald-500 w-5 h-5 shrink-0" />
               <h3 className="font-extrabold text-slate-900 text-base tracking-tight">Makrophasierung & Teilziele</h3>
@@ -481,7 +481,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
           </div>
 
           {/* Intensity wave & Tactical group analytics */}
-          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-150 p-6 space-y-5 shadow-sm print:border-slate-250 print:p-4">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-150 p-6 space-y-5 shadow-sm print:border-slate-250 print:p-4">
             <div className="flex items-center gap-2">
               <BarChart2 className="text-emerald-500 w-5 h-5 shrink-0" />
               <h3 className="font-extrabold text-slate-900 text-base tracking-tight">Periodisierungs-Intensität</h3>
@@ -499,11 +499,11 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   return (
                     <div
                       key={w.id || idx}
-                      className={`flex-1 rounded-t-md relative group transition-all duration-300 ${height} max-w-[15px]`}
+                      className={`flex-1 rounded-t-lg relative group transition-all duration-300 ${height} max-w-[15px]`}
                       title={`KW ${kw}: Intensität ${w.physicalLoad}`}
                     >
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block transition-all z-50">
-                        <div className="bg-slate-900 text-[9px] text-white px-2 py-1 rounded shadow-lg whitespace-nowrap min-w-[80px] text-center font-bold">
+                        <div className="bg-slate-900 text-[9px] text-white px-2 py-1 rounded-lg shadow-lg whitespace-nowrap min-w-[80px] text-center font-bold">
                           KW {kw}: {w.physicalLoad}
                         </div>
                       </div>
@@ -539,7 +539,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
         {/* WEEKS ACCORDION LIST */}
         <div className="space-y-4 pt-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-slate-150 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-150 shadow-sm">
             <div className="flex items-center gap-2">
               <Calendar className="text-emerald-500 w-5.5 h-5.5 shrink-0" />
               <h3 className="font-extrabold text-slate-900 text-lg tracking-tight">Mesozyklus: Wochen-Detailplanung</h3>
@@ -807,7 +807,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                     <img 
                       src={selectedExercise.imageCropped || selectedExercise.image} 
                       alt={selectedExercise.name} 
-                      className="max-h-[220px] object-contain rounded" 
+                      className="max-h-[220px] object-contain rounded-lg" 
                     />
                   </div>
                 )}

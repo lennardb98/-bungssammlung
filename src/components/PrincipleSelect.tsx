@@ -284,7 +284,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               return (
                 <span
                   key={val}
-                  className={`inline-flex items-center gap-1 font-bold rounded-md border max-w-full leading-snug whitespace-normal break-words ${
+                  className={`inline-flex items-center gap-1 font-bold rounded-lg border max-w-full leading-snug whitespace-normal break-words ${
                     isTableInline ? "text-[10px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
                   } ${
                     grp ? grp.badgeColor : "bg-slate-100 text-slate-800 border-slate-200"
@@ -308,7 +308,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                           handleRemove(val);
                         }
                       }}
-                      className="text-slate-400 hover:text-red-600 rounded p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5 print:hidden"
+                      className="text-slate-400 hover:text-rose-600 rounded-lg p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5 print:hidden"
                       title={`„${val}“ entfernen`}
                     >
                       <X className={`${isTableInline ? "w-2.5 h-2.5" : "w-3 h-3"}`} />
@@ -322,7 +322,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
           <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1 py-0.5">
             {!multiple && matchedGroup && (
               <span
-                className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded font-black border leading-none self-start mt-0.5 sm:mt-0 ${matchedGroup.badgeColor}`}
+                className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${matchedGroup.badgeColor}`}
               >
                 {matchedGroup.shortPhase}
               </span>
@@ -343,7 +343,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               role="button"
               tabIndex={0}
               onClick={handleClear}
-              className="text-slate-400 hover:text-red-500 p-0.5 rounded hover:bg-slate-100 transition-colors"
+              className="text-slate-400 hover:text-rose-500 p-0.5 rounded-lg hover:bg-slate-100 transition-colors"
               title="Auswahl löschen"
             >
               <X className="w-3.5 h-3.5" />
@@ -391,7 +391,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                     <button
                       type="button"
                       onClick={handleClear}
-                      className="text-[11px] text-red-300 hover:text-white underline font-semibold cursor-pointer"
+                      className="text-[11px] text-rose-300 hover:text-white underline font-semibold cursor-pointer"
                       title="Alle ausgewählten Prinzipien abwählen"
                     >
                       Alle abwählen
@@ -400,7 +400,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="text-white/60 hover:text-white text-xs font-bold p-1 rounded hover:bg-white/10 cursor-pointer"
+                    className="text-white/60 hover:text-white text-xs font-bold p-1 rounded-lg hover:bg-white/10 cursor-pointer"
                   >
                     ✕
                   </button>
@@ -494,7 +494,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleToggleAllInGroup(group.principles)}
-                                className="px-2 py-0.5 rounded bg-white/80 hover:bg-white text-slate-700 hover:text-slate-900 border border-slate-300/80 transition-all cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white text-slate-700 hover:text-slate-900 border border-slate-300/80 transition-all cursor-pointer shadow-2xs"
                                 title={allSelected ? "Alle Prinzipien dieser Phase abwählen" : "Alle Prinzipien dieser Phase auswählen"}
                               >
                                 {allSelected ? "Alle abwählen" : "Alle auswählen"}
@@ -525,7 +525,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                             <div className="space-y-0.5 flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {item.subCategory && (
-                                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
                                     {item.subCategory}
                                   </span>
                                 )}

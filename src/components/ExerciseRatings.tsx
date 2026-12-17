@@ -174,7 +174,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
               <button
                 type="button"
                 onClick={() => handleDelete(userRatingObj.id)}
-                className="text-red-500 hover:text-red-600 font-bold hover:underline transition-all cursor-pointer"
+                className="text-rose-500 hover:text-rose-600 font-bold hover:underline transition-all cursor-pointer"
               >
                 Löschen
               </button>
@@ -246,7 +246,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                       {canDelete && (
                         <button
                           onClick={() => handleDelete(r.id)}
-                          className="text-slate-300 hover:text-red-500 p-1 rounded-lg hover:bg-red-50 h-fit transition-all cursor-pointer self-start"
+                          className="text-slate-300 hover:text-rose-500 p-1 rounded-lg hover:bg-rose-50 h-fit transition-all cursor-pointer self-start"
                           title="Bewertung löschen"
                         >
                           <Trash2 size={14} />

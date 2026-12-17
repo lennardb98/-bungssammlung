@@ -49,7 +49,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
   if (!planData || !planData.week) {
     return (
       <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-xl max-w-md w-full space-y-4">
+        <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-xl max-w-md w-full space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 font-bold mx-auto text-2xl">
             ⚠️
           </div>

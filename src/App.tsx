@@ -435,7 +435,7 @@ function AppContent() {
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
-        <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
+        <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none">
           <div className="text-center space-y-4">
             <div className="flex justify-center">
               <img 
@@ -497,7 +497,7 @@ function AppContent() {
               />
             </div>
 
-            {authError && <p className="text-xs text-red-500 font-medium px-1">{authError}</p>}
+            {authError && <p className="text-xs text-rose-500 font-medium px-1">{authError}</p>}
 
             <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md transition-all">
               {authMode === 'login' ? 'Anmelden' : 'Registrieren'}
@@ -553,7 +553,7 @@ function AppContent() {
   if (user && profile?.role === 'neuanmeldung') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
-        <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none text-center">
+        <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none text-center">
           <div className="space-y-4">
             <div className="flex justify-center">
               <UserCheck className="h-16 w-16 text-emerald-500 animate-pulse" />
@@ -572,7 +572,7 @@ function AppContent() {
           <Button 
             onClick={logout} 
             variant="outline" 
-            className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-red-600 hover:border-red-100 transition-all cursor-pointer"
+            className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-rose-600 hover:border-rose-100 transition-all cursor-pointer"
           >
             <LogOut size={16} />
             Abmelden
@@ -831,7 +831,7 @@ function AppContent() {
           <img 
             src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
             alt="CoachCanvas Logo" 
-            className="h-7 w-auto object-contain rounded-md"
+            className="h-7 w-auto object-contain rounded-lg"
             referrerPolicy="no-referrer"
           />
           <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></span>
@@ -1159,7 +1159,7 @@ function CompleteRegistrationView({
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
-      <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
+      <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none">
         <div className="text-center space-y-4">
           <div className="flex justify-center">
             <img 
@@ -1210,7 +1210,7 @@ function CompleteRegistrationView({
             />
           </div>
 
-          {error && <p className="text-xs text-red-500 font-medium px-1">{error}</p>}
+          {error && <p className="text-xs text-rose-500 font-medium px-1">{error}</p>}
 
           <Button 
             type="submit" 
@@ -1231,7 +1231,7 @@ function CompleteRegistrationView({
         <Button 
           onClick={logout} 
           variant="outline" 
-          className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-red-600 hover:border-red-100 transition-all cursor-pointer"
+          className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-rose-600 hover:border-rose-100 transition-all cursor-pointer"
         >
           <LogOut size={16} />
           Abmelden / Anderes Konto wählen

@@ -329,14 +329,14 @@ export function UserManagement() {
               <div className="flex bg-slate-100 p-1 rounded-lg">
                 <button 
                   type="button"
-                  className={`flex-1 text-xs py-1.5 rounded-md font-bold transition-all ${createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
                   onClick={() => { setCreateDirectly(true); setStatusMessage(null); }}
                 >
                   Direkt erstellen
                 </button>
                 <button 
                   type="button"
-                  className={`flex-1 text-xs py-1.5 rounded-md font-bold transition-all ${!createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${!createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
                   onClick={() => { setCreateDirectly(false); setStatusMessage(null); }}
                 >
                   Nur einladen
@@ -423,7 +423,7 @@ export function UserManagement() {
                 <div className={`p-3 rounded-lg text-xs font-medium border ${
                   statusMessage.type === 'success' 
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200' 
-                    : 'bg-red-50 text-red-800 border-red-200'
+                    : 'bg-rose-50 text-rose-800 border-rose-200'
                 }`}>
                   {statusMessage.text}
                 </div>
@@ -477,17 +477,17 @@ export function UserManagement() {
                         <span className="font-semibold text-slate-900">{u.displayName || "Unbekannt"}</span>
                         <span className="text-xs text-slate-500 truncate max-w-[170px]">{u.email}</span>
                         {u.verein && (
-                          <span className="text-[10px] text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100/80">
+                          <span className="text-[10px] text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100/80">
                             Verein: {u.verein}
                           </span>
                         )}
                         {u.team && (
-                          <span className="text-[10px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-blue-200">
+                          <span className="text-[10px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-blue-200">
                             ⚽ Mannschaft: {u.team}
                           </span>
                         )}
                         {u.license && (
-                          <span className="text-[10px] text-emerald-805 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100">
+                          <span className="text-[10px] text-emerald-805 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100">
                             {u.license}
                           </span>
                         )}
@@ -565,7 +565,7 @@ export function UserManagement() {
                               minute: '2-digit'
                             })} Uhr
                           </span>
-                          <span className="text-[9px] text-amber-600 bg-amber-50 px-1 py-0.5 rounded max-w-fit font-bold border border-amber-100">
+                          <span className="text-[9px] text-amber-600 bg-amber-50 px-1 py-0.5 rounded-lg max-w-fit font-bold border border-amber-100">
                             Registriert
                           </span>
                         </div>
@@ -717,7 +717,7 @@ export function UserManagement() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                            className="text-rose-500 hover:text-rose-600 hover:bg-rose-50"
                             onClick={() => handleDeleteUser(u.uid, u.email)}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -776,7 +776,7 @@ export function UserManagement() {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="text-red-500 hover:text-red-650 hover:bg-red-55"
+                        className="text-rose-500 hover:text-rose-650 hover:bg-rose-55"
                         onClick={() => handleDeleteInvitation(inv.id, inv.email)}
                       >
                         <Trash2 className="w-4 h-4" />

@@ -134,7 +134,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                   key={w}
                   type="button"
                   onClick={() => onChangeWidth(w)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeWidth === w
                       ? 'bg-white text-emerald-700 font-semibold shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -220,7 +220,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => onChangeGrabSize(preset.width, preset.height)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isPresetActive
                         ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'

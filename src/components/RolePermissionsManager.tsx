@@ -186,7 +186,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       {r.title}
                     </span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                      className={`text-[10px] px-1.5 py-0.5 rounded-lg font-bold ${
                         isSelected
                           ? "bg-emerald-200 text-emerald-900"
                           : "bg-slate-100 text-slate-600"
@@ -231,7 +231,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                 <button
                   type="button"
                   onClick={() => setActiveConfig((prev) => ({ ...prev, canSeeAllExercises: true }))}
-                  className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
                     activeConfig.canSeeAllExercises
                       ? "bg-white text-slate-900 shadow-sm font-bold"
                       : "text-slate-600 hover:text-slate-900"
@@ -242,7 +242,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                 <button
                   type="button"
                   onClick={() => setActiveConfig((prev) => ({ ...prev, canSeeAllExercises: false }))}
-                  className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
                     !activeConfig.canSeeAllExercises
                       ? "bg-white text-slate-900 shadow-sm font-bold"
                       : "text-slate-600 hover:text-slate-900"
@@ -299,7 +299,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                 <button
                   type="button"
                   onClick={() => setActiveConfig((prev) => ({ ...prev, canSeeAllSessions: true }))}
-                  className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
                     activeConfig.canSeeAllSessions
                       ? "bg-white text-slate-900 shadow-sm font-bold"
                       : "text-slate-600 hover:text-slate-900"
@@ -310,7 +310,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                 <button
                   type="button"
                   onClick={() => setActiveConfig((prev) => ({ ...prev, canSeeAllSessions: false }))}
-                  className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
                     !activeConfig.canSeeAllSessions
                       ? "bg-white text-slate-900 shadow-sm font-bold"
                       : "text-slate-600 hover:text-slate-900"
@@ -369,7 +369,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                   onClick={() =>
                     setActiveConfig((prev) => ({ ...prev, canSeeAllPeriodizations: true }))
                   }
-                  className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
                     activeConfig.canSeeAllPeriodizations
                       ? "bg-white text-slate-900 shadow-sm font-bold"
                       : "text-slate-600 hover:text-slate-900"
@@ -382,7 +382,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                   onClick={() =>
                     setActiveConfig((prev) => ({ ...prev, canSeeAllPeriodizations: false }))
                   }
-                  className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
                     !activeConfig.canSeeAllPeriodizations
                       ? "bg-white text-slate-900 shadow-sm font-bold"
                       : "text-slate-600 hover:text-slate-900"
@@ -421,7 +421,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
             className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
               savingStatus.type === "success"
                 ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                : "bg-red-50 text-red-800 border border-red-200"
+                : "bg-rose-50 text-rose-800 border border-rose-200"
             }`}
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />

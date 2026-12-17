@@ -56,7 +56,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                 className="flex items-center justify-between gap-3 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70"
               >
                 <span className="text-slate-700">{item.desc}</span>
-                <kbd className="font-mono text-[11px] font-semibold text-emerald-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded-md shrink-0 shadow-2xs">
+                <kbd className="font-mono text-[11px] font-semibold text-emerald-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded-lg shrink-0 shadow-2xs">
                   {item.key}
                 </kbd>
               </div>

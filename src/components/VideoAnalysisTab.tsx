@@ -1837,7 +1837,7 @@ export function VideoAnalysisTab() {
                   className="bg-[#090d16] border-2 border-emerald-500 rounded-xl px-3 py-1.5 outline-none font-semibold text-sm min-w-[180px]"
                   style={{ color }}
                 />
-                <span className="text-[10px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded font-mono self-start">
+                <span className="text-[10px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded-lg font-mono self-start">
                   Enter zum Bestätigen · Esc zum Abbrechen
                 </span>
               </div>

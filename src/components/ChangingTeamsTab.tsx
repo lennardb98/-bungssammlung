@@ -828,7 +828,7 @@ export function ChangingTeamsTab() {
       </div>
 
       {/* Embedded Header with local sub-navigation */}
-      <div className="z-10 bg-white/95 backdrop-blur-md border border-slate-150 rounded-3xl px-6 py-4 flex flex-col sm:flex-row gap-4 items-center justify-between mb-8 shadow-sm">
+      <div className="z-10 bg-white/95 backdrop-blur-md border border-slate-150 rounded-2xl px-6 py-4 flex flex-col sm:flex-row gap-4 items-center justify-between mb-8 shadow-sm">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl flex items-center justify-center overflow-hidden ring-1 ring-slate-100 bg-white shadow-inner">
             <img 
@@ -876,7 +876,7 @@ export function ChangingTeamsTab() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in duration-500">
             {/* Player Management */}
             <section className="space-y-6">
-              <div className="bg-white rounded-3xl p-6 border border-slate-150 shadow-sm overflow-hidden relative">
+              <div className="bg-white rounded-2xl p-6 border border-slate-150 shadow-sm overflow-hidden relative">
                 <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500" />
                 <h2 className="text-md font-bold flex items-center gap-2 mb-4 text-slate-900 uppercase tracking-tight">
                   <UserPlus className="w-5 h-5 text-emerald-600" />
@@ -925,7 +925,7 @@ export function ChangingTeamsTab() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-3xl p-6 border border-slate-150 shadow-sm max-h-[500px] flex flex-col">
+              <div className="bg-white rounded-2xl p-6 border border-slate-150 shadow-sm max-h-[500px] flex flex-col">
                 <h2 className="text-md font-bold flex items-center justify-between gap-2 mb-4 text-slate-900 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2 uppercase tracking-tight">
                     <Users className="w-5 h-5 text-emerald-605" />
@@ -945,7 +945,7 @@ export function ChangingTeamsTab() {
                         <button 
                           type="button"
                           onClick={clearAllPlayers} 
-                          className={`text-[10px] font-bold uppercase tracking-widest transition-all cursor-pointer ${showClearConfirm ? 'text-amber-600 animate-pulse' : 'text-red-500 hover:text-red-600'}`}
+                          className={`text-[10px] font-bold uppercase tracking-widest transition-all cursor-pointer ${showClearConfirm ? 'text-amber-600 animate-pulse' : 'text-rose-500 hover:text-rose-600'}`}
                         >
                           {showClearConfirm ? 'Sicher? (Nochmal!)' : 'Alle löschen'}
                         </button>
@@ -971,7 +971,7 @@ export function ChangingTeamsTab() {
                         <button 
                           type="button"
                           onClick={() => removePlayer(p.id)}
-                          className="w-8 h-8 flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-red-50 hover:border-red-250 hover:text-red-650 transition-all cursor-pointer text-slate-400"
+                          className="w-8 h-8 flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-250 hover:text-rose-650 transition-all cursor-pointer text-slate-400"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -987,7 +987,7 @@ export function ChangingTeamsTab() {
 
             {/* Config & Algo */}
             <section className="space-y-6">
-              <div className="bg-white rounded-3xl p-6 border border-slate-150 shadow-sm relative overflow-hidden">
+              <div className="bg-white rounded-2xl p-6 border border-slate-150 shadow-sm relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl rounded-full -mr-16 -mt-16" />
                 <h3 className="text-md font-bold flex items-center gap-2 mb-6 text-slate-900 uppercase tracking-tight">
                   <Settings className="w-5 h-5 text-emerald-600" />
@@ -1089,7 +1089,7 @@ export function ChangingTeamsTab() {
                   <button 
                     type="button"
                     onClick={generatePairings}
-                    className="w-full group bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white py-4 rounded-3xl font-black shadow-md shadow-emerald-600/10 transition-all flex items-center justify-center gap-3 overflow-hidden cursor-pointer"
+                    className="w-full group bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white py-4 rounded-2xl font-black shadow-md shadow-emerald-600/10 transition-all flex items-center justify-center gap-3 overflow-hidden cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
                     {round === 1 ? 'Turnier Starten' : 'Nächste Runde mischen'}
@@ -1098,10 +1098,10 @@ export function ChangingTeamsTab() {
               </div>
 
               {/* Tournament Reset Options Card */}
-              <div className="bg-white rounded-3xl p-6 border border-slate-150 shadow-sm relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-red-500" />
+              <div className="bg-white rounded-2xl p-6 border border-slate-150 shadow-sm relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-rose-500" />
                 <h3 className="text-md font-bold flex items-center gap-2 mb-3 text-slate-900 uppercase tracking-tight">
-                  <RotateCcw className="w-5 h-5 text-red-500 animate-spin-slow" />
+                  <RotateCcw className="w-5 h-5 text-rose-500 animate-spin-slow" />
                   Turnier & Tabelle zurücksetzen
                 </h3>
                 <p className="text-xs text-slate-500 mb-6 leading-relaxed font-medium">
@@ -1129,8 +1129,8 @@ export function ChangingTeamsTab() {
                     onClick={resetTournamentFull}
                     className={`w-full py-3 rounded-2xl text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 ${
                       showResetFullConfirm 
-                        ? 'bg-red-650 text-white border-red-700 shadow-md shadow-red-650/15 animate-pulse' 
-                        : 'bg-red-50/55 hover:bg-red-50 text-red-600 border-red-100 hover:border-red-250'
+                        ? 'bg-rose-650 text-white border-rose-700 shadow-md shadow-rose-650/15 animate-pulse' 
+                        : 'bg-rose-50/55 hover:bg-rose-50 text-rose-600 border-rose-100 hover:border-rose-250'
                     }`}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -1146,7 +1146,7 @@ export function ChangingTeamsTab() {
         {view === 'active' && (
           <div className="space-y-6 animate-in slide-in-from-bottom-5 duration-500">
             {/* Timer card */}
-            <div className="bg-white border border-slate-150 rounded-3xl p-6 shadow-sm flex flex-col md:flex-row items-center gap-8 justify-between">
+            <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center gap-8 justify-between">
               <div className="flex items-center gap-6">
                  <div className="text-5xl font-black font-mono tracking-wider tabular-nums text-slate-900">
                    {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
@@ -1195,7 +1195,7 @@ export function ChangingTeamsTab() {
             {/* Match Grid */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               {activeMatches.map((match, idx) => (
-                <div key={match.id} className="bg-white rounded-3xl border border-slate-150 shadow-sm overflow-hidden flex flex-col animate-in fade-in duration-350">
+                <div key={match.id} className="bg-white rounded-2xl border border-slate-150 shadow-sm overflow-hidden flex flex-col animate-in fade-in duration-350">
                   <div className="bg-slate-50/50 px-6 py-3.5 border-b border-slate-100 flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Spielfeld {match.fieldId}</span>
                     <div className="flex items-center gap-1.5 text-emerald-600">
@@ -1245,9 +1245,9 @@ export function ChangingTeamsTab() {
                               <div key={pid} className="flex items-center justify-between text-xs p-1 rounded-xl bg-slate-50/50 border border-slate-100">
                                 <span className="font-bold truncate max-w-[60px] pl-1 text-slate-700">{p?.name}</span>
                                 <div className="flex items-center gap-1">
-                                  <button type="button" onClick={() => updateMatchScore(match.id, 'A', -1, pid)} className="w-5 h-5 rounded bg-slate-100 border border-slate-200 flex items-center justify-center cursor-pointer font-bold text-slate-500"><Minus className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => updateMatchScore(match.id, 'A', -1, pid)} className="w-5 h-5 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center cursor-pointer font-bold text-slate-500"><Minus className="w-3 h-3" /></button>
                                   <span className="font-mono font-black w-4 text-center text-[11px] text-slate-800">{match.playerGoals[pid] || 0}</span>
-                                  <button type="button" onClick={() => updateMatchScore(match.id, 'A', 1, pid)} className="w-5 h-5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center cursor-pointer font-bold"><Plus className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => updateMatchScore(match.id, 'A', 1, pid)} className="w-5 h-5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center cursor-pointer font-bold"><Plus className="w-3 h-3" /></button>
                                 </div>
                               </div>
                             );
@@ -1302,9 +1302,9 @@ export function ChangingTeamsTab() {
                             return (
                               <div key={pid} className="flex items-center justify-between text-xs p-1 rounded-xl bg-slate-50/50 border border-slate-100">
                                 <div className="flex items-center gap-1">
-                                  <button type="button" onClick={() => updateMatchScore(match.id, 'B', 1, pid)} className="w-5 h-5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center cursor-pointer font-bold"><Plus className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => updateMatchScore(match.id, 'B', 1, pid)} className="w-5 h-5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center cursor-pointer font-bold"><Plus className="w-3 h-3" /></button>
                                   <span className="font-mono font-black w-4 text-center text-[11px] text-slate-800">{match.playerGoals[pid] || 0}</span>
-                                  <button type="button" onClick={() => updateMatchScore(match.id, 'B', -1, pid)} className="w-5 h-5 rounded bg-slate-100 border border-slate-200 flex items-center justify-center cursor-pointer font-bold text-slate-500"><Minus className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => updateMatchScore(match.id, 'B', -1, pid)} className="w-5 h-5 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center cursor-pointer font-bold text-slate-500"><Minus className="w-3 h-3" /></button>
                                 </div>
                                 <span className="font-bold truncate max-w-[60px] pr-1 text-slate-700">{p?.name}</span>
                               </div>
@@ -1350,7 +1350,7 @@ export function ChangingTeamsTab() {
                   exit={{ opacity: 0, height: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="bg-slate-50 border border-slate-205 p-6 rounded-3xl grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
+                  <div className="bg-slate-50 border border-slate-205 p-6 rounded-2xl grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
                     <div>
                       <label className="block text-[9px] font-black text-slate-400 uppercase mb-2">Sieg</label>
                       <input type="number" value={settings.winPoints} onChange={(e) => setSettings({...settings, winPoints: parseInt(e.target.value)})} className="bg-white w-full rounded-xl p-2 text-xs font-bold text-slate-800 outline-none border border-slate-200" />
@@ -1371,7 +1371,7 @@ export function ChangingTeamsTab() {
                       <button 
                         type="button"
                         onClick={resetTournament}
-                        className={`w-full border py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${showResetConfirm ? 'bg-amber-100 text-amber-850 border-amber-300 animate-pulse' : 'bg-red-50 hover:bg-red-100 text-red-600 border-red-200'}`}
+                        className={`w-full border py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${showResetConfirm ? 'bg-amber-100 text-amber-850 border-amber-300 animate-pulse' : 'bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200'}`}
                       >
                         {showResetConfirm ? 'Sicher?' : 'Turnier Reset'}
                       </button>
@@ -1386,7 +1386,7 @@ export function ChangingTeamsTab() {
               <div 
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => onDrop(e, 'bench')}
-                className={`bg-slate-50 border rounded-3xl p-6 transition-all ${draggedPlayerId ? 'border-emerald-400 bg-emerald-50/45' : 'border-slate-150'}`}
+                className={`bg-slate-50 border rounded-2xl p-6 transition-all ${draggedPlayerId ? 'border-emerald-400 bg-emerald-50/45' : 'border-slate-150'}`}
               >
                  <h3 className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-2 mb-4 tracking-wider">
                    <Pause className="w-4 h-4 text-slate-400" />
@@ -1482,7 +1482,7 @@ export function ChangingTeamsTab() {
                 </div>
              </div>
 
-             <div className="bg-white rounded-3xl border border-slate-150 shadow-sm overflow-hidden">
+             <div className="bg-white rounded-2xl border border-slate-150 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>

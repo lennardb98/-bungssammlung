@@ -341,7 +341,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               <button 
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-lg cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -360,7 +360,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             <Star className={`w-3.5 h-3.5 ${filterFavorite ? 'fill-white' : 'text-amber-500'}`} />
             <span>Favoriten</span>
             {favorites.length > 0 && (
-              <span className={`text-[10px] font-mono px-1 rounded ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-[10px] font-mono px-1 rounded-lg ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
                 {favorites.length}
               </span>
             )}
@@ -489,14 +489,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               return (
                 <span
                   key={phaseItem}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
                 >
                   <span className="text-[10px]">{icon}</span>
                   <span>{label}</span>
                   <button
                     type="button"
                     onClick={() => setFilterGamePhases((prev) => prev.filter((p) => p !== phaseItem))}
-                    className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                    className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
                     title={`„${phaseItem}“ entfernen`}
                   >
                     <X className="w-3 h-3" />
@@ -523,13 +523,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             {filterPrinciples.map((principle) => (
               <span
                 key={principle}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
               >
                 <span>{principle}</span>
                 <button
                   type="button"
                   onClick={() => setFilterPrinciples((prev) => prev.filter((p) => p !== principle))}
-                  className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                  className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
                   title={`„${principle}“ entfernen`}
                 >
                   <X className="w-3 h-3" />
@@ -601,7 +601,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className={`h-7 w-7 rounded-md transition-all absolute top-2.5 right-2.5 z-20 shadow-2xs cursor-pointer ${
+                      className={`h-7 w-7 rounded-lg transition-all absolute top-2.5 right-2.5 z-20 shadow-2xs cursor-pointer ${
                         favorites.includes(ex.id!) 
                           ? 'bg-amber-500 text-white hover:bg-amber-600' 
                           : 'bg-white/90 backdrop-blur-xs text-slate-400 hover:text-amber-500 hover:bg-white'
@@ -621,7 +621,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         {ex.name}
                       </CardTitle>
                       {isSuperuser && ex.isHidden && (
-                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/80 uppercase">
+                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded-lg border border-amber-200/80 uppercase">
                           Versteckt
                         </span>
                       )}
@@ -882,7 +882,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   <Button 
                     variant="ghost" 
                     size="icon" 
-                    className={`h-7 w-7 rounded-md shadow-2xs cursor-pointer ${
+                    className={`h-7 w-7 rounded-lg shadow-2xs cursor-pointer ${
                       ex.isHidden 
                         ? 'bg-amber-100/90 text-amber-700 hover:bg-amber-200' 
                         : 'bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white'
@@ -900,7 +900,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="h-7 w-7 rounded-md bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
+                  className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
                   title="Übung kopieren"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -913,7 +913,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="h-7 w-7 rounded-md bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
+                  className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
                   title="Übung bearbeiten"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -927,7 +927,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   <Button 
                     variant="ghost" 
                     size="icon" 
-                    className="h-7 w-7 rounded-md bg-white/90 backdrop-blur-xs text-slate-400 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
+                    className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-400 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
                     title="Übung löschen"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1019,7 +1019,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 function DetailItem({ icon, label, value }: { icon?: React.ReactNode; label: string; value: string }) {
   if (!value) return null;
   return (
-    <div className="space-y-1.5 p-3 rounded-md shadow-sm border bg-white border-slate-200">
+    <div className="space-y-1.5 p-3 rounded-lg shadow-sm border bg-white border-slate-200">
       <div className="flex items-center gap-2 text-slate-500">
         {icon}
         <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>

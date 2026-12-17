@@ -22,7 +22,7 @@ export function EmptyState({ icon, title, description, actions, compact, classNa
         compact ? "gap-2.5 py-6 px-4" : "gap-4 py-12 px-6"
       } ${className}`}
     >
-      <div className={`bg-emerald-50 text-emerald-600 ${compact ? "p-2.5 rounded-2xl" : "p-4 rounded-3xl"}`}>
+      <div className={`bg-emerald-50 text-emerald-600 ${compact ? "p-2.5 rounded-2xl" : "p-4 rounded-2xl"}`}>
         {icon}
       </div>
       <div className="space-y-1.5 max-w-md">

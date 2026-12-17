@@ -283,12 +283,12 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
           <div className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 animate-in fade-in duration-200 ${
             statusMessage.type === "success" 
               ? "bg-emerald-50 text-emerald-800 border border-emerald-200" 
-              : "bg-red-50 text-red-700 border border-red-200"
+              : "bg-rose-50 text-rose-700 border border-rose-200"
           }`}>
             {statusMessage.type === "success" ? (
               <Check className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             )}
             <span>{statusMessage.text}</span>
           </div>
@@ -551,7 +551,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
                 size="sm"
                 onClick={handleRemoveBackground}
                 disabled={isProcessing}
-                className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 text-xs font-bold h-9 rounded-xl"
+                className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold h-9 rounded-xl"
               >
                 <Trash2 className="w-3.5 h-3.5 mr-1" />
                 Hintergrund entfernen

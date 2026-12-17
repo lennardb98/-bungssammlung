@@ -106,11 +106,11 @@ export const COCKPIT_PRINT_MODULES: CockpitPrintModuleItem[] = [
   {
     id: "moduleF",
     badge: "F",
-    badgeColor: "bg-indigo-100 text-indigo-900 border-indigo-300",
+    badgeColor: "bg-blue-100 text-blue-900 border-blue-300",
     name: "Modul F: Transfer zum nächsten Matchday",
     category: "transfer",
     description: "Transferziel im kommenden Spiel & Matchplan-Transfer",
-    icon: <Compass className="w-4 h-4 text-indigo-600" />,
+    icon: <Compass className="w-4 h-4 text-blue-600" />,
   },
   {
     id: "moduleH",
@@ -331,7 +331,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                   >
                     {/* Custom Checkbox */}
                     <div
-                      className={`w-4.5 h-4.5 rounded-md flex items-center justify-center mt-0.5 shrink-0 transition-colors border ${
+                      className={`w-4.5 h-4.5 rounded-lg flex items-center justify-center mt-0.5 shrink-0 transition-colors border ${
                         isChecked
                           ? "bg-emerald-600 border-emerald-600 text-white"
                           : "bg-white border-slate-300 group-hover:border-slate-400"
@@ -342,7 +342,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
 
                     {/* Badge */}
                     <div
-                      className="w-6 h-6 rounded-md flex items-center justify-center font-bold text-xs border border-slate-200 bg-slate-50 text-slate-700 shrink-0 mt-0.5"
+                      className="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs border border-slate-200 bg-slate-50 text-slate-700 shrink-0 mt-0.5"
                     >
                       {module.badge}
                     </div>

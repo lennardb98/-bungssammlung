@@ -414,7 +414,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleViewModeChange("calendar")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   landingViewMode === "calendar"
                     ? "bg-white text-slate-900 shadow-2xs font-semibold"
                     : "text-slate-600 hover:text-slate-900"
@@ -426,7 +426,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleViewModeChange("cockpit")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   landingViewMode === "cockpit"
                     ? "bg-white text-slate-900 shadow-2xs font-semibold"
                     : "text-slate-600 hover:text-slate-900"
@@ -502,7 +502,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   Wochendramaturgie
                 </h2>
                 {currentWeek && (
-                  <span className="bg-slate-100 text-slate-700 font-mono font-semibold text-[11px] px-2 py-0.5 rounded-md border border-slate-200/70">
+                  <span className="bg-slate-100 text-slate-700 font-mono font-semibold text-[11px] px-2 py-0.5 rounded-lg border border-slate-200/70">
                     KW {currentKW}
                   </span>
                 )}
@@ -528,7 +528,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     const idx = activePlan.weeks.findIndex((w) => w.id === currentWeek.id);
                     if (idx > 0) setSelectedCockpitWeekId(activePlan.weeks[idx - 1].id);
                   }}
-                  className="p-1 rounded-md hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="p-1 rounded-lg hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   title="Vorherige Kalenderwoche"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -543,7 +543,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     const idx = activePlan.weeks.findIndex((w) => w.id === currentWeek.id);
                     if (idx < activePlan.weeks.length - 1) setSelectedCockpitWeekId(activePlan.weeks[idx + 1].id);
                   }}
-                  className="p-1 rounded-md hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="p-1 rounded-lg hover:bg-white text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   title="Nächste Kalenderwoche"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -639,7 +639,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     <span className="text-xs font-bold text-slate-900 truncate">
                       {recentSession.title || "Trainingseinheit"}
                     </span>
-                    <span className="text-[10px] font-mono font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200/70">
+                    <span className="text-[10px] font-mono font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded-lg border border-slate-200/70">
                       {recentSession.date ? recentSession.date.split("-").reverse().join(".") : "Datum unbestimmt"}
                     </span>
                   </div>
@@ -769,7 +769,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 </div>
               </div>
               {daysUntilMatch !== null && (
-                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
+                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${
                   daysUntilMatch === 0
                     ? "bg-rose-50 text-rose-700 border-rose-200"
                     : daysUntilMatch > 0
@@ -786,7 +786,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 {/* Match Banner Card */}
                 <div className="p-3.5 bg-slate-50/60 rounded-lg border border-slate-200/70 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
                       Matchday • {nextMatchday.dayName}
                     </span>
                     <span className="text-xs font-mono font-medium text-slate-500">
