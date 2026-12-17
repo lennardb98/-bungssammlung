@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
+import { EmptyState } from "./EmptyState";
 import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy, UploadCloud, Pencil, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -395,7 +396,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
           <div className="space-y-1">
             <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainingsphase</label>
-            <Select value={filterPhase} onValueChange={setFilterPhase}>
+            <Select value={filterPhase} onValueChange={setFilterPhase} items={{ all: "Alle Phasen" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Phasen" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Phasen</SelectItem>
@@ -406,7 +407,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
           <div className="space-y-1">
             <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainingsziel</label>
-            <Select value={filterGoal} onValueChange={setFilterGoal}>
+            <Select value={filterGoal} onValueChange={setFilterGoal} items={{ all: "Alle Ziele" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Ziele" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Ziele</SelectItem>
@@ -417,7 +418,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
           <div className="space-y-1">
             <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainingstyp</label>
-            <Select value={filterType} onValueChange={setFilterType}>
+            <Select value={filterType} onValueChange={setFilterType} items={{ all: "Alle Typen" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Typen" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Typen</SelectItem>
@@ -428,7 +429,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
           <div className="space-y-1">
             <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Spieleranzahl</label>
-            <Select value={filterPlayers} onValueChange={setFilterPlayers}>
+            <Select value={filterPlayers} onValueChange={setFilterPlayers} items={{ all: "Alle Spieler" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Spieler" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Spieler</SelectItem>
@@ -464,7 +465,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
           <div className="space-y-1">
             <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainer</label>
-            <Select value={filterTrainer} onValueChange={setFilterTrainer}>
+            <Select value={filterTrainer} onValueChange={setFilterTrainer} items={{ all: "Alle Trainer" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainer" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Trainer</SelectItem>
@@ -547,8 +548,42 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
       </div>
 
       {exercises.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border border-slate-200 border-dashed">
-          <p className="text-slate-500">Noch keine Übungen vorhanden. Lade deine erste Skizze hoch!</p>
+        <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
+          <EmptyState
+            icon={<ClipboardList className="w-8 h-8" />}
+            title="Noch keine Übungen vorhanden"
+            description="Zeichne deine erste Übung im Grafik-Editor oder lade eine vorhandene Skizze hoch."
+            actions={
+              <>
+                {onNavigateToDesigner && (
+                  <Button onClick={onNavigateToDesigner} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 cursor-pointer">
+                    <PenTool className="w-4 h-4" />
+                    Neue Übung zeichnen
+                  </Button>
+                )}
+                <Button onClick={() => setIsUploadModalOpen(true)} size="sm" variant="outline" className="rounded-lg gap-1.5 cursor-pointer">
+                  <UploadCloud className="w-4 h-4" />
+                  Skizze hochladen
+                </Button>
+              </>
+            }
+          />
+        </div>
+      ) : filteredExercises.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
+          <EmptyState
+            icon={<Search className="w-8 h-8" />}
+            title="Keine passenden Übungen"
+            description="Zu deiner Suche und den gewählten Filtern gibt es keine Übungen."
+            actions={
+              hasActiveFilters && (
+                <Button onClick={clearFilters} size="sm" variant="outline" className="rounded-lg gap-1.5 cursor-pointer">
+                  <X className="w-4 h-4" />
+                  Filter zurücksetzen
+                </Button>
+              )
+            }
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">

@@ -404,7 +404,7 @@ export function UserManagement() {
 
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Rolle</label>
-                <Select value={inviteRole} onValueChange={(v: UserRole) => setInviteRole(v)}>
+                <Select value={inviteRole} onValueChange={(v: UserRole) => setInviteRole(v)} items={ROLE_LABELS}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -511,6 +511,7 @@ export function UserManagement() {
                       ) : (
                         <Select
                           value={u.role}
+                          items={ROLE_LABELS}
                           onValueChange={async (newRole: UserRole) => {
                             await saveUserProfile({
                               ...u,
@@ -850,7 +851,7 @@ export function UserManagement() {
 
                   <div className="space-y-1.5 col-span-2">
                     <label className="text-xs font-medium text-slate-600">System-Rolle</label>
-                    <Select value={editRole} onValueChange={(v: UserRole) => setEditRole(v)}>
+                    <Select value={editRole} onValueChange={(v: UserRole) => setEditRole(v)} items={ROLE_LABELS}>
                       <SelectTrigger className="h-9 text-xs">
                         <SelectValue />
                       </SelectTrigger>

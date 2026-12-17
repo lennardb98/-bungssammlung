@@ -434,7 +434,7 @@ function AppContent() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
         <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
           <div className="text-center space-y-4">
             <div className="flex justify-center">
@@ -552,7 +552,7 @@ function AppContent() {
 
   if (user && profile?.role === 'neuanmeldung') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
         <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none text-center">
           <div className="space-y-4">
             <div className="flex justify-center">
@@ -1158,7 +1158,7 @@ function CompleteRegistrationView({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
       <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
         <div className="text-center space-y-4">
           <div className="flex justify-center">

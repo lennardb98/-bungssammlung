@@ -7,6 +7,7 @@ import { ReadOnlyWeeklyDramaturgyTable } from "./ReadOnlyWeeklyDramaturgyTable";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { VereinsAdminCalendarView } from "./VereinsAdminCalendarView";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "./EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import {
@@ -580,8 +581,19 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             />
           </div>
         ) : (
-          <div className="p-8 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            Keine Daten für die Wochendramaturgie gefunden.
+          <div className="bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <EmptyState
+              compact
+              icon={<Layers className="w-5 h-5" />}
+              title="Noch keine Wochendramaturgie"
+              description="Sobald ein Periodisierungsplan für deine Mannschaft aktiv ist, siehst du hier die Belastung der Woche."
+              actions={
+                <Button size="sm" variant="outline" onClick={() => onNavigateTab("periodization")} className="rounded-lg gap-1.5 cursor-pointer">
+                  <Layers className="w-4 h-4" />
+                  Periodisierung öffnen
+                </Button>
+              }
+            />
           </div>
         )}
       </section>
@@ -698,9 +710,18 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center text-slate-400 text-xs">
-                Noch keine Trainingseinheiten vorhanden. Erstelle deine erste Einheit im Tab "Einheiten".
-              </div>
+              <EmptyState
+                compact
+                icon={<Calendar className="w-5 h-5" />}
+                title="Noch keine Trainingseinheiten"
+                description="Plane deine erste Einheit, dann erscheint hier der Rückblick darauf."
+                actions={
+                  <Button size="sm" onClick={() => onNavigateTab("sessions")} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 cursor-pointer">
+                    <Calendar className="w-4 h-4" />
+                    Erste Einheit planen
+                  </Button>
+                }
+              />
             )}
           </div>
 
@@ -812,9 +833,18 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center text-slate-400 text-xs">
-                Kein bevorstehendes Spiel in den aktuellen Periodisierungsdaten hinterlegt.
-              </div>
+              <EmptyState
+                compact
+                icon={<Swords className="w-5 h-5" />}
+                title="Kein Spiel geplant"
+                description="Trage das nächste Spiel in der Periodisierung ein, dann siehst du hier Gegner und Matchplan."
+                actions={
+                  <Button size="sm" variant="outline" onClick={() => onNavigateTab("periodization")} className="rounded-lg gap-1.5 cursor-pointer">
+                    <Layers className="w-4 h-4" />
+                    Zur Periodisierung
+                  </Button>
+                }
+              />
             )}
           </div>
 

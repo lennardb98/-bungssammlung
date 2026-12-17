@@ -1,3 +1,4 @@
+import { COOKIE_CONSENT_EVENT } from "./CookieBanner";
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -32,9 +33,17 @@ export function TutorialOverlay() {
 
   useEffect(() => {
     const hasSeenTutorial = localStorage.getItem('coachcanvas_tutorial_seen');
-    if (!hasSeenTutorial) {
+    if (hasSeenTutorial) return;
+
+    // Erst den Cookie-Hinweis bestätigen lassen, dann die Einführung zeigen –
+    // sonst liegen beim ersten Login zwei Fenster übereinander.
+    if (localStorage.getItem('coachcanvas_cookie_consent')) {
       setIsOpen(true);
+      return;
     }
+    const openAfterConsent = () => setIsOpen(true);
+    window.addEventListener(COOKIE_CONSENT_EVENT, openAfterConsent);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, openAfterConsent);
   }, []);
 
   const handleClose = () => {

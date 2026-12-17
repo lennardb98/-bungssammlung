@@ -726,7 +726,10 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div className="space-y-2">
                   <Label>Trainer</Label>
                   {isSuperuser ? (
-                    <Select value={trainerId} onValueChange={(val) => {
+                    <Select value={trainerId} items={{
+                      ...Object.fromEntries(allUsers.map(u => [u.uid, u.displayName || u.email])),
+                      ...(trainerId && !allUsers.find(u => u.uid === trainerId) ? { [trainerId]: trainer || "Unbekannter Trainer" } : {}),
+                    }} onValueChange={(val) => {
                       setTrainerId(val);
                       setIsDirty(true);
                       const selected = allUsers.find(u => u.uid === val);

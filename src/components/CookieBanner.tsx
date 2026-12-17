@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Cookie, ShieldAlert, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+export const COOKIE_CONSENT_EVENT = "coachcanvas:cookie-consent";
+
 interface CookieBannerProps {
   onOpenLegal: (type: "impressum" | "datenschutz") => void;
 }
@@ -24,6 +26,8 @@ export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
   const handleAccept = () => {
     localStorage.setItem("coachcanvas_cookie_consent", "accepted");
     setIsOpen(false);
+    // Die Einführung wartet auf diese Bestätigung, damit nicht beide Fenster gleichzeitig erscheinen.
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
   };
 
   if (!isOpen) return null;
