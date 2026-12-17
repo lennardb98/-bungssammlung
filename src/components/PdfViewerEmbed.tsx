@@ -36,7 +36,7 @@ export function PdfViewerEmbed({
           <span className="font-bold text-slate-800 truncate" title={title}>
             {title}
           </span>
-          <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200/60 shrink-0">
+          <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/60 shrink-0">
             PDF
           </span>
         </div>
@@ -119,7 +119,7 @@ export function PdfViewerEmbed({
         <FileText className="w-5 h-5 text-rose-600 shrink-0" />
         <div>
           <span className="font-bold text-slate-900 block">PDF-Dokument angehängt: {title}</span>
-          <span className="text-[10px] text-slate-500">Das PDF ist in der digitalen Einheit interaktiv abrufbar.</span>
+          <span className="text-[11px] text-slate-500">Das PDF ist in der digitalen Einheit interaktiv abrufbar.</span>
         </div>
       </div>
 

@@ -296,7 +296,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
 
         {/* Verein Selection */}
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+          <label className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-emerald-600" />
             Verein / Club
           </label>
@@ -341,7 +341,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
         {/* Upload & Dropzone */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
               <Upload className="w-3.5 h-3.5 text-emerald-600" />
               Hintergrundfoto hochladen oder auswählen
             </label>
@@ -409,7 +409,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
 
           {/* Quick Presets */}
           <div className="space-y-1.5 pt-1">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-400">
               Oder wähle eine fertige Vorlage:
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -444,7 +444,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
                   </div>
                   <div className="leading-tight">
                     <p className="text-[11px] font-bold text-slate-800 truncate">{preset.name}</p>
-                    <p className="text-[9px] text-slate-400 truncate">{preset.desc}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{preset.desc}</p>
                   </div>
                 </button>
               ))}
@@ -455,7 +455,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
         {/* Live Preview Box */}
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
               <Eye className="w-3.5 h-3.5 text-emerald-600" />
               Live-Vorschau der Landing Page
             </label>
@@ -482,7 +482,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
               <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 bg-slate-100">
                 <ImageIcon className="w-10 h-10 stroke-[1.5] text-slate-300 mb-1" />
                 <p className="text-xs font-bold text-slate-500">Kein Hintergrundbild festgelegt</p>
-                <p className="text-[10px] text-slate-400">Es wird der Standard-Hintergrund angezeigt</p>
+                <p className="text-[11px] text-slate-400">Es wird der Standard-Hintergrund angezeigt</p>
               </div>
             )}
 
@@ -490,14 +490,14 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
             <div className="relative z-10 bg-white/95 backdrop-blur-md rounded-xl p-3.5 sm:p-4 border border-white/40 shadow-lg max-w-md">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full">
                     Trainer-Cockpit
                   </span>
-                  <span className="text-[10px] font-bold text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-full">
+                  <span className="text-[11px] font-bold text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-full">
                     ⚽ {selectedVerein || "SV Meppen"}
                   </span>
                 </div>
-                <Badge variant="outline" className="text-[9px] font-bold border-emerald-300 text-emerald-800 bg-emerald-50/80">
+                <Badge variant="outline" className="text-[11px] font-bold border-emerald-300 text-emerald-800 bg-emerald-50/80">
                   Vorschau
                 </Badge>
               </div>
@@ -517,7 +517,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
                 <Sliders className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
                   <span className="text-xs font-bold text-slate-800">Hintergrund-Deckkraft / Intensität</span>
-                  <p className="text-[10px] text-slate-500">Passe die Stärke an für optimale Lesbarkeit der Cockpit-Karten.</p>
+                  <p className="text-[11px] text-slate-500">Passe die Stärke an für optimale Lesbarkeit der Cockpit-Karten.</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 w-full sm:w-48">

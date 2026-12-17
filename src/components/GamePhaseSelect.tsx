@@ -490,7 +490,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                   return (
                     <span
                       key={val}
-                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-lg border max-w-[105px] truncate ${phaseBadge}`}
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded-lg border max-w-[105px] truncate ${phaseBadge}`}
                       title={val}
                     >
                       <span className="shrink-0">{phaseIcon}</span>
@@ -498,7 +498,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     </span>
                   );
                 })}
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
                   +{currentValues.length - 2}
                 </span>
               </>
@@ -513,12 +513,12 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                   <span
                     key={val}
                     className={`inline-flex items-center gap-1 ${
-                      isTableInline ? "text-[10px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
+                      isTableInline ? "text-[11px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
                     } font-bold rounded-lg border max-w-full leading-snug whitespace-normal break-words ${phaseBadge}`}
                   >
-                    <span className="opacity-90 text-[10px] shrink-0">{phaseIcon}</span>
+                    <span className="opacity-90 text-[11px] shrink-0">{phaseIcon}</span>
                     {info?.config && (
-                      <span className="opacity-80 font-black text-[9px] shrink-0">
+                      <span className="opacity-80 font-black text-[11px] shrink-0">
                         {info.config.shortLabel}:
                       </span>
                     )}
@@ -552,7 +552,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
           <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1 py-0.5">
             {!multiple && singlePhaseInfo && (
               <span
-                className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${
+                className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${
                   singlePhaseInfo.config.color.badgePill
                 }`}
               >
@@ -609,11 +609,11 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-sm">⚽</span>
-                  <span className="text-xs font-black uppercase tracking-wide">
+                  <span className="text-xs font-semibold">
                     Spielphase & Unterphasen
                   </span>
                   {multiple && currentValues.length > 0 && (
-                    <span className="text-[10px] bg-emerald-500/30 text-emerald-300 font-extrabold px-1.5 py-0.5 rounded-full border border-emerald-400/40">
+                    <span className="text-[11px] bg-emerald-500/30 text-emerald-300 font-extrabold px-1.5 py-0.5 rounded-full border border-emerald-400/40">
                       {currentValues.length} gewählt
                     </span>
                   )}
@@ -640,7 +640,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
               </div>
 
               {/* 5 Spielphasen Filter Tabs */}
-              <div className="grid grid-cols-6 gap-1 bg-slate-800/80 p-1 rounded-xl text-[10px] font-bold">
+              <div className="grid grid-cols-6 gap-1 bg-slate-800/80 p-1 rounded-xl text-[11px] font-bold">
                 <button
                   type="button"
                   onClick={() => setActiveTab("all")}
@@ -712,17 +712,17 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     <div key={phaseName} className="space-y-1.5">
                       {/* Phase Header with Quick Actions */}
                       <div
-                        className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-black uppercase tracking-wider ${cfg.color.badge}`}
+                        className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${cfg.color.badge}`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-sm shrink-0">{cfg.icon}</span>
                           <span className="truncate">{phaseName}</span>
-                          <span className="text-[10px] opacity-75 font-normal ml-1">
+                          <span className="text-[11px] opacity-75 font-normal ml-1">
                             ({cfg.subPhases.length} Unterphasen)
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold">
+                        <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold">
                           <button
                             type="button"
                             onClick={() => handleToggleMainPhase(phaseName)}

@@ -442,7 +442,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
           {/* 1. SECTION: TEMPLATE SELECTION BAR */}
           <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-emerald-600" />
                 Vorlage auswählen oder aus aktueller Woche übernehmen:
               </label>
@@ -505,7 +505,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   }`}
                 >
                   <span>{preset.name}</span>
-                  <span className="text-[10px] opacity-70 bg-black/10 px-1.5 py-0.2 rounded-lg font-normal">
+                  <span className="text-[11px] opacity-70 bg-black/10 px-1.5 py-0.2 rounded-lg font-normal">
                     {preset.badge}
                   </span>
                 </button>
@@ -763,7 +763,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                           }}
                           className="w-10 text-center font-black text-slate-800 focus:outline-none"
                         />
-                        <span className="text-[10px] text-slate-400">Min</span>
+                        <span className="text-[11px] text-slate-400">Min</span>
                       </div>
 
                       <Button
@@ -789,11 +789,11 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                           <span className="p-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
                             <Coffee className="w-3.5 h-3.5" />
                           </span>
-                          <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                          <span className="text-xs font-semibold text-slate-800">
                             Freies Notizfeld (Ruhetag / Erholung)
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
+                        <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
                           🧘 Trainingsfrei
                         </span>
                       </div>
@@ -817,7 +817,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                               copy[idx] = { ...copy[idx], notes: next, focus: next, learningGoal: next };
                               setDraftDays(copy);
                             }}
-                            className="text-[10px] font-medium bg-slate-50 hover:bg-blue-50 hover:text-blue-800 text-slate-600 border border-slate-200 hover:border-blue-300 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
+                            className="text-[11px] font-medium bg-slate-50 hover:bg-blue-50 hover:text-blue-800 text-slate-600 border border-slate-200 hover:border-blue-300 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
                           >
                             + {preset}
                           </button>
@@ -840,7 +840,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                       {/* Focus & Learning Goal */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-emerald-800 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-emerald-800 flex items-center gap-1">
                           🎯 Tagesziel & Hauptfokus
                         </label>
                         <AutoResizeInput
@@ -858,7 +858,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
                       {/* Game Phase */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-blue-800 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-blue-800 flex items-center gap-1">
                           🔄 Spielphase
                         </label>
                         <GamePhaseSelect
@@ -875,7 +875,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
                       {/* Tactical Principle */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-slate-700 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
                           📐 Taktisches Prinzip
                         </label>
                         <PrincipleSelect
@@ -893,7 +893,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
                       {/* Methodology */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-purple-800 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-purple-800 flex items-center gap-1">
                           🧪 Methodik / Spielform
                         </label>
                         <AutoResizeInput
@@ -910,7 +910,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
                       {/* Video & Specialist Inputs */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-teal-800 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-teal-800 flex items-center gap-1">
                           📹 Video / Spezialtrainer
                         </label>
                         <AutoResizeInput
@@ -927,7 +927,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
                       {/* Notes & Coaching Points */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-slate-500 flex items-center gap-1">
                           📋 Grobe Inhalte / Notizen
                         </label>
                         <AutoResizeInput

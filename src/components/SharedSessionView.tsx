@@ -167,7 +167,7 @@ function SharedSessionContent({
   const hasCustomExerciseOverrides = Object.keys(customExerciseSketchSizes).length > 0;
 
   const renderExerciseSizeSelector = (exerciseId: string, effectiveSize: SketchSizeOption) => (
-    <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] print:hidden">
+    <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] print:hidden">
       <span className="text-slate-400 px-1 font-medium flex items-center gap-1" title="Skizzengröße für diese Übung anpassen">
         <Sliders className="w-2.5 h-2.5 text-slate-500" /> Skizze:
       </span>
@@ -546,11 +546,11 @@ function SharedSessionContent({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-semibold text-slate-900">Skizzengröße & Drucklayout</span>
-                <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/60">
+                <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/60">
                   Wird direkt mitgedruckt
                 </span>
                 {hasCustomExerciseOverrides && (
-                  <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200/70">
+                  <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200/70">
                     Einheiten individuell angepasst
                   </span>
                 )}
@@ -766,7 +766,7 @@ function SharedSessionContent({
                 {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
                 {weeklyGoal && (
                   <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 border-l-4 border-l-emerald-600 shadow-2xs space-y-1">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5 text-emerald-600" />
                       Übergeordnetes Ziel der Woche
                     </div>
@@ -781,7 +781,7 @@ function SharedSessionContent({
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {gamePhase && (
                       <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs print:shadow-none">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                           <RefreshCcw className="w-3.5 h-3.5 text-blue-600" />
                           Spielphase & Schwerpunkt
                         </div>
@@ -818,7 +818,7 @@ function SharedSessionContent({
 
                     {principle && (
                       <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs print:shadow-none">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                           <Compass className="w-3.5 h-3.5 text-blue-600" />
                           Taktische Prinzipien
                         </div>
@@ -837,7 +837,7 @@ function SharedSessionContent({
 
                     {methodology && (
                       <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 space-y-1 shadow-2xs print:shadow-none">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                           <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
                           Methodische Hinweise
                         </div>
@@ -854,31 +854,31 @@ function SharedSessionContent({
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                     {pitch && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">📍 Platz</span>
+                        <span className="text-xs font-semibold text-slate-400 block">📍 Platz</span>
                         <span className="text-xs font-bold text-slate-800">{pitch}</span>
                       </div>
                     )}
                     {plannedDuration && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">⏱ Dauer</span>
+                        <span className="text-xs font-semibold text-slate-400 block">⏱ Dauer</span>
                         <span className="text-xs font-bold text-slate-800">{plannedDuration} Min.</span>
                       </div>
                     )}
                     {playerCount && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">👥 Spieler</span>
+                        <span className="text-xs font-semibold text-slate-400 block">👥 Spieler</span>
                         <span className="text-xs font-bold text-slate-800">{playerCount}</span>
                       </div>
                     )}
                     {coachTeam && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">👥 Trainer</span>
+                        <span className="text-xs font-semibold text-slate-400 block">👥 Trainer</span>
                         <span className="text-xs font-bold text-slate-800">{coachTeam}</span>
                       </div>
                     )}
                     {videoInput && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">📹 Video</span>
+                        <span className="text-xs font-semibold text-slate-400 block">📹 Video</span>
                         <span className="text-xs font-bold text-slate-800">{videoInput}</span>
                       </div>
                     )}
@@ -892,7 +892,7 @@ function SharedSessionContent({
                       <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex items-start gap-2">
                         <Activity className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider block">🏃 Athletik-Input</span>
+                          <span className="text-xs font-bold text-teal-800 block">🏃 Athletik-Input</span>
                           <span className="text-xs font-medium text-teal-950">{athletics}</span>
                         </div>
                       </div>
@@ -901,7 +901,7 @@ function SharedSessionContent({
                       <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex items-start gap-2">
                         <Shield className="w-4 h-4 text-purple-700 mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wider block">🧤 Torwart-Input</span>
+                          <span className="text-xs font-bold text-purple-800 block">🧤 Torwart-Input</span>
                           <span className="text-xs font-medium text-purple-950">{goalkeeper}</span>
                         </div>
                       </div>
@@ -912,7 +912,7 @@ function SharedSessionContent({
                 {/* LERNZIEL DES TRAININGS */}
                 {learningGoal && (
                   <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 border-l-4 border-l-emerald-600 shadow-2xs space-y-1">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5 text-emerald-600" />
                       Lernziel des Trainings
                     </div>
@@ -929,7 +929,7 @@ function SharedSessionContent({
               return (
                 <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-2xs space-y-3 font-sans print:p-3 print:shadow-none">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <h3 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" /> Geplante Brutto-Trainingszeit
                     </h3>
                     <span className="text-xs font-semibold bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-lg border border-slate-200/60 tabular-nums">
@@ -961,7 +961,7 @@ function SharedSessionContent({
               <div className="space-y-3 print:space-y-2">
                 {session.notes && typeof session.notes === 'string' && (
                   <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs print:p-3 print:bg-slate-50/40 print:text-xs">
-                    <h3 className="font-semibold text-slate-800 mb-1.5 flex items-center gap-2 text-xs uppercase tracking-wider print:mb-1"><FileText className="w-3.5 h-3.5 text-slate-400"/> Notizen zur Einheit</h3>
+                    <h3 className="font-semibold text-slate-800 mb-1.5 flex items-center gap-2 text-xs print:mb-1"><FileText className="w-3.5 h-3.5 text-slate-400"/> Notizen zur Einheit</h3>
                     <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed">{session.notes}</p>
                   </div>
                 )}
@@ -1016,7 +1016,7 @@ function SharedSessionContent({
                             const attachmentKind = getFreetextAttachmentKind(currentSketchOrPdf, session.exerciseCanvasStates?.[splitId]);
                             return (
                               <div key={splitIdx} className="md:w-1/2 p-5 sm:p-6 flex flex-col bg-slate-50/30 print:w-1/2 print:p-4 print:bg-white">
-                                <div className="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1} (Handnotiz)</div>
+                                <div className="text-xs font-bold text-blue-600 mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1} (Handnotiz)</div>
                                 <div className="flex items-start gap-3 mb-4 print:mb-2">
                                   <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0 print:w-7 print:h-7">
                                     <FileText className="w-4 h-4 print:w-3.5 print:h-3.5" />
@@ -1058,7 +1058,7 @@ function SharedSessionContent({
                                       <button
                                         type="button"
                                         onClick={() => setZoomedImage({ src: currentSketchOrPdf, title: customText || `Gruppe ${splitIdx + 1}` })}
-                                        className="print:hidden absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-2xs text-[10px] font-semibold opacity-90 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                        className="print:hidden absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-2xs text-[11px] font-semibold opacity-90 group-hover:opacity-100 transition-opacity cursor-pointer"
                                         title="Bild vergrößern"
                                       >
                                         <ZoomIn className="w-3 h-3" /> Zoom
@@ -1087,7 +1087,7 @@ function SharedSessionContent({
 
                           return (
                             <div key={splitIdx} className="md:w-1/2 p-5 sm:p-6 flex flex-col print:w-1/2 print:p-4">
-                              <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
+                              <div className="text-xs font-bold text-emerald-700 mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
                               <div className="flex justify-between items-start mb-4 print:mb-2">
                                 <div>
                                   <h5 className="text-sm sm:text-base font-bold text-slate-900 print:text-sm">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
@@ -1141,7 +1141,7 @@ function SharedSessionContent({
                               {session.exerciseSketches?.[splitId] ? (
                                 <div className="mb-4 flex justify-center">
                                   <div className="rounded-xl overflow-hidden border border-blue-200 bg-blue-50/40 p-2 inline-flex flex-col items-center">
-                                    <span className="text-[10px] font-bold text-blue-600 mb-1 flex items-center gap-1 print:text-[8px]">
+                                    <span className="text-[11px] font-bold text-blue-600 mb-1 flex items-center gap-1 print:text-[8px]">
                                       <PenTool size={11} /> Abgewandelte Skizze (Einheit)
                                     </span>
                                     <img src={session.exerciseSketches[splitId]} alt={ex.name} className={`${splitImgClass} rounded-lg`} />
@@ -1158,7 +1158,7 @@ function SharedSessionContent({
                                       if (isHidden) return null;
                                       return (
                                         <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-200/70 rounded-lg p-2 relative print:p-1 print:border-slate-200">
-                                          <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
+                                          <span className="text-[11px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
                                           <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={`${splitImgClass} mx-auto rounded-lg`} />
                                         </div>
                                       );
@@ -1185,9 +1185,9 @@ function SharedSessionContent({
                                     {effectiveProcedure && typeof effectiveProcedure === 'string' && (
                                       <div className="mb-3 print:mb-1.5">
                                         <div className="flex items-center justify-between mb-1 print:mb-0.5">
-                                          <span className="text-xs font-semibold text-slate-500 uppercase block print:text-[9px]">Ablauf</span>
+                                          <span className="text-xs font-semibold text-slate-500 block print:text-[9px]">Ablauf</span>
                                           {isCustomProc && (
-                                            <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded-lg print:text-[8px]">Angepasst</span>
+                                            <span className="text-[11px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded-lg print:text-[8px]">Angepasst</span>
                                           )}
                                         </div>
                                         <div className="max-h-[120px] overflow-y-auto pr-2 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap tabular-nums print:text-xs print:text-slate-800">
@@ -1198,9 +1198,9 @@ function SharedSessionContent({
                                     {effectiveCoaching && typeof effectiveCoaching === 'string' && (
                                       <div className="mb-3 print:mb-1.5">
                                         <div className="flex items-center justify-between mb-1 print:mb-0.5">
-                                          <span className="text-xs font-semibold text-emerald-700 uppercase block print:text-[9px]">Coaching</span>
+                                          <span className="text-xs font-semibold text-emerald-700 block print:text-[9px]">Coaching</span>
                                           {isCustomCoach && (
-                                            <span className="text-[9px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded-lg print:text-[8px]">Angepasst</span>
+                                            <span className="text-[11px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded-lg print:text-[8px]">Angepasst</span>
                                           )}
                                         </div>
                                         <div className="max-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap font-medium border-l-2 border-emerald-400 pl-2.5 italic print:text-xs print:border-emerald-300 print:text-slate-800">
@@ -1213,7 +1213,7 @@ function SharedSessionContent({
                               })()}
                               {notes && typeof notes === 'string' && (
                                 <div className="mt-auto pt-3 border-t border-slate-100 print:pt-1.5 print:border-slate-200">
-                                  <span className="text-xs font-semibold text-amber-700 uppercase mb-1 flex items-center gap-1 print:text-[9px] print:mb-0.5"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
+                                  <span className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1 print:text-[9px] print:mb-0.5"><FileText className="w-3 h-3" /> Trainer-Notizen</span>
                                   <div className="max-h-[80px] overflow-y-auto pr-2 custom-scrollbar text-xs text-amber-900 bg-amber-50/70 p-2.5 rounded-lg border border-amber-200/60 whitespace-pre-wrap print:p-1.5 print:text-[11px]">
                                     {notes}
                                   </div>
@@ -1293,7 +1293,7 @@ function SharedSessionContent({
                         
                         {notes && (
                           <div className="mt-2 pt-3 border-t border-slate-100 print:pt-2 print:border-slate-200">
-                             <span className="text-xs font-semibold text-slate-600 uppercase mb-1.5 block flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-slate-400" /> Notizen</span>
+                             <span className="text-xs font-semibold text-slate-600 mb-1.5 block flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-slate-400" /> Notizen</span>
                              <p className="text-slate-700 text-sm whitespace-pre-wrap italic bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70 print:p-2.5 print:text-xs">{notes}</p>
                           </div>
                         )}
@@ -1316,7 +1316,7 @@ function SharedSessionContent({
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="text-base sm:text-lg font-bold text-slate-900 print:text-sm">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
-                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/60 print:hidden">
+                            <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/60 print:hidden">
                               Fokus-Skizze
                             </span>
                           </div>
@@ -1390,7 +1390,7 @@ function SharedSessionContent({
                               if (isHidden) return null;
                               return (
                                 <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-200/70 rounded-lg p-2 relative print:p-1 print:border-slate-200">
-                                  <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
+                                  <span className="text-[11px] font-bold text-slate-400 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
                                   <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={sizeClasses.frameImg} />
                                 </div>
                               );
@@ -1460,13 +1460,13 @@ function SharedSessionContent({
                         <div className="grid grid-cols-2 gap-4 mb-4 print:gap-2 print:mb-2">
                           {ex.players && typeof ex.players === 'string' && (
                             <div className="flex flex-col gap-0.5 print:gap-0">
-                              <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1 print:text-[10px]"><Users className="w-3 h-3" /> Spieler</span>
+                              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1 print:text-[10px]"><Users className="w-3 h-3" /> Spieler</span>
                               <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{ex.players}</span>
                             </div>
                           )}
                           {ex.type && typeof ex.type === 'string' && (
                             <div className="flex flex-col gap-0.5 print:gap-0">
-                              <span className="text-[11px] font-semibold text-slate-400 uppercase flex items-center gap-1 print:text-[10px]"><Activity className="w-3 h-3" /> Typ</span>
+                              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1 print:text-[10px]"><Activity className="w-3 h-3" /> Typ</span>
                               <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{ex.type}</span>
                             </div>
                           )}
@@ -1485,9 +1485,9 @@ function SharedSessionContent({
                           const contentAblauf = effectiveProcedure && typeof effectiveProcedure === 'string' ? (
                             <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-4 print:mb-2'}>
                               <div className="flex items-center justify-between mb-1.5 print:mb-0.5">
-                                <span className="text-xs font-semibold text-slate-500 uppercase block print:text-[10px]">Ablauf</span>
+                                <span className="text-xs font-semibold text-slate-500 block print:text-[10px]">Ablauf</span>
                                 {isCustomProc && (
-                                  <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
+                                  <span className="text-[11px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
                                 )}
                               </div>
                               <div className="max-h-[300px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed tabular-nums print:text-xs print:text-slate-800">
@@ -1499,9 +1499,9 @@ function SharedSessionContent({
                           const contentCoaching = effectiveCoaching && typeof effectiveCoaching === 'string' ? (
                             <div className={effectiveSize === 'fullwidth' ? 'mb-0' : 'mb-4 print:mb-2'}>
                               <div className="flex items-center justify-between mb-1.5 print:mb-0.5">
-                                <span className="text-xs font-semibold text-emerald-700 uppercase block print:text-[10px]">Coaching-Punkte</span>
+                                <span className="text-xs font-semibold text-emerald-700 block print:text-[10px]">Coaching-Punkte</span>
                                 {isCustomCoach && (
-                                  <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
+                                  <span className="text-[11px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full print:text-[9px]">Für diese Einheit angepasst</span>
                                 )}
                               </div>
                               <div className="max-h-[200px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-medium border-l-3 border-emerald-500 pl-3 italic print:text-xs print:border-emerald-300 print:text-slate-800">
@@ -1529,7 +1529,7 @@ function SharedSessionContent({
 
                         {ex.variations && typeof ex.variations === 'string' && (
                           <div className="mb-4 print:mb-2">
-                            <span className="text-xs font-semibold text-amber-700 uppercase mb-1 block print:text-[10px] print:mb-0.5">Variationen</span>
+                            <span className="text-xs font-semibold text-amber-700 mb-1 block print:text-[10px] print:mb-0.5">Variationen</span>
                             <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed opacity-90 print:text-xs print:text-slate-800">
                               {ex.variations}
                             </div>
@@ -1538,7 +1538,7 @@ function SharedSessionContent({
 
                         {notes && typeof notes === 'string' && (
                           <div className="mt-auto pt-4 border-t border-slate-100 print:pt-2 print:border-slate-200">
-                            <span className="text-xs font-semibold text-amber-700 uppercase mb-1.5 flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-amber-600" /> Trainer-Notizen zur Einheit</span>
+                            <span className="text-xs font-semibold text-amber-700 mb-1.5 flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-amber-600" /> Trainer-Notizen zur Einheit</span>
                             <div className="max-h-[150px] overflow-y-auto pr-3 custom-scrollbar text-xs sm:text-sm text-amber-900 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/60 whitespace-pre-wrap print:p-2.5 print:text-xs">
                               {notes}
                             </div>

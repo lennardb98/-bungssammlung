@@ -140,21 +140,21 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
             <div className="h-5 w-px bg-white/20 hidden sm:block" />
 
             <div className="flex items-center gap-2">
-              <span className="text-xs sm:text-sm font-black tracking-wide text-white uppercase truncate max-w-[180px] sm:max-w-xs">
+              <span className="text-xs sm:text-sm font-semibold text-white truncate max-w-[180px] sm:max-w-xs">
                 {planData.planTitle || "NLZ Wochenplan"}
               </span>
               {planData.planTeam && (
-                <span className="text-[10px] sm:text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30 font-extrabold">
+                <span className="text-[11px] sm:text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30 font-extrabold">
                   {planData.planTeam}
                 </span>
               )}
               {planData.week?.weekNumber && (
-                <span className="text-[10px] sm:text-xs bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-full border border-blue-400/30 font-mono font-extrabold">
+                <span className="text-[11px] sm:text-xs bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-full border border-blue-400/30 font-mono font-extrabold">
                   KW {planData.week.weekNumber}
                 </span>
               )}
               {isCustomFiltered && (
-                <span className="hidden md:inline-flex text-[10px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold items-center gap-1">
+                <span className="hidden md:inline-flex text-[11px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold items-center gap-1">
                   <SlidersHorizontal className="w-3 h-3 text-amber-300" />
                   {activeModuleCount} Module aktiv
                 </span>

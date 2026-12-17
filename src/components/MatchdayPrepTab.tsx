@@ -345,18 +345,18 @@ export function MatchdayPrepTab() {
   return (
     <div className="space-y-6 pb-20">
       {/* ----------------- TOP CONTROLS & HEADER ----------------- */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4 print:hidden">
+      <div className="bg-white border border-slate-200/80 rounded-2xl px-4 py-4 sm:px-5 shadow-2xs space-y-4 print:hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Superuser Cockpit</span>
-              <span className="text-slate-300">·</span>
-              <span className="text-xs text-slate-500">NLZ Matchday Talk</span>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
+              <ClipboardList className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">Spieltagsvorbereitung</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Didaktisch strukturierte Kabinenbesprechung (Einleitung, Hauptteil, Schluss) & Spieltags-Ablaufplan.
-            </p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Spieltagsvorbereitung</h1>
+              <p className="text-sm text-slate-500 mt-0.5 leading-snug">
+                Kabinenbesprechung (Einleitung, Hauptteil, Schluss) und Ablaufplan für den Spieltag.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -687,7 +687,7 @@ export function MatchdayPrepTab() {
       </div>
 
       {/* ----------------- ABLAUF-TIMELINE (MATCHDAY SCHEDULE) ----------------- */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4 print:hidden">
+      <div className="bg-white border border-slate-200/80 rounded-2xl px-4 py-4 sm:px-5 shadow-2xs space-y-4 print:hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -835,7 +835,7 @@ export function MatchdayPrepTab() {
                 {/* Header Strip */}
                 <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-end">
                   <div>
-                    <span className="text-[11px] font-black tracking-wider uppercase text-emerald-700">
+                    <span className="text-xs font-semibold text-emerald-700">
                       MATCHDAY PREPARATION · TRAINER-LEITFADEN
                     </span>
                     <h1 className="text-2xl font-black text-slate-900 mt-0.5">
@@ -860,19 +860,19 @@ export function MatchdayPrepTab() {
                   {/* Phase 1 */}
                   <div className="border border-slate-300 rounded-xl p-3.5 space-y-2 bg-slate-50/40">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                      <span className="text-xs font-black text-slate-900 uppercase">01. Einleitung</span>
+                      <span className="text-xs font-semibold text-slate-900">01. Einleitung</span>
                       <span className="text-[11px] font-bold text-slate-500 font-mono">{introduction.durationMinutes || 3} Min.</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Ziel:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Ziel:</span>
                       <p className="text-xs font-bold text-slate-800">{introduction.goal}</p>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Methode:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Methode:</span>
                       <p className="text-xs text-slate-700 font-medium">{introduction.method}</p>
                     </div>
                     <div className="pt-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Trainer-Notizen:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Trainer-Notizen:</span>
                       <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {introduction.notes || "Keine Notizen hinterlegt."}
                       </pre>
@@ -882,19 +882,19 @@ export function MatchdayPrepTab() {
                   {/* Phase 2 */}
                   <div className="border-2 border-emerald-600/40 rounded-xl p-3.5 space-y-2 bg-emerald-50/20">
                     <div className="flex items-center justify-between border-b border-emerald-200 pb-1.5">
-                      <span className="text-xs font-black text-emerald-950 uppercase">02. Hauptteil</span>
+                      <span className="text-xs font-semibold text-emerald-950">02. Hauptteil</span>
                       <span className="text-[11px] font-bold text-emerald-700 font-mono">{mainPart.durationMinutes || 7} Min.</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Ziel:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Ziel:</span>
                       <p className="text-xs font-bold text-slate-800">{mainPart.goal}</p>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Methode:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Methode:</span>
                       <p className="text-xs text-slate-700 font-medium">{mainPart.method}</p>
                     </div>
                     <div className="pt-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Taktik & Wochenthema:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Taktik & Wochenthema:</span>
                       <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {mainPart.notes || "Keine Notizen hinterlegt."}
                       </pre>
@@ -904,19 +904,19 @@ export function MatchdayPrepTab() {
                   {/* Phase 3 */}
                   <div className="border border-slate-300 rounded-xl p-3.5 space-y-2 bg-slate-50/40">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                      <span className="text-xs font-black text-slate-900 uppercase">03. Schluss</span>
+                      <span className="text-xs font-semibold text-slate-900">03. Schluss</span>
                       <span className="text-[11px] font-bold text-slate-500 font-mono">{conclusion.durationMinutes || 2} Min.</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Ziel:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Ziel:</span>
                       <p className="text-xs font-bold text-slate-800">{conclusion.goal}</p>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Methode:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Methode:</span>
                       <p className="text-xs text-slate-700 font-medium">{conclusion.method}</p>
                     </div>
                     <div className="pt-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Finaler Impuls:</span>
+                      <span className="text-xs font-bold text-slate-400 block">Finaler Impuls:</span>
                       <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {conclusion.notes || "Keine Notizen hinterlegt."}
                       </pre>
@@ -926,7 +926,7 @@ export function MatchdayPrepTab() {
 
                 {/* Timeline Strip */}
                 <div className="border-t border-slate-200 pt-3">
-                  <span className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-2">
+                  <span className="text-xs font-semibold text-slate-900 block mb-2">
                     Ablauf-Timeline
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -944,7 +944,7 @@ export function MatchdayPrepTab() {
               // 2. TEAM LOCKER ROOM SHEET (FOR LOCKER DOOR / WALL)
               <div className="space-y-6 text-slate-900 p-2">
                 <div className="text-center border-b-2 border-slate-900 pb-4">
-                  <span className="text-xs font-black tracking-widest uppercase text-emerald-600 block">
+                  <span className="text-xs font-semibold text-emerald-600 block">
                     KABINENAUSHANG · SPIELTAG
                   </span>
                   <h1 className="text-3xl font-black text-slate-900 mt-1">
@@ -984,7 +984,7 @@ export function MatchdayPrepTab() {
 
                 {/* Team Focus */}
                 <div className="border-2 border-slate-900 rounded-2xl p-4 bg-slate-50">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-emerald-700 mb-1">
+                  <h3 className="text-xs font-semibold text-emerald-700 mb-1">
                     Schlüsselbotschaften für das Spiel
                   </h3>
                   <p className="text-sm font-bold text-slate-900 leading-relaxed whitespace-pre-wrap">
@@ -1145,7 +1145,7 @@ function PhaseCard({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-[11px] font-bold text-slate-700">1. Ziel der Phase</label>
-            <span className="text-[10px] text-slate-400 font-medium">Was soll erreicht werden?</span>
+            <span className="text-[11px] text-slate-400 font-medium">Was soll erreicht werden?</span>
           </div>
 
           <Input
@@ -1161,7 +1161,7 @@ function PhaseCard({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-[11px] font-bold text-slate-700">2. Methode</label>
-            <span className="text-[10px] text-slate-400 font-medium">Wie wird es vermittelt?</span>
+            <span className="text-[11px] text-slate-400 font-medium">Wie wird es vermittelt?</span>
           </div>
 
           <Input
@@ -1177,7 +1177,7 @@ function PhaseCard({
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="text-[11px] font-bold text-slate-700">3. Trainer-Notizen & Kernpunkte</label>
-            <span className="text-[10px] text-slate-400 font-medium">Spickzettel</span>
+            <span className="text-[11px] text-slate-400 font-medium">Spickzettel</span>
           </div>
 
           <textarea

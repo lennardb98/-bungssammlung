@@ -190,15 +190,15 @@ export function TeamRenamingManager() {
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
                     <span>Schritt {idx + 1}</span>
                     {oldStats.sessionCount + oldStats.planCount > 0 ? (
-                      <span className="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-amber-200">
+                      <span className="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full text-[11px] font-extrabold border border-amber-200">
                         {oldStats.sessionCount} Einheiten • {oldStats.planCount} Pläne
                       </span>
                     ) : isAlreadyNew ? (
-                      <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-emerald-200">
+                      <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[11px] font-extrabold border border-emerald-200">
                         Bereits {newStats.sessionCount + newStats.planCount} Einträge
                       </span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Bereit</span>
+                      <span className="text-slate-400 text-[11px]">Bereit</span>
                     )}
                   </div>
                   <div className="space-y-1.5">
@@ -249,7 +249,7 @@ export function TeamRenamingManager() {
 
         {/* CUSTOM INDIVIDUAL RENAME SECTION */}
         <div className="pt-2 border-t border-slate-100">
-          <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-3 flex items-center gap-2">
+          <h4 className="text-xs font-semibold text-slate-900 mb-3 flex items-center gap-2">
             <Pencil className="w-3.5 h-3.5 text-slate-500" />
             Einzelne Mannschaft individuell umbenennen
           </h4>
@@ -321,7 +321,7 @@ export function TeamRenamingManager() {
         {/* LIST OF TEAMS WITH QUICK ACTIONS */}
         <div className="pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide">
+            <h4 className="text-xs font-semibold text-slate-900">
               Aktuell registrierte Mannschaften ({teams.length})
             </h4>
           </div>
@@ -338,7 +338,7 @@ export function TeamRenamingManager() {
                     <span className="font-bold text-slate-800 block truncate" title={t.name}>
                       {t.name}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[11px] text-slate-400">
                       {stats.sessionCount} Einheiten • {stats.planCount} Pläne
                     </span>
                   </div>

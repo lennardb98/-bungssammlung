@@ -285,7 +285,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                 <span
                   key={val}
                   className={`inline-flex items-center gap-1 font-bold rounded-lg border max-w-full leading-snug whitespace-normal break-words ${
-                    isTableInline ? "text-[10px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
+                    isTableInline ? "text-[11px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
                   } ${
                     grp ? grp.badgeColor : "bg-slate-100 text-slate-800 border-slate-200"
                   }`}
@@ -322,7 +322,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
           <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1 py-0.5">
             {!multiple && matchedGroup && (
               <span
-                className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${matchedGroup.badgeColor}`}
+                className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${matchedGroup.badgeColor}`}
               >
                 {matchedGroup.shortPhase}
               </span>
@@ -377,11 +377,11 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                  <span className="text-xs font-black uppercase tracking-wide">
+                  <span className="text-xs font-semibold">
                     Taktische Prinzipien
                   </span>
                   {multiple && currentValues.length > 0 && (
-                    <span className="text-[10px] bg-blue-500/30 text-blue-300 font-extrabold px-1.5 py-0.5 rounded-full border border-blue-400/40">
+                    <span className="text-[11px] bg-blue-500/30 text-blue-300 font-extrabold px-1.5 py-0.5 rounded-full border border-blue-400/40">
                       {currentValues.length} gewählt
                     </span>
                   )}
@@ -408,7 +408,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               </div>
 
               {/* 4 Spielphasen Filter Tabs */}
-              <div className="grid grid-cols-5 gap-1 bg-slate-800/80 p-1 rounded-xl text-[10px] font-bold">
+              <div className="grid grid-cols-5 gap-1 bg-slate-800/80 p-1 rounded-xl text-[11px] font-bold">
                 <button
                   type="button"
                   onClick={() => setActiveTab("all")}
@@ -475,18 +475,18 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                   <div key={group.phase} className="space-y-1.5">
                     {/* Category Header */}
                     <div
-                      className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-black uppercase tracking-wider ${group.bgColor} ${group.textColor} ${group.borderColor}`}
+                      className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${group.bgColor} ${group.textColor} ${group.borderColor}`}
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="text-sm shrink-0">{group.icon}</span>
                         <span className="truncate">{group.phase}</span>
-                        <span className="text-[10px] opacity-75 font-normal ml-1">
+                        <span className="text-[11px] opacity-75 font-normal ml-1">
                           ({group.principles.length} Prinzipien)
                         </span>
                       </div>
 
                       {multiple && (
-                        <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold">
+                        <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold">
                           {(() => {
                             const fullTexts = group.principles.map((p) => p.fullText);
                             const allSelected = fullTexts.length > 0 && fullTexts.every((t) => currentValues.includes(t));
@@ -525,7 +525,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                             <div className="space-y-0.5 flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {item.subCategory && (
-                                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+                                  <span className="text-xs font-semibold px-1.5 py-0.2 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
                                     {item.subCategory}
                                   </span>
                                 )}

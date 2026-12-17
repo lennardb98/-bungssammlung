@@ -975,10 +975,10 @@ export const DesignerCanvas = forwardRef(({
       }
     >
       {selectedTool === 'eraser' && (
-        <div className="mb-2 shrink-0 bg-rose-500 text-white px-4 py-1.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-2 z-10 shadow-xl border-2 border-rose-400 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="mb-2 shrink-0 bg-rose-500 text-white px-4 py-1.5 rounded-2xl text-xs sm:text-xs font-bold flex items-center gap-2 z-10 shadow-xl border-2 border-rose-400 animate-in fade-in slide-in-from-top-2 duration-300">
           <AlertCircle size={15} className="animate-pulse" /> 
           <span>Elemente anklicken zum Entfernen</span>
-          <div className="ml-1 px-1.5 py-0.5 bg-white/20 rounded-lg text-[9px]">Lösch-Modus aktiv</div>
+          <div className="ml-1 px-1.5 py-0.5 bg-white/20 rounded-lg text-[11px]">Lösch-Modus aktiv</div>
         </div>
       )}
       
@@ -1136,7 +1136,7 @@ export const DesignerCanvas = forwardRef(({
       {/* Visual Controls and Action Overlay for Selected Elements */}
       {selectedElementIndices.length > 0 && (
         <div className="mt-4 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl border border-slate-200 flex flex-wrap items-center justify-center gap-4 z-30 transition-all animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700">
             {selectedElementIndices.length === 1 ? (() => {
               const el = elements[selectedElementIndices[0]];
               if (!el) return 'Element';

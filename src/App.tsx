@@ -346,10 +346,10 @@ function AppContent() {
   }, [isStandardAbo, activeTab]);
 
   useEffect(() => {
-    if (activeTab === 'users' && !isSuperuser) {
+    if ((activeTab === 'users' || activeTab === 'matchday-prep') && !isSuperuser && !loading) {
       setActiveTab('overview');
     }
-  }, [activeTab, isSuperuser]);
+  }, [activeTab, isSuperuser, loading]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -457,7 +457,7 @@ function AppContent() {
             {authMode === 'signup' && (
               <>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+                  <label className="text-xs font-bold text-slate-500 ml-1">Name</label>
                   <Input 
                     placeholder="Dein Name" 
                     value={name}
@@ -466,7 +466,7 @@ function AppContent() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Verein</label>
+                  <label className="text-xs font-bold text-slate-500 ml-1">Verein</label>
                   <Input 
                     placeholder="Dein Verein / Klub" 
                     value={verein}
@@ -477,7 +477,7 @@ function AppContent() {
               </>
             )}
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
+              <label className="text-xs font-bold text-slate-500 ml-1">E-Mail</label>
               <Input 
                 type="email"
                 placeholder="trainer@beispiel.de" 
@@ -487,7 +487,7 @@ function AppContent() {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase ml-1">Passwort</label>
+              <label className="text-xs font-bold text-slate-500 ml-1">Passwort</label>
               <Input 
                 type="password"
                 placeholder="••••••••" 
@@ -506,7 +506,7 @@ function AppContent() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+            <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
           </div>
 
           <div className="space-y-3">
@@ -736,7 +736,7 @@ function AppContent() {
               <span className="text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap animate-in fade-in duration-200 leading-none">
                 Coach<span className="text-emerald-600">Canvas</span>
               </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Trainer Suite</span>
+              <span className="text-xs text-slate-400 font-medium mt-0.5">Trainer Suite</span>
             </div>
           )}
         </div>
@@ -756,7 +756,9 @@ function AppContent() {
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={18} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={18} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
               <NavButton active={activeTab === "video-analysis"} onClick={() => handleTabChange("video-analysis")} icon={<MonitorPlay size={18} />} label="Videoanalyse" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={18} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
+              {isSuperuser && (
+                <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={18} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
+              )}
               {isSuperuser && (
                 <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={18} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
               )}
@@ -797,7 +799,7 @@ function AppContent() {
                   <span className="text-xs font-semibold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
                   <Settings size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                 </div>
-                <div className="flex items-center gap-1.5 truncate text-[10px] text-slate-500 font-medium">
+                <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-500 font-medium">
                   <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
                   {profile?.team && (
                     <>
@@ -816,7 +818,7 @@ function AppContent() {
           </Button>
 
           {!isSidebarCollapsed && (
-            <div className="mt-1 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-medium border-t border-slate-100 pt-2 flex-wrap">
+            <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-slate-400 font-medium border-t border-slate-100 pt-2 flex-wrap">
               <button onClick={() => setShowLegalModal('impressum')} className="hover:text-slate-700 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-slate-700 transition-colors cursor-pointer">Datenschutz</button>
@@ -843,7 +845,7 @@ function AppContent() {
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
+        <div className="fixed inset-0 bg-white z-[45] md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
           {isStandardAbo ? (
             <>
               <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Übungssammlung" large />
@@ -858,7 +860,9 @@ function AppContent() {
               <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
               <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
               <NavButton active={activeTab === "video-analysis"} onClick={() => handleTabChange("video-analysis")} icon={<MonitorPlay size={24} />} label="Videoanalyse" large />
-              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
+              {isSuperuser && (
+                <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
+              )}
               {isSuperuser && (
                 <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
               )}
@@ -1179,7 +1183,7 @@ function CompleteRegistrationView({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
+            <label className="text-xs font-bold text-slate-500 ml-1">E-Mail</label>
             <Input 
               type="email"
               value={user?.email || ""} 
@@ -1189,7 +1193,7 @@ function CompleteRegistrationView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+            <label className="text-xs font-bold text-slate-500 ml-1">Name</label>
             <Input 
               placeholder="Dein Name" 
               value={name}
@@ -1200,7 +1204,7 @@ function CompleteRegistrationView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Verein</label>
+            <label className="text-xs font-bold text-slate-500 ml-1">Verein</label>
             <Input 
               placeholder="Dein Verein / Klub" 
               value={verein}
@@ -1225,7 +1229,7 @@ function CompleteRegistrationView({
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-          <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+          <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
         </div>
 
         <Button 

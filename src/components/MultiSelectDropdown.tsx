@@ -68,7 +68,7 @@ export function MultiSelectDropdown({
 
       {isOpen && (
         <div className="absolute left-0 top-10 z-50 mt-1 w-56 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black ring-opacity-5">
-          <div className="flex items-center justify-between border-b border-slate-100 p-1.5 mb-1 text-[10px] text-slate-400 font-bold uppercase">
+          <div className="flex items-center justify-between border-b border-slate-100 p-1.5 mb-1 text-xs text-slate-400 font-bold">
             <span className="truncate max-w-[120px]">{label}</span>
             <div className="flex gap-2">
               <button

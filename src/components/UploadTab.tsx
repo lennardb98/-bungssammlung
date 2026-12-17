@@ -652,18 +652,18 @@ export function UploadTab() {
               {/* Organisation comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Organisation</span>
+                  <span className="font-bold text-xs text-slate-700">Organisation</span>
                   {organization.trim() !== (optimizedData.organization || "").trim() && (
-                    <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-3.5 bg-blue-50/20">
-                    <span className="text-[10px] font-bold text-blue-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -672,18 +672,18 @@ export function UploadTab() {
               {/* Ablauf comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Ablauf</span>
+                  <span className="font-bold text-xs text-slate-700">Ablauf</span>
                   {procedure.trim() !== optimizedData.procedure.trim() && (
-                    <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-3.5 bg-blue-50/20">
-                    <span className="text-[10px] font-bold text-blue-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -692,18 +692,18 @@ export function UploadTab() {
               {/* Variationsmöglichkeiten comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Variationsmöglichkeiten</span>
+                  <span className="font-bold text-xs text-slate-700">Variationsmöglichkeiten</span>
                   {variations.trim() !== optimizedData.variations.trim() && (
-                    <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-3.5 bg-blue-50/20">
-                    <span className="text-[10px] font-bold text-blue-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -712,18 +712,18 @@ export function UploadTab() {
               {/* Coachingpunkte comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Coaching-Punkte</span>
+                  <span className="font-bold text-xs text-slate-700">Coaching-Punkte</span>
                   {coaching.trim() !== optimizedData.coaching.trim() && (
-                    <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-3.5 bg-blue-50/20">
-                    <span className="text-[10px] font-bold text-blue-600 uppercase block mb-1">Optimierte Fassung:</span>
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>

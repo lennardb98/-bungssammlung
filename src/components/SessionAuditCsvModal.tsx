@@ -226,7 +226,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                 </div>
 
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                  <span className="text-xs font-bold text-slate-400 shrink-0 flex items-center gap-1">
                     <Filter size={12} />
                     Kategorie:
                   </span>
@@ -316,10 +316,10 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                           <tr key={f.key} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-2.5 px-3.5">
                               <div className="font-bold text-slate-900">{f.label}</div>
-                              <div className="text-[10px] font-mono text-slate-400">{f.key}</div>
+                              <div className="text-[11px] font-mono text-slate-400">{f.key}</div>
                             </td>
                             <td className="py-2.5 px-3 text-slate-600 font-medium">
-                              <span className="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-[10px]">
+                              <span className="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-[11px]">
                                 {f.category}
                               </span>
                             </td>
@@ -342,7 +342,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                                 {f.defaultValueDescription}
                               </div>
                               {f.defaultCount > 0 && (
-                                <div className="text-[10px] text-slate-400 font-mono">
+                                <div className="text-[11px] text-slate-400 font-mono">
                                   {f.defaultPct}% beibehalten
                                 </div>
                               )}
@@ -364,7 +364,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                             <td className="py-2.5 px-3 text-center font-mono">
                               {f.median !== "-" ? (
                                 <span className="font-bold text-slate-900">
-                                  {f.median} <span className="text-[10px] font-normal text-slate-400">({f.avg})</span>
+                                  {f.median} <span className="text-[11px] font-normal text-slate-400">({f.avg})</span>
                                 </span>
                               ) : (
                                 "-"
@@ -423,7 +423,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                 {/* Key Numbers Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">Übungen / Einheit</div>
+                    <div className="text-xs font-bold text-slate-400">Übungen / Einheit</div>
                     <div className="text-xl font-black text-slate-900">
                       Ø {exerciseResults.exercisesPerSession.avg}
                     </div>
@@ -433,7 +433,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                   </div>
 
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">Übungs-Abdeckung</div>
+                    <div className="text-xs font-bold text-slate-400">Übungs-Abdeckung</div>
                     <div className="text-xl font-black text-emerald-600">
                       {Math.round((exerciseResults.sessionsWithExercises / (exerciseResults.totalSessions || 1)) * 100)}%
                     </div>
@@ -443,7 +443,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                   </div>
 
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">Parallelschienen (Splits)</div>
+                    <div className="text-xs font-bold text-slate-400">Parallelschienen (Splits)</div>
                     <div className="text-xl font-black text-blue-600">
                       {exerciseResults.parallelTracksPct}%
                     </div>
@@ -453,7 +453,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
                   </div>
 
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">Übungs-Katalog Varianz</div>
+                    <div className="text-xs font-bold text-slate-400">Übungs-Katalog Varianz</div>
                     <div className="text-xl font-black text-purple-600">
                       {exerciseResults.uniqueExerciseIds}
                     </div>
@@ -465,7 +465,7 @@ export function SessionAuditCsvModal({ isOpen, onClose, sessions }: SessionAudit
 
                 {/* Feature Usage Breakdown for Exercises */}
                 <div className="space-y-3 pt-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <h4 className="text-xs font-bold text-slate-500">
                     Nutzung der Individualisierungs-Funktionen pro Übung:
                   </h4>
 

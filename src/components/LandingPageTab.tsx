@@ -347,29 +347,21 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
 
   return (
     <div className="relative space-y-6 md:space-y-8 pb-12 animate-in fade-in duration-300 text-left">
-      {/* Dynamic Club Background Wallpaper */}
-      {activeClubSetting?.backgroundImage && (
-        <div 
-          className="fixed inset-0 pointer-events-none z-0 transition-opacity duration-700 ease-in-out"
-          style={{
-            backgroundImage: `url(${activeClubSetting.backgroundImage})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-            opacity: activeClubSetting.overlayOpacity !== undefined ? activeClubSetting.overlayOpacity : 0.35,
-          }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/35 via-slate-900/15 to-slate-900/45 pointer-events-none" />
-        </div>
-      )}
-      
       {/* ========================================================================= */}
       {/* 1. HEADER & GREETING BAR */}
       {/* ========================================================================= */}
-      <div className={`relative z-10 rounded-xl p-4 sm:p-5 border border-slate-200/70 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-        activeClubSetting?.backgroundImage ? "bg-white/95 backdrop-blur-md" : "bg-white"
-      }`}>
-        <div className="space-y-1">
+      <div className="relative overflow-hidden rounded-2xl px-4 py-4 sm:px-5 bg-white border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        {/* Vereinsfoto als dezentes Banner im Kopfbereich (statt Seitenhintergrund) */}
+        {activeClubSetting?.backgroundImage && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div
+              className="absolute inset-y-0 right-0 w-full md:w-2/3 bg-cover bg-center"
+              style={{ backgroundImage: `url(${activeClubSetting.backgroundImage})` }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/80 md:from-40% md:via-white/85 md:to-white/10" />
+          </div>
+        )}
+        <div className="relative space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
             <span className={`inline-flex items-center gap-1.5 font-semibold ${
               canSwitchToCalendar && landingViewMode === "calendar" ? "text-blue-700" : "text-emerald-700"
@@ -401,7 +393,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
             Willkommen zurück, {userName || "Trainer"}!
           </h1>
-          <p className="text-xs text-slate-500 font-normal max-w-2xl leading-relaxed">
+          <p className="text-sm text-slate-500 font-normal max-w-2xl leading-snug">
             {canSwitchToCalendar && landingViewMode === "calendar"
               ? "Tagesaktuelle Übersicht der Wochenziele und der 4-Tage-Trainingsdramaturgie für jede Mannschaft."
               : "Hier ist deine aktuelle Wochen-Übersicht, der jüngste Einheiten-Rückblick und der Ausblick auf den nächsten Matchday."}
@@ -409,7 +401,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         </div>
 
         {/* View Mode Toggle & Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 md:pt-0 shrink-0">
+        <div className="relative flex flex-wrap items-center gap-2 pt-1 md:pt-0 shrink-0">
           {/* Toggle for Vereinsadmin */}
           {canSwitchToCalendar && (
             <div className="flex items-center bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70 mr-1">
@@ -645,7 +637,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     <span className="text-xs font-bold text-slate-900 truncate">
                       {recentSession.title || "Trainingseinheit"}
                     </span>
-                    <span className="text-[10px] font-mono font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded-lg border border-slate-200/70">
+                    <span className="text-[11px] font-mono font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded-lg border border-slate-200/70">
                       {recentSession.date ? recentSession.date.split("-").reverse().join(".") : "Datum unbestimmt"}
                     </span>
                   </div>
@@ -794,7 +786,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 {/* Match Banner Card */}
                 <div className="p-3.5 bg-slate-50/60 rounded-lg border border-slate-200/70 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
+                    <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
                       Matchday • {nextMatchday.dayName}
                     </span>
                     <span className="text-xs font-mono font-medium text-slate-500">
@@ -892,7 +884,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
               Übungssammlung
             </div>
-            <div className="text-[10px] text-slate-400 truncate">Katalog & Filter</div>
+            <div className="text-[11px] text-slate-400 truncate">Katalog & Filter</div>
           </div>
         </Card>
 
@@ -907,7 +899,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
               Trainingseinheiten
             </div>
-            <div className="text-[10px] text-slate-400 truncate">Planer & PDF-Export</div>
+            <div className="text-[11px] text-slate-400 truncate">Planer & PDF-Export</div>
           </div>
         </Card>
 
@@ -922,7 +914,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
             <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
               Periodisierung
             </div>
-            <div className="text-[10px] text-slate-400 truncate">NLZ Wochencockpit</div>
+            <div className="text-[11px] text-slate-400 truncate">NLZ Wochencockpit</div>
           </div>
         </Card>
       </div>

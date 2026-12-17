@@ -12,7 +12,8 @@ import { subscribeToUsers, saveExercise, updateExercise, subscribeToExercises } 
 import { DesignerToolbar } from "./designer/DesignerToolbar";
 import { DesignerCanvas } from "./designer/DesignerCanvas";
 import { AiScreenshotImportDialog } from "./designer/AiScreenshotImportDialog";
-import { Save, Layout, ClipboardList, FolderOpen, Users, Target, User as UserIcon, Wand2, Check, X as CloseIcon, Loader2, Sparkles } from "lucide-react";
+import { Save, PenTool, Layout, ClipboardList, FolderOpen, Users, Target, User as UserIcon, Wand2, Check, X as CloseIcon, Loader2, Sparkles } from "lucide-react";
+import { PageHeader } from "./PageHeader";
 import { Popup } from "@/components/ui/Popup";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, UserProfile } from "@/types";
@@ -483,7 +484,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-7 px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
+            className="h-7 px-2 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
             onClick={() => handleAiCheck(field, text, context)}
             disabled={isLoading || !text.trim()}
           >
@@ -495,7 +496,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
         {suggestion && (
           <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-3 animate-in fade-in slide-in-from-top-2">
             <div className="flex justify-between items-start mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">KI Vorschlag:</span>
+              <span className="text-xs font-bold text-emerald-700">KI Vorschlag:</span>
               <div className="flex gap-1">
                 <Button 
                   variant="ghost" 
@@ -527,7 +528,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Popup 
         isOpen={popupConfig.isOpen} 
         onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
@@ -535,12 +536,12 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
         message={popupConfig.message}
         type={popupConfig.type}
       />
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">{editExercise ? "Grafik bearbeiten" : "Grafik erstellen"}</h2>
-          <p className="text-muted-foreground">{editExercise ? "Bearbeite die Grafik und Details deiner Übung." : "Zeichne eine Übung und speichere sie direkt in der Datenbank."}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title={editExercise ? "Grafik bearbeiten" : "Grafik erstellen"}
+        icon={<PenTool />}
+        description={editExercise ? "Bearbeite die Grafik und Details deiner Übung." : "Zeichne eine Übung und speichere sie direkt in der Datenbank."}
+        actions={
+          <>
           {editExercise && (
             <Button 
               variant="outline" 
@@ -551,16 +552,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   if (onSaveComplete) onSaveComplete();
                 }
               }} 
-              className="rounded-xl shadow-sm transition-all"
+              className="rounded-lg shadow-2xs transition-all"
             >
               Abbrechen
             </Button>
           )}
-          <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition-all">
+          <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-2xs transition-all">
             <Save size={16} /> {editExercise ? "Übung aktualisieren" : "Als Übung speichern"}
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="flex flex-col xl:flex-row gap-8">
         {/* Left Column: Designer */}
@@ -667,7 +669,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
               }}
             >
               <span className="text-xl leading-none">+</span>
-              <span className="text-[10px] font-bold uppercase mt-1">Duplizieren</span>
+              <span className="text-xs font-bold mt-1">Duplizieren</span>
             </button>
             
             <button 
@@ -681,7 +683,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
               }}
             >
               <span className="text-xl leading-none">+</span>
-              <span className="text-[10px] font-bold uppercase mt-1">Neu</span>
+              <span className="text-xs font-bold mt-1">Neu</span>
             </button>
           </div>
         </div>
@@ -704,7 +706,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 </div>
                 {isSuperuser && (
                   <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
-                    <Label htmlFor="hidden-toggle" className="text-[10px] font-bold uppercase cursor-pointer text-amber-700">Versteckt</Label>
+                    <Label htmlFor="hidden-toggle" className="text-xs font-bold cursor-pointer text-amber-700">Versteckt</Label>
                     <input 
                       id="hidden-toggle"
                       type="checkbox" 
