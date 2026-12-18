@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from './AuthProvider';
+import { useMyTeams } from './KaderTab';
+import { loadTeamKader } from '@/lib/teamKaderStore';
 import {
   loadChangingTeamsData,
   saveChangingTeamsTournament,
@@ -409,6 +411,25 @@ export function ChangingTeamsTab() {
     setTemplateName('');
     setShowTemplateSave(false);
     addToast(existing ? `Vorlage „${name}“ aktualisiert.` : `Vorlage „${name}“ gespeichert.`, "success");
+  };
+
+  const { myTeams } = useMyTeams();
+  const loadKaderOf = async (teamId: string, teamName: string) => {
+    try {
+      const k = await loadTeamKader(teamId);
+      const list = (k?.players || []).filter(p => p.name.trim());
+      if (!list.length) {
+        addToast(`Der Kader von ${teamName} ist noch leer.`, "info");
+        return;
+      }
+      const existing = new Set(players.map(p => p.name.trim().toLowerCase()));
+      const fresh = list.filter(p => !existing.has(p.name.trim().toLowerCase()));
+      setPlayers(prev => [...prev, ...fresh.map(p => newPlayer(p.name.trim(), p.pos === 'TW'))]);
+      addToast(fresh.length ? `${fresh.length} Spieler aus ${teamName} geladen.` : `Alle Spieler aus ${teamName} sind schon in der Liste.`, "success");
+    } catch (err) {
+      console.warn('Changing Teams: Kader nicht ladbar', err);
+      addToast(`Kein Zugriff auf den Kader von ${teamName}.`, "error");
+    }
   };
 
   const loadTemplate = (template: ChangingTeamsTemplate) => {
@@ -1039,6 +1060,26 @@ export function ChangingTeamsTab() {
                       Hinzufügen
                     </button>
                   </div>
+
+                  {/* Kader der eigenen Mannschaften */}
+                  {myTeams.length > 0 && (
+                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Kader laden</span>
+                      <div className="flex flex-wrap gap-2">
+                        {myTeams.map(t => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => loadKaderOf(t.id, t.name)}
+                            className="px-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                            title={`Spieler aus dem Kader von ${t.name} hinzufügen`}
+                          >
+                            {t.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Vorlagen pro Trainer */}
                   <div className="pt-3 border-t border-slate-100 space-y-2">

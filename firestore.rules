@@ -155,6 +155,20 @@ service cloud.firestore {
       allow read, write: if isOwner(userId);
     }
 
+    // Kader pro Mannschaft + Spielzeit-Archiv der Mannschaft:
+    // Superuser/Admins und die in teams/{teamId}.trainerUids eingetragenen Trainer
+    function ccIsStaff() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['superuser', 'admin', 'vereinsadmin'];
+    }
+    function ccIsTeamTrainer(teamId) {
+      return request.auth != null &&
+        request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.get('trainerUids', []);
+    }
+    match /team_kader/{teamId}/{document=**} {
+      allow read, write: if ccIsStaff() || ccIsTeamTrainer(teamId);
+    }
+
     match /matchday_plans/{planId} {
       allow read, create, update, delete: if isAuthenticated();
     }

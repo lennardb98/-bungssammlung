@@ -1,7 +1,9 @@
 /**
  * Spielzeit-Tracker: Startelf eintragen, Spieluhr starten, Einsatzminuten laufen mit.
  * Wechsel: Spieler auf dem Platz und auf der Bank antippen.
- * Zustand lokal (läuft auch offline weiter), Kader + Archiv pro Trainer in Firestore.
+ * Zustand lokal (läuft auch offline weiter).
+ * Mit Mannschaft: Spieler aus dem Mannschaftskader, Archiv für alle Trainer der Mannschaft.
+ * Ohne Mannschaft („Eigener Kader“): Kader + Archiv im eigenen Konto.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Timer, Trash2, Undo2, X } from 'lucide-react';
@@ -17,6 +19,8 @@ import {
   saveKader,
   subscribeGames,
 } from '@/lib/spielzeitStore';
+import { KaderPlayer, deleteTeamGame, saveTeamGame, subscribeTeamGames, subscribeTeamKader } from '@/lib/teamKaderStore';
+import { useMyTeams } from './KaderTab';
 
 // --- Typen & Hilfsfunktionen ---
 
@@ -42,6 +46,8 @@ type View = 'spiel' | 'kader' | 'auswertung' | 'archiv';
 type CloudStatus = 'wait' | 'ok' | 'local' | 'err';
 
 const KEY = 'coachcanvas_spielzeit_v1';
+const TEAM_KEY = 'coachcanvas_spielzeit_team'; // zuletzt gewählte Mannschaft ('' = eigener Kader)
+const storageKey = (teamId: string) => (teamId ? `${KEY}_team_${teamId}` : KEY);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -74,9 +80,9 @@ const newGame = (players: SpielzeitPlayer[]): GameState => ({
   log: [],
 });
 
-function loadLocal(): TrackerState {
+function loadLocal(key: string = KEY): TrackerState {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const s = JSON.parse(raw);
       if (s && Array.isArray(s.players)) {
@@ -93,9 +99,20 @@ function loadLocal(): TrackerState {
 
 // --- Komponente ---
 
-export function SpielzeitTab() {
+const byNumber = (a: { n: string; name: string }, b: { n: string; name: string }) => {
+  const na = parseInt(a.n, 10);
+  const nb = parseInt(b.n, 10);
+  if (isNaN(na) !== isNaN(nb)) return isNaN(na) ? 1 : -1;
+  return (isNaN(na) ? 0 : na - nb) || a.name.localeCompare(b.name);
+};
+
+export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {}) {
   const { user } = useAuth();
-  const sRef = useRef<TrackerState>(loadLocal());
+  const { myTeams, loaded: teamsLoaded } = useMyTeams();
+  const [teamId, setTeamId] = useState<string>(() => localStorage.getItem(TEAM_KEY) || '');
+  const teamRef = useRef(teamId);
+  const team = myTeams.find((t) => t.id === teamId) || null;
+  const sRef = useRef<TrackerState>(loadLocal(storageKey(teamId)));
   const S = sRef.current;
   const G = S.g;
   const [, setVersion] = useState(0);
@@ -140,13 +157,13 @@ export function SpielzeitTab() {
   // Speichern: lokal sofort, Kader bei Änderung zusätzlich in die Datenbank
   const commit = () => {
     const k = kaderKey(sRef.current);
-    if (k !== lastKader.current) {
+    if (!teamRef.current && k !== lastKader.current) {
       lastKader.current = k;
       sRef.current.kAt = Date.now();
       scheduleKaderPush();
     }
     try {
-      localStorage.setItem(KEY, JSON.stringify(sRef.current));
+      localStorage.setItem(storageKey(teamRef.current), JSON.stringify(sRef.current));
     } catch {
       /* Speicher voll – ignorieren */
     }
@@ -155,7 +172,7 @@ export function SpielzeitTab() {
   };
 
   const scheduleKaderPush = () => {
-    if (!user || !cloudReady.current) return;
+    if (!user || !cloudReady.current || teamRef.current) return;
     clearTimeout(kaderTimer.current);
     kaderTimer.current = setTimeout(() => {
       const s = sRef.current;
@@ -168,8 +185,86 @@ export function SpielzeitTab() {
     }, 800);
   };
 
-  // Kader laden (neuerer Stand gewinnt) und Archiv abonnieren
+  // Gewählte Mannschaft prüfen, sobald die Mannschaften geladen sind
   useEffect(() => {
+    if (!teamsLoaded) return;
+    const stored = localStorage.getItem(TEAM_KEY);
+    if (teamId && !myTeams.some((t) => t.id === teamId)) switchTeam(myTeams[0]?.id || '');
+    else if (stored === null && myTeams.length) switchTeam(myTeams[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamsLoaded, myTeams]);
+
+  const switchTeam = (next: string) => {
+    if (next === teamRef.current) return;
+    try {
+      localStorage.setItem(storageKey(teamRef.current), JSON.stringify(sRef.current));
+    } catch { /* ignorieren */ }
+    localStorage.setItem(TEAM_KEY, next);
+    teamRef.current = next;
+    sRef.current = loadLocal(storageKey(next));
+    lastKader.current = kaderKey(sRef.current);
+    cloudReady.current = false;
+    undoStack.current = [];
+    setPick({ out: null, in: null });
+    setGames([]);
+    setCloud(user ? 'wait' : 'local');
+    setTeamId(next);
+  };
+
+  // Mannschaftskader übernehmen: Startelf-Markierungen bleiben, Spieler im laufenden Spiel bleiben erhalten
+  const applyTeamKader = (kader: KaderPlayer[]) => {
+    const s = sRef.current;
+    const g = s.g;
+    const prev = new Map<string, SpielzeitPlayer>(s.players.map((p) => [p.id, p] as [string, SpielzeitPlayer]));
+    const ids = new Set(kader.map((k) => k.id));
+    const inGame = (id: string) => id in g.on || id in g.played || g.log.some((e) => e.in === id || e.out === id);
+    const next: SpielzeitPlayer[] = kader
+      .slice()
+      .sort(byNumber)
+      .map((k) => ({ id: k.id, n: String(k.n ?? ''), name: k.name, start: !!prev.get(k.id)?.start }));
+    for (const p of s.players) if (!ids.has(p.id) && inGame(p.id)) next.push(p);
+    s.players = next;
+    if (!(g.acc > 0 || g.runAt) && !g.log.length) g.on = newGame(next).on;
+    try { localStorage.setItem(storageKey(teamRef.current), JSON.stringify(s)); } catch { /* ignorieren */ }
+    setVersion((v) => v + 1);
+  };
+
+  // Mannschaft: Kader und Archiv der Mannschaft abonnieren
+  useEffect(() => {
+    if (!teamId) return;
+    if (!user) {
+      setCloud('local');
+      return;
+    }
+    let cancelled = false;
+    const unsubKader = subscribeTeamKader(
+      teamId,
+      (k) => {
+        if (cancelled) return;
+        applyTeamKader(k?.players || []);
+        setCloud('ok');
+      },
+      (err) => {
+        console.warn('Spielzeit: Mannschaftskader nicht erreichbar.', err);
+        if (!cancelled) setCloud('err');
+      }
+    );
+    const unsubGames = subscribeTeamGames(
+      teamId,
+      (list) => !cancelled && setGames(list),
+      (err) => console.warn('Spielzeit: Archiv der Mannschaft nicht erreichbar.', err)
+    );
+    return () => {
+      cancelled = true;
+      unsubKader();
+      unsubGames();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamId, user?.uid]);
+
+  // Eigener Kader: laden (neuerer Stand gewinnt) und Archiv abonnieren
+  useEffect(() => {
+    if (teamId) return;
     if (!user) {
       setCloud('local');
       return;
@@ -190,6 +285,7 @@ export function SpielzeitTab() {
           try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignorieren */ }
           setVersion((v) => v + 1);
         }
+        if (cancelled) return;
         cloudReady.current = true;
         setCloud('ok');
         if (s.players.length && (!hasRemote || kaderKey(s) !== kaderKey({ ...s, players: remote!.players, size: remote!.size }))) {
@@ -214,7 +310,7 @@ export function SpielzeitTab() {
       clearTimeout(kaderTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
+  }, [teamId, user?.uid]);
 
   // Bildschirm wach halten, solange die Uhr läuft
   const wake = async (on: boolean) => {
@@ -567,7 +663,9 @@ export function SpielzeitTab() {
       const id = G.savedId || 's' + Date.now().toString(36) + uid();
       setFlash('archive', 'Wird gespeichert …');
       try {
-        await saveGame(user.uid, id, record());
+        const r = record();
+        if (teamRef.current) await saveTeamGame(teamRef.current, id, { ...r, savedBy: user.uid } as any);
+        else await saveGame(user.uid, id, r);
         G.savedId = id;
         G.savedSig = gameSig();
         commit();
@@ -598,7 +696,8 @@ export function SpielzeitTab() {
       danger: true,
       onYes: async () => {
         try {
-          await deleteGame(user.uid, g.id);
+          if (teamRef.current) await deleteTeamGame(teamRef.current, g.id);
+          else await deleteGame(user.uid, g.id);
           if (G.savedId === g.id) {
             delete G.savedId;
             delete G.savedSig;
@@ -622,9 +721,19 @@ export function SpielzeitTab() {
 
   const cloudText: Record<CloudStatus, [string, string]> = {
     wait: ['bg-slate-300', 'Verbinde mit der Datenbank …'],
-    ok: ['bg-emerald-500', 'Kader und Archiv sind in deinem Konto gespeichert – auf allen deinen Geräten gleich.'],
+    ok: [
+      'bg-emerald-500',
+      team
+        ? `Spieler kommen aus dem Kader von ${team.name}. Das Archiv sehen alle Trainer der Mannschaft.`
+        : 'Kader und Archiv sind in deinem Konto gespeichert – auf allen deinen Geräten gleich.',
+    ],
     local: ['bg-amber-500', 'Kader und Spiel werden nur auf diesem Gerät gespeichert. Das Archiv ist nicht verfügbar.'],
-    err: ['bg-rose-500', 'Speichern in der Datenbank ist fehlgeschlagen. Alles bleibt vorerst auf diesem Gerät.'],
+    err: [
+      'bg-rose-500',
+      team
+        ? `Kein Zugriff auf den Kader von ${team.name}. Bist du als Trainer der Mannschaft eingetragen?`
+        : 'Speichern in der Datenbank ist fehlgeschlagen. Alles bleibt vorerst auf diesem Gerät.',
+    ],
   };
   const syncLine = (
     <p className="flex items-start gap-2 text-xs text-slate-500">
@@ -686,6 +795,25 @@ export function SpielzeitTab() {
         title="Spielzeit-Tracker"
         icon={<Timer />}
         description="Startelf eintragen, Uhr starten – die Einsatzminuten jedes Spielers laufen automatisch mit."
+        actions={
+          myTeams.length > 0 ? (
+            <select
+              value={teamId}
+              onChange={(e) => switchTeam(e.target.value)}
+              disabled={running}
+              title={running ? 'Während die Uhr läuft, kann die Mannschaft nicht gewechselt werden.' : undefined}
+              aria-label="Mannschaft wählen"
+              className="h-9 min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 cursor-pointer disabled:opacity-60"
+            >
+              {myTeams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+              <option value="">Eigener Kader (nur ich)</option>
+            </select>
+          ) : undefined
+        }
       />
 
       {/* Spieluhr */}
@@ -751,7 +879,9 @@ export function SpielzeitTab() {
             }`}
           >
             {S.players.length === 0
-              ? 'Noch kein Kader. Unter „Kader“ die Spieler eintragen und die Startelf markieren.'
+              ? team
+                ? `Der Kader von ${team.name} ist noch leer. Spieler im Bereich „Kader“ eintragen.`
+                : 'Noch kein Kader. Unter „Kader“ die Spieler eintragen und die Startelf markieren.'
               : countWrong && onField.length
               ? onField.length > S.size
                 ? `Zu viele Spieler auf dem Platz: ${onField.length} statt ${S.size}. Spieler antippen und „Nur raus“ wählen – oder die Anzahl unten ändern.`
@@ -857,6 +987,17 @@ export function SpielzeitTab() {
             </span>
             .{started() ? ' Die Startelf-Markierung wirkt erst beim nächsten neuen Spiel.' : ''}
           </p>
+          {team && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+              <span className="flex-1 min-w-[200px]">Spieler werden für die ganze Mannschaft im Bereich „Kader“ gepflegt. Hier markierst du nur die Startelf.</span>
+              {onOpenKader && (
+                <button type="button" onClick={onOpenKader} className="rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer">
+                  Kader bearbeiten
+                </button>
+              )}
+            </div>
+          )}
+          {!team && (
           <form onSubmit={addPlayer} className="flex flex-wrap gap-2">
             <input
               value={addN}
@@ -879,8 +1020,22 @@ export function SpielzeitTab() {
               Hinzufügen
             </button>
           </form>
+          )}
           <div className="space-y-2">
-            {S.players.map((p) => (
+            {S.players.map((p) => team ? (
+              <div key={p.id} className="flex items-center gap-2">
+                <span className="w-10 shrink-0 text-center text-base font-bold text-slate-500">{p.n}</span>
+                <span className="flex-1 min-w-0 truncate text-sm font-medium text-slate-900">{p.name}</span>
+                <button
+                  type="button"
+                  onClick={() => toggleStart(p)}
+                  aria-pressed={p.start}
+                  className={`min-h-[44px] min-w-[100px] rounded-lg px-3 text-sm font-semibold cursor-pointer ${p.start ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                >
+                  {p.start ? 'Startelf' : 'Bank'}
+                </button>
+              </div>
+            ) : (
               <div key={p.id} className="grid grid-cols-[48px_minmax(0,1fr)_auto_auto] sm:grid-cols-[64px_minmax(0,1fr)_auto_auto] items-center gap-1.5 sm:gap-2">
                 <input
                   value={p.n}
@@ -923,7 +1078,7 @@ export function SpielzeitTab() {
               </div>
             ))}
           </div>
-          {S.players.length > 0 && (
+          {!team && S.players.length > 0 && (
             <button
               type="button"
               onClick={() =>
