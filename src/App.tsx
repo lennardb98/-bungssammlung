@@ -77,10 +77,6 @@ function formatUserRole(role?: string) {
 function AppContent() {
   const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isStandardAbo } = useAuth();
   const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const p = new URLSearchParams(window.location.search);
-      if (p.get("audit") === "sessions") return "sessions";
-    }
     return profile?.role === 'standard_abo' ? 'browse' : 'overview';
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
