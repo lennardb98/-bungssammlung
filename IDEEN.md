@@ -80,7 +80,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ## ✅ Erledigt
 
 - **Kader pro Mannschaft** (18.12.)
-  - Neuer Bereich „Kader“ unter „Planen“: Spieler je Mannschaft mit Nummer, Name, Position (TW/Feld) und Jahrgang. Mehrere Spieler lassen sich auf einmal einfügen.
+  - Neuer Bereich „Kader“ unter „Verwaltung“: Spieler je Mannschaft mit Nummer, Name, Position (TW/Feld) und Jahrgang. Mehrere Spieler lassen sich auf einmal einfügen.
   - Admins legen unter „Trainer dieser Mannschaft“ fest, wer zur Mannschaft gehört. Ein Trainer kann mehrere Mannschaften haben.
   - Spielzeit-Tracker: Mannschaft oben wählen. Die Spieler kommen aus dem Kader, das Archiv sehen alle Trainer der Mannschaft. „Eigener Kader (nur ich)“ gibt es weiter.
   - Changing Teams: Unter „Kader laden“ die Spieler einer Mannschaft übernehmen.

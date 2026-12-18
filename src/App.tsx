@@ -1164,11 +1164,11 @@ const NAV_ITEMS: NavItem[] = [
   { id: "periodization", label: "Wochenplanung", short: "Woche", icon: Layers, group: "Planen" },
   { id: "sessions", label: "Kalender", short: "Kalender", icon: Calendar, group: "Planen" },
   { id: "matchday-prep", label: "Spieltagsvorbereitung", short: "Spieltag", icon: ClipboardList, group: "Planen", superuserOnly: true },
-  { id: "kader", label: "Kader", short: "Kader", icon: UsersRound, group: "Planen" },
   { id: "browse", label: "Übungssammlung", short: "Übungen", icon: Folder, group: "Toolbox" },
   { id: "video-analysis", label: "Videoanalyse", short: "Video", icon: MonitorPlay, group: "Toolbox" },
   { id: "changing-teams", label: "Changing Teams Turnier", short: "Turnier", icon: Shuffle, group: "Toolbox" },
   { id: "spielzeit", label: "Spielzeit-Tracker", short: "Spielzeit", icon: Timer, group: "Toolbox" },
+  { id: "kader", label: "Kader", short: "Kader", icon: UsersRound, group: "Verwaltung" },
   { id: "users", label: "Nutzerverwaltung", short: "Nutzer", icon: Users, group: "Verwaltung", superuserOnly: true },
 ];
 
