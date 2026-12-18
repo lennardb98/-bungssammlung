@@ -163,14 +163,14 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
               Drucken
             </Button>
 
-            {user && (
+            {(
               <Button 
                 variant="outline"
                 onClick={() => window.location.search = ''}
                 className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-                Zurück zur App
+                {user ? "Zurück zur App" : "Anmelden"}
               </Button>
             )}
           </div>

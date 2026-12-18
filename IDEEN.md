@@ -8,8 +8,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 ## 🔴 Wichtig (Sicherheit & Daten)
 
-- [ ] **Gastkonto absichern**
-  - Das Gast-Passwort steht im Code der Website und ist damit öffentlich. Jeder kann sich als Gast anmelden.
+- [ ] **Gastkonto absichern** (Konto bleibt aktiv – wird für App-Prüfungen genutzt)
+  - Das Gast-Passwort stand bis 18.12. im Code und ist in der Git-Historie weiter sichtbar. Passwort in Firebase ändern und nicht mehr in den Code schreiben.
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Firestore-Regeln abgleichen**
@@ -45,11 +45,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
   - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
     - Prüfen, ob dort Hochformat besser passt.
-- [ ] **Teilen-Links hängen am Gastkonto**
-  - Die Links für Einheiten, Übungen und Periodisierung melden den Empfänger automatisch als Gast an.
-  - Wird die Gast-Rolle auf „Neuanmeldung“ gesetzt, zeigen die Links nichts mehr an.
-  - Der Hinweis beim Kopieren („datenbankfreier Link, kein Login nötig“) stimmt nicht.
-  - Gehört zum Thema „Gastkonto absichern“.
+- [ ] **Teilen-Hinweis prüfen**
+  - Beim Kopieren steht „datenbankfreier Link, kein Login nötig“. Kein Login stimmt jetzt; datenbankfrei sind aber nur Wochenplan-Links.
 - [ ] **Navigation**
   - „Grafik erstellen“ ist eher eine Aktion in der Übungssammlung als ein eigener Bereich.
   - Den Namen „Changing-Teams“ verstehen Außenstehende nicht.
@@ -83,6 +80,11 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Teilen-Links ohne Gast-Anmeldung** (18.12.)
+  - Wer einen Link öffnet, wird nicht mehr automatisch als Gast angemeldet und landet nicht mehr in der App. Die Inhalte sind trotzdem ohne Account sichtbar (getestet: Übung, Einheit).
+  - Statt „Zurück zur App“ sehen Besucher ohne Account „Anmelden“.
+  - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
 

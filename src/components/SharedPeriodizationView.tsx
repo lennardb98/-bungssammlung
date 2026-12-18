@@ -351,13 +351,13 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
             <Printer className="w-4 h-4 text-slate-500" /> Plan drucken / PDF exportieren
           </Button>
           
-          {user && (
+          {(
             <Button 
               variant="outline"
               onClick={() => window.location.search = ''}
               className="border-slate-200 hover:bg-slate-50 text-slate-800 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-1.5 h-11 transition-all cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Zurück zur App
+              <ArrowLeft className="w-3.5 h-3.5" /> {user ? "Zurück zur App" : "Anmelden"}
             </Button>
           )}
         </div>

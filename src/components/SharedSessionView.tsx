@@ -524,16 +524,16 @@ function SharedSessionContent({
                 <X className="w-3.5 h-3.5 text-slate-500" />
                 Schließen
               </Button>
-            ) : user ? (
+            ) : (
               <Button 
                 variant="outline"
                 onClick={() => window.location.search = ''}
                 className="flex items-center gap-1.5 bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg shadow-2xs h-9 px-3 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-                Zurück zur App
+                {user ? "Zurück zur App" : "Anmelden"}
               </Button>
-            ) : null}
+            )}
           </div>
         </div>
 
