@@ -13,6 +13,7 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Firestore-Regeln abgleichen**
+  - [ ] Neue Regel für Changing-Teams (`match /changing_teams/{userId}`) in Firebase eintragen – steht in `firestore.rules`.
   - Die in Firebase aktiven Regeln weichen von `firestore.rules` im Repository ab.
   - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
 - [ ] **Gastkonto-Rolle zurücksetzen**
@@ -36,27 +37,18 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 ## 🟡 Kleinere Verbesserungen
 
-- [ ] **Changing-Teams**
-  - [ ] Turniere werden nur im Browser des Geräts gespeichert. Optional könnte man sie in der Datenbank sichern, damit sie auf mehreren Geräten verfügbar sind.
-  - [ ] Die Spielerliste „SVM U14“ ist fest eingebaut, alle Nutzer sehen sie. Besser wären Vorlagen pro Verein oder Trainer.
 - [ ] **Drucken & PDF – offene Punkte**
   - [ ] Matrix: Sehr lange Trainingsziele (ein Tag mit viel Text) machen die Spalte lang. Idee: Im Druck nur die ersten Zeilen zeigen oder die Langfassung in einen Anhang stellen.
   - [ ] Leere Auswahlfelder (z. B. „Spielphase wählen…“ in Abschnitt B) zeigen im Ausdruck noch den Platzhaltertext.
   - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
   - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
     - Prüfen, ob dort Hochformat besser passt.
-- [ ] **Teilen-Hinweis prüfen**
-  - Beim Kopieren steht „datenbankfreier Link, kein Login nötig“. Kein Login stimmt jetzt; datenbankfrei sind aber nur Wochenplan-Links.
 - [ ] **Navigation**
   - „Grafik erstellen“ ist eher eine Aktion in der Übungssammlung als ein eigener Bereich.
   - Den Namen „Changing-Teams“ verstehen Außenstehende nicht.
   - Eine Gruppierung wie „Planen“ und „Material“ würde helfen.
-- [ ] **Barrierefreiheit**
-  - Die Seite ist als englisch markiert (`<html lang="en">` in `index.html`).
-  - Nur wenige Symbol-Buttons haben eine Beschriftung für Screenreader.
-- [ ] **Vereinsfoto in der Übersicht**
-  - Das Foto ist jetzt ein Banner im Kopfbereich. Die Einstellung „Deckkraft“ in den Vereinseinstellungen wirkt dadurch nicht mehr.
-  - Entweder entfernen oder für das Banner nutzen.
+- [ ] **Barrierefreiheit – Rest**
+  - Einige selbst gebaute Symbol-Schaltflächen (ohne Text) haben noch keine Beschriftung für Screenreader.
 - [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
   - Spieltagsvorbereitung und Nutzerverwaltung konnten mit dem Gastkonto nicht angesehen werden.
 
@@ -80,6 +72,13 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Kleine Verbesserungen** (18.12.)
+  - Changing-Teams: Turnierstand (inkl. laufender Runde) und Spieler-Vorlagen werden pro Trainer in der Datenbank gesichert und sind auf allen Geräten verfügbar. Lokal bleibt eine Kopie für offline. **Braucht die neue Firestore-Regel `changing_teams`** – ohne sie speichert die App nur auf dem Gerät.
+  - Changing-Teams: Beliebig viele benannte Vorlagen pro Trainer. Die feste Liste „SVM U14“ sehen nur noch Superuser. Die alte „Eigene“-Vorlage wird automatisch übernommen.
+  - Teilen-Hinweis korrigiert („ohne Konto ansehen, aber nicht bearbeiten“).
+  - Barrierefreiheit: Seite als Deutsch markiert, 18 Symbol-Buttons mit Screenreader-Beschriftung.
+  - Vereinsfoto: Deckkraft-Regler entfernt, Vorschau zeigt das Foto in voller Stärke.
 
 - **Teilen-Links ohne Gast-Anmeldung** (18.12.)
   - Wer einen Link öffnet, wird nicht mehr automatisch als Gast angemeldet und landet nicht mehr in der App. Die Inhalte sind trotzdem ohne Account sichtbar (getestet: Übung, Einheit).

@@ -24,6 +24,13 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useAuth } from './AuthProvider';
+import {
+  loadChangingTeamsData,
+  saveChangingTeamsTournament,
+  saveChangingTeamsTemplates,
+  ChangingTeamsTemplate,
+} from '@/lib/changingTeamsStore';
 
 // --- Types ---
 
@@ -96,6 +103,29 @@ const SVM_U14_GKS = ["Lion", "Tom"];
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
+const LOCAL_DATA_KEY = 'monster_turnier_data';
+const LOCAL_TEMPLATE_KEY = 'monster_turnier_custom_template'; // alte Einzel-Vorlage
+const LOCAL_TEMPLATES_KEY = 'changing_teams_templates';
+
+const newPlayer = (name: string, isGK: boolean): Player => ({
+  id: generateId(),
+  name,
+  isGK,
+  gamesPlayed: 0,
+  pauseCount: 0,
+  lastPausedRound: 0,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  goals: 0,
+  individualGoals: 0,
+  points: 0,
+  lastFieldIndex: null,
+  consecutiveFieldCount: 0,
+  fieldStats: {},
+  partners: {}
+});
+
 function shuffle<T>(arr: T[]): T[] {
   const out = [...arr];
   for (let i = out.length - 1; i > 0; i--) {
@@ -136,29 +166,124 @@ export function ChangingTeamsTab() {
   const [customTime, setCustomTime] = useState("5");
   const audioContext = useRef<AudioContext | null>(null);
 
-  // Load from LocalStorage
-  useEffect(() => {
-    const saved = localStorage.getItem('monster_turnier_data');
-    if (saved) {
-      try {
-        const data = JSON.parse(saved);
-        if (data.players) setPlayers(data.players);
-        if (data.round) setRound(data.round);
-        if (data.settings) setSettings(prev => ({ ...prev, ...data.settings }));
-      } catch (e) {
-        console.error("Fehler beim Laden der Daten", e);
-      }
-    }
-  }, []);
+  // --- Speichern: lokal (sofort, auch offline) + Datenbank pro Trainer ---
+  const { user, isSuperuser } = useAuth();
+  const [hydrated, setHydrated] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<'off' | 'loading' | 'saved' | 'saving' | 'local-only'>('off');
+  const [templates, setTemplates] = useState<ChangingTeamsTemplate[]>([]);
+  const [templateName, setTemplateName] = useState('');
+  const [showTemplateSave, setShowTemplateSave] = useState(false);
+  const cloudDisabled = useRef(false);
 
-  // Save to LocalStorage
+  const applyTournament = (data: any) => {
+    if (!data) return;
+    if (Array.isArray(data.players)) setPlayers(data.players);
+    if (data.round) setRound(data.round);
+    if (data.settings) setSettings(prev => ({ ...prev, ...data.settings }));
+    if (Array.isArray(data.activeMatches)) setActiveMatches(data.activeMatches);
+    if (Array.isArray(data.pausedPlayers)) setPausedPlayers(data.pausedPlayers);
+    if (data.view === 'active' && Array.isArray(data.activeMatches) && data.activeMatches.length > 0) setView('active');
+    else if (data.view === 'standings') setView('standings');
+  };
+
+  // Laden: lokaler Stand sofort, danach Datenbank – der neuere Stand gewinnt.
   useEffect(() => {
-    localStorage.setItem('monster_turnier_data', JSON.stringify({
-      players,
-      round,
-      settings
-    }));
-  }, [players, round, settings]);
+    let cancelled = false;
+    let local: any = null;
+    try {
+      const saved = localStorage.getItem(LOCAL_DATA_KEY);
+      if (saved) local = JSON.parse(saved);
+    } catch (e) {
+      console.error("Fehler beim Laden der Daten", e);
+    }
+    applyTournament(local);
+
+    let localTemplates: ChangingTeamsTemplate[] = [];
+    try {
+      const cached = localStorage.getItem(LOCAL_TEMPLATES_KEY);
+      if (cached) localTemplates = JSON.parse(cached);
+    } catch { /* ignorieren */ }
+    try {
+      const oldTemplate = localStorage.getItem(LOCAL_TEMPLATE_KEY);
+      if (oldTemplate) {
+        const parsed = JSON.parse(oldTemplate);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          localTemplates = [...localTemplates, { id: generateId(), name: 'Eigene Vorlage', players: parsed.map((p: any) => ({ name: String(p.name), isGK: !!p.isGK })) }];
+          localStorage.setItem(LOCAL_TEMPLATES_KEY, JSON.stringify(localTemplates));
+          localStorage.removeItem(LOCAL_TEMPLATE_KEY);
+        }
+      }
+    } catch { /* alte Vorlage unlesbar – ignorieren */ }
+
+    if (!user) {
+      setTemplates(localTemplates);
+      setHydrated(true);
+      return;
+    }
+
+    setTemplates(localTemplates);
+    setCloudStatus('loading');
+    loadChangingTeamsData(user.uid)
+      .then(async (remote) => {
+        if (cancelled) return;
+        const localTime = local?.savedAt || 0;
+        const remoteTime = remote?.tournamentUpdatedAt || 0;
+        if (remote?.tournament && remoteTime > localTime) applyTournament(remote.tournament);
+
+        if (remote?.templates && remote.templates.length > 0) {
+          setTemplates(remote.templates);
+          localStorage.setItem(LOCAL_TEMPLATES_KEY, JSON.stringify(remote.templates));
+        } else if (localTemplates.length > 0) {
+          // Einmalige Übernahme der alten Geräte-Vorlage in die Datenbank
+          setTemplates(localTemplates);
+          await saveChangingTeamsTemplates(user.uid, localTemplates);
+        }
+        setCloudStatus('saved');
+      })
+      .catch((err) => {
+        console.warn("Changing-Teams: Datenbank nicht erreichbar, speichere nur lokal.", err);
+        cloudDisabled.current = true;
+        setTemplates(localTemplates);
+        setCloudStatus('local-only');
+      })
+      .finally(() => {
+        if (!cancelled) setHydrated(true);
+      });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  // Speichern: lokal sofort, Datenbank mit kurzer Verzögerung
+  useEffect(() => {
+    if (!hydrated) return;
+    const savedAt = Date.now();
+    const tournament = { players, round, settings, activeMatches, pausedPlayers, view, savedAt };
+    localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(tournament));
+    if (!user || cloudDisabled.current) return;
+    setCloudStatus('saving');
+    const timer = setTimeout(() => {
+      saveChangingTeamsTournament(user.uid, tournament, savedAt)
+        .then(() => setCloudStatus('saved'))
+        .catch((err) => {
+          console.warn("Changing-Teams: Speichern in der Datenbank fehlgeschlagen.", err);
+          cloudDisabled.current = true;
+          setCloudStatus('local-only');
+        });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [hydrated, user, players, round, settings, activeMatches, pausedPlayers, view]);
+
+  const persistTemplates = (next: ChangingTeamsTemplate[]) => {
+    setTemplates(next);
+    localStorage.setItem(LOCAL_TEMPLATES_KEY, JSON.stringify(next));
+    if (user && !cloudDisabled.current) {
+      saveChangingTeamsTemplates(user.uid, next).catch((err) => {
+        console.warn("Changing-Teams: Vorlagen konnten nicht in der Datenbank gespeichert werden.", err);
+        cloudDisabled.current = true;
+        setCloudStatus('local-only');
+      });
+    }
+  };
 
   // Toast System
   const addToast = (message: string, type: Toast['type'] = 'info') => {
@@ -259,86 +384,46 @@ export function ChangingTeamsTab() {
   };
 
   const addSVMU14 = () => {
-    const fps = SVM_U14_PLAYERS.map(name => ({
-      id: generateId(),
-      name,
-      isGK: false,
-      gamesPlayed: 0,
-      pauseCount: 0,
-      lastPausedRound: 0,
-      wins: 0,
-      draws: 0,
-      losses: 0,
-      goals: 0,
-      individualGoals: 0,
-      points: 0,
-      lastFieldIndex: null,
-      consecutiveFieldCount: 0,
-      fieldStats: {},
-      partners: {}
-    }));
-    const gks = SVM_U14_GKS.map(name => ({
-      id: generateId(),
-      name,
-      isGK: true,
-      gamesPlayed: 0,
-      pauseCount: 0,
-      lastPausedRound: 0,
-      wins: 0,
-      draws: 0,
-      losses: 0,
-      goals: 0,
-      individualGoals: 0,
-      points: 0,
-      lastFieldIndex: null,
-      consecutiveFieldCount: 0,
-      fieldStats: {},
-      partners: {}
-    }));
+    const fps = SVM_U14_PLAYERS.map(name => newPlayer(name, false));
+    const gks = SVM_U14_GKS.map(name => newPlayer(name, true));
     setPlayers(prev => [...prev, ...fps, ...gks]);
     addToast("SVM U14 Spieler geladen.", "success");
   };
 
-  const saveCustomTemplate = () => {
+  const saveCurrentAsTemplate = () => {
     if (players.length === 0) {
       addToast("Liste ist leer!", "error");
       return;
     }
-    const template = players.map(p => ({ name: p.name, isGK: p.isGK }));
-    localStorage.setItem('monster_turnier_custom_template', JSON.stringify(template));
-    addToast("Aktuelle Liste als Vorlage gespeichert.", "success");
+    const name = templateName.trim() || `Vorlage ${templates.length + 1}`;
+    const entry: ChangingTeamsTemplate = {
+      id: generateId(),
+      name,
+      players: players.map(p => ({ name: p.name, isGK: p.isGK })),
+    };
+    const existing = templates.find(t => t.name.toLowerCase() === name.toLowerCase());
+    const next = existing
+      ? templates.map(t => (t.id === existing.id ? { ...entry, id: existing.id } : t))
+      : [...templates, entry];
+    persistTemplates(next);
+    setTemplateName('');
+    setShowTemplateSave(false);
+    addToast(existing ? `Vorlage „${name}“ aktualisiert.` : `Vorlage „${name}“ gespeichert.`, "success");
   };
 
-  const loadCustomTemplate = () => {
-    const saved = localStorage.getItem('monster_turnier_custom_template');
-    if (!saved) {
-      addToast("Keine eigene Vorlage gefunden.", "error");
-      return;
-    }
-    try {
-      const template = JSON.parse(saved);
-      const newPlayers: Player[] = template.map((p: any) => ({
-        id: generateId(),
-        name: p.name,
-        isGK: p.isGK,
-        gamesPlayed: 0,
-        pauseCount: 0,
-        lastPausedRound: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        goals: 0,
-        individualGoals: 0,
-        points: 0,
-        lastFieldIndex: null,
-        consecutiveFieldCount: 0,
-        fieldStats: {},
-        partners: {}
-      }));
-      setPlayers(prev => [...prev, ...newPlayers]);
-      addToast("Eigene Vorlage geladen.", "success");
-    } catch (e) {
-      addToast("Fehler beim Laden der Vorlage.", "error");
+  const loadTemplate = (template: ChangingTeamsTemplate) => {
+    setPlayers(prev => [...prev, ...template.players.map(p => newPlayer(p.name, p.isGK))]);
+    addToast(`Vorlage „${template.name}“ geladen.`, "success");
+  };
+
+  const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
+  const deleteTemplate = (id: string) => {
+    if (templateToDelete === id) {
+      persistTemplates(templates.filter(t => t.id !== id));
+      setTemplateToDelete(null);
+    } else {
+      setTemplateToDelete(id);
+      setTimeout(() => setTemplateToDelete(cur => (cur === id ? null : cur)), 3000);
     }
   };
 
@@ -396,7 +481,6 @@ export function ChangingTeamsTab() {
       setActiveMatches([]);
       setPausedPlayers([]);
       setView('setup');
-      localStorage.removeItem('monster_turnier_data');
       addToast("Turnier komplett zurückgesetzt und Spielerliste geleert.", "info");
       setShowResetFullConfirm(false);
     } else {
@@ -412,7 +496,6 @@ export function ChangingTeamsTab() {
       setActiveMatches([]);
       setPausedPlayers([]);
       setView('setup');
-      localStorage.removeItem('monster_turnier_data');
       addToast("Turnier zurückgesetzt", "info");
       setShowResetConfirm(false);
     } else {
@@ -955,21 +1038,86 @@ export function ChangingTeamsTab() {
                     >
                       Hinzufügen
                     </button>
-                    <button 
-                      type="button"
-                      onClick={addSVMU14}
-                      className="px-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer"
-                    >
-                      SVM U14
-                    </button>
-                    <button 
-                      type="button"
-                      onClick={loadCustomTemplate}
-                      className="px-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 py-2 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
-                      title="Eigene Vorlage laden"
-                    >
-                      Eigene
-                    </button>
+                  </div>
+
+                  {/* Vorlagen pro Trainer */}
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Meine Vorlagen</span>
+                      <span className="text-[11px] text-slate-400" aria-live="polite">
+                        {cloudStatus === 'saved' && '✓ in der Cloud gesichert'}
+                        {cloudStatus === 'saving' && 'wird gesichert…'}
+                        {cloudStatus === 'loading' && 'wird geladen…'}
+                        {cloudStatus === 'local-only' && 'nur auf diesem Gerät gespeichert'}
+                      </span>
+                    </div>
+                    {templates.length === 0 && !isSuperuser && (
+                      <p className="text-[11px] text-slate-400">
+                        Noch keine Vorlagen. Spieler eintragen und „Vorlage speichern“ wählen.
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {isSuperuser && (
+                        <button
+                          type="button"
+                          onClick={addSVMU14}
+                          className="px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                          title="Fest eingebaute Liste (nur für Superuser sichtbar)"
+                        >
+                          SVM U14
+                        </button>
+                      )}
+                      {templates.map(t => (
+                        <span key={t.id} className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => loadTemplate(t)}
+                            className="pl-3 pr-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            title={`${t.players.length} Spieler hinzufügen`}
+                          >
+                            {t.name} <span className="font-medium text-slate-400">({t.players.length})</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteTemplate(t.id)}
+                            aria-label={`Vorlage ${t.name} löschen`}
+                            className={`px-2 py-1.5 text-xs font-bold border-l border-slate-200 cursor-pointer ${templateToDelete === t.id ? 'bg-rose-50 text-rose-600' : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50'}`}
+                          >
+                            {templateToDelete === t.id ? 'Löschen?' : '×'}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    {!showTemplateSave && players.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowTemplateSave(true)}
+                        className="text-[11px] font-bold text-emerald-700 hover:text-emerald-600 cursor-pointer"
+                      >
+                        + Aktuelle Spielerliste als Vorlage speichern
+                      </button>
+                    )}
+                    {showTemplateSave && (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={templateName}
+                          onChange={(e) => setTemplateName(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentAsTemplate(); if (e.key === 'Escape') setShowTemplateSave(false); }}
+                          placeholder="Name, z. B. U14 Dienstag"
+                          aria-label="Name der Vorlage"
+                          autoFocus
+                          className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={saveCurrentAsTemplate}
+                          className="px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+                        >
+                          Speichern
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -984,7 +1132,7 @@ export function ChangingTeamsTab() {
                     {players.length > 0 && (
                         <button 
                           type="button"
-                          onClick={saveCustomTemplate} 
+                          onClick={() => setShowTemplateSave(v => !v)} 
                           className="text-[11px] font-bold text-emerald-700 hover:text-emerald-700 cursor-pointer"
                         >
                           Vorlage speichern

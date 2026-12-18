@@ -3602,7 +3602,7 @@ export function SessionsTab({
                                           placeholder="Freitext Übung beschreiben..."
                                         />
                                       </div>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
+                                      <Button aria-label="Aus Gruppe entfernen" variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
                                         setSelectedExerciseIds(prev => {
                                           const newIds = [...prev];
                                           const split = [...(newIds[index] as string[])];
@@ -3822,7 +3822,7 @@ export function SessionsTab({
                                         <h4 className="font-semibold text-xs text-slate-900 line-clamp-1">{ex.name}</h4>
                                         <p className="text-[11px] text-slate-500 line-clamp-1">{ex.goal}</p>
                                       </div>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
+                                      <Button aria-label="Aus Gruppe entfernen" variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
                                         setSelectedExerciseIds(prev => {
                                           const newIds = [...prev];
                                           const split = [...(newIds[index] as string[])];
@@ -5088,7 +5088,7 @@ export function SessionsTab({
         <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
             <div className="flex items-center gap-2 font-sans select-none">
-              <Button
+              <Button aria-label="Vorherige Woche"
                 variant="outline"
                 size="icon"
                 onClick={() => {
@@ -5117,7 +5117,7 @@ export function SessionsTab({
                   }
                 })()}
               </h3>
-              <Button
+              <Button aria-label="Nächste Woche"
                 variant="outline"
                 size="icon"
                 onClick={() => {
@@ -5247,7 +5247,7 @@ export function SessionsTab({
         <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
             <div className="flex items-center gap-2">
-              <Button
+              <Button aria-label="Vorheriger Monat"
                 variant="outline"
                 size="icon"
                 onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
@@ -5258,7 +5258,7 @@ export function SessionsTab({
               <h3 className="text-xl font-bold text-slate-800 min-w-[150px] text-center capitalize">
                 {currentMonth.toLocaleString('de-DE', { month: 'long', year: 'numeric' })}
               </h3>
-              <Button
+              <Button aria-label="Nächster Monat"
                 variant="outline"
                 size="icon"
                 onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
@@ -5500,7 +5500,7 @@ export function SessionsTab({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-slate-400 hover:text-emerald-600"
-                        title="Datenbankfreien Direkt-Link kopieren"
+                        title="Link zur Einheit kopieren" aria-label="Link zur Einheit kopieren"
                         onClick={() => {
                           const sessionExs = (session.exerciseIds || []).flatMap(id => {
                             if (Array.isArray(id)) {
@@ -5514,18 +5514,18 @@ export function SessionsTab({
                           setPopupConfig({
                             isOpen: true,
                             title: "Direkt-Link kopiert!",
-                            message: "Der datenbankfreie Freigabelink wurde in die Zwischenablage kopiert. Er benötigt kein Login und keine Datenbankberechtigungen.",
+                            message: "Der Link wurde in die Zwischenablage kopiert. Empfänger können die Einheit ohne Konto ansehen, aber nicht bearbeiten.",
                             type: 'success'
                           });
                         }}
                       >
                         <Share2 className="w-4 h-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600" onClick={() => handleEditClick(session)}>
+                      <Button aria-label="Einheit bearbeiten" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600" onClick={() => handleEditClick(session)}>
                         <Edit className="w-4 h-4" />
                       </Button>
                       {(isSuperuser || (user?.uid && session.createdBy === user.uid)) && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-rose-500" onClick={() => setDeleteId(session.id)}>
+                        <Button aria-label="Einheit löschen" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-rose-500" onClick={() => setDeleteId(session.id)}>
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       )}

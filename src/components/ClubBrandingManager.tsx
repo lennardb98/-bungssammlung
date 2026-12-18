@@ -18,7 +18,6 @@ import {
   Trash2, 
   Check, 
   Sparkles, 
-  Sliders, 
   Building2, 
   Eye, 
   Link as LinkIcon, 
@@ -473,8 +472,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
                   src={backgroundImage}
                   alt="Hintergrund Vorschau"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
-                  style={{ opacity: overlayOpacity }}
+                  className="absolute inset-0 w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-slate-950/10 pointer-events-none" />
               </>
@@ -510,32 +508,6 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
             </div>
           </div>
 
-          {/* Opacity slider */}
-          {backgroundImage && (
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-emerald-600 shrink-0" />
-                <div>
-                  <span className="text-xs font-bold text-slate-800">Hintergrund-Deckkraft / Intensität</span>
-                  <p className="text-[11px] text-slate-500">Passe die Stärke an für optimale Lesbarkeit der Cockpit-Karten.</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 w-full sm:w-48">
-                <input
-                  type="range"
-                  min="0.15"
-                  max="0.85"
-                  step="0.05"
-                  value={overlayOpacity}
-                  onChange={(e) => setOverlayOpacity(parseFloat(e.target.value))}
-                  className="w-full accent-emerald-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
-                />
-                <span className="text-xs font-bold text-slate-700 min-w-[36px] text-right">
-                  {Math.round(overlayOpacity * 100)}%
-                </span>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Action Buttons */}

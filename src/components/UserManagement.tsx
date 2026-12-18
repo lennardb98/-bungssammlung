@@ -704,7 +704,7 @@ export function UserManagement() {
                     <TableCell className="text-right align-top py-4">
                       <div className="flex items-center justify-end gap-1">
                         {isSuperuser && u.role !== 'superuser' && (
-                          <Button 
+                          <Button aria-label="Nutzer bearbeiten" 
                             variant="ghost" 
                             size="icon" 
                             className="text-slate-500 hover:text-emerald-600 hover:bg-slate-50"
@@ -714,7 +714,7 @@ export function UserManagement() {
                           </Button>
                         )}
                         {isSuperuser && u.role !== 'superuser' && u.uid !== currentUser?.uid && (
-                          <Button 
+                          <Button aria-label="Nutzer löschen" 
                             variant="ghost" 
                             size="icon" 
                             className="text-rose-500 hover:text-rose-600 hover:bg-rose-50"
@@ -773,7 +773,7 @@ export function UserManagement() {
                       {new Date(inv.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button 
+                      <Button aria-label="Einladung löschen" 
                         variant="ghost" 
                         size="icon" 
                         className="text-rose-500 hover:text-rose-600 hover:bg-rose-50"

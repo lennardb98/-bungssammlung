@@ -263,7 +263,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 autoFocus
               />
             </div>
-            <Button 
+            <Button aria-label="Suche schließen" 
               variant="ghost" 
               size="icon" 
               className="shrink-0 rounded-full bg-slate-100 hover:bg-slate-200"

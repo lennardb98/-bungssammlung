@@ -792,7 +792,7 @@ function AppContent() {
           />
           <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></span>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="h-8 w-8 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+        <Button aria-label={isMobileMenuOpen ? "Menü schließen" : "Menü öffnen"} variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="h-8 w-8 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
           {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </Button>
       </div>
@@ -866,7 +866,7 @@ function AppContent() {
                   </div>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-400 hover:text-rose-600 cursor-pointer">
+              <Button aria-label="Abmelden" variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-400 hover:text-rose-600 cursor-pointer">
                 <LogOut size={20} />
               </Button>
             </div>

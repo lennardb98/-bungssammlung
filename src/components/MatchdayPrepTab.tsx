@@ -772,7 +772,7 @@ export function MatchdayPrepTab() {
                 />
               </div>
 
-              <Button
+              <Button aria-label="Eintrag entfernen"
                 variant="ghost"
                 size="icon"
                 onClick={() => handleRemoveTimelineItem(item.id)}

@@ -142,6 +142,11 @@ service cloud.firestore {
       allow read, create, update, delete: if isAuthenticated();
     }
 
+    // Changing-Teams: Turnierstand und Spieler-Vorlagen, je Trainer ein Dokument
+    match /changing_teams/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
     match /matchday_plans/{planId} {
       allow read, create, update, delete: if isAuthenticated();
     }

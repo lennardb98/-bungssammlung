@@ -29,7 +29,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
+          <Button aria-label="Schließen" variant="ghost" size="icon" onClick={onClose} className="rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
             <X size={18} />
           </Button>
         </div>

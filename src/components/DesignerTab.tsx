@@ -498,7 +498,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
             <div className="flex justify-between items-start mb-2">
               <span className="text-xs font-bold text-emerald-700">KI Vorschlag:</span>
               <div className="flex gap-1">
-                <Button 
+                <Button aria-label="KI-Vorschlag verwerfen" 
                   variant="ghost" 
                   size="icon" 
                   className="h-6 w-6 text-rose-500 hover:text-rose-600 hover:bg-rose-100 rounded-full"
@@ -510,7 +510,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 >
                   <CloseIcon size={14} />
                 </Button>
-                <Button 
+                <Button aria-label="KI-Vorschlag übernehmen" 
                   variant="ghost" 
                   size="icon" 
                   className="h-6 w-6 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100 rounded-full"
