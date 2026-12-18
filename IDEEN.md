@@ -79,6 +79,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Teilen-Hinweis korrigiert („ohne Konto ansehen, aber nicht bearbeiten“).
   - Barrierefreiheit: Seite als Deutsch markiert, 18 Symbol-Buttons mit Screenreader-Beschriftung.
   - Vereinsfoto: Deckkraft-Regler entfernt, Vorschau zeigt das Foto in voller Stärke.
+  - „CSV-Audit“ (Entwickler-Auswertung der Feldnutzung) aus Einheiten und Statistik entfernt.
 
 - **Teilen-Links ohne Gast-Anmeldung** (18.12.)
   - Wer einen Link öffnet, wird nicht mehr automatisch als Gast angemeldet und landet nicht mehr in der App. Die Inhalte sind trotzdem ohne Account sichtbar (getestet: Übung, Einheit).

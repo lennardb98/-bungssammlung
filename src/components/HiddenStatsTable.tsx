@@ -29,12 +29,10 @@ import {
   X,
   TrendingUp,
   Brain,
-  Award,
-  FileSpreadsheet
+  Award
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ExercisePreviewDialog } from './ExercisePreviewDialog';
-import { SessionAuditCsvModal } from './SessionAuditCsvModal';
 import { TACTICAL_PRINCIPLES_DATA } from '../lib/principles';
 import { GAME_PHASES_DATA, parseGamePhase } from '../lib/gamePhases';
 
@@ -178,7 +176,6 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
   const [selectedEx, setSelectedEx] = useState<Exercise | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [isAuditOpen, setIsAuditOpen] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -558,18 +555,8 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               </DialogDescription>
             </div>
 
-            {/* Quick Actions (CSV Audit, Print & Close) */}
+            {/* Quick Actions (Print & Close) */}
             <div className="flex items-center gap-2 self-end sm:self-start shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsAuditOpen(true)}
-                className="border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-xl h-8.5 gap-1.5 cursor-pointer"
-                title="Feld-Nutzungs- & Übungs-Audit als CSV exportieren"
-              >
-                <FileSpreadsheet size={13} className="text-emerald-600" />
-                <span className="hidden sm:inline">CSV-Audit (Rework)</span>
-              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -1387,13 +1374,6 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
         exercise={selectedEx}
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
-      />
-
-      {/* Feature Rework CSV Audit Modal */}
-      <SessionAuditCsvModal
-        isOpen={isAuditOpen}
-        onClose={() => setIsAuditOpen(false)}
-        sessions={sessions}
       />
     </Dialog>
   );

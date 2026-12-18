@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, ImageOff, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, FileSpreadsheet, AlertTriangle, Lock, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, ImageOff, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, AlertTriangle, Lock, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -24,7 +24,6 @@ import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { PdfViewerEmbed } from "./PdfViewerEmbed";
-import { SessionAuditCsvModal } from "./SessionAuditCsvModal";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -172,13 +171,6 @@ export function SessionsTab({
     dayName?: string;
     weeklyGoal?: string;
   } | null>(null);
-  const [isAuditModalOpen, setIsAuditModalOpen] = useState(() => {
-    try {
-      return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("audit") === "sessions";
-    } catch (e) {
-      return false;
-    }
-  });
 
   useEffect(() => {
     const unsub = subscribeToPeriodizationPlans((plans) => {
@@ -2417,16 +2409,6 @@ export function SessionsTab({
         description="Plane deine Trainings und kombiniere Übungen."
         actions={!isCreating ? (
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsAuditModalOpen(true)}
-              className="border-slate-300 text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 gap-1.5 h-9 text-xs font-semibold rounded-lg cursor-pointer shadow-2xs"
-              title="Feld-Nutzung & Min/Max/Median als CSV exportieren"
-            >
-              <FileSpreadsheet size={15} className="text-emerald-600" />
-              <span>CSV-Audit</span>
-            </Button>
             <Button onClick={() => setIsCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 h-9 rounded-lg">
               <Plus size={16} /> Neue Einheit planen
             </Button>
@@ -6049,13 +6031,6 @@ export function SessionsTab({
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Feature Rework CSV Audit Modal */}
-      <SessionAuditCsvModal
-        isOpen={isAuditModalOpen}
-        onClose={() => setIsAuditModalOpen(false)}
-        sessions={sessions}
-      />
     </div>
   );
 }
