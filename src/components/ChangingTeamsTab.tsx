@@ -46,6 +46,7 @@ interface Player {
   consecutiveFieldCount: number;
   fieldStats: Record<string, number>; // fieldId -> count
   partners: Record<string, number>; // playerId -> count
+  lastPartners?: string[]; // Mitspieler aus der letzten gespielten Runde
 }
 
 interface Match {
@@ -94,6 +95,15 @@ const SVM_U14_GKS = ["Lion", "Tom"];
 // --- Utils ---
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
+
+function shuffle<T>(arr: T[]): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
 // --- Components ---
 
@@ -365,6 +375,7 @@ export function ChangingTeamsTab() {
         consecutiveFieldCount: 0,
         fieldStats: {},
         partners: {},
+        lastPartners: [],
       })));
       setRound(1);
       setActiveMatches([]);
@@ -427,135 +438,175 @@ export function ChangingTeamsTab() {
 
     const fieldConfigs = settings.fields.slice(0, settings.fieldCount);
     
-    // Pot copies
-    let fpAvailable = [...players.filter(p => !p.isGK)];
-    let gkAvailable = [...players.filter(p => p.isGK)];
-
-    // Initial Sort: Least games played, then least recent pause
+    // ------------------------------------------------------------------
+    // Schritt 1: Wer spielt, wer pausiert? (Regel unverändert)
+    // Wer am wenigsten gespielt bzw. am längsten nicht pausiert hat, ist
+    // zuerst dran. Bei Gleichstand entscheidet der Zufall.
+    // ------------------------------------------------------------------
     const sortByPriority = (a: Player, b: Player) => {
       if (a.gamesPlayed !== b.gamesPlayed) return a.gamesPlayed - b.gamesPlayed;
       return a.lastPausedRound - b.lastPausedRound;
     };
+    // Erst mischen, dann stabil sortieren → Gleichstände in zufälliger Reihenfolge
+    const fpQueue: Player[] = shuffle<Player>(players.filter(p => !p.isGK)).sort(sortByPriority);
+    const gkQueue: Player[] = shuffle<Player>(players.filter(p => p.isGK)).sort(sortByPriority);
 
-    fpAvailable.sort(sortByPriority);
-    gkAvailable.sort(sortByPriority);
+    // Aufbau der Runde berechnen (wie bisher: Felder der Reihe nach füllen)
+    type Pool = 'fp' | 'gk';
+    type Slot = { matchIdx: number; side: 'teamA' | 'teamB' | 'gksA' | 'gksB'; pool: Pool };
+    const slots: Slot[] = [];
+    const matchFieldIds: number[] = [];
+    let gkLeft = gkQueue.length;
+    let fpLeft = fpQueue.length;
+    let gkPoolUsed = 0;
+    let fpPoolUsed = 0;
+    fieldConfigs.forEach((field, fIdx) => {
+      const fieldSlots: Slot[] = [];
+      const matchIdx = matchFieldIds.length;
+      const counts = { teamA: 0, teamB: 0 };
+      for (let g = 0; g < field.gkMode; g++) {
+        const side = g % 2 === 0 ? 'gksA' : 'gksB';
+        if (gkLeft > 0) { gkLeft--; gkPoolUsed++; fieldSlots.push({ matchIdx, side, pool: 'gk' }); }
+        else if (fpLeft > 0) { fpLeft--; fpPoolUsed++; fieldSlots.push({ matchIdx, side, pool: 'fp' }); }
+      }
+      for (const side of ['teamA', 'teamB'] as const) {
+        for (let f = 0; f < field.playersPerTeam; f++) {
+          if (fpLeft > 0) { fpLeft--; fpPoolUsed++; counts[side]++; fieldSlots.push({ matchIdx, side, pool: 'fp' }); }
+        }
+      }
+      // „Auffüllen“: übrige Feldspieler kommen auf das letzte Feld
+      if (fIdx === fieldConfigs.length - 1 && settings.leftoverMode === 'uneven') {
+        while (fpLeft > 0) {
+          const side = counts.teamA <= counts.teamB ? 'teamA' : 'teamB';
+          fpLeft--; fpPoolUsed++; counts[side]++;
+          fieldSlots.push({ matchIdx, side, pool: 'fp' });
+        }
+      }
+      if (fieldSlots.length > 0) {
+        matchFieldIds.push(field.id);
+        slots.push(...fieldSlots);
+      }
+    });
 
-    // Shuffle Optimization Loop
+    const playingFp = fpQueue.slice(0, fpPoolUsed);
+    const playingGk = gkQueue.slice(0, gkPoolUsed);
+    const roundPaused = [...fpQueue.slice(fpPoolUsed), ...gkQueue.slice(gkPoolUsed)].map(p => p.id);
+
+    // ------------------------------------------------------------------
+    // Schritt 2: Wer spielt mit wem, auf welchem Feld?
+    // Bewertet wird jede mögliche Aufteilung mit Strafpunkten:
+    //  - Feld-Ausgleich: jeder soll ungefähr gleich oft auf jedem Feld sein
+    //  - nicht mehrmals hintereinander auf demselben Feld
+    //  - möglichst neue Mitspieler; jede Wiederholung wird teurer,
+    //    direkt aus der letzten Runde besonders teuer
+    // ------------------------------------------------------------------
+    const W_FIELD_BALANCE = 40;
+    const W_SAME_FIELD = 20;
+    const W_PARTNER = 10;
+    const W_LAST_ROUND_PARTNER = 15;
+
+    const byId = new Map<string, Player>(players.map(p => [p.id, p] as [string, Player]));
+    const slotsPerField = new Map<number, number>();
+    slots.forEach(sl => {
+      const fid = matchFieldIds[sl.matchIdx];
+      slotsPerField.set(fid, (slotsPerField.get(fid) || 0) + 1);
+    });
+    const fieldShare = new Map<number, number>();
+    slotsPerField.forEach((n, fid) => fieldShare.set(fid, n / slots.length));
+    // Für echte Torhüter zählt der Anteil der Torwart-Plätze je Feld
+    const gkSlotsPerField = new Map<number, number>();
+    let gkSlotTotal = 0;
+    slots.forEach(sl => {
+      if (sl.side === 'gksA' || sl.side === 'gksB') {
+        const fid = matchFieldIds[sl.matchIdx];
+        gkSlotsPerField.set(fid, (gkSlotsPerField.get(fid) || 0) + 1);
+        gkSlotTotal++;
+      }
+    });
+    const gkFieldShare = new Map<number, number>();
+    gkSlotsPerField.forEach((n, fid) => gkFieldShare.set(fid, n / gkSlotTotal));
+
+    const evaluate = (assign: string[]): number => {
+      let cost = 0;
+      const teams = new Map<string, string[]>();
+      assign.forEach((pid, i) => {
+        const sl = slots[i];
+        const fid = matchFieldIds[sl.matchIdx];
+        const p = byId.get(pid)!;
+        // Feld-Ausgleich
+        const share = p.isGK ? (gkFieldShare.get(fid) || 0) : (fieldShare.get(fid) || 0);
+        const expected = (p.gamesPlayed + 1) * share;
+        const dev = (p.fieldStats[fid] || 0) + 1 - expected;
+        if (dev > 0) cost += W_FIELD_BALANCE * dev * dev;
+        // Gleiches Feld wie in der letzten Runde
+        if (p.lastFieldIndex === fid) cost += W_SAME_FIELD * (p.consecutiveFieldCount + 1);
+        const key = `${sl.matchIdx}-${sl.side === 'teamA' || sl.side === 'gksA' ? 'A' : 'B'}`;
+        if (!teams.has(key)) teams.set(key, []);
+        teams.get(key)!.push(pid);
+      });
+      teams.forEach(team => {
+        for (let i = 0; i < team.length; i++) {
+          const p = byId.get(team[i])!;
+          for (let j = i + 1; j < team.length; j++) {
+            const n = p.partners[team[j]] || 0;
+            cost += W_PARTNER * n * n;
+            if (p.lastPartners?.includes(team[j])) cost += W_LAST_ROUND_PARTNER;
+          }
+        }
+      });
+      return cost;
+    };
+
+    // Torwart-Plätze (egal auf welchem Feld) und Feldspieler-Plätze.
+    // Echte Torhüter dürfen auf jeden Torwart-Platz, aber nie ins Feld.
+    const isGkSlot = (i: number) => slots[i].side === 'gksA' || slots[i].side === 'gksB';
+    const gkSlotIdx = slots.map((_, i) => i).filter(isGkSlot);
+    const realGkIds = new Set(playingGk.map(p => p.id));
+    const allSlotIdx = slots.map((_, i) => i);
+
     let bestScore = Infinity;
+    let bestAssign: string[] | null = null;
+    const ATTEMPTS = 40;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      // Zufällige Startaufteilung
+      const assign: string[] = new Array(slots.length);
+      const gkTargets = shuffle(gkSlotIdx).slice(0, playingGk.length);
+      shuffle(playingGk).forEach((p, i) => { assign[gkTargets[i]] = p.id; });
+      const freeSlots = shuffle(allSlotIdx.filter(i => assign[i] === undefined));
+      playingFp.forEach((p, i) => { assign[freeSlots[i]] = p.id; });
+      let cost = evaluate(assign);
+
+      // Nachbessern: zwei Spieler tauschen, solange es besser wird
+      let improved = true;
+      while (improved) {
+        improved = false;
+        for (let i = 0; i < slots.length; i++) {
+          for (let j = i + 1; j < slots.length; j++) {
+            const si = slots[i], sj = slots[j];
+            const sameTeam = si.matchIdx === sj.matchIdx &&
+              (si.side === 'teamA' || si.side === 'gksA') === (sj.side === 'teamA' || sj.side === 'gksA');
+            if (sameTeam) continue;
+            // Echte Torhüter nur zwischen Torwart-Plätzen tauschen
+            if (realGkIds.has(assign[i]) && !isGkSlot(j)) continue;
+            if (realGkIds.has(assign[j]) && !isGkSlot(i)) continue;
+            [assign[i], assign[j]] = [assign[j], assign[i]];
+            const c = evaluate(assign);
+            if (c < cost) { cost = c; improved = true; }
+            else { [assign[i], assign[j]] = [assign[j], assign[i]]; }
+          }
+        }
+      }
+      if (cost < bestScore) { bestScore = cost; bestAssign = [...assign]; }
+    }
+
     let bestAssignment: { matches: Match[], paused: string[] } | null = null;
-
-    for (let i = 0; i < 50; i++) {
-        // Create working copies
-        const tempFp = [...fpAvailable];
-        const tempGk = [...gkAvailable];
-        
-        // Slightly shuffle those with same priority
-        const shuffleTied = (arr: Player[]) => {
-            let start = 0;
-            while(start < arr.length) {
-                let end = start + 1;
-                while(end < arr.length && arr[end].gamesPlayed === arr[start].gamesPlayed && arr[end].lastPausedRound === arr[start].lastPausedRound) {
-                    end++;
-                }
-                // Shuffle range [start, end)
-                for (let j = start; j < end; j++) {
-                    const k = start + Math.floor(Math.random() * (end - start));
-                    [arr[j], arr[k]] = [arr[k], arr[j]];
-                }
-                start = end;
-            }
-        };
-        shuffleTied(tempFp);
-        shuffleTied(tempGk);
-
-        const currentRoundFp = [...tempFp];
-        const currentRoundGk = [...tempGk];
-        let currentMatches: Match[] = [];
-
-        // Fill fields
-        for (const field of fieldConfigs) {
-            const teamSize = field.playersPerTeam;
-            const gkNeeded = field.gkMode; 
-
-            const teamA: string[] = [];
-            const teamB: string[] = [];
-            const gksA: string[] = [];
-            const gksB: string[] = [];
-
-            // Assign GKs
-            for (let g = 0; g < gkNeeded; g++) {
-                if (currentRoundGk.length > 0) {
-                    const gk = currentRoundGk.shift()!;
-                    if (g % 2 === 0) gksA.push(gk.id);
-                    else gksB.push(gk.id);
-                } else if (currentRoundFp.length > 0) {
-                    const gk = currentRoundFp.shift()!;
-                    if (g % 2 === 0) gksA.push(gk.id);
-                    else gksB.push(gk.id);
-                }
-            }
-
-            // Assign FPs for Team A
-            for (let f = 0; f < teamSize; f++) {
-                if (currentRoundFp.length > 0) teamA.push(currentRoundFp.shift()!.id);
-            }
-            // Assign FPs for Team B
-            for (let f = 0; f < teamSize; f++) {
-                if (currentRoundFp.length > 0) teamB.push(currentRoundFp.shift()!.id);
-            }
-
-            // If we have uneven but "Auffüllen" mode, the loop above naturally stops if empty.
-            // But if we have leftovers and mode is 'uneven', we can add more to the last field if needed.
-            if (field.id === fieldConfigs[fieldConfigs.length - 1].id && settings.leftoverMode === 'uneven') {
-                while(currentRoundFp.length > 0) {
-                    if (teamA.length <= teamB.length) teamA.push(currentRoundFp.shift()!.id);
-                    else teamB.push(currentRoundFp.shift()!.id);
-                }
-            }
-
-            if (teamA.length > 0 || teamB.length > 0 || gksA.length > 0 || gksB.length > 0) {
-              currentMatches.push({
-                  id: generateId(),
-                  fieldId: field.id,
-                  teamA,
-                  teamB,
-                  gksA,
-                  gksB,
-                  scoreA: 0,
-                  scoreB: 0,
-                  playerGoals: {}
-              });
-            }
-        }
-
-        const roundPaused = [...currentRoundFp.map(p => p.id), ...currentRoundGk.map(p => p.id)];
-
-        // Evaluate Cost
-        let score = 0;
-        currentMatches.forEach(m => {
-            const pIds = [...m.teamA, ...m.teamB, ...m.gksA, ...m.gksB];
-            pIds.forEach(pid => {
-                const p = players.find(player => player.id === pid)!;
-                // Repeat field penalty
-                if (p.lastFieldIndex === m.fieldId) {
-                    score += 1000 * (p.consecutiveFieldCount + 1);
-                }
-                // Partner penalty
-                const teammates = (m.teamA.includes(pid) || m.gksA.includes(pid)) 
-                  ? [...m.teamA, ...m.gksA] 
-                  : [...m.teamB, ...m.gksB];
-                teammates.forEach(partnerId => {
-                    if (partnerId !== pid) {
-                        score += (p.partners[partnerId] || 0) * 5;
-                    }
-                });
-            });
-        });
-
-        if (score < bestScore) {
-            bestScore = score;
-            bestAssignment = { matches: currentMatches, paused: roundPaused };
-        }
+    if (bestAssign) {
+      const matches: Match[] = matchFieldIds.map(fid => ({
+        id: generateId(), fieldId: fid, teamA: [], teamB: [], gksA: [], gksB: [],
+        scoreA: 0, scoreB: 0, playerGoals: {}
+      }));
+      bestAssign.forEach((pid, i) => { matches[slots[i].matchIdx][slots[i].side].push(pid); });
+      bestAssignment = { matches, paused: roundPaused };
     }
 
     if (bestAssignment) {
@@ -631,6 +682,7 @@ export function ChangingTeamsTab() {
                 p.points += (match.playerGoals[id] || 0) * settings.indGoalPoints;
 
                 // Field Stats
+                p.fieldStats = { ...p.fieldStats };
                 p.fieldStats[match.fieldId] = (p.fieldStats[match.fieldId] || 0) + 1;
                 if (p.lastFieldIndex === match.fieldId) {
                     p.consecutiveFieldCount += 1;
@@ -640,9 +692,11 @@ export function ChangingTeamsTab() {
                 }
 
                 // Partner Stats
+                p.partners = { ...p.partners };
                 teammates.forEach(partnerId => {
                     p.partners[partnerId] = (p.partners[partnerId] || 0) + 1;
                 });
+                p.lastPartners = teammates;
 
                 nextPlayers[pIndex] = p;
             });
@@ -657,6 +711,7 @@ export function ChangingTeamsTab() {
                 p.lastPausedRound = round;
                 p.lastFieldIndex = null;
                 p.consecutiveFieldCount = 0;
+                p.lastPartners = [];
                 nextPlayers[pIndex] = p;
             }
         });
