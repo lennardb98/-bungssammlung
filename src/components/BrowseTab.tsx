@@ -242,7 +242,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
       {/* Floating Search Button */}
       {isScrolled && !isSearchOpen && (
         <Button
-          className="fixed bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
+          className="fixed bottom-24 md:bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
           onClick={() => setIsSearchOpen(true)}
         >
           <Search className="w-6 h-6" />

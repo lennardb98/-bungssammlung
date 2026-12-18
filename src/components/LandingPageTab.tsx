@@ -507,7 +507,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 ) : loading ? (
                   "Plan wird geladen …"
                 ) : (
-                  "Kein aktiver Periodisierungsplan vorhanden. Erstelle einen im Periodisierungs-Tab."
+                  "Kein aktiver Periodisierungsplan vorhanden. Erstelle einen in der Wochenplanung."
                 )}
               </p>
             </div>
@@ -553,7 +553,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               onClick={() => onNavigateTab("periodization")}
               className="text-xs font-medium text-slate-700 border-slate-200 hover:bg-slate-50 self-start sm:self-auto cursor-pointer gap-1.5 rounded-lg h-8 px-2.5 shrink-0"
             >
-              <span>Im Periodisierungs-Tab öffnen</span>
+              <span>In der Wochenplanung öffnen</span>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </Button>
           </div>
@@ -588,7 +588,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               actions={
                 <Button size="sm" variant="outline" onClick={() => onNavigateTab("periodization")} className="rounded-lg gap-1.5 cursor-pointer">
                   <Layers className="w-4 h-4" />
-                  Periodisierung öffnen
+                  Wochenplanung öffnen
                 </Button>
               }
             />
@@ -624,7 +624,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 onClick={() => onNavigateTab("sessions")}
                 className="text-xs text-slate-600 hover:text-slate-900 font-medium hover:bg-slate-100 h-7 px-2 cursor-pointer gap-1"
               >
-                <span>Alle Einheiten</span>
+                <span>Zum Kalender</span>
                 <ChevronRight className="w-3 h-3 text-slate-400" />
               </Button>
             </div>
@@ -839,11 +839,11 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 compact
                 icon={<Swords className="w-5 h-5" />}
                 title="Kein Spiel geplant"
-                description="Trage das nächste Spiel in der Periodisierung ein, dann siehst du hier Gegner und Matchplan."
+                description="Trage das nächste Spiel in der Wochenplanung ein, dann siehst du hier Gegner und Matchplan."
                 actions={
                   <Button size="sm" variant="outline" onClick={() => onNavigateTab("periodization")} className="rounded-lg gap-1.5 cursor-pointer">
                     <Layers className="w-4 h-4" />
-                    Zur Periodisierung
+                    Zur Wochenplanung
                   </Button>
                 }
               />
@@ -897,7 +897,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           </div>
           <div className="overflow-hidden">
             <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-              Trainingseinheiten
+              Kalender
             </div>
             <div className="text-[11px] text-slate-400 truncate">Planer & PDF-Export</div>
           </div>
@@ -912,7 +912,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           </div>
           <div className="overflow-hidden">
             <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-              Periodisierung
+              Wochenplanung
             </div>
             <div className="text-[11px] text-slate-400 truncate">NLZ Wochencockpit</div>
           </div>

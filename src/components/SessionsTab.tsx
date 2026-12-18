@@ -2404,7 +2404,7 @@ export function SessionsTab({
       />
 
       <PageHeader
-        title="Einheiten"
+        title="Kalender"
         icon={<Calendar />}
         description="Plane deine Trainings und kombiniere Übungen."
         actions={!isCreating ? (

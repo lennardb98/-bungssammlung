@@ -866,7 +866,7 @@ export function ChangingTeamsTab() {
       const playedRounds = Math.max(0, round - 1);
 
       doc.setFontSize(18);
-      doc.text(`Changing-Teams – Tabelle nach Runde ${playedRounds}`, 14, 20);
+      doc.text(`Changing Teams Turnier – Tabelle nach Runde ${playedRounds}`, 14, 20);
       doc.setFontSize(10);
       doc.setTextColor(100);
       doc.text(`Erstellt am ${new Date().toLocaleDateString('de-DE')} · Punkte: Sieg ${settings.winPoints}, Unentschieden ${settings.drawPoints}, Team-Tor ${settings.teamGoalPoints}, eigenes Tor ${settings.indGoalPoints}`, 14, 27);
@@ -972,7 +972,7 @@ export function ChangingTeamsTab() {
             <Shuffle className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Changing-Teams</h1>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Changing Teams Turnier</h1>
             <p className="text-sm text-slate-500 mt-0.5 leading-snug">Kleinfeld-Turnier mit wechselnden Teams · {view === 'active' ? `Runde ${round} läuft` : `Vorbereitung Runde ${round}`}</p>
           </div>
         </div>

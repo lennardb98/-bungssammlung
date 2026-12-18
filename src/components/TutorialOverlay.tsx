@@ -12,17 +12,17 @@ const steps = [
   },
   {
     title: "Übungen finden",
-    description: "Im Reiter 'Sammlung' findest du alle Übungen. Nutze die Suchfunktion und Filter, um schnell das Passende für dein Training zu finden.",
+    description: "Unter 'Übungssammlung' (Toolbox) findest du alle Übungen. Nutze die Suchfunktion und Filter, um schnell das Passende für dein Training zu finden.",
     icon: <Search className="w-5 h-5 text-slate-700" />
   },
   {
     title: "Grafiken zeichnen",
-    description: "Erstelle professionelle Skizzen im Reiter 'Grafik erstellen'.\n\nProfi-Tipp: Mache einen Rechtsklick auf eine gezeichnete Linie (z. B. Lauf oder Pass), um sie zu biegen.",
+    description: "Erstelle professionelle Skizzen über 'Neue Übung' in der Übungssammlung.\n\nProfi-Tipp: Mache einen Rechtsklick auf eine gezeichnete Linie (z. B. Lauf oder Pass), um sie zu biegen.",
     icon: <PenTool className="w-5 h-5 text-slate-700" />
   },
   {
     title: "Einheiten planen",
-    description: "Stelle unter 'Einheiten' deine ausgewählten Übungen zu einem fertigen Trainingsplan zusammen und teile ihn mit deinem Team.",
+    description: "Stelle im 'Kalender' deine ausgewählten Übungen zu einem fertigen Trainingsplan zusammen und teile ihn mit deinem Team.",
     icon: <Calendar className="w-5 h-5 text-emerald-600" />
   }
 ];
