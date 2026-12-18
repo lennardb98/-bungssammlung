@@ -39,7 +39,7 @@ import {
   Info,
   Search
 } from "lucide-react";
-import { exportElementToPdf } from "../lib/pdfExport";
+import { exportElementToPdf, waitForDialogsClosed } from "../lib/pdfExport";
 import { getWeeklyPlanShareLink } from "../lib/shareUtils";
 import { MesoWeek, WeeklyTrainingDay, NLZIndividualInsight, NLZIndividualDevelopment, NLZSpecialistCoach, Exercise, TrainingSession, CustomWeeklyTemplate } from "@/types";
 import { syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
@@ -445,6 +445,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
     // Give React time to render all selected sections into the DOM and apply print styling
     await new Promise((r) => setTimeout(r, 200));
+    // Erst drucken, wenn das Auswahlfenster wirklich geschlossen ist –
+    // sonst druckt der Browser nur den Dialog bzw. eine leere Seite.
+    await waitForDialogsClosed();
 
     try {
       window.print();

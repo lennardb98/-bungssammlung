@@ -770,32 +770,26 @@ export function ChangingTeamsTab() {
   };
 
   // --- PDF Export ---
-  const exportPDF = () => {
-    const existingScript = document.getElementById('jspdf-script');
-    if (!existingScript) {
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-      script.id = 'jspdf-script';
-      script.onload = () => {
-        const script2 = document.createElement('script');
-        script2.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js';
-        script2.onload = generateActualPDF;
-        document.head.appendChild(script2);
-      };
-      document.head.appendChild(script);
-    } else {
-      generateActualPDF();
-    }
-  };
+  // Nutzt die in der App installierten Bibliotheken (jspdf + jspdf-autotable),
+  // statt sie beim Klick aus dem Internet (cdnjs) nachzuladen – funktioniert
+  // damit auch ohne Netz am Platz.
+  const exportPDF = async () => {
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable'),
+      ]);
+      const doc = new jsPDF();
+      const playedRounds = Math.max(0, round - 1);
 
-  const generateActualPDF = () => {
-    const { jsPDF } = (window as any).jspdf;
-    const doc = new jsPDF();
-    
-    doc.setFontSize(18);
-    doc.text(`Monster-Turnier Ergebnisse - Runde ${round - 1}`, 14, 22);
-    
-    const tableData = sortedPlayers.map((p, i) => [
+      doc.setFontSize(18);
+      doc.text(`Changing-Teams – Tabelle nach Runde ${playedRounds}`, 14, 20);
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`Erstellt am ${new Date().toLocaleDateString('de-DE')} · Punkte: Sieg ${settings.winPoints}, Unentschieden ${settings.drawPoints}, Team-Tor ${settings.teamGoalPoints}, eigenes Tor ${settings.indGoalPoints}`, 14, 27);
+      doc.setTextColor(0);
+
+      const tableData = sortedPlayers.map((p, i) => [
         i + 1,
         p.name + (p.isGK ? ' (TW)' : ''),
         p.gamesPlayed,
@@ -804,17 +798,21 @@ export function ChangingTeamsTab() {
         p.individualGoals,
         p.goals,
         p.points
-    ]);
+      ]);
 
-    (doc as any).autoTable({
-        startY: 30,
+      autoTable(doc, {
+        startY: 33,
         head: [['#', 'Spieler', 'Sp', 'Ø Pkt', 'S', 'U', 'N', 'Tore', 'Team-T', 'Pkt']],
         body: tableData,
         theme: 'striped',
-        headStyles: { fillColor: [79, 70, 229] }
-    });
+        headStyles: { fillColor: [5, 150, 105] }
+      });
 
-    doc.save(`monster_turnier_r${round - 1}.pdf`);
+      doc.save(`changing_teams_runde_${playedRounds}.pdf`);
+    } catch (err) {
+      console.error('PDF-Export fehlgeschlagen:', err);
+      addToast('PDF konnte nicht erstellt werden.', 'error');
+    }
   };
 
   // --- Computed Views ---

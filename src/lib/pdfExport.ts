@@ -33,8 +33,11 @@ export async function exportElementToPdf(
 
     // html2canvas und jsPDF sind groß (~500 KB) und werden nur für den Export gebraucht,
     // daher erst hier nachladen statt beim Öffnen der Seite.
+    // html2canvas-pro statt html2canvas: versteht die modernen Farbangaben
+    // (oklch/oklab/color-mix) von Tailwind 4. Mit html2canvas 1.4 brach
+    // jeder Export mit „unsupported color function“ ab.
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-      import("html2canvas"),
+      import("html2canvas-pro"),
       import("jspdf"),
     ]);
 
@@ -49,6 +52,12 @@ export async function exportElementToPdf(
       backgroundColor: "#ffffff",
       windowWidth: element.scrollWidth > 1200 ? element.scrollWidth : 1200,
       onclone: (clonedDoc) => {
+        // Einblend-Animationen (z. B. fade-in) abschalten: Die Kopie startet sie
+        // neu, sonst landet die Seite halb durchsichtig (blass) im PDF.
+        const noAnim = clonedDoc.createElement("style");
+        noAnim.textContent = "*, *::before, *::after { animation: none !important; transition: none !important; }";
+        clonedDoc.head.appendChild(noAnim);
+
         // Find cloned element
         const clonedElement = clonedDoc.getElementById(element.id) || clonedDoc.body;
 
@@ -89,7 +98,6 @@ export async function exportElementToPdf(
 
     if (onProgress) onProgress("PDF wird generiert...");
 
-    const imgData = canvas.toDataURL("image/jpeg", 0.95);
     const isPortrait = orientation === "portrait";
 
     const pdf = new jsPDF({
@@ -99,26 +107,68 @@ export async function exportElementToPdf(
       compress: true
     });
 
-    const pageWidth = isPortrait ? 210 : 297;
-    const pageHeight = isPortrait ? 297 : 210;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 8; // mm Rand rundherum
+    const contentWidth = pageWidth - 2 * margin;
+    const contentHeight = pageHeight - 2 * margin;
 
-    // Calculate height of the image on the PDF page
-    const imgWidth = pageWidth;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    // Höhe einer Seite in Canvas-Pixeln
+    const pxPerMm = canvas.width / contentWidth;
+    const pageHeightPx = Math.floor(contentHeight * pxPerMm);
 
-    let heightLeft = imgHeight;
-    let position = 0;
+    // Seitenumbrüche nicht mitten durch Text legen: oberhalb der rechnerischen
+    // Schnittkante nach einer (fast) leeren, weißen Pixelzeile suchen.
+    const ctx = canvas.getContext("2d", { willReadFrequently: true } as any) as CanvasRenderingContext2D | null;
+    const isBlankRow = (y: number): boolean => {
+      if (!ctx) return false;
+      const row = ctx.getImageData(0, y, canvas.width, 1).data;
+      let dark = 0;
+      const step = 4 * 3; // jedes 3. Pixel prüfen
+      for (let i = 0; i < row.length; i += step) {
+        if (row[i] < 235 || row[i + 1] < 235 || row[i + 2] < 235) {
+          dark++;
+          if (dark > 2) return false;
+        }
+      }
+      return true;
+    };
+    const findCut = (start: number, idealEnd: number): number => {
+      if (idealEnd >= canvas.height) return canvas.height;
+      const minEnd = start + Math.floor(pageHeightPx * 0.75);
+      for (let y = idealEnd; y > minEnd; y--) {
+        if (isBlankRow(y)) return y;
+      }
+      return idealEnd; // keine Lücke gefunden → harter Schnitt
+    };
 
-    // Add first page
-    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, undefined, "FAST");
-    heightLeft -= pageHeight;
+    let start = 0;
+    let pageIndex = 0;
+    while (start < canvas.height - 2) {
+      const end = findCut(start, start + pageHeightPx);
+      const sliceHeight = end - start;
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = sliceHeight;
+      const pctx = pageCanvas.getContext("2d");
+      if (!pctx) break;
+      pctx.fillStyle = "#ffffff";
+      pctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+      pctx.drawImage(canvas, 0, start, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
 
-    // Add subsequent pages if content overflows A4
-    while (heightLeft > 2) {
-      position = position - pageHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, undefined, "FAST");
-      heightLeft -= pageHeight;
+      if (pageIndex > 0) pdf.addPage(format, isPortrait ? "portrait" : "landscape");
+      pdf.addImage(
+        pageCanvas.toDataURL("image/jpeg", 0.92),
+        "JPEG",
+        margin,
+        margin,
+        contentWidth,
+        sliceHeight / pxPerMm,
+        undefined,
+        "FAST"
+      );
+      start = end;
+      pageIndex++;
     }
 
     if (onProgress) onProgress("PDF-Download wird gestartet...");
@@ -149,4 +199,19 @@ export function safePrintElement(elementId: string): void {
   } catch (err) {
     console.warn("window.print() error:", err);
   }
+}
+
+/**
+ * Wartet, bis kein Dialog mehr im DOM ist (inkl. Schließ-Animation).
+ * Wichtig vor window.print(): Solange ein Dialog im DOM steht, blendet die
+ * Druck-CSS die komplette App aus und es würde nur der Dialog gedruckt.
+ */
+export async function waitForDialogsClosed(timeoutMs = 2000): Promise<void> {
+  const selector = '[data-slot="dialog-content"], div[role="dialog"]';
+  const start = Date.now();
+  while (document.querySelector(selector) && Date.now() - start < timeoutMs) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  // Einen Frame abwarten, damit React/Browser das Layout aktualisieren
+  await new Promise((r) => requestAnimationFrame(() => r(null)));
 }

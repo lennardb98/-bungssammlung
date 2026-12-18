@@ -216,10 +216,9 @@
     overflow: visible !important;
   }
 
-  /* Keep grid functional for the details layout */
-  .grid {
-    display: grid !important;
-  }
+  /* Hinweis: Hier stand früher „.grid { display: grid !important }“. Das hat jedes
+     „hidden“/„print:hidden“ auf Grid-Elementen ausgehebelt (z. B. wurde die
+     Handy-Ansicht zusätzlich mitgedruckt). Grids bleiben auch ohne diese Regel Grids. */
 
   /* Keep flex functional for print headers */
   .hidden.print\:flex {

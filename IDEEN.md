@@ -31,7 +31,6 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Die Gemini-Endpunkte in `server.ts` brauchen einen eigenen Server und funktionieren auf Netlify deshalb nicht.
   - Lösung: Netlify Functions.
 - [ ] **Technische Wartbarkeit**
-  - [ ] `package-lock.json` passt nicht zu `package.json`, deshalb schlägt `npm ci` fehl.
   - [ ] `@types/react` fehlt, deshalb werden Fehler bei Komponenten-Eigenschaften nicht erkannt.
   - [ ] Sehr große Dateien aufteilen, z. B. `SessionsTab.tsx` (über 2.000 Zeilen) und `PeriodizationTab.tsx`.
 
@@ -39,8 +38,22 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 - [ ] **Changing-Teams**
   - [ ] Turniere werden nur im Browser des Geräts gespeichert. Optional könnte man sie in der Datenbank sichern, damit sie auf mehreren Geräten verfügbar sind.
-  - [ ] Der PDF-Export lädt seine Bausteine erst beim Klick aus dem Internet (cdnjs). Ohne Netz am Platz klappt er nicht. Besser die schon installierte PDF-Bibliothek der App nutzen.
   - [ ] Die Spielerliste „SVM U14“ ist fest eingebaut, alle Nutzer sehen sie. Besser wären Vorlagen pro Verein oder Trainer.
+- [ ] **Drucken & PDF – offene Punkte**
+  - [ ] Entscheiden: „PDF“-Buttons auf den Druckdialog des Browsers („Als PDF speichern“) umstellen?
+    - Heute wird die Seite abfotografiert. Das PDF ist ein Bild: Text nicht markierbar, Felder teils abgeschnitten, Seitenumbrüche nur geschätzt.
+  - [ ] Wochendramaturgie-Matrix: eigenes Drucklayout.
+    - Die Tabelle verteilt sich auf 4–5 Querformat-Seiten mit viel Leerraum.
+    - Lange Texte stehen in sehr schmalen Spalten.
+  - [ ] Eingabefelder im Ausdruck als normalen Text statt als leere Kästchen darstellen.
+  - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
+  - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
+    - Prüfen, ob dort Hochformat besser passt.
+- [ ] **Teilen-Links hängen am Gastkonto**
+  - Die Links für Einheiten, Übungen und Periodisierung melden den Empfänger automatisch als Gast an.
+  - Wird die Gast-Rolle auf „Neuanmeldung“ gesetzt, zeigen die Links nichts mehr an.
+  - Der Hinweis beim Kopieren („datenbankfreier Link, kein Login nötig“) stimmt nicht.
+  - Gehört zum Thema „Gastkonto absichern“.
 - [ ] **Navigation**
   - „Grafik erstellen“ ist eher eine Aktion in der Übungssammlung als ein eigener Bereich.
   - Den Namen „Changing-Teams“ verstehen Außenstehende nicht.
@@ -109,3 +122,10 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Fairere Team-Zusammenstellung: weniger wiederholte Paarungen.
   - Ausgeglichene Feldverteilung.
   - Torhüter rotieren über alle Felder.
+- **Drucken & PDF**
+  - Alle PDF-Exporte (Periodisierung, Wochenplan, Matrix, geteilte Ansicht) brachen sofort ab. Grund: html2canvas kannte die Farben von Tailwind 4 nicht. Ersetzt durch html2canvas-pro.
+  - PDF-Export: kein blasses Ergebnis mehr, Seitenränder, Seitenumbrüche möglichst zwischen Zeilen.
+  - Druck: Versteckte Elemente (Handy-Ansicht, Bedienleisten) werden nicht mehr mitgedruckt.
+  - Cockpit-Druck wartet, bis das Auswahlfenster zu ist. Vorher wurde manchmal nur der Dialog oder eine leere Seite gedruckt.
+  - Changing-Teams-PDF nutzt die installierte Bibliothek und funktioniert ohne Internet.
+  - `package-lock.json` ist wieder synchron, `npm ci` funktioniert.

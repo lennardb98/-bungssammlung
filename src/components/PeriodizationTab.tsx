@@ -2412,7 +2412,7 @@ export function PeriodizationTab({
           <div className="space-y-4">
               
               {/* Header & Mode Controls Bar */}
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/70 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="print:hidden bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/70 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-2xs">
                     <TableIcon className="w-4 h-4" />
