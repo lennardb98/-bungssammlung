@@ -13,7 +13,6 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Firestore-Regeln abgleichen**
-  - [ ] Neue Regeln für Changing-Teams (`changing_teams`) und Spielzeit-Tracker (`spielzeit`) in Firebase eintragen – stehen in `firestore.rules`.
   - Die in Firebase aktiven Regeln weichen von `firestore.rules` im Repository ab.
   - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
 - [ ] **Gastkonto-Rolle zurücksetzen**
@@ -72,7 +71,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **Spielzeit-Tracker in der Toolbox** (18.12.)
   - Spieluhr, Einsatzminuten pro Spieler, Wechsel per Antippen, Rückgängig, „Pause nachträglich“, Auswertung als Text oder Excel.
   - Läuft weiter, auch wenn die Seite neu geladen wird. Bildschirm bleibt an, solange die Uhr läuft.
-  - Kader und Spiel-Archiv (mit Saison-Auswertung und Excel) pro Trainer in der Datenbank. **Braucht die neue Firestore-Regel `spielzeit`** – ohne sie nur auf dem Gerät, ohne Archiv.
+  - Kader und Spiel-Archiv (mit Saison-Auswertung und Excel) pro Trainer in der Datenbank. Firestore-Regel `spielzeit` ist aktiv (geprüft 18.12.).
 
 - **Navigation neu** (18.12.)
   - Laptop: Seitenleiste in Gruppen – Übersicht · Planen (Wochenplanung, Kalender, Spieltagsvorbereitung) · Toolbox (Übungssammlung, Videoanalyse, Changing Teams Turnier) · Verwaltung.
@@ -83,7 +82,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Wochenplanung auf dem Handy: Die Kopfbox rutschte über die Inhalte darunter. Sie klebt jetzt nur noch am Laptop oben fest.
 
 - **Kleine Verbesserungen** (18.12.)
-  - Changing-Teams: Turnierstand (inkl. laufender Runde) und Spieler-Vorlagen werden pro Trainer in der Datenbank gesichert und sind auf allen Geräten verfügbar. Lokal bleibt eine Kopie für offline. **Braucht die neue Firestore-Regel `changing_teams`** – ohne sie speichert die App nur auf dem Gerät.
+  - Changing-Teams: Turnierstand (inkl. laufender Runde) und Spieler-Vorlagen werden pro Trainer in der Datenbank gesichert und sind auf allen Geräten verfügbar. Lokal bleibt eine Kopie für offline. Firestore-Regel `changing_teams` ist aktiv (geprüft 18.12.).
   - Changing-Teams: Beliebig viele benannte Vorlagen pro Trainer. Die feste Liste „SVM U14“ sehen nur noch Superuser. Die alte „Eigene“-Vorlage wird automatisch übernommen.
   - Teilen-Hinweis korrigiert („ohne Konto ansehen, aber nicht bearbeiten“).
   - Barrierefreiheit: Seite als Deutsch markiert, 18 Symbol-Buttons mit Screenreader-Beschriftung.
