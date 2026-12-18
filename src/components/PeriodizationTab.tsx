@@ -2216,7 +2216,7 @@ export function PeriodizationTab({
       </div>
 
       {/* Top Controls Box (Sticky non-print header) */}
-      <div className="print:hidden bg-white/95 backdrop-blur-md sticky top-16 md:top-0 z-40 px-4 py-3 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="print:hidden bg-white/95 backdrop-blur-md relative md:sticky md:top-0 z-40 px-4 py-3 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 w-full md:w-auto">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">

@@ -43,8 +43,6 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
   - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
     - Prüfen, ob dort Hochformat besser passt.
-- [ ] **Wochenplanung auf dem Handy**
-  - Oben im Bereich überlappen sich die Buttons („Musterpläne“, „Woche hinzufügen“) mit der Plan-Karte darunter. Bei der Navigations-Umstellung gesehen, Ursache noch nicht geprüft.
 - [ ] **Barrierefreiheit – Rest**
   - Einige selbst gebaute Symbol-Schaltflächen (ohne Text) haben noch keine Beschriftung für Screenreader.
 - [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
@@ -77,6 +75,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - „Grafik erstellen“ ist kein eigener Menüpunkt mehr, sondern läuft über „Neue Übung“ in der Übungssammlung (Standard-Abo behält den Punkt).
   - Handy: Leiste unten mit Start, Kalender, Übungen, Turnier und „Mehr“ (alle Bereiche nach Gruppen).
   - Jeder Bereich hat eine eigene Adresse (z. B. `#/kalender`): Zurück-Taste, Neuladen und Lesezeichen funktionieren.
+  - Wochenplanung auf dem Handy: Die Kopfbox rutschte über die Inhalte darunter. Sie klebt jetzt nur noch am Laptop oben fest.
 
 - **Kleine Verbesserungen** (18.12.)
   - Changing-Teams: Turnierstand (inkl. laufender Runde) und Spieler-Vorlagen werden pro Trainer in der Datenbank gesichert und sind auf allen Geräten verfügbar. Lokal bleibt eine Kopie für offline. **Braucht die neue Firestore-Regel `changing_teams`** – ohne sie speichert die App nur auf dem Gerät.
