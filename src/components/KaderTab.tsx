@@ -15,6 +15,8 @@ import {
   saveTeamKader,
   setTeamTrainers,
   subscribeTeamKader,
+  subscribeTeamAttendance,
+  TeamAttendance,
   teamsForUser,
 } from '@/lib/teamKaderStore';
 
@@ -317,8 +319,74 @@ export function KaderTab() {
         </section>
       )}
 
+      {team && kaderLoaded && players.length > 0 && <TrainingParticipation teamId={team.id} players={sorted} />}
+
       {isAdmin && team && <TrainerAssignment team={team} />}
     </div>
+  );
+}
+
+/** Trainingsbeteiligung aus den erfassten Anwesenheiten im Kalender */
+function TrainingParticipation({ teamId, players }: { teamId: string; players: KaderPlayer[] }) {
+  const [list, setList] = useState<TeamAttendance[] | null>(null);
+  useEffect(() => {
+    setList(null);
+    return subscribeTeamAttendance(teamId, setList, (err) => {
+      console.warn('Trainingsbeteiligung nicht lesbar', err);
+      setList([]);
+    });
+  }, [teamId]);
+  if (!list) return null;
+  const sessions = list.filter((a) => Object.keys(a.status || {}).length > 0);
+
+  return (
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-3">
+      <h2 className="text-base font-bold text-slate-900">
+        Trainingsbeteiligung <span className="text-sm font-medium text-slate-500">{sessions.length} {sessions.length === 1 ? 'Einheit' : 'Einheiten'} erfasst</span>
+      </h2>
+      {sessions.length === 0 ? (
+        <p className="text-sm text-slate-500">Noch keine Anwesenheit erfasst. Im Kalender eine Einheit öffnen und unter „Anwesenheit“ die Spieler abhaken.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                <th className="py-2 pr-2">Nr.</th>
+                <th className="py-2 pr-2">Name</th>
+                <th className="py-2 pr-2 text-right">Da</th>
+                <th className="py-2 pr-2 text-right">Entsch.</th>
+                <th className="py-2 pr-2 text-right">Verletzt</th>
+                <th className="py-2 pr-2 text-right">Fehlt</th>
+                <th className="py-2 text-right">Quote</th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map((p) => {
+                const c = { da: 0, entschuldigt: 0, verletzt: 0, fehlt: 0 };
+                sessions.forEach((a) => {
+                  const st = a.status?.[p.id];
+                  if (st) c[st]++;
+                });
+                const total = c.da + c.entschuldigt + c.verletzt + c.fehlt;
+                const quote = total ? Math.round((c.da / total) * 100) : null;
+                return (
+                  <tr key={p.id} className="border-b border-slate-100">
+                    <td className="py-2 pr-2 text-slate-500">{p.n}</td>
+                    <td className="py-2 pr-2 font-medium text-slate-900">{p.name}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums">{c.da}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums text-slate-500">{c.entschuldigt || '–'}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums text-slate-500">{c.verletzt || '–'}</td>
+                    <td className={`py-2 pr-2 text-right tabular-nums ${c.fehlt ? 'font-semibold text-rose-600' : 'text-slate-500'}`}>{c.fehlt || '–'}</td>
+                    <td className="py-2 text-right tabular-nums font-semibold">{quote == null ? '–' : quote + ' %'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-[11px] text-slate-400">Quote = „Da“ geteilt durch alle erfassten Einheiten des Spielers.</p>
+    </section>
   );
 }
 

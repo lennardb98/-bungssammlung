@@ -30,7 +30,7 @@ interface DesignerTabProps {
 }
 
 export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChange }: DesignerTabProps) {
-  const { user, profile, isSuperuser } = useAuth();
+  const { user, profile, isSuperuser, isAdmin } = useAuth();
   // Unsaved changes state
   const [isDirty, setIsDirty] = useState(false);
   const isDirtyRef = useRef(false);
@@ -154,7 +154,8 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
       setExistingGoals(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[]);
     });
-    const unsubUsers = subscribeToUsers(setAllUsers);
+    // Nutzerliste nur für Admins (Trainername sonst aus der Übung)
+    const unsubUsers = isAdmin ? subscribeToUsers(setAllUsers) : () => {};
     return () => {
       unsubscribeEx();
       unsubUsers();

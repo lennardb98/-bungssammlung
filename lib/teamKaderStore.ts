@@ -88,3 +88,54 @@ export function teamsForUser<T extends { id: string; trainerUids?: string[] }>(t
   if (!uid) return [];
   return teams.filter((t) => Array.isArray(t.trainerUids) && t.trainerUids.includes(uid));
 }
+
+// --- Anwesenheit im Training: team_kader/{teamId}/anwesenheit/{sessionId} ---
+
+export type AttendanceStatus = 'da' | 'entschuldigt' | 'verletzt' | 'fehlt';
+
+export interface TeamAttendance {
+  sessionId: string;
+  date: string;
+  title?: string;
+  status: Record<string, AttendanceStatus>; // Spieler-ID -> Status
+  updatedAt: number;
+  updatedBy?: string;
+  updatedByName?: string;
+}
+
+export function subscribeAttendance(
+  teamId: string,
+  sessionId: string,
+  onData: (a: TeamAttendance | null) => void,
+  onError: (err: unknown) => void
+): () => void {
+  return onSnapshot(
+    doc(db, COLLECTION, teamId, 'anwesenheit', sessionId),
+    (snap) => onData(snap.exists() ? (snap.data() as TeamAttendance) : null),
+    onError
+  );
+}
+
+export async function saveAttendance(teamId: string, a: TeamAttendance): Promise<void> {
+  // ganzes Dokument schreiben, damit entfernte Einträge auch verschwinden
+  await setDoc(doc(db, COLLECTION, teamId, 'anwesenheit', a.sessionId), clean(a));
+}
+
+export function subscribeTeamAttendance(
+  teamId: string,
+  onData: (list: TeamAttendance[]) => void,
+  onError: (err: unknown) => void
+): () => void {
+  return onSnapshot(
+    collection(db, COLLECTION, teamId, 'anwesenheit'),
+    (qs) => onData(qs.docs.map((d) => d.data() as TeamAttendance)),
+    onError
+  );
+}
+
+/** Mannschaft zu einem Mannschaftsnamen (Groß-/Kleinschreibung und Leerzeichen egal). */
+export function findTeamByName<T extends { id: string; name?: string }>(teams: T[], name?: string): T | undefined {
+  const key = (name || '').trim().toLowerCase();
+  if (!key) return undefined;
+  return teams.find((t) => (t.name || '').trim().toLowerCase() === key);
+}

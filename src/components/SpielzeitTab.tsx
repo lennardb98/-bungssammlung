@@ -789,21 +789,15 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
   ];
   const sortedByTime = S.players.slice().sort((a, b) => played(b.id) - played(a.id));
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Spielzeit-Tracker"
-        icon={<Timer />}
-        description="Startelf eintragen, Uhr starten – die Einsatzminuten jedes Spielers laufen automatisch mit."
-        actions={
-          myTeams.length > 0 ? (
+  const teamSelect = (cls: string) =>
+    myTeams.length > 0 ? (
             <select
               value={teamId}
               onChange={(e) => switchTeam(e.target.value)}
               disabled={running}
               title={running ? 'Während die Uhr läuft, kann die Mannschaft nicht gewechselt werden.' : undefined}
               aria-label="Mannschaft wählen"
-              className="h-9 min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 cursor-pointer disabled:opacity-60"
+              className={`h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 cursor-pointer disabled:opacity-60 ${cls}`}
             >
               {myTeams.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -812,41 +806,58 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
               ))}
               <option value="">Eigener Kader (nur ich)</option>
             </select>
-          ) : undefined
-        }
+    ) : undefined;
+
+  return (
+    <div className="space-y-3 sm:space-y-4">
+      <PageHeader
+        className="hidden sm:block"
+        title="Spielzeit-Tracker"
+        icon={<Timer />}
+        description="Startelf eintragen, Uhr starten – die Einsatzminuten jedes Spielers laufen automatisch mit."
+        actions={teamSelect('min-w-[200px]')}
       />
+      {/* Handy: kompakter Kopf, damit die Uhr oben bleibt */}
+      <div className="sm:hidden flex items-center gap-2">
+        <h1 className="flex items-center gap-1.5 text-base font-bold text-slate-900 shrink-0">
+          <Timer className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Spielzeit
+        </h1>
+        {teamSelect('flex-1 min-w-0')}
+      </div>
 
       {/* Spieluhr */}
-      <section className="rounded-2xl bg-slate-900 text-white px-4 py-4 sm:px-6 sm:py-5 flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-[180px]">
-          <div className="text-6xl sm:text-7xl font-bold tabular-nums leading-none tracking-tight">{fmt(c)}</div>
+      <section className="rounded-2xl bg-slate-900 text-white px-4 py-3 sm:px-6 sm:py-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="flex-1 min-w-0">
+          <div className="text-5xl sm:text-7xl font-bold tabular-nums leading-none tracking-tight">{fmt(c)}</div>
           <div className="mt-1 text-xs font-medium text-slate-400">{running ? 'läuft' : c ? 'Pause' : 'bereit'}</div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="contents sm:flex sm:flex-wrap sm:gap-2">
           <button
             type="button"
             onClick={toggleClock}
-            className={`min-h-[52px] min-w-[130px] rounded-xl px-5 text-lg font-bold cursor-pointer transition-colors ${
+            className={`min-h-[52px] min-w-[120px] sm:min-w-[130px] rounded-xl px-5 text-lg font-bold cursor-pointer transition-colors ${
               running ? 'bg-amber-400 text-slate-900 hover:bg-amber-300' : 'bg-emerald-500 text-white hover:bg-emerald-400'
             }`}
           >
             {running ? 'Pause' : c ? 'Weiter' : 'Anpfiff'}
           </button>
-          {c > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setRetroValue(fmt(clock()));
-                setRetroOpen(true);
-              }}
-              className="min-h-[52px] rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/15 cursor-pointer"
-            >
-              Pause nachträglich
+          <div className="flex w-full gap-2 sm:contents">
+            {c > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRetroValue(fmt(clock()));
+                  setRetroOpen(true);
+                }}
+                className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[52px] rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/15 cursor-pointer"
+              >
+                Pause nachträglich
+              </button>
+            )}
+            <button type="button" onClick={startNewGame} className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[52px] rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/15 cursor-pointer">
+              Neues Spiel
             </button>
-          )}
-          <button type="button" onClick={startNewGame} className="min-h-[52px] rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/15 cursor-pointer">
-            Neues Spiel
-          </button>
+          </div>
         </div>
       </section>
 
@@ -915,7 +926,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
               </span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-              {onField.length ? onField.map((p) => renderCard(p, true)) : <p className="text-sm text-slate-400">Niemand auf dem Platz. Im Kader die Startelf markieren.</p>}
+              {onField.length ? onField.map((p) => renderCard(p, true)) : <p className="col-span-full text-sm text-slate-400">Niemand auf dem Platz. Im Kader die Startelf markieren.</p>}
             </div>
           </div>
 
@@ -924,7 +935,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
               Bank <span className="text-sm font-medium text-slate-500">{bench.length} Spieler</span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-              {bench.length ? bench.map((p) => renderCard(p, false)) : <p className="text-sm text-slate-400">Keine Ersatzspieler.</p>}
+              {bench.length ? bench.map((p) => renderCard(p, false)) : <p className="col-span-full text-sm text-slate-400">Keine Ersatzspieler.</p>}
             </div>
           </div>
 

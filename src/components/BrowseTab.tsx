@@ -97,7 +97,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
       setExercises(data);
       setExercisesLoaded(true);
     });
-    const unsubscribeUsers = subscribeToUsers(setAllUsers);
+    // Nutzerliste nur für Admins (Trainernamen sonst aus den Übungen)
+    const unsubscribeUsers = isAdmin ? subscribeToUsers(setAllUsers) : () => {};
     return () => {
       unsubscribeEx();
       unsubscribeUsers();

@@ -1179,7 +1179,7 @@ const STANDARD_ABO_ITEMS: NavItem[] = [
 ];
 
 // Unten auf dem Handy direkt erreichbar (Rest unter „Mehr“)
-const MOBILE_PRIMARY = ["overview", "sessions", "browse", "changing-teams"];
+const MOBILE_PRIMARY = ["overview", "sessions", "browse", "spielzeit"];
 const MOBILE_PRIMARY_STANDARD = ["browse", "periodization", "designer"];
 
 // Adresse je Bereich, z. B. …/#/kalender

@@ -751,7 +751,11 @@ export const saveUserProfile = async (profile: UserProfile): Promise<void> => {
   }
 };
 
-export const subscribeToUsers = (callback: (users: UserProfile[]) => void) => {
+/**
+ * Liste aller Nutzer. Nur Admins dürfen sie lesen; für alle anderen wird die
+ * Ablehnung still abgefangen (Trainernamen kommen dann aus den gespeicherten Daten).
+ */
+export const subscribeToUsers = (callback: (users: UserProfile[]) => void, onError?: (error: unknown) => void) => {
   return onSnapshot(collection(db, 'users'), (snapshot) => {
     const users: UserProfile[] = [];
     snapshot.forEach((doc) => {
@@ -759,7 +763,8 @@ export const subscribeToUsers = (callback: (users: UserProfile[]) => void) => {
     });
     callback(users);
   }, (error) => {
-    handleFirestoreError(error, OperationType.LIST, 'users');
+    if (onError) onError(error);
+    else console.warn('Nutzerliste nicht lesbar:', error.code || error.message);
   });
 };
 

@@ -1109,7 +1109,8 @@ export function SessionsTab({
     const unsubscribeTeams = subscribeToTeams((data) => {
       setTeams(data);
     });
-    const unsubscribeUsers = subscribeToUsers(setAllUsers);
+    // Nutzerliste nur für Admins (Trainernamen sonst aus den Übungen)
+    const unsubscribeUsers = isAdmin ? subscribeToUsers(setAllUsers) : () => {};
 
     const unsubscribeEx = subscribeToExercises((data) => {
       setExercises(data);

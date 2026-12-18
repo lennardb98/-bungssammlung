@@ -122,6 +122,8 @@ export interface SharedSessionViewProps {
   onEditSession?: (session: TrainingSession) => void;
   onDeleteSession?: (sessionId: string) => void;
   isModal?: boolean;
+  /** Zusätzlicher Inhalt unter dem Kopf (nur in der App, z. B. Anwesenheit) */
+  extraPanel?: React.ReactNode;
 }
 
 function SharedSessionContent({ 
@@ -130,7 +132,8 @@ function SharedSessionContent({
   onClose,
   onEditSession,
   onDeleteSession,
-  isModal = false
+  isModal = false,
+  extraPanel
 }: SharedSessionViewProps) {
   const { user, isSuperuser } = useAuth();
   const [session, setSession] = useState<TrainingSession | null>(sessionData || null);
@@ -536,6 +539,8 @@ function SharedSessionContent({
             )}
           </div>
         </div>
+
+        {extraPanel}
 
         {/* Print & Layout Control Toolbar */}
         <div className="bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 shadow-2xs print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
@@ -1596,7 +1601,8 @@ export function SharedSessionView({
   onClose,
   onEditSession,
   onDeleteSession,
-  isModal
+  isModal,
+  extraPanel
 }: SharedSessionViewProps) {
   return (
     <ErrorBoundary>
@@ -1607,6 +1613,7 @@ export function SharedSessionView({
         onEditSession={onEditSession}
         onDeleteSession={onDeleteSession}
         isModal={isModal}
+        extraPanel={extraPanel}
       />
     </ErrorBoundary>
   );
