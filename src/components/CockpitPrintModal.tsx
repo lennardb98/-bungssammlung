@@ -366,7 +366,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
           <div className="space-y-2 pt-1 border-t border-slate-200/70">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-2">
               <span>
-                <strong className="text-slate-800">DIN-A4 Querformat:</strong> Druck &amp; PDF-Export sind für das Querformat optimiert. Falls der Druckdialog eingeschränkt ist, in neuem Tab öffnen.
+                <strong className="text-slate-800">DIN-A4 Querformat.</strong> Für ein PDF im Druckfenster als Ziel „Als PDF speichern“ wählen.
               </span>
             </div>
 
@@ -431,10 +431,10 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
               disabled={selectedCount === 0 || isExportingPdf}
               onClick={onExportPdf}
               className="text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-100 rounded-xl h-9 px-3.5 gap-1.5 cursor-pointer"
-              title="Die gewählten Module als PDF exportieren"
+              title="Öffnet das Druckfenster – dort als Ziel „Als PDF speichern“ wählen"
             >
               <FileDown className="w-4 h-4 text-emerald-600" />
-              <span>Als PDF exportieren</span>
+              <span>Als PDF speichern</span>
             </Button>
 
             <Button

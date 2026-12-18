@@ -64,7 +64,7 @@ import {
   FileDown,
   Loader2
 } from "lucide-react";
-import { exportElementToPdf } from "../lib/pdfExport";
+import { printAsPdf } from "../lib/pdfExport";
 import {
   parseDateParts,
   formatDateGerman,
@@ -2179,26 +2179,13 @@ export function PeriodizationTab({
   const analytics = getPlanAnalytics();
   const [isExportingPlanPdf, setIsExportingPlanPdf] = useState(false);
 
-  // PDF & Print support with robust rendering
+  // PDF & Druck: über den Druckdialog des Browsers („Als PDF speichern“)
   const handleExportPlanPdf = async () => {
     try {
       setIsExportingPlanPdf(true);
-      const planElement = document.getElementById("periodization-plan-container") || document.querySelector("main");
-      if (!planElement) {
-        window.print();
-        return;
-      }
       const teamClean = (activePlan?.team || "Mannschaft").replace(/[^a-zA-Z0-9_-]/g, "_");
       const titleClean = (activePlan?.title || "Periodisierungsplan").replace(/[^a-zA-Z0-9_-]/g, "_");
-      await exportElementToPdf(planElement as HTMLElement, {
-        filename: `${titleClean}_${teamClean}.pdf`,
-        orientation: "landscape",
-        format: "a4",
-        scale: 1.8
-      });
-    } catch (err: any) {
-      console.warn("PDF generation error, falling back to window.print():", err);
-      handlePrint();
+      await printAsPdf(`${titleClean}_${teamClean}`);
     } finally {
       setIsExportingPlanPdf(false);
     }
@@ -2483,12 +2470,12 @@ export function PeriodizationTab({
                     disabled={isExportingPlanPdf}
                     onClick={handleExportPlanPdf}
                     className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200 font-medium text-xs h-8 px-3 rounded-lg shadow-2xs gap-1.5 cursor-pointer"
-                    title="Periodisierungsplan drucken oder als PDF herunterladen"
+                    title="Drucken oder als PDF speichern (im Druckfenster „Als PDF speichern“ wählen)"
                   >
                     {isExportingPlanPdf ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                        <span className="text-emerald-700">PDF wird erstellt...</span>
+                        <span className="text-emerald-700">Druckfenster offen…</span>
                       </>
                     ) : (
                       <>
@@ -3515,14 +3502,14 @@ export function PeriodizationTab({
                     onClick={handleExportPlanPdf}
                     disabled={isExportingPlanPdf}
                     className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs h-9 px-4 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
-                    title="Periodisierungsplan als PDF exportieren oder drucken"
+                    title="Drucken oder als PDF speichern (im Druckfenster „Als PDF speichern“ wählen)"
                   >
                     {isExportingPlanPdf ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" />
                     ) : (
                       <Printer className="w-3.5 h-3.5 text-slate-600" />
                     )}
-                    {isExportingPlanPdf ? "Exportiert..." : "Drucken / PDF"}
+                    {isExportingPlanPdf ? "Druckfenster offen…" : "Drucken / PDF"}
                   </Button>
                 </div>
               </div>

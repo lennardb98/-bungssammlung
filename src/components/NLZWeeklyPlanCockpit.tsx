@@ -39,7 +39,7 @@ import {
   Info,
   Search
 } from "lucide-react";
-import { exportElementToPdf, waitForDialogsClosed } from "../lib/pdfExport";
+import { printAsPdf } from "../lib/pdfExport";
 import { getWeeklyPlanShareLink } from "../lib/shareUtils";
 import { MesoWeek, WeeklyTrainingDay, NLZIndividualInsight, NLZIndividualDevelopment, NLZSpecialistCoach, Exercise, TrainingSession, CustomWeeklyTemplate } from "@/types";
 import { syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
@@ -433,51 +433,49 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     }
   };
 
-  const handleStartPrint = async () => {
-    if (selectedPrintModules.length === 0) {
-      showCockpitNotice("error", "Bitte wähle mindestens ein Modul zum Drucken aus.");
+  // Druckt die gewählten Module über den Druckdialog des Browsers.
+  // Für „PDF“ wählt man dort als Ziel „Als PDF speichern“.
+  const printModules = async (modules: string[], fileTitle?: string) => {
+    if (modules.length === 0) {
+      showCockpitNotice("error", "Bitte wähle mindestens ein Modul aus.");
       return;
     }
-
-    // First attempt normal window.print after applying print layout
+    const previousModules = selectedPrintModules;
     setIsPrintModalOpen(false);
+    setShowExportMenu(false);
+    setSelectedPrintModules(modules);
     setIsPrintRenderingActive(true);
 
-    // Give React time to render all selected sections into the DOM and apply print styling
+    // React Zeit geben, alle gewählten Abschnitte in den DOM zu rendern
     await new Promise((r) => setTimeout(r, 200));
-    // Erst drucken, wenn das Auswahlfenster wirklich geschlossen ist –
-    // sonst druckt der Browser nur den Dialog bzw. eine leere Seite.
-    await waitForDialogsClosed();
 
     try {
-      window.print();
+      await printAsPdf(fileTitle);
     } catch (e) {
       console.warn("Direct window.print error, opening via new tab:", e);
       handleOpenInNewTab(true);
     } finally {
-      setTimeout(() => {
-        setIsPrintRenderingActive(false);
-      }, 500);
+      setIsPrintRenderingActive(false);
+      setSelectedPrintModules(previousModules);
     }
   };
 
-  const handleExportSelectedModulesPdf = async () => {
-    if (selectedPrintModules.length === 0) {
-      showCockpitNotice("error", "Bitte wähle mindestens ein Modul für den PDF-Export aus.");
-      return;
-    }
-    setIsPrintModalOpen(false);
+  const getPrintFileTitle = (kind: "Trainingswochenplan" | "Wochendramaturgie_Matrix") => {
+    const planKw = calculatedIsoKw || week.calendarWeek || week.weekNumber || "1";
+    const teamClean = (planTeam || "Team").replace(/[^a-zA-Z0-9_-]/g, "_");
+    return `${kind}_KW${planKw}_${teamClean}`;
+  };
 
-    // Check if only Module E is selected -> landscape mode
+  const handleStartPrint = () => printModules(selectedPrintModules, getPrintFileTitle("Trainingswochenplan"));
+
+  const handleExportSelectedModulesPdf = () => {
     const isOnlyMatrix =
-      selectedPrintModules.length <= 2 &&
       selectedPrintModules.includes("moduleE") &&
-      !selectedPrintModules.includes("moduleA") &&
-      !selectedPrintModules.includes("moduleB") &&
-      !selectedPrintModules.includes("moduleC") &&
-      !selectedPrintModules.includes("moduleD");
-
-    await handleExportPdf(isOnlyMatrix ? "matrix" : "full");
+      !selectedPrintModules.some((m) => m.startsWith("module") && m !== "moduleE");
+    return printModules(
+      selectedPrintModules,
+      getPrintFileTitle(isOnlyMatrix ? "Wochendramaturgie_Matrix" : "Trainingswochenplan")
+    );
   };
 
   // Drag & Drop Day Reordering state
@@ -1407,53 +1405,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     });
   };
 
-  // PDF Export Handler
+  // PDF Export Handler (über den Druckdialog → „Als PDF speichern“)
   const handleExportPdf = async (exportMode: "full" | "matrix" | "print" = "full") => {
     setShowExportMenu(false);
     if (exportMode === "print") {
       setIsPrintModalOpen(true);
       return;
     }
-
-    const previousViewMode = viewMode;
-    try {
-      setIsExportingPdf(true);
-      setExportProgressText("Vorbereiten...");
-
-      // If in tabs mode and exporting full document, temporarily set to document so all sections exist in DOM
-      if (exportMode === "full" && viewMode === "tabs") {
-        setViewMode("document");
-        // small wait for DOM to re-render
-        await new Promise((r) => setTimeout(r, 150));
-      }
-
-      const canvasEl = document.getElementById("nlz-printable-canvas");
-      if (!canvasEl) {
-        throw new Error("Dokument-Canvas konnte nicht gefunden werden.");
-      }
-
-      const planKw = calculatedIsoKw || week.calendarWeek || week.weekNumber || "1";
-      const teamClean = (planTeam || "U17").replace(/[^a-zA-Z0-9_-]/g, "_");
-      const filename = exportMode === "matrix" 
-        ? `Wochendramaturgie_Matrix_KW${planKw}_${teamClean}.pdf`
-        : `Trainingswochenplan_KW${planKw}_${teamClean}.pdf`;
-
-      await exportElementToPdf(canvasEl, {
-        filename,
-        orientation: "landscape",
-        format: "a4",
-        scale: 2,
-        onProgress: (status) => setExportProgressText(status)
-      });
-    } catch (err: any) {
-      console.error("PDF export failed:", err);
-      showCockpitNotice("error", "Der PDF-Export konnte nicht abgeschlossen werden: " + (err?.message || "Unbekannter Fehler"));
-    } finally {
-      setIsExportingPdf(false);
-      setExportProgressText("");
-      if (previousViewMode === "tabs" && exportMode === "full") {
-        setViewMode(previousViewMode);
-      }
+    if (exportMode === "matrix") {
+      await printModules(["header", "moduleE"], getPrintFileTitle("Wochendramaturgie_Matrix"));
+    } else {
+      await printModules(COCKPIT_PRINT_MODULES.map((m) => m.id), getPrintFileTitle("Trainingswochenplan"));
     }
   };
 
@@ -1703,7 +1665,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       <FileDown className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
                         <div className="font-semibold text-slate-900">Vollständiger Wochenplan (PDF)</div>
-                        <div className="text-[11px] text-slate-500 font-normal">Offizielles Dokument A–H als PDF (A4)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Dokument A–H · im Druckfenster „Als PDF speichern“ wählen</div>
                       </div>
                     </button>
 
@@ -1718,7 +1680,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                       <Layers className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
                         <div className="font-semibold text-slate-900">Wochendramaturgie Matrix (PDF)</div>
-                        <div className="text-[11px] text-slate-500 font-normal">Trainingswoche im Querformat (A4)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">Querformat · im Druckfenster „Als PDF speichern“ wählen</div>
                       </div>
                     </button>
                   </div>

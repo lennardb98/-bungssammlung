@@ -3,7 +3,7 @@ import { Exercise, MesoWeek, TrainingSession } from "@/types";
 import { NLZWeeklyPlanCockpit } from "./NLZWeeklyPlanCockpit";
 import { Button } from "@/components/ui/button";
 import { Printer, Share2, ArrowLeft, Check, FileDown, ExternalLink, Eye, LayoutTemplate, Sparkles, SlidersHorizontal, AlertCircle, X } from "lucide-react";
-import { exportElementToPdf } from "../lib/pdfExport";
+import { printAsPdf } from "../lib/pdfExport";
 
 export interface SharedWeeklyPlanData {
   week: MesoWeek;
@@ -89,23 +89,12 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
     }
   };
 
+  // PDF über den Druckdialog des Browsers („Als PDF speichern“)
   const handleExportPdf = async () => {
     setViewNotice(null);
     setIsExportingPdf(true);
     try {
-      const el = document.getElementById("nlz-printable-canvas");
-      if (!el) {
-        setViewNotice({ type: "error", text: "Druckbereich nicht gefunden." });
-        return;
-      }
-      const title = `Wochenplan_${planData.planTeam || "Team"}_KW${planData.week.weekNumber || ""}`;
-      await exportElementToPdf(el, {
-        filename: `${title}.pdf`,
-        orientation: "landscape",
-      });
-    } catch (err: any) {
-      console.error("PDF Export error:", err);
-      setViewNotice({ type: "error", text: "Fehler beim PDF Export: " + (err?.message || "Unbekannter Fehler") });
+      await printAsPdf(`Wochenplan_${(planData.planTeam || "Team").replace(/[^a-zA-Z0-9_-]/g, "_")}_KW${planData.week.weekNumber || ""}`);
     } finally {
       setIsExportingPdf(false);
     }
@@ -208,10 +197,10 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
               disabled={isExportingPdf}
               onClick={handleExportPdf}
               className="text-xs font-bold text-slate-800 bg-white hover:bg-slate-100 border-white/20 rounded-xl h-9 px-3 gap-1.5 cursor-pointer shadow-xs"
-              title="Wochenplan als PDF (Querformat) herunterladen"
+              title="Öffnet das Druckfenster – dort als Ziel „Als PDF speichern“ wählen"
             >
               <FileDown className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="hidden sm:inline">PDF (Querformat)</span>
+              <span className="hidden sm:inline">Als PDF speichern</span>
             </Button>
 
             <Button

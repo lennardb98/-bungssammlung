@@ -40,10 +40,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - [ ] Turniere werden nur im Browser des Geräts gespeichert. Optional könnte man sie in der Datenbank sichern, damit sie auf mehreren Geräten verfügbar sind.
   - [ ] Die Spielerliste „SVM U14“ ist fest eingebaut, alle Nutzer sehen sie. Besser wären Vorlagen pro Verein oder Trainer.
 - [ ] **Drucken & PDF – offene Punkte**
-  - [ ] Entscheiden: „PDF“-Buttons auf den Druckdialog des Browsers („Als PDF speichern“) umstellen?
-    - Heute wird die Seite abfotografiert. Das PDF ist ein Bild: Text nicht markierbar, Felder teils abgeschnitten, Seitenumbrüche nur geschätzt.
   - [ ] Wochendramaturgie-Matrix: eigenes Drucklayout.
-    - Die Tabelle verteilt sich auf 4–5 Querformat-Seiten mit viel Leerraum.
+    - Die Tabelle verteilt sich auf 5–6 Querformat-Seiten mit viel Leerraum (auch beim „Matrix (PDF)“-Button).
     - Lange Texte stehen in sehr schmalen Spalten.
   - [ ] Eingabefelder im Ausdruck als normalen Text statt als leere Kästchen darstellen.
   - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
@@ -129,3 +127,4 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Cockpit-Druck wartet, bis das Auswahlfenster zu ist. Vorher wurde manchmal nur der Dialog oder eine leere Seite gedruckt.
   - Changing-Teams-PDF nutzt die installierte Bibliothek und funktioniert ohne Internet.
   - `package-lock.json` ist wieder synchron, `npm ci` funktioniert.
+  - Alle „PDF“-Buttons laufen über den Druckdialog („Als PDF speichern“): echter Text, scharf, Dateiname vorbelegt. „Matrix (PDF)“ druckt nur Kopf + Matrix. Der alte Bild-Export (html2canvas) ist entfernt.
