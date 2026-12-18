@@ -147,6 +147,14 @@ service cloud.firestore {
       allow read, write: if isOwner(userId);
     }
 
+    // Spielzeit-Tracker: Kader und Spiel-Archiv, je Trainer
+    match /spielzeit/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+    match /spielzeit/{userId}/spiele/{gameId} {
+      allow read, write: if isOwner(userId);
+    }
+
     match /matchday_plans/{planId} {
       allow read, create, update, delete: if isAuthenticated();
     }

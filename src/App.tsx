@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ const DesignerTab = lazyNamed(() => import("./components/DesignerTab"), "Designe
 const SessionsTab = lazyNamed(() => import("./components/SessionsTab"), "SessionsTab");
 const PeriodizationTab = lazyNamed(() => import("./components/PeriodizationTab"), "PeriodizationTab");
 const ChangingTeamsTab = lazyNamed(() => import("./components/ChangingTeamsTab"), "ChangingTeamsTab");
+const SpielzeitTab = lazyNamed(() => import("./components/SpielzeitTab"), "SpielzeitTab");
 const LandingPageTab = lazyNamed(() => import("./components/LandingPageTab"), "LandingPageTab");
 const SharedSessionView = lazyNamed(() => import("./components/SharedSessionView"), "SharedSessionView");
 const SharedPeriodizationView = lazyNamed(() => import("./components/SharedPeriodizationView"), "SharedPeriodizationView");
@@ -971,7 +972,7 @@ function AppContent() {
         <div className={`mx-auto w-full transition-all duration-200 ${
           activeTab === "periodization" || activeTab === "matchday-prep" || activeTab === "video-analysis"
             ? "max-w-[1920px] 2xl:max-w-[2200px] px-1 sm:px-3"
-            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams"
+            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams" || activeTab === "spielzeit"
             ? "max-w-7xl 2xl:max-w-[1750px]"
             : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
         }`}>
@@ -1020,6 +1021,7 @@ function AppContent() {
             />
           )}
           {!isStandardAbo && activeTab === "changing-teams" && <ChangingTeamsTab />}
+          {!isStandardAbo && activeTab === "spielzeit" && <SpielzeitTab />}
           {activeTab === "designer" && (
             <div className="w-full">
               <DesignerTab 
@@ -1163,6 +1165,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "browse", label: "Übungssammlung", short: "Übungen", icon: Folder, group: "Toolbox" },
   { id: "video-analysis", label: "Videoanalyse", short: "Video", icon: MonitorPlay, group: "Toolbox" },
   { id: "changing-teams", label: "Changing Teams Turnier", short: "Turnier", icon: Shuffle, group: "Toolbox" },
+  { id: "spielzeit", label: "Spielzeit-Tracker", short: "Spielzeit", icon: Timer, group: "Toolbox" },
   { id: "users", label: "Nutzerverwaltung", short: "Nutzer", icon: Users, group: "Verwaltung", superuserOnly: true },
 ];
 
@@ -1186,6 +1189,7 @@ const TAB_SLUGS: Record<string, string> = {
   designer: "zeichnen",
   "video-analysis": "video",
   "changing-teams": "turnier",
+  spielzeit: "spielzeit",
   users: "nutzer",
 };
 

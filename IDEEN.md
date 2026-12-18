@@ -13,7 +13,7 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Firestore-Regeln abgleichen**
-  - [ ] Neue Regel für Changing-Teams (`match /changing_teams/{userId}`) in Firebase eintragen – steht in `firestore.rules`.
+  - [ ] Neue Regeln für Changing-Teams (`changing_teams`) und Spielzeit-Tracker (`spielzeit`) in Firebase eintragen – stehen in `firestore.rules`.
   - Die in Firebase aktiven Regeln weichen von `firestore.rules` im Repository ab.
   - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
 - [ ] **Gastkonto-Rolle zurücksetzen**
@@ -68,6 +68,11 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Spielzeit-Tracker in der Toolbox** (18.12.)
+  - Spieluhr, Einsatzminuten pro Spieler, Wechsel per Antippen, Rückgängig, „Pause nachträglich“, Auswertung als Text oder Excel.
+  - Läuft weiter, auch wenn die Seite neu geladen wird. Bildschirm bleibt an, solange die Uhr läuft.
+  - Kader und Spiel-Archiv (mit Saison-Auswertung und Excel) pro Trainer in der Datenbank. **Braucht die neue Firestore-Regel `spielzeit`** – ohne sie nur auf dem Gerät, ohne Archiv.
 
 - **Navigation neu** (18.12.)
   - Laptop: Seitenleiste in Gruppen – Übersicht · Planen (Wochenplanung, Kalender, Spieltagsvorbereitung) · Toolbox (Übungssammlung, Videoanalyse, Changing Teams Turnier) · Verwaltung.
