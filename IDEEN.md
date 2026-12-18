@@ -17,10 +17,6 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
 - [ ] **Gastkonto-Rolle zurücksetzen**
   - Nach Tests die Rolle wieder auf „Neuanmeldung“ stellen, solange das Gastkonto nicht abgesichert ist.
-- [ ] **Firestore-Regel für den Mannschaftskader aktivieren**
-  - Block `team_kader` (siehe `firestore.rules`) in der Firebase-Konsole ergänzen.
-  - Ohne die Regel zeigt der Bereich „Kader“ „Keine Berechtigung“.
-  - Danach im Bereich „Kader“ je Mannschaft die Trainer eintragen.
 - [ ] **Plan „Vollgas-Pressing & Gegenpressing-Fokus (Klopp-Style)“ prüfen**
   - Mannschaft: 1. Mannschaft, KW 44.
   - Bei einem Test am 17.12. sind dort 7 leere Standard-Trainingstage gespeichert worden. Die Ursache ist behoben.
@@ -48,8 +44,6 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
     - Prüfen, ob dort Hochformat besser passt.
 - [ ] **Barrierefreiheit – Rest**
   - Einige selbst gebaute Symbol-Schaltflächen (ohne Text) haben noch keine Beschriftung für Screenreader.
-- [ ] **Mannschaftskader mit echten Daten testen**
-  - Geht erst, wenn die Regel aktiv ist und das Gastkonto als Trainer einer Test-Mannschaft eingetragen ist.
 - [ ] **Feste Liste „SVM U14“ in Changing Teams entfernen**
   - Sobald der Kader der SVM U14 im Bereich „Kader“ gepflegt ist, ist die eingebaute Liste überflüssig.
 - [ ] **Trainer-Zuordnung vereinheitlichen**
@@ -84,6 +78,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Admins legen unter „Trainer dieser Mannschaft“ fest, wer zur Mannschaft gehört. Ein Trainer kann mehrere Mannschaften haben.
   - Spielzeit-Tracker: Mannschaft oben wählen. Die Spieler kommen aus dem Kader, das Archiv sehen alle Trainer der Mannschaft. „Eigener Kader (nur ich)“ gibt es weiter.
   - Changing Teams: Unter „Kader laden“ die Spieler einer Mannschaft übernehmen.
+  - Firestore-Regel `team_kader` ist aktiv und geprüft (18.12.): Trainer nur für eigene Mannschaften, ohne Login kein Zugriff. Mit dem Gastkonto in der Mannschaft „Test“ durchgetestet, Probedaten danach gelöscht.
   - Daten: `team_kader/{Mannschaft}` und `team_kader/{Mannschaft}/spiele`. Trainer stehen in `teams/{Mannschaft}.trainerUids`.
 
 - **Spielzeit-Tracker in der Toolbox** (18.12.)
