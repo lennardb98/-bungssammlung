@@ -56,7 +56,14 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 _Hier landen neue Ideen, bevor wir sie einordnen._
 
--
+- **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` gibt es schon.
+- **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
+- **Wochenplanung: Fehler beim Laden der Nutzerliste** – Trainer ohne Admin-Rechte dürfen die Nutzerliste nicht lesen; die Seite versucht es trotzdem.
+- **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
+- **Anwesenheit im Training** – Bei einer Einheit im Kalender die Spieler aus dem Kader abhaken.
+- **Spielerübersicht** – Pro Spieler Einsatzminuten, Startelf-Einsätze und Trainingsbeteiligung an einem Ort.
+- **Spielzeit-Tracker auf dem Handy kompakter** – Der Seitenkopf schiebt die Spieluhr weit nach unten.
+- **Handy-Leiste unten** – Spielzeit-Tracker ist nur über „Mehr“ erreichbar. Prüfen, ob er statt „Turnier“ in die Leiste gehört.
 
 ---
 
