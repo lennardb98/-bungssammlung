@@ -40,10 +40,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - [ ] Turniere werden nur im Browser des Geräts gespeichert. Optional könnte man sie in der Datenbank sichern, damit sie auf mehreren Geräten verfügbar sind.
   - [ ] Die Spielerliste „SVM U14“ ist fest eingebaut, alle Nutzer sehen sie. Besser wären Vorlagen pro Verein oder Trainer.
 - [ ] **Drucken & PDF – offene Punkte**
-  - [ ] Wochendramaturgie-Matrix: eigenes Drucklayout.
-    - Die Tabelle verteilt sich auf 5–6 Querformat-Seiten mit viel Leerraum (auch beim „Matrix (PDF)“-Button).
-    - Lange Texte stehen in sehr schmalen Spalten.
-  - [ ] Eingabefelder im Ausdruck als normalen Text statt als leere Kästchen darstellen.
+  - [ ] Matrix: Sehr lange Trainingsziele (ein Tag mit viel Text) machen die Spalte lang. Idee: Im Druck nur die ersten Zeilen zeigen oder die Langfassung in einen Anhang stellen.
+  - [ ] Leere Auswahlfelder (z. B. „Spielphase wählen…“ in Abschnitt B) zeigen im Ausdruck noch den Platzhaltertext.
   - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
   - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
     - Prüfen, ob dort Hochformat besser passt.
@@ -128,3 +126,5 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Changing-Teams-PDF nutzt die installierte Bibliothek und funktioniert ohne Internet.
   - `package-lock.json` ist wieder synchron, `npm ci` funktioniert.
   - Alle „PDF“-Buttons laufen über den Druckdialog („Als PDF speichern“): echter Text, scharf, Dateiname vorbelegt. „Matrix (PDF)“ druckt nur Kopf + Matrix. Der alte Bild-Export (html2canvas) ist entfernt.
+  - Kompaktes Drucklayout für die Wochendramaturgie-Matrix: gleich breite Tagesspalten, kleinere Schrift, Kopfzeile wiederholt sich auf jeder Seite, lange Zeilen dürfen umbrechen. Spielphase und Prinzip stehen als schlichte Liste da. Ergebnis im Test: 3 statt 6 Seiten, Gesamtplan 6 statt 8.
+  - Eingabefelder erscheinen im Ausdruck als normaler Text (Ankreuzfelder als ☑/☐) statt als Kästchen.

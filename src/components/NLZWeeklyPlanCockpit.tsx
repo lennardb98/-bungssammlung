@@ -305,6 +305,22 @@ interface NLZWeeklyPlanCockpitProps {
   onViewSession?: (session: TrainingSession) => void;
 }
 
+// Nur im Druck sichtbar: Mehrfachauswahl (z. B. "Mit Ball: Aufbau, Locken") als schlichte Textliste.
+const PrintValueList: React.FC<{ value?: string }> = ({ value }) => {
+  const items = (value || "")
+    .split(",")
+    .map((s) => s.replace(/^(sub|main):/, "").trim())
+    .filter((s) => s && s !== "all");
+  if (items.length === 0) return null;
+  return (
+    <ul className="hidden print:block print-value-list">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+};
+
 export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   week,
   planTitle,
@@ -2582,7 +2598,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         {/* ROW 3: BOX E (WOCHENDRAMATURGIE – HORIZONTAL MATRIX & TAGESKARTEN) */}
         {/* ========================================================================= */}
         {(viewMode !== "tabs" || isPrintRenderingActive || activeTab === "dramaturgy") && (
-          <section className={`border border-slate-200/80 rounded-2xl overflow-hidden bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleE") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
+          <section id="nlz-module-e" className={`border border-slate-200/80 rounded-2xl overflow-hidden bg-white print:border-slate-300 ${!selectedPrintModules.includes("moduleE") ? (isSharedView ? "hidden print:hidden" : "print:hidden") : ""}`}>
             <div className="bg-slate-50/80 border-b border-slate-200/80 text-slate-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center">E</span>
@@ -3417,7 +3433,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               </div>
 
               <div className="border border-slate-200/80 rounded-xl overflow-hidden print:border-slate-400 print:rounded-none">
-                <table className="w-full text-xs border-collapse min-w-[750px] table-fixed print:table-auto">
+                <table id="nlz-matrix-table" className="w-full text-xs border-collapse min-w-[750px] table-fixed print:min-w-0">
                   <thead>
                     <tr className="bg-slate-50/90 text-slate-900 divide-x divide-slate-200/80 border-b border-slate-200 print:bg-slate-100 print:divide-slate-300 print:border-slate-400">
                       <th
@@ -3703,18 +3719,23 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                           >
                             {day.type === "rest" ? (
-                              <div className="text-center text-[11px] font-medium text-slate-400 py-1 bg-slate-50/60 border border-slate-200/80 rounded-lg truncate">
+                              <div className="text-center text-[11px] font-medium text-slate-400 py-1 bg-slate-50/60 border border-slate-200/80 rounded-lg truncate print:border-0 print:bg-transparent print:py-0">
                                 –
                               </div>
                             ) : (
-                              <GamePhaseSelect
-                                value={day.gamePhase || ""}
-                                onChange={(val) => {
-                                  handleUpdateDay(idx, { gamePhase: val });
-                                }}
-                                placeholder={week.gamePhase || "Spielphase..."}
-                                variant="table-inline"
-                              />
+                              <>
+                                <div className="print:hidden">
+                                  <GamePhaseSelect
+                                    value={day.gamePhase || ""}
+                                    onChange={(val) => {
+                                      handleUpdateDay(idx, { gamePhase: val });
+                                    }}
+                                    placeholder={week.gamePhase || "Spielphase..."}
+                                    variant="table-inline"
+                                  />
+                                </div>
+                                <PrintValueList value={day.gamePhase} />
+                              </>
                             )}
                           </td>
                         );
@@ -3742,16 +3763,19 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             } : undefined}
                             className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1 print:bg-transparent print:border-0`}
                           >
-                            <PrincipleSelect
-                              value={day.principle || ""}
-                              onChange={(val) => {
-                                handleUpdateDay(idx, { principle: val });
-                              }}
-                              placeholder={day.type === "rest" ? "" : "Prinzip..."}
-                              variant="table-inline"
-                              disabled={day.type === "rest"}
-                              multiple={true}
-                            />
+                            <div className="print:hidden">
+                              <PrincipleSelect
+                                value={day.principle || ""}
+                                onChange={(val) => {
+                                  handleUpdateDay(idx, { principle: val });
+                                }}
+                                placeholder={day.type === "rest" ? "" : "Prinzip..."}
+                                variant="table-inline"
+                                disabled={day.type === "rest"}
+                                multiple={true}
+                              />
+                            </div>
+                            <PrintValueList value={day.principle} />
                           </td>
                         );
                       })}
