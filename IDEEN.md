@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 18.12.2026
+**Stand:** 19.12.2026
 
 ---
 
@@ -12,6 +12,15 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Das Gast-Passwort stand bis 18.12. im Code und ist in der Git-Historie weiter sichtbar. Passwort in Firebase ändern und nicht mehr in den Code schreiben.
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
+- [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
+  - [ ] **Bearbeitungs-Passwörter der Mannschaften sind lesbar.** Jeder eingeloggte Nutzer kann alle 11 lesen (geprüft). Die Prüfung läuft nur im Browser, das Ersatz-Passwort steht fest im Code. Schutz ist dadurch nur Schein. Besser: Bearbeiten über die Datenbank-Regeln absichern (Ersteller, Trainer der Mannschaft, Admins).
+  - [ ] **Sichtbarkeiten wirken nur in der App.** Das Gastkonto (Cheftrainer) bekommt per direkter Abfrage alle 56 Einheiten und 15 Wochenpläne anderer Trainer (geprüft). Die Einstellungen in der Nutzerverwaltung filtern nur die Anzeige.
+  - [ ] **Laut Regeldatei im Repository (aktive Regeln noch nicht geprüft):**
+    - Neu registrierte Nutzer dürfen ihr eigenes Profil mit der Rolle „superuser“ anlegen.
+    - Jeder eingeloggte Nutzer darf jede Einheit ändern und jeden Wochenplan ändern oder löschen.
+    - Nutzer dürfen ihre eigenen Sichtbarkeits-Einstellungen (z. B. „alles sehen“) selbst setzen.
+  - [ ] **KI-Endpunkte** (`server.ts`) prüfen keinen Login. Beim Umzug auf Netlify Functions absichern, sonst kann jeder das Gemini-Kontingent verbrauchen.
+  - [ ] **Superuser-Konto** wird über die E-Mail erkannt: Zwei-Faktor-Anmeldung für dieses Google-Konto einschalten.
 - [ ] **Firestore-Regeln abgleichen**
   - Die in Firebase aktiven Regeln weichen von `firestore.rules` im Repository ab.
   - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
