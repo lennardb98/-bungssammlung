@@ -105,6 +105,7 @@ export interface Team {
   name: string;
   password?: string;
   createdAt: number;
+  trainerUids?: string[]; // Trainer mit Zugriff auf Kader & Spielzeit-Archiv der Mannschaft
 }
 
 export type UserRole = 'superuser' | 'admin' | 'vereinsadmin' | 'cheftrainer' | 'trainer' | 'standard_abo' | 'neuanmeldung';

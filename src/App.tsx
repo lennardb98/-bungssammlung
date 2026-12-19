@@ -3,30 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UploadTab } from "./components/UploadTab";
-import { BrowseTab } from "./components/BrowseTab";
-import { DesignerTab } from "./components/DesignerTab";
-import { SessionsTab } from "./components/SessionsTab";
-import { PeriodizationTab } from "./components/PeriodizationTab";
-import { ChangingTeamsTab } from "./components/ChangingTeamsTab";
-import { LandingPageTab } from "./components/LandingPageTab";
-import { SharedSessionView } from "./components/SharedSessionView";
-import { SharedPeriodizationView } from "./components/SharedPeriodizationView";
-import { SharedExerciseView } from "./components/SharedExerciseView";
-import { SharedWeeklyPlanView } from "./components/SharedWeeklyPlanView";
-import { HiddenStatsTable } from "./components/HiddenStatsTable";
-import { TutorialOverlay } from "./components/TutorialOverlay";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
-import { UserManagement } from "./components/UserManagement";
-import { MatchdayPrepTab } from "./components/MatchdayPrepTab";
-import { VideoAnalysisTab } from "./components/VideoAnalysisTab";
-import { UserProfileModal } from "./components/UserProfileModal";
-import { DailyExerciseFeedbackModal } from "./components/DailyExerciseFeedbackModal";
 import { LegalOverlay } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay, Timer, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,6 +17,43 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
 import { subscribeToClubSettings } from "@/lib/db";
+
+// Große Bereiche werden erst geladen, wenn sie gebraucht werden. So muss der
+// Browser für die Login-Seite nicht das komplette App-Bundle herunterladen.
+function lazyNamed<M extends Record<K, React.ComponentType<any>>, K extends keyof M>(
+  loader: () => Promise<M>,
+  name: K,
+): React.LazyExoticComponent<M[K]> {
+  return lazy(() => loader().then((m) => ({ default: m[name] })));
+}
+
+const BrowseTab = lazyNamed(() => import("./components/BrowseTab"), "BrowseTab");
+const DesignerTab = lazyNamed(() => import("./components/DesignerTab"), "DesignerTab");
+const SessionsTab = lazyNamed(() => import("./components/SessionsTab"), "SessionsTab");
+const PeriodizationTab = lazyNamed(() => import("./components/PeriodizationTab"), "PeriodizationTab");
+const ChangingTeamsTab = lazyNamed(() => import("./components/ChangingTeamsTab"), "ChangingTeamsTab");
+const SpielzeitTab = lazyNamed(() => import("./components/SpielzeitTab"), "SpielzeitTab");
+const KaderTab = lazyNamed(() => import("./components/KaderTab"), "KaderTab");
+const LandingPageTab = lazyNamed(() => import("./components/LandingPageTab"), "LandingPageTab");
+const SharedSessionView = lazyNamed(() => import("./components/SharedSessionView"), "SharedSessionView");
+const SharedPeriodizationView = lazyNamed(() => import("./components/SharedPeriodizationView"), "SharedPeriodizationView");
+const SharedExerciseView = lazyNamed(() => import("./components/SharedExerciseView"), "SharedExerciseView");
+const SharedWeeklyPlanView = lazyNamed(() => import("./components/SharedWeeklyPlanView"), "SharedWeeklyPlanView");
+const HiddenStatsTable = lazyNamed(() => import("./components/HiddenStatsTable"), "HiddenStatsTable");
+const TutorialOverlay = lazyNamed(() => import("./components/TutorialOverlay"), "TutorialOverlay");
+const UserManagement = lazyNamed(() => import("./components/UserManagement"), "UserManagement");
+const MatchdayPrepTab = lazyNamed(() => import("./components/MatchdayPrepTab"), "MatchdayPrepTab");
+const VideoAnalysisTab = lazyNamed(() => import("./components/VideoAnalysisTab"), "VideoAnalysisTab");
+const UserProfileModal = lazyNamed(() => import("./components/UserProfileModal"), "UserProfileModal");
+const DailyExerciseFeedbackModal = lazyNamed(() => import("./components/DailyExerciseFeedbackModal"), "DailyExerciseFeedbackModal");
+
+function PageLoader() {
+  return (
+    <div className="min-h-[50vh] w-full flex items-center justify-center text-slate-400">
+      <Loader2 className="h-8 w-8 animate-spin" aria-label="Wird geladen" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -60,9 +79,9 @@ function formatUserRole(role?: string) {
 function AppContent() {
   const { user, profile, loading, signIn, signInWithEmail, signUpWithEmail, registerUserProfile, logout, isSuperuser, isAdmin, isStandardAbo } = useAuth();
   const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const p = new URLSearchParams(window.location.search);
-      if (p.get("audit") === "sessions") return "sessions";
+    if (typeof window !== "undefined") {
+      const fromHash = tabFromHash(window.location.hash);
+      if (fromHash) return fromHash;
     }
     return profile?.role === 'standard_abo' ? 'browse' : 'overview';
   });
@@ -162,7 +181,6 @@ function AppContent() {
   });
 
   const [isStatsTableOpen, setIsStatsTableOpen] = useState(false);
-  const [isGuestLoggingIn, setIsGuestLoggingIn] = useState(false);
   const [sessionPrefill, setSessionPrefill] = useState<any | null>(null);
   const [sessionToEditId, setSessionToEditId] = useState<string | null>(null);
   const [clubSettings, setClubSettings] = useState<ClubSetting[]>([]);
@@ -282,46 +300,6 @@ function AppContent() {
     };
   }, []);
 
-  const handleGuestLogin = async () => {
-    setAuthError("");
-    try {
-      const guestEmail = "gast@coachcanvas.de";
-      const guestPassword = "gastcoachcanvas";
-      
-      try {
-        await signInWithEmail(guestEmail, guestPassword);
-      } catch (signInErr: any) {
-        if (signInErr.code === 'auth/user-not-found' || signInErr.code === 'auth/invalid-credential') {
-          await signUpWithEmail(guestEmail, guestPassword, "Gast-Trainer");
-        } else {
-          throw signInErr;
-        }
-      }
-    } catch (err: any) {
-      console.error("Guest login failed:", err);
-      setAuthError("Fehler beim Erstellen des Gast-Zugangs: " + err.message);
-    }
-  };
-
-  useEffect(() => {
-    if (!loading && !user) {
-      const hasSharedId = sharedSessionId || sharedPeriodizationId || sharedExerciseId;
-      if (hasSharedId) {
-        const autoLogin = async () => {
-          setIsGuestLoggingIn(true);
-          try {
-            await handleGuestLogin();
-          } catch (e) {
-            console.error("Auto guest login error:", e);
-          } finally {
-            setIsGuestLoggingIn(false);
-          }
-        };
-        autoLogin();
-      }
-    }
-  }, [loading, user, sharedSessionId, sharedPeriodizationId, sharedExerciseId]);
-
   useEffect(() => {
     if (isStandardAbo && activeTab !== 'browse' && activeTab !== 'designer' && activeTab !== 'periodization') {
       setActiveTab('browse');
@@ -329,10 +307,10 @@ function AppContent() {
   }, [isStandardAbo, activeTab]);
 
   useEffect(() => {
-    if (activeTab === 'users' && !isSuperuser) {
+    if ((activeTab === 'users' || activeTab === 'matchday-prep') && !isSuperuser && !loading) {
       setActiveTab('overview');
     }
-  }, [activeTab, isSuperuser]);
+  }, [activeTab, isSuperuser, loading]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -348,16 +326,42 @@ function AppContent() {
     };
   }, [designerHasUnsaved, periodizationHasUnsaved]);
 
-  if (loading || isGuestLoggingIn) {
+  // Adresse mit dem aktiven Bereich abgleichen (Zurück-Taste, Neuladen, Lesezeichen)
+  const isSharedView = Boolean(
+    sharedSessionId || sharedPeriodizationId || sharedExerciseId || sharedWeeklyPlanData ||
+    sharedSessionData || sharedPeriodizationData || sharedExerciseData
+  );
+  const urlSyncedRef = useRef(false);
+  useEffect(() => {
+    if (!user || isSharedView) return;
+    const slug = TAB_SLUGS[activeTab];
+    if (!slug) return;
+    const target = `#/${slug}`;
+    if (window.location.hash === target) {
+      urlSyncedRef.current = true;
+      return;
+    }
+    // Erster Abgleich ersetzt den Eintrag, danach entsteht pro Wechsel ein Verlaufseintrag
+    if (urlSyncedRef.current) window.history.pushState(null, "", target);
+    else window.history.replaceState(null, "", window.location.pathname + window.location.search + target);
+    urlSyncedRef.current = true;
+  }, [activeTab, user, isSharedView]);
+
+  const handleTabChangeRef = useRef<(val: string) => void>(() => {});
+  useEffect(() => {
+    const onPop = () => {
+      const tab = tabFromHash(window.location.hash);
+      if (tab) handleTabChangeRef.current(tab);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 font-sans">
         <div className="flex flex-col items-center space-y-4">
           <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-          {isGuestLoggingIn && (
-            <p className="text-sm font-semibold text-emerald-600 animate-pulse">
-              Gastzugang wird verbunden...
-            </p>
-          )}
         </div>
       </div>
     );
@@ -388,37 +392,37 @@ function AppContent() {
   };
 
   if (sharedWeeklyPlanData) {
-    return <SharedWeeklyPlanView planData={sharedWeeklyPlanData} />;
+    return <Suspense fallback={<PageLoader />}><SharedWeeklyPlanView planData={sharedWeeklyPlanData} /></Suspense>;
   }
 
   if (sharedPeriodizationData) {
-    return <SharedPeriodizationView planData={sharedPeriodizationData} />;
+    return <Suspense fallback={<PageLoader />}><SharedPeriodizationView planData={sharedPeriodizationData} /></Suspense>;
   }
 
   if (sharedPeriodizationId) {
-    return <SharedPeriodizationView planId={sharedPeriodizationId} />;
+    return <Suspense fallback={<PageLoader />}><SharedPeriodizationView planId={sharedPeriodizationId} /></Suspense>;
   }
 
   if (sharedSessionData) {
-    return <SharedSessionView sessionData={sharedSessionData} />;
+    return <Suspense fallback={<PageLoader />}><SharedSessionView sessionData={sharedSessionData} /></Suspense>;
   }
 
   if (sharedSessionId) {
-    return <SharedSessionView sessionId={sharedSessionId} />;
+    return <Suspense fallback={<PageLoader />}><SharedSessionView sessionId={sharedSessionId} /></Suspense>;
   }
 
   if (sharedExerciseData) {
-    return <SharedExerciseView exerciseData={sharedExerciseData} />;
+    return <Suspense fallback={<PageLoader />}><SharedExerciseView exerciseData={sharedExerciseData} /></Suspense>;
   }
 
   if (sharedExerciseId) {
-    return <SharedExerciseView exerciseId={sharedExerciseId} />;
+    return <Suspense fallback={<PageLoader />}><SharedExerciseView exerciseId={sharedExerciseId} /></Suspense>;
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
-        <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
+        <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none">
           <div className="text-center space-y-4">
             <div className="flex justify-center">
               <img 
@@ -440,7 +444,7 @@ function AppContent() {
             {authMode === 'signup' && (
               <>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+                  <label className="text-xs font-bold text-slate-500 ml-1">Name</label>
                   <Input 
                     placeholder="Dein Name" 
                     value={name}
@@ -449,7 +453,7 @@ function AppContent() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase ml-1">Verein</label>
+                  <label className="text-xs font-bold text-slate-500 ml-1">Verein</label>
                   <Input 
                     placeholder="Dein Verein / Klub" 
                     value={verein}
@@ -460,7 +464,7 @@ function AppContent() {
               </>
             )}
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
+              <label className="text-xs font-bold text-slate-500 ml-1">E-Mail</label>
               <Input 
                 type="email"
                 placeholder="trainer@beispiel.de" 
@@ -470,7 +474,7 @@ function AppContent() {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase ml-1">Passwort</label>
+              <label className="text-xs font-bold text-slate-500 ml-1">Passwort</label>
               <Input 
                 type="password"
                 placeholder="••••••••" 
@@ -480,7 +484,7 @@ function AppContent() {
               />
             </div>
 
-            {authError && <p className="text-xs text-red-500 font-medium px-1">{authError}</p>}
+            {authError && <p className="text-xs text-rose-500 font-medium px-1">{authError}</p>}
 
             <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md transition-all">
               {authMode === 'login' ? 'Anmelden' : 'Registrieren'}
@@ -489,7 +493,7 @@ function AppContent() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+            <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
           </div>
 
           <div className="space-y-3">
@@ -535,8 +539,8 @@ function AppContent() {
 
   if (user && profile?.role === 'neuanmeldung') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
-        <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
+        <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none text-center">
           <div className="space-y-4">
             <div className="flex justify-center">
               <UserCheck className="h-16 w-16 text-emerald-500 animate-pulse" />
@@ -555,7 +559,7 @@ function AppContent() {
           <Button 
             onClick={logout} 
             variant="outline" 
-            className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-red-600 hover:border-red-100 transition-all cursor-pointer"
+            className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-rose-600 hover:border-rose-100 transition-all cursor-pointer"
           >
             <LogOut size={16} />
             Abmelden
@@ -592,6 +596,10 @@ function AppContent() {
   };
 
   const handleTabChange = (val: string) => {
+    if (val === activeTab) {
+      setIsMobileMenuOpen(false);
+      return;
+    }
     if (isStandardAbo && val !== 'browse' && val !== 'designer' && val !== 'periodization') {
       return;
     }
@@ -609,6 +617,7 @@ function AppContent() {
     }
     executeTabChange(val);
   };
+  handleTabChangeRef.current = handleTabChange;
 
   const handleSaveAndChangeTab = async () => {
     setSavingPeriodizationInTabChange(true);
@@ -648,7 +657,14 @@ function AppContent() {
   const handleCancelTabChange = () => {
     setIsUnsavedTabModalOpen(false);
     setPendingTabChange(null);
+    // Falls der Wechsel über die Zurück-Taste kam: Adresse wieder auf den aktuellen Bereich setzen
+    const slug = TAB_SLUGS[activeTab];
+    if (slug && window.location.hash !== `#/${slug}`) {
+      window.history.pushState(null, "", `#/${slug}`);
+    }
   };
+
+
 
   const handleEditGraphic = (exercise: Exercise) => {
     setEditExercise(exercise);
@@ -684,10 +700,29 @@ function AppContent() {
     }
   };
 
+  const visibleNavItems = isStandardAbo
+    ? STANDARD_ABO_ITEMS
+    : NAV_ITEMS.filter((item) => !item.superuserOnly || isSuperuser);
+  const navGroups = groupNavItems(visibleNavItems);
+  // „Grafik erstellen“ gehört zur Übungssammlung (außer im Standard-Abo, dort eigener Punkt)
+  const isNavActive = (id: string) =>
+    activeTab === id || (!isStandardAbo && id === "browse" && activeTab === "designer");
+  const mobilePrimaryIds = isStandardAbo ? MOBILE_PRIMARY_STANDARD : MOBILE_PRIMARY;
+  const mobilePrimaryItems = mobilePrimaryIds
+    .map((id) => visibleNavItems.find((item) => item.id === id))
+    .filter(Boolean) as NavItem[];
+  const isInMoreMenu = !mobilePrimaryIds.some((id) => isNavActive(id));
+  const currentNavLabel =
+    activeTab === "designer" ? "Grafik erstellen" : visibleNavItems.find((item) => item.id === activeTab)?.label || "";
+
   return (
     <div className="min-h-screen bg-slate-50/60 flex flex-col md:flex-row overflow-hidden">
-      <TutorialOverlay />
-      <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
+      <Suspense fallback={null}>
+        <TutorialOverlay />
+        {isStatsTableOpen && (
+          <HiddenStatsTable isOpen={isStatsTableOpen} onClose={() => setIsStatsTableOpen(false)} />
+        )}
+      </Suspense>
       <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
       <CookieBanner onOpenLegal={(t) => setShowLegalModal(t)} />
       
@@ -715,33 +750,36 @@ function AppContent() {
               <span className="text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap animate-in fade-in duration-200 leading-none">
                 Coach<span className="text-emerald-600">Canvas</span>
               </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Trainer Suite</span>
+              <span className="text-xs text-slate-400 font-medium mt-0.5">Trainer Suite</span>
             </div>
           )}
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto pr-0.5 scrollbar-none">
-          {isStandardAbo ? (
-            <>
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={18} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={18} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={18} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-            </>
-          ) : (
-            <>
-              <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={18} />} label="Übersicht" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={18} />} label="Übungssammlung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={18} />} label="Einheiten" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={18} />} label="Periodisierung" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={18} />} label="Grafik erstellen" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "video-analysis"} onClick={() => handleTabChange("video-analysis")} icon={<MonitorPlay size={18} />} label="Videoanalyse" collapsed={isSidebarCollapsed} />
-              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={18} />} label="Spieltagsvorbereitung" collapsed={isSidebarCollapsed} />
-              {isSuperuser && (
-                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={18} />} label="Nutzerverwaltung" collapsed={isSidebarCollapsed} />
-              )}
-              <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={18} />} label="Changing-Teams" collapsed={isSidebarCollapsed} />
-            </>
-          )}
+        <nav className="flex-1 overflow-y-auto pr-0.5 scrollbar-none" aria-label="Hauptnavigation">
+          {navGroups.map(({ group, items }, gi) => (
+            <div key={group || `g${gi}`} className={gi > 0 ? "mt-4" : ""}>
+              {group && (isSidebarCollapsed ? (
+                <div className="mx-2 mb-2 border-t border-slate-100" aria-hidden="true" />
+              ) : (
+                <div className="px-3 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{group}</div>
+              ))}
+              <div className="space-y-1">
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavButton
+                      key={item.id}
+                      active={isNavActive(item.id)}
+                      onClick={() => handleTabChange(item.id)}
+                      icon={<Icon size={18} />}
+                      label={item.label}
+                      collapsed={isSidebarCollapsed}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="pt-3 mt-auto border-t border-slate-100 flex flex-col gap-1.5">
@@ -776,7 +814,7 @@ function AppContent() {
                   <span className="text-xs font-semibold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
                   <Settings size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                 </div>
-                <div className="flex items-center gap-1.5 truncate text-[10px] text-slate-500 font-medium">
+                <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-500 font-medium">
                   <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
                   {profile?.team && (
                     <>
@@ -795,7 +833,7 @@ function AppContent() {
           </Button>
 
           {!isSidebarCollapsed && (
-            <div className="mt-1 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-medium border-t border-slate-100 pt-2 flex-wrap">
+            <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-slate-400 font-medium border-t border-slate-100 pt-2 flex-wrap">
               <button onClick={() => setShowLegalModal('impressum')} className="hover:text-slate-700 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-slate-700 transition-colors cursor-pointer">Datenschutz</button>
@@ -810,41 +848,37 @@ function AppContent() {
           <img 
             src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
             alt="CoachCanvas Logo" 
-            className="h-7 w-auto object-contain rounded-md"
+            className="h-7 w-auto object-contain rounded-lg"
             referrerPolicy="no-referrer"
           />
           <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></span>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="h-8 w-8 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
-          {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-        </Button>
+        <span className="text-xs font-semibold text-slate-500 truncate max-w-[45%]">{currentNavLabel}</span>
       </div>
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 bg-white z-40 md:hidden pt-20 p-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4">
-          {isStandardAbo ? (
-            <>
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Übungssammlung" large />
-              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
-              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
-            </>
-          ) : (
-            <>
-              <NavButton active={activeTab === "overview"} onClick={() => handleTabChange("overview")} icon={<Sparkles size={24} />} label="Übersicht" large />
-              <NavButton active={activeTab === "browse"} onClick={() => handleTabChange("browse")} icon={<Folder size={24} />} label="Übungssammlung" large />
-              <NavButton active={activeTab === "sessions"} onClick={() => handleTabChange("sessions")} icon={<Calendar size={24} />} label="Einheiten" large />
-              <NavButton active={activeTab === "periodization"} onClick={() => handleTabChange("periodization")} icon={<Layers size={24} />} label="Periodisierung" large />
-              <NavButton active={activeTab === "designer"} onClick={() => handleTabChange("designer")} icon={<PenTool size={24} />} label="Grafik erstellen" large />
-              <NavButton active={activeTab === "video-analysis"} onClick={() => handleTabChange("video-analysis")} icon={<MonitorPlay size={24} />} label="Videoanalyse" large />
-              <NavButton active={activeTab === "matchday-prep"} onClick={() => handleTabChange("matchday-prep")} icon={<ClipboardList size={24} />} label="Spieltagsvorbereitung" large />
-              {isSuperuser && (
-                <NavButton active={activeTab === "users"} onClick={() => handleTabChange("users")} icon={<Users size={24} />} label="Nutzerverwaltung" large />
-              )}
-              <NavButton active={activeTab === "changing-teams"} onClick={() => handleTabChange("changing-teams")} icon={<Shuffle size={24} />} label="Changing-Teams" large />
-            </>
-          )}
-          
+        <div className="fixed inset-x-0 top-0 bottom-16 bg-white z-[45] md:hidden pt-16 px-5 pb-5 flex flex-col gap-4 overflow-y-auto animate-in fade-in slide-in-from-bottom-4 print:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+          <div className="flex items-center justify-between">
+            <span className="text-base font-bold text-slate-900">Alle Bereiche</span>
+            <Button aria-label="Menü schließen" variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} className="h-8 w-8 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+              <X size={20} />
+            </Button>
+          </div>
+          {navGroups.map(({ group, items }, gi) => (
+            <div key={group || `m${gi}`}>
+              {group && <div className="px-1 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">{group}</div>}
+              <div className="space-y-1.5">
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavButton key={item.id} active={isNavActive(item.id)} onClick={() => handleTabChange(item.id)} icon={<Icon size={22} />} label={item.label} large />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
           {/* Mobile Feedback Button */}
           <a
             href="https://forms.gle/vTEZJmD2ZYjgAAELA"
@@ -887,7 +921,7 @@ function AppContent() {
                   </div>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-400 hover:text-rose-600 cursor-pointer">
+              <Button aria-label="Abmelden" variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-400 hover:text-rose-600 cursor-pointer">
                 <LogOut size={20} />
               </Button>
             </div>
@@ -895,15 +929,55 @@ function AppContent() {
         </div>
       )}
 
+      {/* Mobile: Leiste unten */}
+      <nav
+        aria-label="Hauptnavigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur border-t border-slate-200/80 print:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="flex items-stretch h-16">
+          {mobilePrimaryItems.map((item) => {
+            const Icon = item.icon;
+            const active = !isMobileMenuOpen && isNavActive(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleTabChange(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer transition-colors ${active ? "text-emerald-700" : "text-slate-500"}`}
+              >
+                <span className={`flex items-center justify-center h-7 w-12 rounded-full transition-colors ${active ? "bg-emerald-50" : ""}`}>
+                  <Icon size={20} />
+                </span>
+                {item.short}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-expanded={isMobileMenuOpen}
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer transition-colors ${isMobileMenuOpen || isInMoreMenu ? "text-emerald-700" : "text-slate-500"}`}
+          >
+            <span className={`flex items-center justify-center h-7 w-12 rounded-full transition-colors ${isMobileMenuOpen || isInMoreMenu ? "bg-emerald-50" : ""}`}>
+              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </span>
+            Mehr
+          </button>
+        </div>
+      </nav>
+
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-8 lg:p-10">
+      <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-8 lg:p-10 pb-24 sm:pb-24 md:pb-8 lg:pb-10">
         <div className={`mx-auto w-full transition-all duration-200 ${
           activeTab === "periodization" || activeTab === "matchday-prep" || activeTab === "video-analysis"
             ? "max-w-[1920px] 2xl:max-w-[2200px] px-1 sm:px-3"
-            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams"
+            : activeTab === "overview" || activeTab === "sessions" || activeTab === "changing-teams" || activeTab === "spielzeit"
             ? "max-w-7xl 2xl:max-w-[1750px]"
             : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
         }`}>
+          <Suspense fallback={<PageLoader />}>
           {!isStandardAbo && activeTab === "overview" && (
             <LandingPageTab 
               onNavigateTab={handleTabChange}
@@ -948,6 +1022,8 @@ function AppContent() {
             />
           )}
           {!isStandardAbo && activeTab === "changing-teams" && <ChangingTeamsTab />}
+          {!isStandardAbo && activeTab === "spielzeit" && <SpielzeitTab onOpenKader={() => handleTabChange("kader")} />}
+          {!isStandardAbo && activeTab === "kader" && <KaderTab />}
           {activeTab === "designer" && (
             <div className="w-full">
               <DesignerTab 
@@ -969,6 +1045,7 @@ function AppContent() {
           {!isStandardAbo && activeTab === "video-analysis" && <VideoAnalysisTab />}
           {!isStandardAbo && activeTab === "matchday-prep" && <MatchdayPrepTab />}
           {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
+          </Suspense>
         </div>
       </main>
 
@@ -1044,12 +1121,14 @@ function AppContent() {
         </DialogContent>
       </Dialog>
 
-      <UserProfileModal 
-        isOpen={isProfileModalOpen} 
-        onClose={() => setIsProfileModalOpen(false)} 
-      />
+      <Suspense fallback={null}>
+        <UserProfileModal 
+          isOpen={isProfileModalOpen} 
+          onClose={() => setIsProfileModalOpen(false)} 
+        />
 
-      <DailyExerciseFeedbackModal />
+        <DailyExerciseFeedbackModal />
+      </Suspense>
 
       <ConfirmDialog
         isOpen={!!logoutConfirmSource}
@@ -1077,7 +1156,65 @@ function AppContent() {
   );
 }
 
-function NavButton({ active, onClick, icon, label, large, collapsed }: { active: boolean, onClick: () => void, icon: React.ReactNode, label: string, large?: boolean, collapsed?: boolean }) {
+// --- Navigation ---
+type NavItem = { id: string; label: string; short: string; icon: React.ElementType; group: string | null; superuserOnly?: boolean };
+
+const NAV_ITEMS: NavItem[] = [
+  { id: "overview", label: "Übersicht", short: "Start", icon: Sparkles, group: null },
+  { id: "periodization", label: "Wochenplanung", short: "Woche", icon: Layers, group: "Planen" },
+  { id: "sessions", label: "Kalender", short: "Kalender", icon: Calendar, group: "Planen" },
+  { id: "matchday-prep", label: "Spieltagsvorbereitung", short: "Spieltag", icon: ClipboardList, group: "Planen", superuserOnly: true },
+  { id: "browse", label: "Übungssammlung", short: "Übungen", icon: Folder, group: "Toolbox" },
+  { id: "video-analysis", label: "Videoanalyse", short: "Video", icon: MonitorPlay, group: "Toolbox" },
+  { id: "changing-teams", label: "Changing Teams Turnier", short: "Turnier", icon: Shuffle, group: "Toolbox" },
+  { id: "spielzeit", label: "Spielzeit-Tracker", short: "Spielzeit", icon: Timer, group: "Toolbox" },
+  { id: "kader", label: "Kader", short: "Kader", icon: UsersRound, group: "Verwaltung" },
+  { id: "users", label: "Nutzerverwaltung", short: "Nutzer", icon: Users, group: "Verwaltung", superuserOnly: true },
+];
+
+const STANDARD_ABO_ITEMS: NavItem[] = [
+  { id: "browse", label: "Übungssammlung", short: "Übungen", icon: Folder, group: null },
+  { id: "periodization", label: "Wochenplanung", short: "Woche", icon: Layers, group: null },
+  { id: "designer", label: "Grafik erstellen", short: "Zeichnen", icon: PenTool, group: null },
+];
+
+// Unten auf dem Handy direkt erreichbar (Rest unter „Mehr“)
+const MOBILE_PRIMARY = ["overview", "sessions", "browse", "spielzeit"];
+const MOBILE_PRIMARY_STANDARD = ["browse", "periodization", "designer"];
+
+// Adresse je Bereich, z. B. …/#/kalender
+const TAB_SLUGS: Record<string, string> = {
+  overview: "uebersicht",
+  periodization: "wochenplanung",
+  sessions: "kalender",
+  "matchday-prep": "spieltag",
+  kader: "kader",
+  browse: "uebungen",
+  designer: "zeichnen",
+  "video-analysis": "video",
+  "changing-teams": "turnier",
+  spielzeit: "spielzeit",
+  users: "nutzer",
+};
+
+function tabFromHash(hash: string): string | null {
+  const m = hash.match(/^#\/([a-z-]+)/);
+  if (!m) return null;
+  const entry = Object.entries(TAB_SLUGS).find(([, slug]) => slug === m[1]);
+  return entry ? entry[0] : null;
+}
+
+function groupNavItems(items: NavItem[]): { group: string | null; items: NavItem[] }[] {
+  const groups: { group: string | null; items: NavItem[] }[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.group === item.group) last.items.push(item);
+    else groups.push({ group: item.group, items: [item] });
+  }
+  return groups;
+}
+
+function NavButton({ active, onClick, icon, label, large, collapsed }: { key?: string, active: boolean, onClick: () => void, icon: React.ReactNode, label: string, large?: boolean, collapsed?: boolean }) {
   return (
     <button 
       onClick={onClick} 
@@ -1133,8 +1270,8 @@ function CompleteRegistrationView({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-emerald-50/30 p-4">
-      <Card className="max-w-md w-full p-8 space-y-6 rounded-3xl shadow-xl border-none">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
+      <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none">
         <div className="text-center space-y-4">
           <div className="flex justify-center">
             <img 
@@ -1154,7 +1291,7 @@ function CompleteRegistrationView({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 uppercase ml-1">E-Mail</label>
+            <label className="text-xs font-bold text-slate-500 ml-1">E-Mail</label>
             <Input 
               type="email"
               value={user?.email || ""} 
@@ -1164,7 +1301,7 @@ function CompleteRegistrationView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Name</label>
+            <label className="text-xs font-bold text-slate-500 ml-1">Name</label>
             <Input 
               placeholder="Dein Name" 
               value={name}
@@ -1175,7 +1312,7 @@ function CompleteRegistrationView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Verein</label>
+            <label className="text-xs font-bold text-slate-500 ml-1">Verein</label>
             <Input 
               placeholder="Dein Verein / Klub" 
               value={verein}
@@ -1185,7 +1322,7 @@ function CompleteRegistrationView({
             />
           </div>
 
-          {error && <p className="text-xs text-red-500 font-medium px-1">{error}</p>}
+          {error && <p className="text-xs text-rose-500 font-medium px-1">{error}</p>}
 
           <Button 
             type="submit" 
@@ -1200,13 +1337,13 @@ function CompleteRegistrationView({
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-          <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+          <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
         </div>
 
         <Button 
           onClick={logout} 
           variant="outline" 
-          className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-red-600 hover:border-red-100 transition-all cursor-pointer"
+          className="w-full h-11 rounded-xl font-bold gap-2 border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-rose-600 hover:border-rose-100 transition-all cursor-pointer"
         >
           <LogOut size={16} />
           Abmelden / Anderes Konto wählen

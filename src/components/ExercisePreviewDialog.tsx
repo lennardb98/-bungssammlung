@@ -48,12 +48,12 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 />
                 <div>
                   <h1 className="text-xl font-bold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></h1>
-                  <p className="text-[10px] font-semibold text-slate-400">Digitales Trainingsarchiv</p>
+                  <p className="text-[11px] font-semibold text-slate-400">Digitales Trainingsarchiv</p>
                 </div>
               </div>
               <div className="text-right tabular-nums">
                 <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-                <p className="text-[10px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+                <p className="text-[11px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
               </div>
             </div>
 
@@ -76,7 +76,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                     {exercise.frames.map((frame, fIdx) => (
                       <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
                         <div className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                          <span className="absolute top-1.5 left-2 text-[10px] font-semibold text-slate-400 tabular-nums print:text-slate-500">Bild {fIdx + 1}</span>
+                          <span className="absolute top-1.5 left-2 text-[11px] font-semibold text-slate-400 tabular-nums print:text-slate-500">Bild {fIdx + 1}</span>
                           <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
                         </div>
                       </div>
@@ -210,7 +210,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
               <ExerciseRatings exercise={exercise} />
 
               {/* Print-Only Brand Footer */}
-              <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">
+              <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[11px]">
                 <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
                 <div>https://coachcanvas.de</div>
               </div>

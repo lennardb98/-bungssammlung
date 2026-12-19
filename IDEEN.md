@@ -1,0 +1,172 @@
+# CoachCanvas – Ideen & offene Punkte
+
+Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
+
+**Stand:** 19.12.2026
+
+---
+
+## 🔴 Wichtig (Sicherheit & Daten)
+
+- [ ] **Gastkonto absichern** (Konto bleibt aktiv – wird für App-Prüfungen genutzt)
+  - Das Gast-Passwort stand bis 18.12. im Code und ist in der Git-Historie weiter sichtbar. Passwort in Firebase ändern und nicht mehr in den Code schreiben.
+  - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
+  - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
+- [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
+  - [ ] **Bearbeitungs-Passwörter der Mannschaften sind lesbar.** Jeder eingeloggte Nutzer kann alle 11 lesen (geprüft). Die Prüfung läuft nur im Browser, das Ersatz-Passwort steht fest im Code. Schutz ist dadurch nur Schein. Besser: Bearbeiten über die Datenbank-Regeln absichern (Ersteller, Trainer der Mannschaft, Admins).
+  - [ ] **Sichtbarkeiten wirken nur in der App.** Das Gastkonto (Cheftrainer) bekommt per direkter Abfrage alle 56 Einheiten und 15 Wochenpläne anderer Trainer (geprüft). Die Einstellungen in der Nutzerverwaltung filtern nur die Anzeige.
+  - [ ] **Laut Regeldatei im Repository (aktive Regeln noch nicht geprüft):**
+    - Neu registrierte Nutzer dürfen ihr eigenes Profil mit der Rolle „superuser“ anlegen.
+    - Jeder eingeloggte Nutzer darf jede Einheit ändern und jeden Wochenplan ändern oder löschen.
+    - Nutzer dürfen ihre eigenen Sichtbarkeits-Einstellungen (z. B. „alles sehen“) selbst setzen.
+  - [ ] **KI-Endpunkte** (`server.ts`) prüfen keinen Login. Beim Umzug auf Netlify Functions absichern, sonst kann jeder das Gemini-Kontingent verbrauchen.
+  - [ ] **Superuser-Konto** wird über die E-Mail erkannt: Zwei-Faktor-Anmeldung für dieses Google-Konto einschalten.
+- [ ] **Firestore-Regeln abgleichen**
+  - Die in Firebase aktiven Regeln weichen von `firestore.rules` im Repository ab.
+  - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
+- [ ] **Gastkonto-Rolle zurücksetzen**
+  - Nach Tests die Rolle wieder auf „Neuanmeldung“ stellen, solange das Gastkonto nicht abgesichert ist.
+- [ ] **Plan „Vollgas-Pressing & Gegenpressing-Fokus (Klopp-Style)“ prüfen**
+  - Mannschaft: 1. Mannschaft, KW 44.
+  - Bei einem Test am 17.12. sind dort 7 leere Standard-Trainingstage gespeichert worden. Die Ursache ist behoben.
+  - Leere Tage bei Bedarf löschen.
+
+## 🟠 Größere Baustellen
+
+- [ ] **Bilder aus der Datenbank auslagern**
+  - Übungsskizzen liegen als Bilddaten direkt in Firestore. Das macht das Laden langsam und kostet Lese-Volumen.
+  - Ziel: Bilder in Firebase Storage, in der Datenbank nur noch der Link.
+- [ ] **KI-Funktionen auf Netlify zum Laufen bringen**
+  - Die Gemini-Endpunkte in `server.ts` brauchen einen eigenen Server und funktionieren auf Netlify deshalb nicht.
+  - Lösung: Netlify Functions.
+- [ ] **Technische Wartbarkeit**
+  - [ ] `@types/react` fehlt, deshalb werden Fehler bei Komponenten-Eigenschaften nicht erkannt.
+  - [ ] Sehr große Dateien aufteilen, z. B. `SessionsTab.tsx` (über 2.000 Zeilen) und `PeriodizationTab.tsx`.
+
+## 🟡 Kleinere Verbesserungen
+
+- [ ] **Drucken & PDF – offene Punkte**
+  - [ ] Matrix: Sehr lange Trainingsziele (ein Tag mit viel Text) machen die Spalte lang. Idee: Im Druck nur die ersten Zeilen zeigen oder die Langfassung in einen Anhang stellen.
+  - [ ] Leere Auswahlfelder (z. B. „Spielphase wählen…“ in Abschnitt B) zeigen im Ausdruck noch den Platzhaltertext.
+  - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
+  - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
+    - Prüfen, ob dort Hochformat besser passt.
+- [ ] **Barrierefreiheit – Rest**
+  - Einige selbst gebaute Symbol-Schaltflächen (ohne Text) haben noch keine Beschriftung für Screenreader.
+- [ ] **Feste Liste „SVM U14“ in Changing Teams entfernen**
+  - Sobald der Kader der SVM U14 im Bereich „Kader“ gepflegt ist, ist die eingebaute Liste überflüssig.
+- [ ] **Trainer-Zuordnung vereinheitlichen**
+  - Das Profilfeld „Team“ und die neuen Trainer-Listen der Mannschaften sind noch getrennt.
+  - Langfristig nur noch eine Zuordnung pflegen.
+- [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
+  - Spieltagsvorbereitung und Nutzerverwaltung konnten mit dem Gastkonto nicht angesehen werden.
+
+## 💡 Ideen-Sammlung
+
+_Hier landen neue Ideen, bevor wir sie einordnen._
+
+- **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` gibt es schon.
+- **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
+- **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
+- **Spielerübersicht** – Pro Spieler Einsatzminuten (Spielzeit-Archiv) und Trainingsbeteiligung (gibt es schon im Kader) zusammenführen.
+
+---
+
+## 🛠 Gut zu wissen
+
+- **Deploy-Vorschau und Google-Login**
+  - Jeder Pull Request bekommt bei Netlify eine eigene Vorschau-Adresse (`deploy-preview-<Nummer>--….netlify.app`).
+  - Damit die Google-Anmeldung dort funktioniert, muss die Adresse in Firebase unter **Authentication → Einstellungen → Autorisierte Domains** eingetragen sein.
+- **Design-Regeln für Ecken und Farben** stehen als Kommentar oben in `src/index.css`.
+- **Seitenköpfe** nutzen den Baustein `src/components/PageHeader.tsx`.
+- **Leere Bereiche und Ladeanzeigen** nutzen `src/components/EmptyState.tsx` (`EmptyState`, `LoadingState`).
+
+---
+
+## ✅ Erledigt
+
+- **Anwesenheit, Handy-Leiste, Spielzeit kompakt, Nutzerliste** (18.12.)
+  - Anwesenheit: Im Kalender eine Einheit öffnen → „Anwesenheit“ (da / entschuldigt / verletzt / fehlt, „Alle übrigen auf Da“). Die Mannschaft wird über den Namen der Einheit gefunden. Gespeichert unter `team_kader/{Mannschaft}/anwesenheit/{Einheit}` – nicht im Teilen-Link, nicht im Ausdruck. Keine neue Firestore-Regel nötig.
+  - Im Bereich „Kader“ zeigt „Trainingsbeteiligung“ pro Spieler die Zahlen und die Quote.
+  - Handy-Leiste: „Spielzeit“ statt „Turnier“ (Turnier jetzt unter „Mehr“).
+  - Spielzeit-Tracker auf dem Handy: Titel und Mannschaft in einer Zeile, Uhr und „Anpfiff“ nebeneinander.
+  - Nutzerliste: Der Fehler trat in Kalender, Übungssammlung und Zeichnen auf (nicht in der Wochenplanung). Die Liste wird jetzt nur noch für Admins geladen. Trainernamen kommen sonst aus den Übungen.
+
+- **Kader pro Mannschaft** (18.12.)
+  - Neuer Bereich „Kader“ unter „Verwaltung“: Spieler je Mannschaft mit Nummer, Name, Position (TW/Feld) und Jahrgang. Mehrere Spieler lassen sich auf einmal einfügen.
+  - Admins legen unter „Trainer dieser Mannschaft“ fest, wer zur Mannschaft gehört. Ein Trainer kann mehrere Mannschaften haben.
+  - Spielzeit-Tracker: Mannschaft oben wählen. Die Spieler kommen aus dem Kader, das Archiv sehen alle Trainer der Mannschaft. „Eigener Kader (nur ich)“ gibt es weiter.
+  - Changing Teams: Unter „Kader laden“ die Spieler einer Mannschaft übernehmen.
+  - Firestore-Regel `team_kader` ist aktiv und geprüft (18.12.): Trainer nur für eigene Mannschaften, ohne Login kein Zugriff. Mit dem Gastkonto in der Mannschaft „Test“ durchgetestet, Probedaten danach gelöscht.
+  - Daten: `team_kader/{Mannschaft}` und `team_kader/{Mannschaft}/spiele`. Trainer stehen in `teams/{Mannschaft}.trainerUids`.
+
+- **Spielzeit-Tracker in der Toolbox** (18.12.)
+  - Spieluhr, Einsatzminuten pro Spieler, Wechsel per Antippen, Rückgängig, „Pause nachträglich“, Auswertung als Text oder Excel.
+  - Läuft weiter, auch wenn die Seite neu geladen wird. Bildschirm bleibt an, solange die Uhr läuft.
+  - Kader und Spiel-Archiv (mit Saison-Auswertung und Excel) pro Trainer in der Datenbank. Firestore-Regel `spielzeit` ist aktiv (geprüft 18.12.).
+
+- **Navigation neu** (18.12.)
+  - Laptop: Seitenleiste in Gruppen – Übersicht · Planen (Wochenplanung, Kalender, Spieltagsvorbereitung) · Toolbox (Übungssammlung, Videoanalyse, Changing Teams Turnier) · Verwaltung.
+  - Umbenannt: Einheiten → Kalender, Periodisierung → Wochenplanung, Changing-Teams → Changing Teams Turnier.
+  - „Grafik erstellen“ ist kein eigener Menüpunkt mehr, sondern läuft über „Neue Übung“ in der Übungssammlung (Standard-Abo behält den Punkt).
+  - Handy: Leiste unten mit Start, Kalender, Übungen, Turnier und „Mehr“ (alle Bereiche nach Gruppen).
+  - Jeder Bereich hat eine eigene Adresse (z. B. `#/kalender`): Zurück-Taste, Neuladen und Lesezeichen funktionieren.
+  - Wochenplanung auf dem Handy: Die Kopfbox rutschte über die Inhalte darunter. Sie klebt jetzt nur noch am Laptop oben fest.
+
+- **Kleine Verbesserungen** (18.12.)
+  - Changing-Teams: Turnierstand (inkl. laufender Runde) und Spieler-Vorlagen werden pro Trainer in der Datenbank gesichert und sind auf allen Geräten verfügbar. Lokal bleibt eine Kopie für offline. Firestore-Regel `changing_teams` ist aktiv (geprüft 18.12.).
+  - Changing-Teams: Beliebig viele benannte Vorlagen pro Trainer. Die feste Liste „SVM U14“ sehen nur noch Superuser. Die alte „Eigene“-Vorlage wird automatisch übernommen.
+  - Teilen-Hinweis korrigiert („ohne Konto ansehen, aber nicht bearbeiten“).
+  - Barrierefreiheit: Seite als Deutsch markiert, 18 Symbol-Buttons mit Screenreader-Beschriftung.
+  - Vereinsfoto: Deckkraft-Regler entfernt, Vorschau zeigt das Foto in voller Stärke.
+  - „CSV-Audit“ (Entwickler-Auswertung der Feldnutzung) aus Einheiten und Statistik entfernt.
+
+- **Teilen-Links ohne Gast-Anmeldung** (18.12.)
+  - Wer einen Link öffnet, wird nicht mehr automatisch als Gast angemeldet und landet nicht mehr in der App. Die Inhalte sind trotzdem ohne Account sichtbar (getestet: Übung, Einheit).
+  - Statt „Zurück zur App“ sehen Besucher ohne Account „Anmelden“.
+  - Das Gast-Passwort steht nicht mehr im Code.
+
+### Dezember 2026 (Pull Request #1)
+
+- **Ladezeit**
+  - Bereiche und PDF-Bibliotheken werden erst bei Bedarf geladen.
+  - Die Login-Seite lädt dadurch rund 70 % weniger JavaScript.
+- **Datenbank**
+  - Lokaler Zwischenspeicher, deshalb erscheinen die Daten schneller.
+  - Sammlungen werden nicht mehr unnötig neu geladen.
+- **Bedienung**
+  - Deutsche Texte in den Auswahlfeldern.
+  - Cookie-Hinweis und Einführung erscheinen nacheinander.
+  - Leere Bereiche zeigen einen nächsten Schritt.
+  - Login auf dem Handy korrigiert.
+- **Design**
+  - Einheitliche Ecken.
+  - Feste Bedeutung der Akzentfarben.
+  - Einheitliche Farben für Trainingsinhalte.
+- **Fehler mit echten Daten behoben**
+  - Ladeanzeige statt „leer“.
+  - Kein falsches „Ungespeicherte Änderungen“ mehr in der Periodisierung.
+  - Einheiten-Karten.
+  - Platzhalter statt „?“.
+- **Design-Aufräumen**
+  - Gesperrte Menüpunkte ausgeblendet.
+  - Einheitliche Seitenköpfe.
+  - Changing-Teams im App-Stil.
+  - Vereinsfoto als Banner.
+  - Größere Schrift.
+  - Ungültige Farbangaben korrigiert.
+  - Handy-Menü auf „Grafik erstellen“ korrigiert.
+- **Changing-Teams**
+  - Fairere Team-Zusammenstellung: weniger wiederholte Paarungen.
+  - Ausgeglichene Feldverteilung.
+  - Torhüter rotieren über alle Felder.
+- **Drucken & PDF**
+  - Alle PDF-Exporte (Periodisierung, Wochenplan, Matrix, geteilte Ansicht) brachen sofort ab. Grund: html2canvas kannte die Farben von Tailwind 4 nicht. Ersetzt durch html2canvas-pro.
+  - PDF-Export: kein blasses Ergebnis mehr, Seitenränder, Seitenumbrüche möglichst zwischen Zeilen.
+  - Druck: Versteckte Elemente (Handy-Ansicht, Bedienleisten) werden nicht mehr mitgedruckt.
+  - Cockpit-Druck wartet, bis das Auswahlfenster zu ist. Vorher wurde manchmal nur der Dialog oder eine leere Seite gedruckt.
+  - Changing-Teams-PDF nutzt die installierte Bibliothek und funktioniert ohne Internet.
+  - `package-lock.json` ist wieder synchron, `npm ci` funktioniert.
+  - Alle „PDF“-Buttons laufen über den Druckdialog („Als PDF speichern“): echter Text, scharf, Dateiname vorbelegt. „Matrix (PDF)“ druckt nur Kopf + Matrix. Der alte Bild-Export (html2canvas) ist entfernt.
+  - Kompaktes Drucklayout für die Wochendramaturgie-Matrix: gleich breite Tagesspalten, kleinere Schrift, Kopfzeile wiederholt sich auf jeder Seite, lange Zeilen dürfen umbrechen. Spielphase und Prinzip stehen als schlichte Liste da. Ergebnis im Test: 3 statt 6 Seiten, Gesamtplan 6 statt 8.
+  - Eingabefelder erscheinen im Ausdruck als normaler Text (Ankreuzfelder als ☑/☐) statt als Kästchen.

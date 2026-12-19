@@ -329,14 +329,14 @@ export function UserManagement() {
               <div className="flex bg-slate-100 p-1 rounded-lg">
                 <button 
                   type="button"
-                  className={`flex-1 text-xs py-1.5 rounded-md font-bold transition-all ${createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
                   onClick={() => { setCreateDirectly(true); setStatusMessage(null); }}
                 >
                   Direkt erstellen
                 </button>
                 <button 
                   type="button"
-                  className={`flex-1 text-xs py-1.5 rounded-md font-bold transition-all ${!createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${!createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
                   onClick={() => { setCreateDirectly(false); setStatusMessage(null); }}
                 >
                   Nur einladen
@@ -344,7 +344,7 @@ export function UserManagement() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wide text-slate-500">E-Mail Adresse</label>
+                <label className="text-xs font-bold text-slate-500">E-Mail Adresse</label>
                 <Input 
                   type="email"
                   placeholder="trainer@beispiel.de" 
@@ -356,7 +356,7 @@ export function UserManagement() {
               {createDirectly && (
                 <>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Name / Anzeigename</label>
+                    <label className="text-xs font-bold text-slate-500">Name / Anzeigename</label>
                     <Input 
                       type="text"
                       placeholder="z.B. Max Mustermann" 
@@ -366,7 +366,7 @@ export function UserManagement() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Mannschaft / Team</label>
+                      <label className="text-xs font-bold text-slate-500">Mannschaft / Team</label>
                       <Input 
                         type="text"
                         placeholder="z.B. U19, 1. Herren" 
@@ -376,7 +376,7 @@ export function UserManagement() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Verein</label>
+                      <label className="text-xs font-bold text-slate-500">Verein</label>
                       <Input 
                         type="text"
                         placeholder="z.B. FC Musterverein" 
@@ -391,7 +391,7 @@ export function UserManagement() {
                     ))}
                   </datalist>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Passwort</label>
+                    <label className="text-xs font-bold text-slate-500">Passwort</label>
                     <Input 
                       type="text"
                       placeholder="Min. 6 Zeichen" 
@@ -403,8 +403,8 @@ export function UserManagement() {
               )}
 
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Rolle</label>
-                <Select value={inviteRole} onValueChange={(v: UserRole) => setInviteRole(v)}>
+                <label className="text-xs font-bold text-slate-500">Rolle</label>
+                <Select value={inviteRole} onValueChange={(v: UserRole) => setInviteRole(v)} items={ROLE_LABELS}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -423,7 +423,7 @@ export function UserManagement() {
                 <div className={`p-3 rounded-lg text-xs font-medium border ${
                   statusMessage.type === 'success' 
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200' 
-                    : 'bg-red-50 text-red-800 border-red-200'
+                    : 'bg-rose-50 text-rose-800 border-rose-200'
                 }`}>
                   {statusMessage.text}
                 </div>
@@ -477,27 +477,27 @@ export function UserManagement() {
                         <span className="font-semibold text-slate-900">{u.displayName || "Unbekannt"}</span>
                         <span className="text-xs text-slate-500 truncate max-w-[170px]">{u.email}</span>
                         {u.verein && (
-                          <span className="text-[10px] text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100/80">
+                          <span className="text-[11px] text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100/80">
                             Verein: {u.verein}
                           </span>
                         )}
                         {u.team && (
-                          <span className="text-[10px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-blue-200">
+                          <span className="text-[11px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-blue-200">
                             ⚽ Mannschaft: {u.team}
                           </span>
                         )}
                         {u.license && (
-                          <span className="text-[10px] text-emerald-805 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded font-bold border border-emerald-100">
+                          <span className="text-[11px] text-emerald-800 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100">
                             {u.license}
                           </span>
                         )}
                         {u.phone && (
-                          <span className="text-[10px] text-slate-500 mt-1">
+                          <span className="text-[11px] text-slate-500 mt-1">
                             📞 {u.phone}
                           </span>
                         )}
                         {u.specialization && (
-                          <span className="text-[10px] text-slate-500 italic mt-0.5">
+                          <span className="text-[11px] text-slate-500 italic mt-0.5">
                             Fokus: {u.specialization}
                           </span>
                         )}
@@ -511,6 +511,7 @@ export function UserManagement() {
                       ) : (
                         <Select
                           value={u.role}
+                          items={ROLE_LABELS}
                           onValueChange={async (newRole: UserRole) => {
                             await saveUserProfile({
                               ...u,
@@ -542,7 +543,7 @@ export function UserManagement() {
                               year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 font-mono">
                             {new Date(u.lastLogin).toLocaleTimeString('de-DE', {
                               hour: '2-digit',
                               minute: '2-digit'
@@ -558,13 +559,13 @@ export function UserManagement() {
                               year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 font-mono">
                             {new Date(u.createdAt).toLocaleTimeString('de-DE', {
                               hour: '2-digit',
                               minute: '2-digit'
                             })} Uhr
                           </span>
-                          <span className="text-[9px] text-amber-600 bg-amber-50 px-1 py-0.5 rounded max-w-fit font-bold border border-amber-100">
+                          <span className="text-[11px] text-amber-600 bg-amber-50 px-1 py-0.5 rounded-lg max-w-fit font-bold border border-amber-100">
                             Registriert
                           </span>
                         </div>
@@ -587,7 +588,7 @@ export function UserManagement() {
                                 <div>
                                   <Badge 
                                     variant={canSeeAll ? "default" : "outline"}
-                                    className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    className={`cursor-pointer text-[11px] px-2 py-0.5 ${canSeeAll ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'exercises')}
                                   >
                                     {canSeeAll ? "Alle Übungen" : "Gewählte Ersteller"}
@@ -605,7 +606,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdateExerciseCreators(u, nextVal)}
                                   />
                                 )}
-                                <p className="text-[10px] text-slate-400 italic">Eigene Übungen immer sichtbar & bearbeitbar</p>
+                                <p className="text-[11px] text-slate-400 italic">Eigene Übungen immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -618,7 +619,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : u.role === 'standard_abo' ? (
-                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[10px] font-medium">
+                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[11px] font-medium">
                           Kein Zugriff (Standard-Abo)
                         </Badge>
                       ) : (
@@ -631,7 +632,7 @@ export function UserManagement() {
                                 <div>
                                   <Badge 
                                     variant={canSeeAll ? "default" : "outline"}
-                                    className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    className={`cursor-pointer text-[11px] px-2 py-0.5 ${canSeeAll ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'sessions')}
                                   >
                                     {canSeeAll ? "Alle Einheiten" : "Gewählte Mannschaften"}
@@ -649,7 +650,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
                                   />
                                 )}
-                                <p className="text-[10px] text-slate-400 italic">Eigene Einheiten immer sichtbar & bearbeitbar</p>
+                                <p className="text-[11px] text-slate-400 italic">Eigene Einheiten immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -662,7 +663,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : u.role === 'standard_abo' ? (
-                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[10px] font-medium">
+                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[11px] font-medium">
                           Kein Zugriff (Standard-Abo)
                         </Badge>
                       ) : (
@@ -675,7 +676,7 @@ export function UserManagement() {
                                 <div>
                                   <Badge 
                                     variant={canSeeAll ? "default" : "outline"}
-                                    className={`cursor-pointer text-[10px] px-2 py-0.5 ${canSeeAll ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    className={`cursor-pointer text-[11px] px-2 py-0.5 ${canSeeAll ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'periodizations')}
                                   >
                                     {canSeeAll ? "Alle Pläne" : "Gewählte Mannschaften"}
@@ -693,7 +694,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
                                   />
                                 )}
-                                <p className="text-[10px] text-slate-400 italic">Eigene Pläne immer sichtbar & bearbeitbar</p>
+                                <p className="text-[11px] text-slate-400 italic">Eigene Pläne immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -703,7 +704,7 @@ export function UserManagement() {
                     <TableCell className="text-right align-top py-4">
                       <div className="flex items-center justify-end gap-1">
                         {isSuperuser && u.role !== 'superuser' && (
-                          <Button 
+                          <Button aria-label="Nutzer bearbeiten" 
                             variant="ghost" 
                             size="icon" 
                             className="text-slate-500 hover:text-emerald-600 hover:bg-slate-50"
@@ -713,10 +714,10 @@ export function UserManagement() {
                           </Button>
                         )}
                         {isSuperuser && u.role !== 'superuser' && u.uid !== currentUser?.uid && (
-                          <Button 
+                          <Button aria-label="Nutzer löschen" 
                             variant="ghost" 
                             size="icon" 
-                            className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                            className="text-rose-500 hover:text-rose-600 hover:bg-rose-50"
                             onClick={() => handleDeleteUser(u.uid, u.email)}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -772,10 +773,10 @@ export function UserManagement() {
                       {new Date(inv.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button 
+                      <Button aria-label="Einladung löschen" 
                         variant="ghost" 
                         size="icon" 
-                        className="text-red-500 hover:text-red-650 hover:bg-red-55"
+                        className="text-rose-500 hover:text-rose-600 hover:bg-rose-50"
                         onClick={() => handleDeleteInvitation(inv.id, inv.email)}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -850,7 +851,7 @@ export function UserManagement() {
 
                   <div className="space-y-1.5 col-span-2">
                     <label className="text-xs font-medium text-slate-600">System-Rolle</label>
-                    <Select value={editRole} onValueChange={(v: UserRole) => setEditRole(v)}>
+                    <Select value={editRole} onValueChange={(v: UserRole) => setEditRole(v)} items={ROLE_LABELS}>
                       <SelectTrigger className="h-9 text-xs">
                         <SelectValue />
                       </SelectTrigger>

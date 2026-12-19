@@ -76,7 +76,7 @@ export const ToolRail: React.FC<ToolRailProps> = ({
               <IconComp className="w-4 h-4 mb-1" />
               <span className="leading-none tracking-tight">{item.label}</span>
               <span
-                className={`hidden lg:block absolute top-1 right-1.5 text-[9px] font-mono leading-none ${
+                className={`hidden lg:block absolute top-1 right-1.5 text-[11px] font-mono leading-none ${
                   isActive ? 'text-emerald-100' : 'text-slate-400 group-hover:text-slate-600'
                 }`}
               >

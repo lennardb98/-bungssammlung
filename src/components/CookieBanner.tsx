@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Cookie, ShieldAlert, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+export const COOKIE_CONSENT_EVENT = "coachcanvas:cookie-consent";
+
 interface CookieBannerProps {
   onOpenLegal: (type: "impressum" | "datenschutz") => void;
 }
@@ -24,12 +26,14 @@ export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
   const handleAccept = () => {
     localStorage.setItem("coachcanvas_cookie_consent", "accepted");
     setIsOpen(false);
+    // Die Einführung wartet auf diese Bestätigung, damit nicht beide Fenster gleichzeitig erscheinen.
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md bg-white/95 backdrop-blur-md rounded-2xl p-5 shadow-xl border border-slate-200/80 z-40 flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md bg-white/95 backdrop-blur-md rounded-2xl p-5 shadow-xl border border-slate-200/80 z-[60] flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
       <div className="flex gap-3">
         <div className="p-2 bg-slate-50 border border-slate-200/80 text-slate-700 rounded-xl shrink-0 h-10 w-10 flex items-center justify-center">
           <Cookie className="h-5 w-5" />

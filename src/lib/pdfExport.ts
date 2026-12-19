@@ -1,147 +1,100 @@
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
+// Drucken & PDF: Alle „PDF“-Funktionen laufen über den Druckdialog des Browsers
+// (Ziel „Als PDF speichern“). Früher wurde die Seite mit html2canvas abfotografiert;
+// das ergab Bild-PDFs mit abgeschnittenen Feldern und brach mit Tailwind 4 ab.
 
-export interface PdfExportOptions {
-  filename?: string;
-  orientation?: "portrait" | "landscape";
-  format?: "a4" | "a3";
-  scale?: number;
-  onProgress?: (status: string) => void;
+/**
+ * Wartet, bis kein Dialog mehr im DOM ist (inkl. Schließ-Animation).
+ * Wichtig vor window.print(): Solange ein Dialog im DOM steht, blendet die
+ * Druck-CSS die komplette App aus und es würde nur der Dialog gedruckt.
+ */
+export async function waitForDialogsClosed(timeoutMs = 2000): Promise<void> {
+  const selector = '[data-slot="dialog-content"], div[role="dialog"]';
+  const start = Date.now();
+  while (document.querySelector(selector) && Date.now() - start < timeoutMs) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  // Einen Frame abwarten, damit React/Browser das Layout aktualisieren
+  await new Promise((r) => requestAnimationFrame(() => r(null)));
 }
 
 /**
- * Robustly exports any DOM element to a high-resolution PDF file.
- * Handles inputs, textareas, images, and multi-page splitting.
+ * „PDF erstellen“ über den Druckdialog des Browsers (Ziel: „Als PDF speichern“).
+ * Vorteile gegenüber dem Abfotografieren der Seite: echter, markierbarer Text,
+ * scharfe Darstellung, kleine Dateien, Seitenumbrüche nach Druck-CSS.
+ *
+ * Der Dateiname im Speichern-Dialog kommt vom Seitentitel – daher wird
+ * document.title für die Dauer des Drucks auf den gewünschten Namen gesetzt.
+ * Das Promise erfüllt sich, sobald der Druckdialog geschlossen wurde.
  */
-export async function exportElementToPdf(
-  element: HTMLElement,
-  options: PdfExportOptions = {}
-): Promise<boolean> {
-  const {
-    filename = "Trainingswochenplan.pdf",
-    orientation = "landscape",
-    format = "a4",
-    scale = 2,
-    onProgress
-  } = options;
-
-  try {
-    if (onProgress) onProgress("Dokument vorbereiten...");
-
-    // Check if element exists
-    if (!element) {
-      throw new Error("Element für PDF-Export wurde nicht gefunden.");
+export async function printAsPdf(fileTitle?: string): Promise<void> {
+  await waitForDialogsClosed();
+  // Eingabefelder im Wochenplan für den Ausdruck durch reinen Text ersetzen
+  const formRoot = document.getElementById("nlz-printable-canvas");
+  const restoreFields = formRoot ? showFormValuesAsText(formRoot) : () => {};
+  const previousTitle = document.title;
+  if (fileTitle) document.title = fileTitle.replace(/\.pdf$/i, "");
+  await new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      document.title = previousTitle;
+      restoreFields();
+      window.removeEventListener("afterprint", finish);
+      resolve();
+    };
+    window.addEventListener("afterprint", finish);
+    try {
+      window.print();
+    } catch (err) {
+      console.warn("window.print() error:", err);
     }
+    // Fallback für Browser ohne (zuverlässiges) afterprint-Ereignis
+    setTimeout(finish, 1500);
+  });
+}
 
-    if (onProgress) onProgress("Grafiken & Layout rendern...");
+/**
+ * Ersetzt für den Druck alle Eingabefelder unter `root` durch ihren Text:
+ * Neben jedes Feld kommt ein <span class="print-field-value"> mit dem Wert,
+ * das Feld selbst bekommt „print-field-replaced“. Die Druck-CSS (index.css)
+ * blendet dann die Felder aus und die Texte ein – lange Texte brechen um,
+ * leere Felder erscheinen nicht mehr als leere Kästchen.
+ * Am Bildschirm ändert sich nichts. Gibt eine Aufräumfunktion zurück.
+ */
+export function showFormValuesAsText(root: HTMLElement): () => void {
+  const added: HTMLElement[] = [];
+  const replaced: HTMLElement[] = [];
+  const skipTypes = new Set(["hidden", "file", "range", "button", "submit", "reset", "color", "image"]);
 
-    // Capture using html2canvas with cloned DOM transformations to ensure all inputs & textareas render cleanly
-    const canvas = await html2canvas(element, {
-      scale: scale,
-      useCORS: true,
-      allowTaint: true,
-      logging: false,
-      backgroundColor: "#ffffff",
-      windowWidth: element.scrollWidth > 1200 ? element.scrollWidth : 1200,
-      onclone: (clonedDoc) => {
-        // Find cloned element
-        const clonedElement = clonedDoc.getElementById(element.id) || clonedDoc.body;
-
-        // Ensure all inputs show their current runtime values in cloned DOM
-        const origInputs = element.querySelectorAll<HTMLInputElement>("input");
-        const clonedInputs = clonedElement.querySelectorAll<HTMLInputElement>("input");
-        origInputs.forEach((orig, idx) => {
-          if (clonedInputs[idx]) {
-            clonedInputs[idx].value = orig.value;
-            clonedInputs[idx].setAttribute("value", orig.value);
-          }
-        });
-
-        const origTextareas = element.querySelectorAll<HTMLTextAreaElement>("textarea");
-        const clonedTextareas = clonedElement.querySelectorAll<HTMLTextAreaElement>("textarea");
-        origTextareas.forEach((orig, idx) => {
-          if (clonedTextareas[idx]) {
-            clonedTextareas[idx].value = orig.value;
-            clonedTextareas[idx].textContent = orig.value;
-          }
-        });
-
-        const origSelects = element.querySelectorAll<HTMLSelectElement>("select");
-        const clonedSelects = clonedElement.querySelectorAll<HTMLSelectElement>("select");
-        origSelects.forEach((orig, idx) => {
-          if (clonedSelects[idx]) {
-            clonedSelects[idx].value = orig.value;
-          }
-        });
-
-        // Hide elements with print:hidden or .no-pdf class
-        const hideElements = clonedElement.querySelectorAll<HTMLElement>(".print\\:hidden, .no-pdf");
-        hideElements.forEach((el) => {
-          el.style.display = "none";
-        });
+  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select").forEach((field) => {
+    let text = "";
+    let inline = false;
+    if (field instanceof HTMLSelectElement) {
+      const opt = field.selectedIndex >= 0 ? field.options[field.selectedIndex] : null;
+      text = opt && field.value !== "" ? opt.text : "";
+    } else if (field instanceof HTMLInputElement) {
+      if (skipTypes.has(field.type)) return;
+      if (field.type === "checkbox" || field.type === "radio") {
+        text = field.checked ? "☑" : "☐";
+        inline = true;
+      } else {
+        text = field.value;
       }
-    });
-
-    if (onProgress) onProgress("PDF wird generiert...");
-
-    const imgData = canvas.toDataURL("image/jpeg", 0.95);
-    const isPortrait = orientation === "portrait";
-
-    const pdf = new jsPDF({
-      orientation: orientation,
-      unit: "mm",
-      format: format,
-      compress: true
-    });
-
-    const pageWidth = isPortrait ? 210 : 297;
-    const pageHeight = isPortrait ? 297 : 210;
-
-    // Calculate height of the image on the PDF page
-    const imgWidth = pageWidth;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-    let heightLeft = imgHeight;
-    let position = 0;
-
-    // Add first page
-    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, undefined, "FAST");
-    heightLeft -= pageHeight;
-
-    // Add subsequent pages if content overflows A4
-    while (heightLeft > 2) {
-      position = position - pageHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, undefined, "FAST");
-      heightLeft -= pageHeight;
+    } else {
+      text = field.value;
     }
+    const span = document.createElement("span");
+    span.className = inline ? "print-field-value print-field-inline" : "print-field-value";
+    span.textContent = text;
+    field.insertAdjacentElement("afterend", span);
+    field.classList.add("print-field-replaced");
+    added.push(span);
+    replaced.push(field);
+  });
 
-    if (onProgress) onProgress("PDF-Download wird gestartet...");
-
-    // Save and trigger download
-    const cleanFilename = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
-    pdf.save(cleanFilename);
-
-    return true;
-  } catch (error) {
-    console.error("Fehler beim PDF-Export:", error);
-    throw error;
-  }
-}
-
-/**
- * Fallback printing helper that works safely across iframes and browsers.
- */
-export function safePrintElement(elementId: string): void {
-  const el = document.getElementById(elementId);
-  if (!el) {
-    window.print();
-    return;
-  }
-
-  try {
-    window.print();
-  } catch (err) {
-    console.warn("window.print() error:", err);
-  }
+  return () => {
+    added.forEach((el) => el.remove());
+    replaced.forEach((el) => el.classList.remove("print-field-replaced"));
+  };
 }

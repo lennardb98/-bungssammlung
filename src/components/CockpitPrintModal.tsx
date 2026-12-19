@@ -106,11 +106,11 @@ export const COCKPIT_PRINT_MODULES: CockpitPrintModuleItem[] = [
   {
     id: "moduleF",
     badge: "F",
-    badgeColor: "bg-indigo-100 text-indigo-900 border-indigo-300",
+    badgeColor: "bg-blue-100 text-blue-900 border-blue-300",
     name: "Modul F: Transfer zum nächsten Matchday",
     category: "transfer",
     description: "Transferziel im kommenden Spiel & Matchplan-Transfer",
-    icon: <Compass className="w-4 h-4 text-indigo-600" />,
+    icon: <Compass className="w-4 h-4 text-blue-600" />,
   },
   {
     id: "moduleH",
@@ -331,7 +331,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                   >
                     {/* Custom Checkbox */}
                     <div
-                      className={`w-4.5 h-4.5 rounded-md flex items-center justify-center mt-0.5 shrink-0 transition-colors border ${
+                      className={`w-4.5 h-4.5 rounded-lg flex items-center justify-center mt-0.5 shrink-0 transition-colors border ${
                         isChecked
                           ? "bg-emerald-600 border-emerald-600 text-white"
                           : "bg-white border-slate-300 group-hover:border-slate-400"
@@ -342,7 +342,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
 
                     {/* Badge */}
                     <div
-                      className="w-6 h-6 rounded-md flex items-center justify-center font-bold text-xs border border-slate-200 bg-slate-50 text-slate-700 shrink-0 mt-0.5"
+                      className="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs border border-slate-200 bg-slate-50 text-slate-700 shrink-0 mt-0.5"
                     >
                       {module.badge}
                     </div>
@@ -366,7 +366,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
           <div className="space-y-2 pt-1 border-t border-slate-200/70">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-2">
               <span>
-                <strong className="text-slate-800">DIN-A4 Querformat:</strong> Druck &amp; PDF-Export sind für das Querformat optimiert. Falls der Druckdialog eingeschränkt ist, in neuem Tab öffnen.
+                <strong className="text-slate-800">DIN-A4 Querformat.</strong> Für ein PDF im Druckfenster als Ziel „Als PDF speichern“ wählen.
               </span>
             </div>
 
@@ -431,10 +431,10 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
               disabled={selectedCount === 0 || isExportingPdf}
               onClick={onExportPdf}
               className="text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-100 rounded-xl h-9 px-3.5 gap-1.5 cursor-pointer"
-              title="Die gewählten Module als PDF exportieren"
+              title="Öffnet das Druckfenster – dort als Ziel „Als PDF speichern“ wählen"
             >
               <FileDown className="w-4 h-4 text-emerald-600" />
-              <span>Als PDF exportieren</span>
+              <span>Als PDF speichern</span>
             </Button>
 
             <Button

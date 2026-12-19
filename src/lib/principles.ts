@@ -87,10 +87,10 @@ export const TACTICAL_PRINCIPLES_DATA: GamePhasePrincipleGroup[] = [
     phase: "Gegen den Ball",
     shortPhase: "Gegen Ball",
     icon: "🛡️",
-    badgeColor: "bg-red-100 text-red-800 border-red-200",
-    bgColor: "bg-red-50/50",
-    textColor: "text-red-900",
-    borderColor: "border-red-200",
+    badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
+    bgColor: "bg-rose-50/50",
+    textColor: "text-rose-900",
+    borderColor: "border-rose-200",
     principles: [
       {
         name: "Gierig",

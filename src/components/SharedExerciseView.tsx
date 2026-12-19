@@ -20,10 +20,10 @@ class ErrorBoundary extends React.Component<any, any> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-red-50 p-8">
-          <h2 className="text-2xl font-bold text-red-700 mb-4">Ein Fehler ist aufgetreten</h2>
-          <p className="text-red-600 mb-4">Die Übungsdatei konnte nicht geladen werden.</p>
-          <pre className="bg-white p-4 rounded border border-red-200 text-sm text-red-800 max-w-2xl overflow-auto">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-rose-50 p-8">
+          <h2 className="text-2xl font-bold text-rose-700 mb-4">Ein Fehler ist aufgetreten</h2>
+          <p className="text-rose-600 mb-4">Die Übungsdatei konnte nicht geladen werden.</p>
+          <pre className="bg-white p-4 rounded-lg border border-rose-200 text-sm text-rose-800 max-w-2xl overflow-auto">
             {this.state.error?.toString()}
           </pre>
         </div>
@@ -109,7 +109,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
         <p className="text-slate-500 max-w-md">Die Übung konnte nicht geladen werden oder existiert nicht.</p>
 
         {errorDetails && (
-          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+          <div className="text-left bg-rose-50 text-rose-800 p-4 rounded-2xl border border-rose-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
             <span className="font-bold block mb-1">Fehlerdetails:</span>
             {errorDetails}
           </div>
@@ -157,20 +157,20 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
             <Button 
               onClick={handlePrint} 
               variant="outline" 
-              className="flex items-center gap-2 border-slate-250 hover:bg-slate-50 text-slate-705 font-bold rounded-xl h-10 px-4 transition-all"
+              className="flex items-center gap-2 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-4 transition-all"
             >
               <Printer className="w-4 h-4 text-slate-500" />
               Drucken
             </Button>
 
-            {user && (
+            {(
               <Button 
                 variant="outline"
                 onClick={() => window.location.search = ''}
                 className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl h-10 px-3 transition-all"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-                Zurück zur App
+                {user ? "Zurück zur App" : "Anmelden"}
               </Button>
             )}
           </div>
@@ -187,12 +187,12 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
             />
             <div>
               <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Digitales Trainingsarchiv</p>
+              <p className="text-xs font-semibold text-slate-400">Digitales Trainingsarchiv</p>
             </div>
           </div>
           <div className="text-right">
             <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-            <p className="text-[10px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+            <p className="text-[11px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
           </div>
         </div>
 
@@ -214,7 +214,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
                     {exercise.frames.map((frame, fIdx) => (
                       <div key={fIdx} className="w-full flex justify-center relative print:break-inside-avoid">
                         <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 flex flex-col relative print:bg-white print:border-slate-300">
-                          <span className="text-[10px] font-bold text-slate-400 mb-1 block print:text-slate-500 font-mono">Bild {fIdx + 1}</span>
+                          <span className="text-[11px] font-bold text-slate-400 mb-1 block print:text-slate-500 font-mono">Bild {fIdx + 1}</span>
                           <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] mx-auto rounded-lg shared-exercise-img" />
                         </div>
                       </div>
@@ -234,10 +234,10 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
                 <div className="grid grid-cols-2 gap-4 print:gap-3">
                   {exercise.goal && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Target className="w-4 h-4 text-emerald-605" /> Trainingsziel</span>
+                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><Target className="w-4 h-4 text-emerald-600" /> Trainingsziel</span>
                       <div className="flex flex-wrap gap-1.5">
                         {(Array.isArray(exercise.goal) ? exercise.goal : [exercise.goal]).map((g, i) => (
-                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm print:border-slate-300">{g}</span>
+                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-sm print:border-slate-300">{g}</span>
                         ))}
                       </div>
                     </div>
@@ -245,31 +245,31 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
 
                   {exercise.type && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Activity className="w-4 h-4 text-blue-500" /> Trainingstyp</span>
+                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><Activity className="w-4 h-4 text-blue-500" /> Trainingstyp</span>
                       <span className="font-medium text-slate-900">{exercise.type}</span>
                     </div>
                   )}
 
                   {exercise.players && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Users className="w-4 h-4 text-indigo-500" /> Spieleranzahl</span>
+                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><Users className="w-4 h-4 text-blue-500" /> Spieleranzahl</span>
                       <span className="font-medium text-slate-900">{exercise.players}</span>
                     </div>
                   )}
 
                   {exercise.phase && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><RefreshCcw className="w-4 h-4 text-amber-500" /> Trainingsphase</span>
+                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><RefreshCcw className="w-4 h-4 text-amber-500" /> Trainingsphase</span>
                       <span className="font-medium text-slate-900">{exercise.phase}</span>
                     </div>
                   )}
 
                   {exercise.principle && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb className="w-4 h-4 text-purple-500" /> Prinzip</span>
+                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><Lightbulb className="w-4 h-4 text-purple-500" /> Prinzip</span>
                       <div className="flex flex-wrap gap-1.5">
                         {(Array.isArray(exercise.principle) ? exercise.principle : [exercise.principle]).map((p, i) => (
-                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-sm print:border-slate-300">{p}</span>
+                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-sm print:border-slate-300">{p}</span>
                         ))}
                       </div>
                     </div>
@@ -322,7 +322,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
             </div>
 
             {/* Print-Only Brand Footer */}
-            <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">
+            <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[11px]">
               <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
               <div>https://coachcanvas.de</div>
             </div>
