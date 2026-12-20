@@ -4,7 +4,7 @@ import { Exercise, TrainingSession, Team, UserProfile, Invitation, Periodization
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
-import { getISOWeekNumber, parseDateParts, getCanonicalPlanIdForTeam, GERMAN_WEEKDAY_NAMES } from '../src/lib/dateUtils';
+import { getISOWeekNumber, parseDateParts, getCanonicalPlanIdForTeam, GERMAN_WEEKDAY_NAMES, normalizePlanDates, getWeekMondayIso, getMondayIso, addDaysIso, weekdayOffset } from '../src/lib/dateUtils';
 
 const COLLECTION_NAME = 'exercises';
 const SESSIONS_COLLECTION = 'sessions';
@@ -901,7 +901,8 @@ export const getPeriodizationPlanByIdAsync = async (id: string): Promise<any | n
   try {
     const docSnap = await getDoc(doc(db, 'shared_plans', id));
     if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() };
+      const data: any = { id: docSnap.id, ...docSnap.data() };
+      return Array.isArray(data.weeks) ? normalizePlanDates(data) : data;
     }
     return null;
   } catch (error) {
@@ -932,7 +933,8 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     (snapshot) => {
       const plans: PeriodizationPlan[] = [];
       snapshot.forEach((doc) => {
-        plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+        // Wochen-Daten immer passend zur echten Kalenderwoche ausliefern
+        plans.push(normalizePlanDates({ id: doc.id, ...doc.data() } as PeriodizationPlan));
       });
       return plans;
     },
@@ -947,7 +949,7 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
     const rawPlanId = plan.id || `plan-${Date.now()}`;
     // Sanitize document ID so it contains no forward slashes or invalid Firestore path characters
     const planId = rawPlanId.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const planData: PeriodizationPlan = {
+    const planData: PeriodizationPlan = normalizePlanDates({
       ...plan,
       id: planId,
       createdBy: creator,
@@ -955,7 +957,7 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
       lastEditedBy: auth.currentUser?.uid || 'anonymous',
       lastEditedByName: auth.currentUser?.displayName || auth.currentUser?.email || undefined,
       updatedAt: Date.now()
-    };
+    } as PeriodizationPlan);
     // Strip undefined properties deeply to guarantee clean Firestore write
     const cleanedPlanData = JSON.parse(JSON.stringify(planData));
     await setDoc(doc(db, PLANS_COLLECTION, planId), cleanedPlanData);
@@ -996,7 +998,7 @@ export const getPeriodizationPlanDocByIdAsync = async (id: string): Promise<Peri
   try {
     const docSnap = await getDoc(doc(db, PLANS_COLLECTION, id));
     if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as PeriodizationPlan;
+      return normalizePlanDates({ id: docSnap.id, ...docSnap.data() } as PeriodizationPlan);
     }
     return null;
   } catch (error) {
@@ -1097,7 +1099,7 @@ export const syncSessionToPeriodizationDay = async (
     const q = query(collection(db, PLANS_COLLECTION));
     const snapshot = await getDocs(q);
     for (const d of snapshot.docs) {
-      const p = { id: d.id, ...d.data() } as PeriodizationPlan;
+      const p = normalizePlanDates({ id: d.id, ...d.data() } as PeriodizationPlan);
       if (plansToUpdate.some(item => item.docId === d.id)) continue;
 
       const hasSessionId = sessionId && p.weeks?.some(w => 
@@ -1123,16 +1125,18 @@ export const syncSessionToPeriodizationDay = async (
       let planModified = false;
       let currentWeeks = [...(plan.weeks || [])];
 
-      // Check if target week already exists
+      // Zielwoche: Hat die Einheit ein Datum, ist es genau die Woche, in deren Montag–Sonntag das Datum liegt.
+      // Nur ohne Datum zählt die gespeicherte Verknüpfung. Andere Wochen werden nie inhaltlich verändert.
       const targetKw = sessionData.date ? getISOWeekNumber(sessionData.date) : null;
-      let targetWeekIdx = currentWeeks.findIndex(w => {
-        if (periodizationLink?.weekId && w.id === periodizationLink.weekId) return true;
-        if (periodizationLink?.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber) return true;
-        if (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) return true;
-        if (sessionData.date && w.trainingDays?.some(d => d.date === sessionData.date)) return true;
-        if (targetKw && Number(w.calendarWeek) === targetKw) return true;
-        return false;
-      });
+      const sessionMonday = sessionData.date ? getMondayIso(sessionData.date) : "";
+      let targetWeekIdx = sessionMonday
+        ? currentWeeks.findIndex(w => getWeekMondayIso(w, plan.startDate) === sessionMonday)
+        : currentWeeks.findIndex(w => {
+            if (periodizationLink?.weekId && w.id === periodizationLink.weekId) return true;
+            if (periodizationLink?.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber) return true;
+            if (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) return true;
+            return false;
+          });
 
       // If week does not exist yet and date is provided, create it!
       if (targetWeekIdx === -1 && sessionData.date && targetKw) {
@@ -1199,24 +1203,47 @@ export const syncSessionToPeriodizationDay = async (
         }
       }
 
-      const updatedWeeks = currentWeeks.map((w, wIdx) => {
-        const isTargetWeek = (wIdx === targetWeekIdx) ||
-          (periodizationLink?.weekId && w.id === periodizationLink.weekId) ||
-          (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) ||
-          (sessionData.date && w.trainingDays?.some(d => d.date === sessionData.date));
+      // Keine passende Woche gefunden (und keine angelegt): diesen Plan nicht anfassen
+      if (targetWeekIdx === -1) continue;
 
-        if (!isTargetWeek && !periodizationLink?.dayId) return w;
+      const sessionOffset = sessionData.date && sessionMonday
+        ? Math.round((Date.parse(sessionData.date + "T12:00:00Z") - Date.parse(sessionMonday + "T12:00:00Z")) / 86400000)
+        : -1;
+
+      const updatedWeeks = currentWeeks.map((w, wIdx) => {
+        if (wIdx !== targetWeekIdx) {
+          // Andere Wochen: nur eine alte Verknüpfung dieser Einheit entfernen, sonst nichts anfassen
+          if (!sessionId) return w;
+          const linkedHere = w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId));
+          if (!linkedHere) return w;
+          planModified = true;
+          return {
+            ...w,
+            sessionIds: (w.sessionIds || []).filter(id => id !== sessionId),
+            trainingDays: (w.trainingDays || []).map(d =>
+              d.sessionIds?.includes(sessionId) ? { ...d, sessionIds: d.sessionIds.filter(id => id !== sessionId) } : d
+            ),
+          };
+        }
 
         let weekModified = false;
 
         const updatedDays = (w.trainingDays || []).map(d => {
-          const isTargetDay = (periodizationLink?.dayId && d.id === periodizationLink.dayId) ||
-            (sessionId && d.sessionIds?.includes(sessionId)) ||
-            (isTargetWeek && periodizationLink?.dayName && d.dayName === periodizationLink.dayName) ||
-            (isTargetWeek && sessionData.date && d.date === sessionData.date) ||
-            (sessionData.date && d.date === sessionData.date);
+          const isTargetDay = sessionOffset >= 0
+            ? weekdayOffset(d.dayName) === sessionOffset
+            : (periodizationLink?.dayId && d.id === periodizationLink.dayId) ||
+              (sessionId && d.sessionIds?.includes(sessionId)) ||
+              (periodizationLink?.dayName && d.dayName === periodizationLink.dayName);
 
-          if (!isTargetDay) return d;
+          if (!isTargetDay) {
+            // derselbe Termin kann nur an einem Tag der Woche hängen
+            if (sessionId && d.sessionIds?.includes(sessionId)) {
+              weekModified = true;
+              planModified = true;
+              return { ...d, sessionIds: d.sessionIds.filter(id => id !== sessionId) };
+            }
+            return d;
+          }
 
           weekModified = true;
           planModified = true;
@@ -1231,19 +1258,9 @@ export const syncSessionToPeriodizationDay = async (
             ? sessionData.learningGoal
             : (sessionData.focus !== undefined ? sessionData.focus : (d.learningGoal || d.dailyGoal || d.focus || ""));
 
-          // Effective date & weekday name
-          const effectiveDate = sessionData.date !== undefined && sessionData.date !== "" 
-            ? sessionData.date 
-            : d.date;
-
-          let effectiveDayName = d.dayName;
-          if (effectiveDate) {
-            const dateObj = new Date(effectiveDate + (effectiveDate.includes("T") ? "" : "T00:00:00"));
-            if (!isNaN(dateObj.getTime())) {
-              const germanDays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-              effectiveDayName = germanDays[dateObj.getDay()];
-            }
-          }
+          // Datum und Wochentag ergeben sich aus der Woche – der Tag liegt ja schon im richtigen Datum
+          const effectiveDate = sessionOffset >= 0 && w ? (sessionData.date as string) : d.date;
+          const effectiveDayName = d.dayName;
 
           // Effective athletics and goalkeeper notes
           const effectiveAthletics = sessionData.athletics !== undefined 

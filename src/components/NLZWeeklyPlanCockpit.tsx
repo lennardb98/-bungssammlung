@@ -67,7 +67,9 @@ import {
   formatDateGerman,
   GERMAN_WEEKDAY_NAMES,
   getEffectiveWeekKw,
-  parseDateParts
+  parseDateParts,
+  getWeekMondayIso,
+  addDaysIso
 } from "../lib/dateUtils";
 
 export const PRINCIPLES_OPTIONS = ALL_PRINCIPLES_FLAT;
@@ -1027,36 +1029,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     return getEffectiveWeekKw(week, planStartDate);
   }, [week, planStartDate]);
 
-  const mondayDate = useMemo(() => {
-    // 1. Direct date from training days if available
-    const moDay = (week.trainingDays || []).find(d => d.dayName?.toLowerCase().startsWith("mo") && d.date);
-    if (moDay?.date) return moDay.date;
-    const anyDayWithDate = (week.trainingDays || []).find(d => d.date);
-    if (anyDayWithDate?.date) {
-      const parsed = parseDateParts(anyDayWithDate.date);
-      if (parsed) {
-        const d = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day, 12, 0, 0));
-        const dayOfWeek = d.getUTCDay() || 7;
-        const mondayUtc = new Date(d.getTime() - (dayOfWeek - 1) * 86400000);
-        return mondayUtc.toISOString().split("T")[0];
-      }
-    }
-    return getCalculatedDateForDay(planStartDate, week.weekNumber, "Montag");
-  }, [planStartDate, week.weekNumber, week.trainingDays]);
-
-  const sundayDate = useMemo(() => {
-    const suDay = (week.trainingDays || []).find(d => d.dayName?.toLowerCase().startsWith("so") && d.date);
-    if (suDay?.date) return suDay.date;
-    if (mondayDate) {
-      const parsed = parseDateParts(mondayDate);
-      if (parsed) {
-        const mDate = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day, 12, 0, 0));
-        const sDate = new Date(mDate.getTime() + 6 * 86400000);
-        return sDate.toISOString().split("T")[0];
-      }
-    }
-    return getCalculatedDateForDay(planStartDate, week.weekNumber, "Sonntag");
-  }, [mondayDate, planStartDate, week.weekNumber, week.trainingDays]);
+  // Montag/Sonntag kommen immer aus derselben Logik wie die KW, damit Kopf und Tage übereinstimmen
+  const mondayDate = useMemo(() => getWeekMondayIso(week, planStartDate), [week, planStartDate]);
+  const sundayDate = useMemo(() => (mondayDate ? addDaysIso(mondayDate, 6) : ""), [mondayDate]);
 
   const todayRealKw = useMemo(() => getTodayISOWeek().kw, []);
   const isCurrentTodayWeek = calculatedIsoKw === todayRealKw;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
+import { getISOWeekNumber, getGermanWeekdayName } from "../lib/dateUtils";
 import { LoadingState } from "./EmptyState";
 import { PageHeader } from "./PageHeader";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
@@ -2552,7 +2553,7 @@ export function SessionsTab({
                 </CardTitle>
                 {periodizationLink && (
                   <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200/80">
-                    KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} · {periodizationLink.dayName}
+                    KW {(date && getISOWeekNumber(date)) || periodizationLink.calendarWeek || periodizationLink.weekNumber} · {(date && getGermanWeekdayName(date)) || periodizationLink.dayName}
                   </span>
                 )}
               </div>
@@ -2622,7 +2623,7 @@ export function SessionsTab({
                 <div className="flex items-center gap-2.5">
                   <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Vorbefüllt aus Periodisierungsplan (<strong className="font-semibold text-emerald-900">KW {periodizationLink.calendarWeek || periodizationLink.weekNumber} · {periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
+                    Vorbefüllt aus Periodisierungsplan (<strong className="font-semibold text-emerald-900">KW {(date && getISOWeekNumber(date)) || periodizationLink.calendarWeek || periodizationLink.weekNumber} · {(date && getGermanWeekdayName(date)) || periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -2717,7 +2718,7 @@ export function SessionsTab({
                     </span>
                     {(periodizationLink?.calendarWeek || periodizationLink?.weekNumber) && (
                       <span className="text-[11px] text-slate-500">
-                        Synchronisiert mit KW {periodizationLink.calendarWeek || periodizationLink.weekNumber}
+                        Synchronisiert mit KW {(date && getISOWeekNumber(date)) || periodizationLink.calendarWeek || periodizationLink.weekNumber}
                       </span>
                     )}
                   </div>

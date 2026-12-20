@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import { getISOWeekNumber, getGermanWeekdayName } from '../lib/dateUtils';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
 
 export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
@@ -266,8 +267,10 @@ function SharedSessionContent({
   const planTitle = linkedPlan?.title;
 
   // Week and day identification
-  const calendarWeek = session?.periodizationLink?.calendarWeek || linkedWeek?.calendarWeek || (session?.periodizationLink?.weekNumber ? String(session.periodizationLink.weekNumber) : undefined);
-  const dayName = session?.periodizationLink?.dayName || linkedDay?.dayName;
+  // KW und Wochentag kommen in erster Linie aus dem Datum der Einheit – gespeicherte Verknüpfungen können veraltet sein
+  const dateKw = session?.date ? getISOWeekNumber(session.date) : null;
+  const calendarWeek = (dateKw ? String(dateKw) : undefined) || session?.periodizationLink?.calendarWeek || (linkedWeek?.calendarWeek != null ? String(linkedWeek.calendarWeek) : undefined);
+  const dayName = (session?.date ? getGermanWeekdayName(session.date) : "") || session?.periodizationLink?.dayName || linkedDay?.dayName;
   const weekNumber = session?.periodizationLink?.weekNumber || linkedWeek?.weekNumber;
 
   const hasDramaturgy = Boolean(

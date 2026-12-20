@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { getTeamColors } from "./SessionsTab";
 import { formatDateGerman, getISOWeekNumber, getCalculatedDateForDay, findCurrentOrClosestWeekId } from "./PeriodizationTab";
+import { getMondayIso, getWeekMondayIso } from "../lib/dateUtils";
 import { getSessionShareLink } from "../lib/shareUtils";
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
@@ -246,35 +247,10 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
       if (teamPlan && teamPlan.weeks && teamPlan.weeks.length > 0) {
         const todayISO = targetDays[0]?.isoDate;
 
-        // 1. Direct match: Check if any week has training days with today's date
-        activeWeek =
-          teamPlan.weeks.find((w) =>
-            w.trainingDays?.some((td) => normalizeDateStr(td.date) === todayISO)
-          ) || null;
-
-        // 2. Check if calculated date range covers today
-        if (!activeWeek && teamPlan.startDate) {
-          activeWeek =
-            teamPlan.weeks.find((w) => {
-              const mon = getCalculatedDateForDay(teamPlan.startDate!, w.weekNumber, "Montag");
-              const sun = getCalculatedDateForDay(teamPlan.startDate!, w.weekNumber, "Sonntag");
-              return mon && sun && todayISO >= mon && todayISO <= sun;
-            }) || null;
-        }
-
-        // 3. Fallback: match by calendar week or closest week helper
-        if (!activeWeek) {
-          if (currentKW) {
-            const normalizedCurrentKW = String(currentKW).replace(/^KW\s*/i, "").trim();
-            activeWeek =
-              teamPlan.weeks.find((w) => {
-                if (w.calendarWeek != null) {
-                  const wKw = String(w.calendarWeek).replace(/^KW\s*/i, "").trim();
-                  if (wKw === normalizedCurrentKW) return true;
-                }
-                return String(w.weekNumber) === normalizedCurrentKW;
-              }) || null;
-          }
+        // Woche über den echten Montag (inkl. Jahr) finden, sonst nächstgelegene Woche
+        if (todayISO) {
+          const todayMonday = getMondayIso(todayISO);
+          activeWeek = teamPlan.weeks.find((w) => getWeekMondayIso(w, teamPlan.startDate) === todayMonday) || null;
         }
 
         if (!activeWeek) {

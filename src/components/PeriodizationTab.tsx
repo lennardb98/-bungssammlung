@@ -77,6 +77,10 @@ import {
   isSessionMatchingDay,
   getEffectiveWeekKw,
   getCanonicalPlanIdForTeam,
+  addDaysIso,
+  weekdayOffset,
+  getWeekMondayIso,
+  getMondayIso,
   GERMAN_WEEKDAYS,
   GERMAN_WEEKDAY_NAMES as WEEKDAY_NAMES
 } from "../lib/dateUtils";
@@ -99,48 +103,30 @@ export {
 export function findCurrentOrClosestWeekId(plan: PeriodizationPlan | null | undefined): string | null {
   if (!plan || !plan.weeks || plan.weeks.length === 0) return null;
 
-  const todayStr = getTodayIsoDate();
-  const todayKW = getISOWeekNumber(todayStr);
+  // Vergleich über den echten Montag der Woche (inkl. Jahr) – nicht nur über die KW-Nummer,
+  // sonst würde z. B. KW 51/2025 als „aktuelle Woche“ im Dezember 2026 gelten.
+  const todayMonday = getMondayIso(getTodayIsoDate());
+  const todayMs = Date.parse(todayMonday + "T12:00:00Z");
 
-  // 1. Direct date check: Is today marked on any training day in this week?
-  for (const week of plan.weeks) {
-    const hasToday = week.trainingDays?.some(d => d.date === todayStr);
-    if (hasToday) return week.id;
-  }
-
-  // 2. Direct match by effective Calendar Week (KW)
-  if (todayKW) {
-    for (const week of plan.weeks) {
-      if (getEffectiveWeekKw(week, plan.startDate) === todayKW) {
-        return week.id;
-      }
-    }
-  }
-
-  // 3. Calculated date range (Monday to Sunday) based on plan.startDate
-  if (plan.startDate) {
-    for (const week of plan.weeks) {
-      const monStr = getCalculatedDateForDay(plan.startDate, week.weekNumber, "Montag");
-      const sunStr = getCalculatedDateForDay(plan.startDate, week.weekNumber, "Sonntag");
-      if (monStr && sunStr && todayStr >= monStr && todayStr <= sunStr) {
-        return week.id;
-      }
-    }
-  }
-
-  // 4. Closest week by calendar week / time distance
   let closestWeek = plan.weeks[0];
   let minDiff = Infinity;
-
   for (const week of plan.weeks) {
-    const wKw = getEffectiveWeekKw(week, plan.startDate);
-    const diff = Math.abs(wKw - (todayKW || 1));
+    const monday = getWeekMondayIso(week, plan.startDate);
+    if (!monday) continue;
+    if (monday === todayMonday) return week.id;
+    const diff = Math.abs(Date.parse(monday + "T12:00:00Z") - todayMs);
     if (diff < minDiff) {
       minDiff = diff;
       closestWeek = week;
     }
   }
   return closestWeek?.id || plan.weeks[0].id;
+}
+
+/** true, wenn die Woche die aktuelle Kalenderwoche (Mo–So von heute) ist */
+export function isWeekCurrent(week: MesoWeek | null | undefined, planStartDate?: string): boolean {
+  if (!week) return false;
+  return getWeekMondayIso(week, planStartDate) === getMondayIso(getTodayIsoDate());
 }
 
 // Tactical Periodization Standard Presets (DFB / UEFA / FIFA standards)
@@ -282,13 +268,30 @@ export const DEFAULT_WEEKLY_TEMPLATE: WeeklyTrainingDay[] = [
   }
 ];
 
-export function createTemplateDays(template?: WeeklyTrainingDay[]): WeeklyTrainingDay[] {
+/**
+ * Baut die Tage einer Woche aus einer Vorlage.
+ * Datum und verknüpfte Einheiten werden NIE aus der Vorlage übernommen (sonst landen
+ * Termine einer Woche in allen Wochen). Mit mondayIso bekommt jeder Tag das Datum
+ * seines Wochentags; mit existingDays bleiben die Einheiten des jeweiligen Wochentags erhalten.
+ */
+export function createTemplateDays(
+  template?: WeeklyTrainingDay[],
+  mondayIso?: string,
+  existingDays?: WeeklyTrainingDay[]
+): WeeklyTrainingDay[] {
   const source = (template && template.length > 0) ? template : DEFAULT_WEEKLY_TEMPLATE;
-  return source.map((day, idx) => ({
-    ...day,
-    id: `day-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
-    sessionIds: day.sessionIds ? [...day.sessionIds] : []
-  }));
+  return source.map((day, idx) => {
+    const off = weekdayOffset(day.dayName);
+    const offset = off >= 0 ? off : idx;
+    const existing = existingDays?.find(d => weekdayOffset(d.dayName) === offset);
+    const { date: _templateDate, ...rest } = day;
+    return {
+      ...rest,
+      id: `day-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
+      ...(mondayIso ? { date: addDaysIso(mondayIso, offset) } : {}),
+      sessionIds: existing?.sessionIds ? [...existing.sessionIds] : []
+    };
+  });
 }
 
 // 3 High-Quality Prototypical Presets in German (Technical-Tactical)
@@ -843,7 +846,7 @@ export function PeriodizationTab({
     if (applyToAllWeeks) {
       const updatedWeeks = activePlan.weeks.map(week => ({
         ...week,
-        trainingDays: createTemplateDays(templateDays)
+        trainingDays: createTemplateDays(templateDays, getWeekMondayIso(week, activePlan.startDate), week.trainingDays)
       }));
       updatedPlan.weeks = updatedWeeks;
     }
@@ -876,7 +879,7 @@ export function PeriodizationTab({
           if (!prev) return prev;
           const updatedWeeks = prev.weeks.map(week => ({
             ...week,
-            trainingDays: createTemplateDays(currentTemplate)
+            trainingDays: createTemplateDays(currentTemplate, getWeekMondayIso(week, prev.startDate), week.trainingDays)
           }));
           return {
             ...prev,
@@ -1895,7 +1898,12 @@ export function PeriodizationTab({
 
     for (let w = updatedWeeks.length + 1; w <= maxEndWeek; w++) {
       const matchedPhase = updatedPhases.find(ph => w >= ph.startWeek && w <= ph.endWeek);
+      const prevWeek = updatedWeeks[updatedWeeks.length - 1];
+      const newMonday = prevWeek
+        ? addDaysIso(getWeekMondayIso(prevWeek, activePlan.startDate), 7)
+        : getWeekMondayIso({ weekNumber: w } as any, activePlan.startDate);
       updatedWeeks.push({
+        calendarWeek: newMonday ? getISOWeekNumber(newMonday) : undefined,
         id: `week-${Date.now()}-${w}`,
         weekNumber: w,
         phaseId: matchedPhase ? matchedPhase.id : (updatedPhases[0]?.id || "ph1"),
@@ -1905,7 +1913,7 @@ export function PeriodizationTab({
         notes: "",
         exerciseIds: [],
         sessionIds: [],
-        trainingDays: createTemplateDays(currentTemplate)
+        trainingDays: createTemplateDays(currentTemplate, newMonday || undefined)
       });
     }
 
@@ -2362,7 +2370,15 @@ export function PeriodizationTab({
               <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
                 <span className="font-semibold text-emerald-800">{activePlan.team}</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">{activePlan.startDate} – {activePlan.endDate}</span>
+                <span className="tabular-nums">{(() => {
+                  // Zeitraum aus den tatsächlichen Wochen (Mo der ersten bis So der letzten Woche)
+                  const ws = activePlan.weeks || [];
+                  const first = ws.length ? getWeekMondayIso(ws[0], activePlan.startDate) : "";
+                  const last = ws.length ? getWeekMondayIso(ws[ws.length - 1], activePlan.startDate) : "";
+                  const from = first || activePlan.startDate;
+                  const to = last ? addDaysIso(last, 6) : activePlan.endDate;
+                  return `${formatDateGerman(from)} – ${formatDateGerman(to)}`;
+                })()}</span>
                 <span aria-hidden="true">·</span>
                 <span>{activePlan.weeks.length} Wochen</span>
               </div>
@@ -2533,7 +2549,7 @@ export function PeriodizationTab({
                               if (targetWeekIds.includes(w.id)) {
                                 return {
                                   ...w,
-                                  trainingDays: createTemplateDays(template)
+                                  trainingDays: createTemplateDays(template, getWeekMondayIso(w, activePlan.startDate), w.trainingDays)
                                 };
                               }
                               return w;

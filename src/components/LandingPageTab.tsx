@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "./AuthProvider";
 import { subscribeToPeriodizationPlans, subscribeToSessions, updateSession, subscribeToClubSettings, subscribeToExercises, savePeriodizationPlan, subscribeToTeams } from "@/lib/db";
 import { PeriodizationPlan, TrainingSession, MesoWeek, ClubSetting, Exercise, Team } from "@/types";
-import { findCurrentOrClosestWeekId, getCalculatedDateForDay, getISOWeekNumber, formatDateGerman } from "./PeriodizationTab";
+import { findCurrentOrClosestWeekId, isWeekCurrent, getCalculatedDateForDay, getISOWeekNumber, formatDateGerman } from "./PeriodizationTab";
+import { getEffectiveWeekKw, getWeekMondayIso, addDaysIso, getTodayISOWeek } from "../lib/dateUtils";
 import { ReadOnlyWeeklyDramaturgyTable } from "./ReadOnlyWeeklyDramaturgyTable";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { VereinsAdminCalendarView } from "./VereinsAdminCalendarView";
@@ -195,14 +196,20 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
   // Calculated KW for the selected week
   const currentKW = useMemo(() => {
     if (!currentWeek) return "";
-    if (currentWeek.calendarWeek) return currentWeek.calendarWeek;
-    if (activePlan?.startDate) {
-      const monDate = getCalculatedDateForDay(activePlan.startDate, currentWeek.weekNumber, "Montag");
-      const isoKw = getISOWeekNumber(monDate);
-      if (isoKw) return isoKw;
-    }
-    return String(currentWeek.weekNumber);
+    return String(getEffectiveWeekKw(currentWeek, activePlan?.startDate));
   }, [currentWeek, activePlan?.startDate]);
+
+  // Datumsbereich Mo–So der angezeigten Woche (z. B. „30.11. – 06.12.“)
+  const currentWeekRange = useMemo(() => {
+    if (!currentWeek) return "";
+    const monday = getWeekMondayIso(currentWeek, activePlan?.startDate);
+    if (!monday) return "";
+    const fmt = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+    return `${fmt(monday)} – ${fmt(addDaysIso(monday, 6))}`;
+  }, [currentWeek, activePlan?.startDate]);
+
+  // Hat der Plan für die echte aktuelle KW gar keine Woche?
+  const showsOtherWeekThanToday = !!currentWeek && !selectedCockpitWeekId && !isWeekCurrent(currentWeek, activePlan?.startDate);
 
   // Today string
   const todayStr = useMemo(() => {
@@ -497,7 +504,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 </h2>
                 {currentWeek && (
                   <span className="bg-slate-100 text-slate-700 font-mono font-semibold text-[11px] px-2 py-0.5 rounded-lg border border-slate-200/70">
-                    KW {currentKW}
+                    KW {currentKW}{currentWeekRange ? ` · ${currentWeekRange}` : ""}
                   </span>
                 )}
               </div>
@@ -562,6 +569,11 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         {/* Wochendramaturgie Nicht-bearbeitbare Tabelle */}
         {activePlan && currentWeek ? (
           <div className="w-full">
+            {showsOtherWeekThanToday && (
+              <p className="mb-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Für die aktuelle KW {getTodayISOWeek().kw} ist im Plan noch keine Woche angelegt – angezeigt wird die nächstgelegene Woche (KW {currentKW}).
+              </p>
+            )}
             <ReadOnlyWeeklyDramaturgyTable
               week={currentWeek}
               planTitle={activePlan.title}

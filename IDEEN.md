@@ -33,6 +33,11 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 ## 🟠 Größere Baustellen
 
+- [ ] **Wochenplanung: Daten aus der alten KW-Logik prüfen**
+  - U15: Woche 18 und Woche 19 sind beide KW 46 (9.–15.11.). Bitte entscheiden, welche Woche bleibt oder wohin Woche 18 gehört.
+  - Früher wurden Tagesinhalte und Wochenziele einer Einheit in mehrere Wochen geschrieben. Diese Texte lassen sich nicht automatisch zurückholen. Beim Durchsehen der Wochen darauf achten.
+  - Die korrigierten Daten werden erst gespeichert, wenn ein Plan das nächste Mal gespeichert wird. Ein einmaliges Speichern aller Pläne ist möglich, aber nur nach Absprache.
+
 - [ ] **Bilder aus der Datenbank auslagern**
   - Übungsskizzen liegen als Bilddaten direkt in Firestore. Das macht das Laden langsam und kostet Lese-Volumen.
   - Ziel: Bilder in Firebase Storage, in der Datenbank nur noch der Link.
@@ -66,16 +71,15 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
-  - [ ] Fehler: Wochenplanung zeigt „KW 49 · 30.11. – 29.11.“ (Sonntag vor Montag), im Dokument darunter steht KW 48.
   - [ ] Wochenplanung vereinfachen: zwei Ansichts-Umschalter und zwei Druck-Knöpfe übereinander, vier verschachtelte Ebenen.
   - [ ] Zwei verschiedene „Neue Übung“-Formulare (Zeichnen und Hochladen) mit unterschiedlichen Feldnamen vereinheitlichen.
   - [ ] KI-Knöpfe ausblenden, solange die KI auf Netlify nicht läuft.
   - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
   - [ ] Filter „Spielphase(n)“ und „Trainingsphase“ zeigen beide „Alle Phasen“.
   - [ ] Kalender auf dem Handy mit Woche oder Liste starten statt Monat.
-  - [ ] Übersicht: Die Kacheln unten doppeln das Menü. Die Wochendramaturgie zeigt eine alte Woche, wenn die aktuelle fehlt.
+  - [ ] Übersicht: Die Kacheln unten doppeln das Menü.
   - [ ] Handy-Kopfzeile: Der Seitenname ist abgeschnitten und doppelt sich mit dem Seitenkopf.
-  - [ ] Einheitlich: Datumsformat (teils 2026-11-23), Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
+  - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
   - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
   - [ ] Videoanalyse: „Exportieren“ ist aktiv, obwohl kein Video geladen ist.
 - **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` gibt es schon.
@@ -140,6 +144,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
+
+- **Kalenderwochen überall richtig** (20.12.)
+  - Jede Woche bekommt ihre echte KW aus dem Datum, alle sieben Tage liegen im Bereich Mo–So dieser Woche (z. B. KW 49 = 30.11.–06.12.).
+  - Gilt für Wochenplanung, Übersicht, Kalender, Vereinsansicht, Saison-Zeitleiste und geteilte Pläne.
+  - Vorlagen kopieren keine Daten und verknüpften Einheiten mehr in alle Wochen.
+  - Eine Einheit landet nur noch in der Woche ihres Datums und überschreibt keine anderen Wochen.
+  - Übersicht weist darauf hin, wenn für die aktuelle KW noch keine Woche geplant ist.
+  - Zeitraum im Plan-Kopf jetzt als 23.11.2026 – 06.12.2026.
 
 - **Ladezeit**
   - Bereiche und PDF-Bibliotheken werden erst bei Bedarf geladen.

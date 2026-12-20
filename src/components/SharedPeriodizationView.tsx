@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from './AuthProvider';
+import { getEffectiveWeekKw, normalizePlanDates, formatDateGerman } from '../lib/dateUtils';
 import { 
   Calendar, 
   Users, 
@@ -52,30 +53,8 @@ interface MesoWeek {
 }
 
 function getWeekKW(week: MesoWeek, startDateStr?: string): string {
-  if (week.calendarWeek) return week.calendarWeek;
-  if (startDateStr) {
-    try {
-      const parts = startDateStr.split("-");
-      if (parts.length === 3) {
-        const start = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        const dayOfWeek = start.getDay();
-        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-        const firstMonday = new Date(start);
-        firstMonday.setDate(start.getDate() + diff);
-        const targetMonday = new Date(firstMonday);
-        targetMonday.setDate(firstMonday.getDate() + (week.weekNumber - 1) * 7);
-        const d = new Date(Date.UTC(targetMonday.getFullYear(), targetMonday.getMonth(), targetMonday.getDate()));
-        const dayNum = d.getUTCDay() || 7;
-        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-        const kw = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-        return String(kw);
-      }
-    } catch {
-      // ignore
-    }
-  }
-  return String(week.weekNumber);
+  // gleiche KW-Logik wie in der Wochenplanung (echte ISO-Woche aus den Tagesdaten)
+  return String(getEffectiveWeekKw(week as any, startDateStr));
 }
 
 // PeriodizationPlan interface
@@ -147,7 +126,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
   useEffect(() => {
     if (planData) {
-      setPlan(planData);
+      setPlan(Array.isArray(planData.weeks) ? normalizePlanDates(planData as PeriodizationPlan) : planData);
       setExercises(planData.exercises || []);
       setSessions(planData.sessions || []);
       setLoading(false);
@@ -410,7 +389,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
         <h1 className="text-3xl font-black text-slate-900 tracking-tight">CoachCanvas Periodisierungsplan</h1>
         <h2 className="text-xl font-bold text-slate-800 mt-1">{plan.title}</h2>
         <p className="text-sm font-semibold text-slate-500 mt-1">
-          Zielgruppe/Team: <strong className="text-slate-700">{plan.team || "Allgemein"}</strong> | Zeitraum: <strong className="text-slate-700">{plan.startDate || "n.V."} bis {plan.endDate || "n.V."}</strong>
+          Zielgruppe/Team: <strong className="text-slate-700">{plan.team || "Allgemein"}</strong> | Zeitraum: <strong className="text-slate-700">{plan.startDate ? formatDateGerman(plan.startDate) : "n.V."} bis {plan.endDate ? formatDateGerman(plan.endDate) : "n.V."}</strong>
         </p>
         {plan.description && <p className="text-xs text-slate-500 italic mt-2.5 max-w-2xl mx-auto">{plan.description}</p>}
       </div>
