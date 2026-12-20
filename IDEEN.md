@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 19.12.2026
+**Stand:** 20.12.2026
 
 ---
 
@@ -65,6 +65,19 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 _Hier landen neue Ideen, bevor wir sie einordnen._
 
+- **UI/UX-Check vom 20.12.** (Details im Chat)
+  - [ ] Fehler: Wochenplanung zeigt „KW 49 · 30.11. – 29.11.“ (Sonntag vor Montag), im Dokument darunter steht KW 48.
+  - [ ] Wochenplanung vereinfachen: zwei Ansichts-Umschalter und zwei Druck-Knöpfe übereinander, vier verschachtelte Ebenen.
+  - [ ] Zwei verschiedene „Neue Übung“-Formulare (Zeichnen und Hochladen) mit unterschiedlichen Feldnamen vereinheitlichen.
+  - [ ] KI-Knöpfe ausblenden, solange die KI auf Netlify nicht läuft.
+  - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
+  - [ ] Filter „Spielphase(n)“ und „Trainingsphase“ zeigen beide „Alle Phasen“.
+  - [ ] Kalender auf dem Handy mit Woche oder Liste starten statt Monat.
+  - [ ] Übersicht: Die Kacheln unten doppeln das Menü. Die Wochendramaturgie zeigt eine alte Woche, wenn die aktuelle fehlt.
+  - [ ] Handy-Kopfzeile: Der Seitenname ist abgeschnitten und doppelt sich mit dem Seitenkopf.
+  - [ ] Einheitlich: Datumsformat (teils 2026-11-23), Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
+  - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
+  - [ ] Videoanalyse: „Exportieren“ ist aktiv, obwohl kein Video geladen ist.
 - **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` gibt es schon.
 - **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
 - **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
