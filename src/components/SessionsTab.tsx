@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
-import { getISOWeekNumber, getGermanWeekdayName } from "../lib/dateUtils";
+import { getISOWeekNumber, getGermanWeekdayName, getTodayIsoDate } from "../lib/dateUtils";
+import { MobileAgendaCalendar } from "./MobileAgendaCalendar";
 import { LoadingState } from "./EmptyState";
 import { PageHeader } from "./PageHeader";
 import { Exercise, TrainingSession, Team, UserProfile, CategoryDurations, PeriodizationPlan } from "@/types";
@@ -191,7 +192,19 @@ export function SessionsTab({
     } catch (e) {}
     return false;
   });
-  const [viewType, setViewType] = useState<"grid" | "calendar" | "week">("calendar");
+  // Handy (wie die untere Leiste: unter 768 px) startet mit der Terminliste, Computer mit dem Monat
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+  const [viewType, setViewType] = useState<"grid" | "calendar" | "week" | "agenda">(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "agenda" : "calendar"
+  );
+  const [agendaDate, setAgendaDate] = useState<string | undefined>(undefined);
+  const [showMobileDateFilter, setShowMobileDateFilter] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
   // Form state
@@ -2395,57 +2408,7 @@ export function SessionsTab({
     });
   }, [sessions, teams, profile?.team]);
 
-  return (
-    <div className="space-y-8">
-      <Popup
-        isOpen={popupConfig.isOpen}
-        onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
-        title={popupConfig.title}
-        message={popupConfig.message}
-        type={popupConfig.type}
-      />
-
-      <PageHeader
-        title="Kalender"
-        icon={<Calendar />}
-        description="Plane deine Trainings und kombiniere Übungen."
-        actions={!isCreating ? (
-          <>
-            <Button onClick={() => setIsCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 h-9 rounded-lg">
-              <Plus size={16} /> Neue Einheit planen
-            </Button>
-          </>
-        ) : undefined}
-      >
-        {!isCreating && (
-          <div className="flex flex-col sm:flex-row gap-3 sm:flex-wrap items-stretch sm:items-center">
-            <div className="flex self-start sm:self-auto bg-slate-100 p-1 rounded-lg border border-slate-200">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setViewType("grid")}
-                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "grid" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
-              >
-                <Grid size={14} /> Liste
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setViewType("week")}
-                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "week" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
-              >
-                <Calendar size={14} /> Woche
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setViewType("calendar")}
-                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "calendar" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
-              >
-                <Calendar size={14} /> Monat
-              </Button>
-            </div>
-
+  const teamFilterEl = (
             <div className="relative" ref={teamDropdownRef}>
               <button
                 type="button"
@@ -2505,6 +2468,8 @@ export function SessionsTab({
                 </div>
               )}
             </div>
+  );
+  const dateFilterEl = (
             <div className="flex items-center gap-2 min-w-0">
               <Input
                 type="date"
@@ -2522,11 +2487,100 @@ export function SessionsTab({
                 title="Enddatum"
               />
             </div>
+  );
+
+  return (
+    <div className="space-y-4 md:space-y-8">
+      <Popup
+        isOpen={popupConfig.isOpen}
+        onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
+        title={popupConfig.title}
+        message={popupConfig.message}
+        type={popupConfig.type}
+      />
+
+      {isMobile && isCreating ? null : isMobile ? (
+        <div className="print:hidden space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">Kalender</h1>
+            <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              {([["agenda", "Termine"], ["calendar", "Monat"], ["grid", "Liste"]] as const).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setViewType(v)}
+                  aria-pressed={viewType === v}
+                  className={`px-3 h-8 text-xs rounded-md ${viewType === v ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-600"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 min-w-0">{teamFilterEl}</div>
+            <button
+              type="button"
+              onClick={() => setShowMobileDateFilter(v => !v)}
+              aria-label="Zeitraum filtern"
+              aria-expanded={showMobileDateFilter}
+              className={`h-[38px] px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 shrink-0 ${showMobileDateFilter || filterStartDate || filterEndDate ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600"}`}
+            >
+              <SlidersHorizontal className="w-4 h-4" /> Zeitraum
+            </button>
+          </div>
+          {showMobileDateFilter && dateFilterEl}
+        </div>
+      ) : (
+      <PageHeader
+        title="Kalender"
+        icon={<Calendar />}
+        description="Plane deine Trainings und kombiniere Übungen."
+        actions={!isCreating ? (
+          <>
+            <Button onClick={() => setIsCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 h-9 rounded-lg">
+              <Plus size={16} /> Neue Einheit planen
+            </Button>
+          </>
+        ) : undefined}
+      >
+        {!isCreating && (
+          <div className="flex flex-col sm:flex-row gap-3 sm:flex-wrap items-stretch sm:items-center">
+            <div className="flex self-start sm:self-auto bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewType("grid")}
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "grid" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                <Grid size={14} /> Liste
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewType("week")}
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "week" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                <Calendar size={14} /> Woche
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewType("calendar")}
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all gap-1 h-8 cursor-pointer ${viewType === "calendar" ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                <Calendar size={14} /> Monat
+              </Button>
+            </div>
+
+            {teamFilterEl}
+            {dateFilterEl}
           </div>
         )}
       </PageHeader>
+      )}
 
-      {isCreating && !periodizationLink && (openedFromPeriodization || onNavigateToPeriodization) && (
+      {isCreating && !periodizationLink && openedFromPeriodization && (
         <div className="flex items-center justify-between gap-3 mb-4">
           <Button
             type="button"
@@ -2562,7 +2616,7 @@ export function SessionsTab({
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 self-end sm:self-center">
-              {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+              {(periodizationLink || openedFromPeriodization) && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -5023,7 +5077,7 @@ export function SessionsTab({
             {/* BOTTOM ACTION BAR */}
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div>
-                {(periodizationLink || openedFromPeriodization || onNavigateToPeriodization) && (
+                {(periodizationLink || openedFromPeriodization) && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -5068,6 +5122,44 @@ export function SessionsTab({
             </div>
           </CardContent>
         </Card>
+      ) : viewType === "agenda" ? (
+        <>
+          {!sessionsLoaded ? (
+            <div className="bg-white rounded-2xl border border-slate-200">
+              <LoadingState label="Trainingseinheiten werden geladen …" />
+            </div>
+          ) : (
+            <MobileAgendaCalendar
+              key={agendaDate || "today"}
+              initialDate={agendaDate}
+              sessions={filteredSessions}
+              getTeamColors={getTeamColors}
+              onOpenSession={(session) => {
+                setSelectedSession(session);
+                setCurrentExerciseIndex(0);
+                setSessionDetailTab("exercises");
+              }}
+              onPlanForDate={(iso) => {
+                setDate(iso);
+                if (filterTeams.length === 1) setTeam(filterTeams[0]);
+                setIsCreating(true);
+              }}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setDate(getTodayIsoDate());
+              if (filterTeams.length === 1) setTeam(filterTeams[0]);
+              setIsCreating(true);
+            }}
+            aria-label="Neue Einheit planen"
+            className="md:hidden fixed right-4 z-30 w-14 h-14 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center active:bg-emerald-700"
+            style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+          >
+            <Plus className="w-6 h-6" />
+          </button>
+        </>
       ) : viewType === "week" ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
@@ -5338,6 +5430,12 @@ export function SessionsTab({
                   <div
                     key={index}
                     onClick={() => {
+                      // Handy: Tag in der Terminliste zeigen statt sofort ein Formular zu öffnen
+                      if (isMobile) {
+                        setAgendaDate(dayDateStr);
+                        setViewType("agenda");
+                        return;
+                      }
                       setDate(dayDateStr);
                       if (filterTeams.length === 1) setTeam(filterTeams[0]);
                       setIsCreating(true);

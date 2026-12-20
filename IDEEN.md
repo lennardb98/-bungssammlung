@@ -76,7 +76,6 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - [ ] KI-Knöpfe ausblenden, solange die KI auf Netlify nicht läuft.
   - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
   - [ ] Filter „Spielphase(n)“ und „Trainingsphase“ zeigen beide „Alle Phasen“.
-  - [ ] Kalender auf dem Handy mit Woche oder Liste starten statt Monat.
   - [ ] Übersicht: Die Kacheln unten doppeln das Menü.
   - [ ] Handy-Kopfzeile: Der Seitenname ist abgeschnitten und doppelt sich mit dem Seitenkopf.
   - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
@@ -144,6 +143,15 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
+
+- **Kalender auf dem Handy neu** (20.12.)
+  - Startet mit „Termine“: Wochenstreifen (wischen oder Pfeile, Punkte in Mannschaftsfarbe) und darunter die Einheiten der Woche als kompakte Zeilen.
+  - Leere Tage werden zusammengefasst, ohne Einheiten in der Woche gibt es Sprünge zur letzten/nächsten Einheit.
+  - Ein Tipp auf einen Tag öffnet kein Formular mehr, sondern zeigt den Tag mit „Einheit planen“.
+  - Kompakter Kopf (Ansicht, Mannschaft, Zeitraum hinter einem Knopf) und ein runder +-Knopf.
+  - In der Monatsansicht führt ein Tipp auf einen Tag zur Terminliste dieses Tages.
+  - „Zurück zur Wochendramaturgie“ erscheint nur noch, wenn man wirklich aus der Wochenplanung kommt.
+  - Am Computer bleibt alles wie bisher.
 
 - **Kalenderwochen überall richtig** (20.12.)
   - Jede Woche bekommt ihre echte KW aus dem Datum, alle sieben Tage liegen im Bereich Mo–So dieser Woche (z. B. KW 49 = 30.11.–06.12.).
