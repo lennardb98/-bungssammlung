@@ -70,7 +70,8 @@ export function UploadTab() {
   const [goals, setGoals] = useState<string[]>([]);
   const [type, setType] = useState("");
   const [players, setPlayers] = useState("");
-  const [phase, setPhase] = useState("");
+  const [phase, setPhase] = useState(""); // Spielphase (gamePhase)
+  const [trainingPhase, setTrainingPhase] = useState(""); // Aufwärmen / Hauptteil / Schlussteil
   const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
   const [organization, setOrganization] = useState("");
@@ -181,7 +182,7 @@ export function UploadTab() {
         goal: goals,
         type: type.trim(),
         players: players.trim(),
-        phase: phase.trim(),
+        phase: trainingPhase,
         gamePhase: phase.trim(),
         principle: principles,
         methods: methods.trim(),
@@ -201,6 +202,7 @@ export function UploadTab() {
       setType("");
       setPlayers("");
       setPhase("");
+      setTrainingPhase("");
       setPrinciples([]);
       setMethods("");
       setOrganization("");
@@ -226,7 +228,7 @@ export function UploadTab() {
     } finally {
       setIsSaving(false);
     }
-  }, [name, trainer, goals, type, players, phase, principles, methods, organization, procedure, variations, coaching, image, isHidden]);
+  }, [name, trainer, goals, type, players, phase, trainingPhase, principles, methods, organization, procedure, variations, coaching, image, isHidden]);
 
   // Global Keyboard Shortcuts (Cmd+S / Ctrl+S to save)
   useEffect(() => {
@@ -315,7 +317,7 @@ export function UploadTab() {
               <CardContent className="p-4 sm:p-5 space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="exercise-name-input" className="text-xs font-semibold text-slate-700">
-                    Übungsname <span className="text-rose-500">*</span>
+                    Name der Übung <span className="text-rose-500">*</span>
                   </Label>
                   <Input 
                     id="exercise-name-input"
@@ -433,7 +435,7 @@ export function UploadTab() {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center">
-                    <Label className="text-xs font-semibold text-slate-700">Variationsmöglichkeiten (Optional)</Label>
+                    <Label className="text-xs font-semibold text-slate-700">Variationsmöglichkeiten</Label>
                     <FormFieldTooltip content="Möglichkeiten zur Steuerung von Tempo, Druck oder Komplexität (z.B. Kontaktbegrenzung, neutralen Spieler herausnehmen, Spielfeld verengen)." />
                   </div>
                   <Textarea 
@@ -446,7 +448,7 @@ export function UploadTab() {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center">
-                    <Label className="text-xs font-semibold text-slate-700">Coaching-Punkte</Label>
+                    <Label className="text-xs font-semibold text-slate-700">Coachingpunkte</Label>
                     <FormFieldTooltip content="Detailhinweise für den Trainer: Worauf wird korrigiert? (z.B. offene Körperstellung, Vororientierung, Passschärfe, Nachrücken)." />
                   </div>
                   <Textarea 
@@ -501,7 +503,7 @@ export function UploadTab() {
                 {/* Trainer */}
                 <div className="space-y-1.5">
                   <div className="flex items-center">
-                    <Label className="text-xs font-semibold text-slate-700">Autor / Trainer</Label>
+                    <Label className="text-xs font-semibold text-slate-700">Trainer</Label>
                     <FormFieldTooltip content="Wer hat diese Übung erstellt oder eingebracht?" />
                   </div>
                   <ComboboxInput 
@@ -530,14 +532,33 @@ export function UploadTab() {
                 <div className="space-y-1.5">
                   <div className="flex items-center">
                     <Label className="text-xs font-semibold text-slate-700">Trainingstyp</Label>
-                    <FormFieldTooltip content="Einordnung in den Einheitenablauf (z.B. Aufwärmen, Hauptteil, Spielform, Torschuss)." />
+                    <FormFieldTooltip content="Art der Übung (z.B. Spielform, Passform, Torschuss, Athletik)." />
                   </div>
                   <ComboboxInput 
                     options={existingTypes} 
                     value={type} 
                     onValueChange={setType} 
-                    placeholder="z.B. Spielform / Hauptteil" 
+                    placeholder="z.B. Spielform, Torschuss" 
                   />
+                </div>
+
+                {/* Trainingsphase */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center">
+                    <Label htmlFor="upload-training-phase" className="text-xs font-semibold text-slate-700">Trainingsphase</Label>
+                    <FormFieldTooltip content="Wo steht die Übung in der Einheit: Aufwärmen, Hauptteil oder Schlussteil." />
+                  </div>
+                  <select
+                    id="upload-training-phase"
+                    value={trainingPhase}
+                    onChange={e => setTrainingPhase(e.target.value)}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="">Wählen...</option>
+                    <option value="Aufwärmen">Aufwärmen</option>
+                    <option value="Hauptteil">Hauptteil</option>
+                    <option value="Schlussteil">Schlussteil</option>
+                  </select>
                 </div>
 
                 {/* Spieleranzahl */}

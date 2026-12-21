@@ -33,6 +33,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 ## 🟠 Größere Baustellen
 
+- [ ] **3 hochgeladene Übungen mit falscher Trainingsphase**
+  - Dort steht die Spielphase (z. B. „Mit Ball: Aufbau“) auch als Trainingsphase. Die App blendet das inzwischen aus. Bereinigen der Daten nur nach Absprache.
 - [ ] **Wochenplanung: Daten aus der alten KW-Logik prüfen**
   - U15: Woche 18 und Woche 19 sind beide KW 46 (9.–15.11.). Bitte entscheiden, welche Woche bleibt oder wohin Woche 18 gehört.
   - Früher wurden Tagesinhalte und Wochenziele einer Einheit in mehrere Wochen geschrieben. Diese Texte lassen sich nicht automatisch zurückholen. Beim Durchsehen der Wochen darauf achten.
@@ -71,10 +73,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
-  - [ ] Zwei verschiedene „Neue Übung“-Formulare (Zeichnen und Hochladen) mit unterschiedlichen Feldnamen vereinheitlichen.
   - [ ] KI-Knöpfe ausblenden, solange die KI auf Netlify nicht läuft.
   - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
-  - [ ] Filter „Spielphase(n)“ und „Trainingsphase“ zeigen beide „Alle Phasen“.
   - [ ] Übersicht: Die Kacheln unten doppeln das Menü.
   - [ ] Handy-Kopfzeile: Der Seitenname ist abgeschnitten und doppelt sich mit dem Seitenkopf.
   - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
@@ -142,6 +142,11 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
+
+- **„Neue Übung“-Formulare vereinheitlicht** (21.12.)
+  - Hochladen und Zeichnen haben jetzt dieselben Felder und Namen: Name der Übung, Trainer, Trainingsziel(e), Trainingstyp, Trainingsphase, Spieleranzahl, Spielphase & Unterphasen, Taktische Prinzipien, Methoden & Steuerungsformen, Organisation, Ablauf, Variationsmöglichkeiten, Coachingpunkte.
+  - Fehler behoben: Hochladen hat die Spielphase auch als Trainingsphase gespeichert. Hochladen hat jetzt ein eigenes Feld „Trainingsphase“, Zeichnen ein Feld „Methoden“.
+  - Filter in der Übungssammlung: „Alle Spielphasen“ / „Alle Trainingsphasen“ statt zweimal „Alle Phasen“, keine Emojis, Beschriftungen auf einer Höhe.
 
 - **Wochenplanung aufgeräumt** (21.12.)
   - Eine Kopfleiste: Mannschaft, Plan-Name mit Zeitraum, Ansicht „Woche | Saison“ und ein Menü „Mehr“ (Woche hinzufügen, Standard-Wochenplan, Plan teilen, Saisonplan drucken, Musterpläne).

@@ -193,7 +193,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     return true;
   });
 
-  const uniquePhases = Array.from(new Set(visibleExercises.map(e => e.phase?.trim()).filter(Boolean)));
+  // Trainingsphase = Aufwärmen/Hauptteil/Schlussteil. Ältere hochgeladene Übungen haben dort versehentlich die Spielphase stehen.
+  const trainingPhaseOf = (e: Exercise) => {
+    const p = (e.phase || "").trim();
+    return p && p !== (e.gamePhase || "").trim() ? p : "";
+  };
+  const uniquePhases = Array.from(new Set(visibleExercises.map(trainingPhaseOf).filter(Boolean)));
   const uniqueGoals = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])).map(g => g?.trim()).filter(Boolean)));
   const uniqueTypes = Array.from(new Set(visibleExercises.map(e => e.type?.trim()).filter(Boolean)));
   const uniquePlayers = Array.from(new Set(visibleExercises.map(e => e.players?.trim()).filter(Boolean)));
@@ -213,7 +218,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     );
 
     const matchesGamePhase = matchesExerciseGamePhase(ex, filterGamePhases);
-    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase;
+    const matchesPhase = filterPhase === "all" || trainingPhaseOf(ex) === filterPhase;
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
     const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
@@ -373,9 +378,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {/* Secondary Filter Dropdowns */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1">
           <div className="space-y-1 col-span-2 sm:col-span-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-500 ml-0.5 flex items-center gap-1">
-                <span>⚽</span> Spielphase(n)
+            <div className="flex items-center justify-between h-5">
+              <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center gap-1">
+                Spielphase
               </label>
               {filterGamePhases.length > 0 && (
                 <button
@@ -391,25 +396,25 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               multiple
               selectedValues={filterGamePhases}
               onValuesChange={setFilterGamePhases}
-              placeholder="Alle Phasen..."
+              placeholder="Alle Spielphasen"
               variant="compact"
               className="bg-slate-50/70 border-slate-200/80 min-h-[34px] rounded-lg hover:bg-slate-100 transition-colors w-full font-medium text-xs"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5">Trainingsphase</label>
-            <Select value={filterPhase} onValueChange={setFilterPhase} items={{ all: "Alle Phasen" }}>
-              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Phasen" /></SelectTrigger>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingsphase</label>
+            <Select value={filterPhase} onValueChange={setFilterPhase} items={{ all: "Alle Trainingsphasen" }}>
+              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainingsphasen" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Alle Phasen</SelectItem>
+                <SelectItem value="all">Alle Trainingsphasen</SelectItem>
                 {uniquePhases.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5">Trainingsziel</label>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingsziel</label>
             <Select value={filterGoal} onValueChange={setFilterGoal} items={{ all: "Alle Ziele" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Ziele" /></SelectTrigger>
               <SelectContent>
@@ -420,7 +425,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5">Trainingstyp</label>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingstyp</label>
             <Select value={filterType} onValueChange={setFilterType} items={{ all: "Alle Typen" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Typen" /></SelectTrigger>
               <SelectContent>
@@ -431,7 +436,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5">Spieleranzahl</label>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Spieleranzahl</label>
             <Select value={filterPlayers} onValueChange={setFilterPlayers} items={{ all: "Alle Spieler" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Spieler" /></SelectTrigger>
               <SelectContent>
@@ -442,9 +447,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1 col-span-2 sm:col-span-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-500 ml-0.5 flex items-center gap-1">
-                <span>🎯</span> Prinzip(ien)
+            <div className="flex items-center justify-between h-5">
+              <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center gap-1">
+                Taktische Prinzipien
               </label>
               {filterPrinciples.length > 0 && (
                 <button
@@ -460,14 +465,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               multiple
               selectedValues={filterPrinciples}
               onValuesChange={setFilterPrinciples}
-              placeholder="Alle Prinzipien..."
+              placeholder="Alle Prinzipien"
               variant="compact"
               className="bg-slate-50/70 border-slate-200/80 min-h-[34px] rounded-lg hover:bg-slate-100 transition-colors w-full font-medium text-xs"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5">Trainer</label>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainer</label>
             <Select value={filterTrainer} onValueChange={setFilterTrainer} items={{ all: "Alle Trainer" }}>
               <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainer" /></SelectTrigger>
               <SelectContent>
@@ -780,10 +785,10 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                                   </div>
                                 );
                               })()}
-                              {ex.phase && (
+                              {trainingPhaseOf(ex) && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
                                   <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5" /> Trainingsphase</dt>
-                                  <dd className="text-xs font-semibold text-slate-900 text-right">{ex.phase}</dd>
+                                  <dd className="text-xs font-semibold text-slate-900 text-right">{trainingPhaseOf(ex)}</dd>
                                 </div>
                               )}
                               {ex.principle && (

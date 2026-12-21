@@ -177,7 +177,8 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       setGoals(Array.isArray(editExercise.goal) ? editExercise.goal : (editExercise.goal ? [editExercise.goal] : []));
       setType(editExercise.type || "");
       setPlayers(editExercise.players || "");
-      setPhase(editExercise.phase || "");
+      // Ältere hochgeladene Übungen haben die Spielphase versehentlich auch als Trainingsphase gespeichert
+      setPhase(editExercise.phase && editExercise.phase !== editExercise.gamePhase ? editExercise.phase : "");
       setGamePhase(editExercise.gamePhase || "");
       setPrinciples(Array.isArray(editExercise.principle) ? editExercise.principle : (editExercise.principle ? [editExercise.principle] : []));
       setMethods(editExercise.methods || "");
@@ -768,13 +769,13 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   <MultiSelectCombobox options={existingGoals} selectedValues={goals} onValuesChange={(val) => { setGoals(val); setIsDirty(true); }} placeholder="Wählen..." />
                 </div>
                 <div className="space-y-2">
-                  <Label>Kategorie</Label>
+                  <Label>Trainingstyp</Label>
                   <ComboboxInput options={existingTypes} value={type} onValueChange={(val) => { setType(val); setIsDirty(true); }} placeholder="Wählen..." />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>🔄 Spielphase & Unterphasen</Label>
+                <Label>Spielphase & Unterphasen</Label>
                 <GamePhaseSelect value={gamePhase} onChange={(val) => { setGamePhase(val); setIsDirty(true); }} placeholder="Spielphase & Unterphasen wählen..." />
               </div>
 
@@ -791,10 +792,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-1.5 font-bold text-slate-800">
-                    <Target className="w-4 h-4 text-blue-600" />
-                    Spielprinzip(ien)
-                  </Label>
+                  <Label>Taktische Prinzipien</Label>
                   <PrincipleSelect 
                     multiple 
                     selectedValues={principles} 
@@ -802,6 +800,11 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                     placeholder="Taktische Prinzipien wählen..." 
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Methoden & Steuerungsformen</Label>
+                <ComboboxInput options={existingMethods} value={methods} onValueChange={(val) => { setMethods(val); setIsDirty(true); }} placeholder="z.B. Provokationsregeln, Zeitdruck" />
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
