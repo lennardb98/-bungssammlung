@@ -138,7 +138,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
                 </span>
               )}
               {planData.week?.weekNumber && (
-                <span className="text-[11px] sm:text-xs bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-full border border-blue-400/30 font-mono font-extrabold">
+                <span className="text-[11px] sm:text-xs bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-full border border-blue-400/30 tabular-nums font-extrabold">
                   KW {planData.week.weekNumber}
                 </span>
               )}

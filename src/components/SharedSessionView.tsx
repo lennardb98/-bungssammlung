@@ -717,12 +717,12 @@ function SharedSessionContent({
               <div className="flex sm:flex-col items-end gap-1.5 shrink-0 print:hidden">
                 {intensity && getIntensityBadge(intensity) && (
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg border shadow-2xs ${getIntensityBadge(intensity)!.className}`}>
-                    ⚡ Belastung: {getIntensityBadge(intensity)!.label}
+                    Belastung: {getIntensityBadge(intensity)!.label}
                   </span>
                 )}
                 {cognitiveLoad && (
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/70 shadow-2xs">
-                    🧠 Kognitiv: {cognitiveLoad}
+                    Kognitiv: {cognitiveLoad}
                   </span>
                 )}
               </div>
@@ -760,12 +760,12 @@ function SharedSessionContent({
                     )}
                     {intensity && getIntensityBadge(intensity) && (
                       <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-lg border ${getIntensityBadge(intensity)!.className}`}>
-                        ⚡ {getIntensityBadge(intensity)!.label}
+                        {getIntensityBadge(intensity)!.label}
                       </span>
                     )}
                     {cognitiveLoad && (
                       <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/70">
-                        🧠 {cognitiveLoad}
+                        {cognitiveLoad}
                       </span>
                     )}
                   </div>
@@ -862,7 +862,7 @@ function SharedSessionContent({
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                     {pitch && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-xs font-semibold text-slate-400 block">📍 Platz</span>
+                        <span className="text-xs font-semibold text-slate-400 block">Platz</span>
                         <span className="text-xs font-bold text-slate-800">{pitch}</span>
                       </div>
                     )}
@@ -874,19 +874,19 @@ function SharedSessionContent({
                     )}
                     {playerCount && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-xs font-semibold text-slate-400 block">👥 Spieler</span>
+                        <span className="text-xs font-semibold text-slate-400 block">Spieler</span>
                         <span className="text-xs font-bold text-slate-800">{playerCount}</span>
                       </div>
                     )}
                     {coachTeam && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-xs font-semibold text-slate-400 block">👥 Trainer</span>
+                        <span className="text-xs font-semibold text-slate-400 block">Trainer</span>
                         <span className="text-xs font-bold text-slate-800">{coachTeam}</span>
                       </div>
                     )}
                     {videoInput && (
                       <div className="bg-white border border-slate-200/70 rounded-xl p-2.5">
-                        <span className="text-xs font-semibold text-slate-400 block">📹 Video</span>
+                        <span className="text-xs font-semibold text-slate-400 block">Video</span>
                         <span className="text-xs font-bold text-slate-800">{videoInput}</span>
                       </div>
                     )}
@@ -900,7 +900,7 @@ function SharedSessionContent({
                       <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex items-start gap-2">
                         <Activity className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-xs font-bold text-teal-800 block">🏃 Athletik-Input</span>
+                          <span className="text-xs font-bold text-teal-800 block">Athletik-Input</span>
                           <span className="text-xs font-medium text-teal-950">{athletics}</span>
                         </div>
                       </div>
@@ -909,7 +909,7 @@ function SharedSessionContent({
                       <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex items-start gap-2">
                         <Shield className="w-4 h-4 text-purple-700 mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-xs font-bold text-purple-800 block">🧤 Torwart-Input</span>
+                          <span className="text-xs font-bold text-purple-800 block">Torwart-Input</span>
                           <span className="text-xs font-medium text-purple-950">{goalkeeper}</span>
                         </div>
                       </div>
@@ -946,19 +946,19 @@ function SharedSessionContent({
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                     <div className="bg-amber-50/60 border border-amber-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-amber-900">🔥 Aufwärmen</span>
+                      <span className="font-medium text-amber-900">Aufwärmen</span>
                       <span className="font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.aufwaermen || 0} Min.</span>
                     </div>
                     <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-teal-900">🏃 Athletik</span>
+                      <span className="font-medium text-teal-900">Athletik</span>
                       <span className="font-bold text-teal-800 bg-teal-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.athletik || 0} Min.</span>
                     </div>
                     <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-purple-900">⚽ Spielen</span>
+                      <span className="font-medium text-purple-900">Spielen</span>
                       <span className="font-bold text-purple-800 bg-purple-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.spielen || 0} Min.</span>
                     </div>
                     <div className="bg-blue-50/60 border border-blue-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-blue-900">🎯 Üben</span>
+                      <span className="font-medium text-blue-900">Üben</span>
                       <span className="font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.ueben || 0} Min.</span>
                     </div>
                   </div>

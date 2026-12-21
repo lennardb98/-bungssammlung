@@ -609,7 +609,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                 >
                   <Users size={13} className={isSelected ? "text-emerald-400" : "text-slate-400"} />
                   <span>{teamName}</span>
-                  <span className={`text-[11px] font-mono ${
+                  <span className={`text-[11px] tabular-nums ${
                     isSelected ? "text-slate-300" : "text-slate-400"
                   }`}>
                     {count}
@@ -671,7 +671,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                         <TableCell className="font-semibold text-slate-900">
                           {item.team}
                         </TableCell>
-                        <TableCell className="text-center font-semibold text-slate-700 font-mono">
+                        <TableCell className="text-center font-semibold text-slate-700 tabular-nums">
                           {item.sessionCount}
                         </TableCell>
                         <TableCell className="text-center text-xs font-medium text-slate-600">
@@ -905,10 +905,10 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                 </div>
 
                                 <div className="flex items-center gap-2 self-end sm:self-center">
-                                  <span className="text-xs text-slate-600 font-semibold font-mono">
+                                  <span className="text-xs text-slate-600 font-semibold tabular-nums">
                                     <span className="font-black text-slate-900 text-sm">{count}</span> von {teamMetrics.totalSessions} Einheiten
                                   </span>
-                                  <Badge className={`${config.badge} font-mono font-black text-xs px-2 py-0.5 border`}>
+                                  <Badge className={`${config.badge} tabular-nums font-black text-xs px-2 py-0.5 border`}>
                                     {pct}%
                                   </Badge>
 
@@ -944,7 +944,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-slate-700 shadow-2xs"
                                     >
                                       <span>{subName}</span>
-                                      <span className="font-bold font-mono text-emerald-700">{subCount}x</span>
+                                      <span className="font-bold tabular-nums text-emerald-700">{subCount}x</span>
                                     </span>
                                   ))}
                                 </div>
@@ -976,7 +976,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                         return (
                                           <div key={s.id || idx} className="py-2 px-2 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 rounded-lg">
                                             <div className="min-w-0 flex items-center gap-2.5">
-                                              <span className="font-mono font-bold text-slate-500 shrink-0 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-lg">
+                                              <span className="tabular-nums font-bold text-slate-500 shrink-0 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-lg">
                                                 {sessionDate}
                                               </span>
                                               <div className="min-w-0">
@@ -991,7 +991,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                               </div>
                                             </div>
 
-                                            <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-500 font-mono">
+                                            <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-500 tabular-nums">
                                               <span>{dur} Min.</span>
                                               <span>•</span>
                                               <span className="text-slate-700 font-semibold">{exerciseCount} Übungen</span>
@@ -1123,7 +1123,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                             <div key={item.key} className="space-y-1">
                               <div className="flex items-center justify-between text-xs font-bold">
                                 <span>{item.label}</span>
-                                <span className="font-mono text-slate-600">{count}x ({pct}%)</span>
+                                <span className="tabular-nums text-slate-600">{count}x ({pct}%)</span>
                               </div>
                               <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                                 <div className={`h-full ${item.bar}`} style={{ width: `${pct}%` }} />
@@ -1158,7 +1158,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                             <div key={item.key} className="space-y-1">
                               <div className="flex items-center justify-between text-xs font-bold">
                                 <span>{item.label}</span>
-                                <span className="font-mono text-slate-600">{count}x ({pct}%)</span>
+                                <span className="tabular-nums text-slate-600">{count}x ({pct}%)</span>
                               </div>
                               <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                                 <div className={`h-full ${item.bar}`} style={{ width: `${pct}%` }} />
@@ -1345,7 +1345,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                                     <Eye className="w-3.5 h-3.5 text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" />
                                                   </div>
                                                 </TableCell>
-                                                <TableCell className="py-2 text-xs text-right font-mono font-bold text-slate-600">
+                                                <TableCell className="py-2 text-xs text-right tabular-nums font-bold text-slate-600">
                                                   {item.count}
                                                 </TableCell>
                                               </TableRow>

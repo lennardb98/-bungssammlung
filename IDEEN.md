@@ -74,7 +74,6 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
   - [ ] (zurückgestellt) KI-Knöpfe: KI ist nur für den Superuser freigeschaltet, die Knöpfe sind für Trainer aber sichtbar (z. B. „Texte harmonisieren (KI)“).
-  - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
   - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
   - [ ] Videoanalyse: „Exportieren“ ist aktiv, obwohl kein Video geladen ist.
 - **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` ist beschädigt und lässt sich nicht öffnen. Dafür wird die Original-Logodatei gebraucht.
@@ -96,6 +95,12 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Einheitlicher Stil** (21.12.)
+  - Schreibmaschinen-Schrift (bei KW, Datum, Zahlen) überall durch die normale Schrift ersetzt. Zahlen stehen trotzdem sauber untereinander. Nur Fehlermeldungen und der Teilen-Link behalten sie.
+  - Emojis aus Feldnamen, Spaltenköpfen und Auswahllisten entfernt (Wochenplanung, Standard-Wochenplan, Kalender, geteilte Einheit, Übungsfilter, Übersicht).
+  - Bewusst geblieben: farbige Punkte bei Belastung und Phasenfarbe (zeigen die Farbe in Auswahllisten), Häkchen ✓, die Symbole der Spielphasen und die Schlagworte im Übungs-Feedback (die stehen so in den gespeicherten Daten).
+  - Changing Teams: Knöpfe haben jetzt dieselbe Abrundung wie im Rest der App.
 
 - **Übersicht aufgeräumt + „Heute“-Fehler** (21.12.)
   - Die drei Kacheln unten (Übungssammlung / Kalender / Wochenplanung) sind weg – sie haben nur das Menü wiederholt.

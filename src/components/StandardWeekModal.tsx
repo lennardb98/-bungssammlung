@@ -685,10 +685,10 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         }}
                         className="bg-white border border-slate-200 text-xs font-bold rounded-lg px-2 py-1 shadow-2xs text-slate-700 cursor-pointer"
                       >
-                        <option value="training">⚽ Training</option>
-                        <option value="match">🏆 Matchday (Wettkampf)</option>
-                        <option value="rest">🧘 Ruhetag / Erholung</option>
-                        <option value="other">📋 Sonstiges</option>
+                        <option value="training">Training</option>
+                        <option value="match">Matchday (Wettkampf)</option>
+                        <option value="rest">Ruhetag / Erholung</option>
+                        <option value="other">Sonstiges</option>
                       </select>
 
                       {/* Day Function Selector */}
@@ -728,10 +728,10 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             : "bg-emerald-50 text-emerald-800 border-emerald-200"
                         }`}
                       >
-                        <option value="Low">⚡ Low Belastung</option>
-                        <option value="Medium">⚡⚡ Medium Belastung</option>
-                        <option value="High">⚡⚡⚡ High Belastung</option>
-                        <option value="Recovery">🧘 Regeneration</option>
+                        <option value="Low">Low Belastung</option>
+                        <option value="Medium">Medium Belastung</option>
+                        <option value="High">High Belastung</option>
+                        <option value="Recovery">Regeneration</option>
                       </select>
 
                       {/* Cognitive Load */}
@@ -744,9 +744,9 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         }}
                         className="bg-white border border-slate-200 text-xs font-bold rounded-lg px-2 py-1 text-slate-700 cursor-pointer"
                       >
-                        <option value="Niedrig">🧠 Niedrig kognitiv</option>
-                        <option value="Mittel">🧠 Mittel kognitiv</option>
-                        <option value="Hoch">🧠 Hoch kognitiv</option>
+                        <option value="Niedrig">Niedrig kognitiv</option>
+                        <option value="Mittel">Mittel kognitiv</option>
+                        <option value="Hoch">Hoch kognitiv</option>
                       </select>
                     </div>
 
@@ -794,7 +794,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                           </span>
                         </div>
                         <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
-                          🧘 Trainingsfrei
+                          Trainingsfrei
                         </span>
                       </div>
 
@@ -841,7 +841,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       {/* Focus & Learning Goal */}
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-emerald-800 flex items-center gap-1">
-                          🎯 Tagesziel & Hauptfokus
+                          Tagesziel & Hauptfokus
                         </label>
                         <AutoResizeInput
                           value={day.focus || day.learningGoal || ""}
@@ -859,7 +859,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       {/* Game Phase */}
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-blue-800 flex items-center gap-1">
-                          🔄 Spielphase
+                          Spielphase
                         </label>
                         <GamePhaseSelect
                           variant="compact"
@@ -876,7 +876,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       {/* Tactical Principle */}
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                          📐 Taktisches Prinzip
+                          Taktisches Prinzip
                         </label>
                         <PrincipleSelect
                           value={day.principle || ""}
@@ -894,7 +894,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       {/* Methodology */}
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-purple-800 flex items-center gap-1">
-                          🧪 Methodik / Spielform
+                          Methodik / Spielform
                         </label>
                         <AutoResizeInput
                           value={day.methodology || ""}
@@ -911,7 +911,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       {/* Video & Specialist Inputs */}
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-teal-800 flex items-center gap-1">
-                          📹 Video / Spezialtrainer
+                          Video / Spezialtrainer
                         </label>
                         <AutoResizeInput
                           value={day.videoInput || day.specialistInput || ""}
@@ -928,7 +928,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       {/* Notes & Coaching Points */}
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                          📋 Grobe Inhalte / Notizen
+                          Grobe Inhalte / Notizen
                         </label>
                         <AutoResizeInput
                           value={day.notes || ""}

@@ -483,7 +483,7 @@ export function UserManagement() {
                         )}
                         {u.team && (
                           <span className="text-[11px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-blue-200">
-                            ⚽ Mannschaft: {u.team}
+                            Mannschaft: {u.team}
                           </span>
                         )}
                         {u.license && (
@@ -493,7 +493,7 @@ export function UserManagement() {
                         )}
                         {u.phone && (
                           <span className="text-[11px] text-slate-500 mt-1">
-                            📞 {u.phone}
+                            {u.phone}
                           </span>
                         )}
                         {u.specialization && (
@@ -543,7 +543,7 @@ export function UserManagement() {
                               year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 tabular-nums">
                             {new Date(u.lastLogin).toLocaleTimeString('de-DE', {
                               hour: '2-digit',
                               minute: '2-digit'
@@ -559,7 +559,7 @@ export function UserManagement() {
                               year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 tabular-nums">
                             {new Date(u.createdAt).toLocaleTimeString('de-DE', {
                               hour: '2-digit',
                               minute: '2-digit'

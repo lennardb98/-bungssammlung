@@ -1629,7 +1629,7 @@ export function VideoAnalysisTab() {
           {statusMsg ? (
             <span className="text-emerald-700 font-semibold">{statusMsg}</span>
           ) : (
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               {videoSrc
                 ? `${canvasSize.width}×${canvasSize.height}px`
                 : 'Kein Video geladen'}
@@ -1811,7 +1811,7 @@ export function VideoAnalysisTab() {
                       }}
                     />
                   </div>
-                  <span className="text-xs font-mono tabular-nums text-emerald-400">
+                  <span className="text-xs tabular-nums text-emerald-400">
                     Frame {cvFrameProgress} / {cvTotalFrames}
                   </span>
                 </div>
@@ -1837,7 +1837,7 @@ export function VideoAnalysisTab() {
                   className="bg-[#090d16] border-2 border-emerald-500 rounded-xl px-3 py-1.5 outline-none font-semibold text-sm min-w-[180px]"
                   style={{ color }}
                 />
-                <span className="text-[11px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded-lg font-mono self-start">
+                <span className="text-[11px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded-lg tabular-nums self-start">
                   Enter zum Bestätigen · Esc zum Abbrechen
                 </span>
               </div>

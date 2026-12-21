@@ -214,7 +214,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
                     {exercise.frames.map((frame, fIdx) => (
                       <div key={fIdx} className="w-full flex justify-center relative print:break-inside-avoid">
                         <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 flex flex-col relative print:bg-white print:border-slate-300">
-                          <span className="text-[11px] font-bold text-slate-400 mb-1 block print:text-slate-500 font-mono">Bild {fIdx + 1}</span>
+                          <span className="text-[11px] font-bold text-slate-400 mb-1 block print:text-slate-500 tabular-nums">Bild {fIdx + 1}</span>
                           <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] mx-auto rounded-lg shared-exercise-img" />
                         </div>
                       </div>

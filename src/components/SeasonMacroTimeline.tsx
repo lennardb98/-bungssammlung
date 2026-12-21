@@ -163,7 +163,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                   onClick={() => onEditPhase(phase)}
                   title={`${phase.name} | ${phase.tacticalTheme} (Klicken zum Bearbeiten)`}
                 >
-                  <span className="truncate drop-shadow-xs font-mono">
+                  <span className="truncate drop-shadow-xs tabular-nums">
                     {phase.name}
                   </span>
                 </div>
@@ -224,7 +224,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                 {/* Header with KW Badge */}
                 <div className="flex items-center justify-between gap-1 w-full">
                   <div className="flex items-center gap-1">
-                    <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 ${
+                    <span className={`tabular-nums font-black text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 ${
                       isSelected ? "bg-emerald-500 text-slate-950" : isCurrentTodayWeek ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"
                     }`}>
                       KW {isoKw}
@@ -239,7 +239,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
 
                 {/* Date range */}
                 {mondayDate && (
-                  <div className={`text-[11px] font-mono font-semibold mt-1 ${
+                  <div className={`text-[11px] tabular-nums font-semibold mt-1 ${
                     isSelected ? "text-slate-300" : "text-slate-500"
                   }`}>
                     {formatShortDate(mondayDate)} - {formatShortDate(sundayDate)}
@@ -263,7 +263,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                   <span className={isSelected ? "text-slate-300" : "text-slate-500"}>
                     {daysCount} Tage ({trainingCount}T/{matchCount}S)
                   </span>
-                  <span className={`px-1.5 py-0.2 rounded-lg font-mono ${
+                  <span className={`px-1.5 py-0.2 rounded-lg tabular-nums ${
                     w.physicalLoad === "High"
                       ? "bg-rose-500/20 text-rose-300"
                       : w.physicalLoad === "Medium"

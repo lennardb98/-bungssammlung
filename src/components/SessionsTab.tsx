@@ -2006,7 +2006,7 @@ export function SessionsTab({
                         </div>
                       )
                     )}
-                    <div className="grid grid-cols-2 gap-4 text-xs font-mono mt-auto">
+                    <div className="grid grid-cols-2 gap-4 text-xs tabular-nums mt-auto">
                       {selectedSession?.exerciseDurations?.[splitId] ? (
                         <div>
                           <span className="text-slate-500 block text-xs font-semibold">Dauer</span>
@@ -2363,19 +2363,19 @@ export function SessionsTab({
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-amber-900">🔥 Aufwärmen</span>
+            <span className="font-semibold text-amber-900">Aufwärmen</span>
             <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">{cd.aufwaermen || 0} Min.</span>
           </div>
           <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-teal-900">🏃 Athletik</span>
+            <span className="font-semibold text-teal-900">Athletik</span>
             <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">{cd.athletik || 0} Min.</span>
           </div>
           <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-purple-900">⚽ Spielen</span>
+            <span className="font-semibold text-purple-900">Spielen</span>
             <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
           </div>
           <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-blue-900">🎯 Üben</span>
+            <span className="font-semibold text-blue-900">Üben</span>
             <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.ueben || 0} Min.</span>
           </div>
         </div>
@@ -2781,7 +2781,7 @@ export function SessionsTab({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                        <span>🎯</span> Übergeordnetes Ziel der Woche
+                        Übergeordnetes Ziel der Woche
                       </Label>
                       <span className="text-[11px] text-slate-500">Strategischer Wochenschwerpunkt</span>
                     </div>
@@ -2798,7 +2798,7 @@ export function SessionsTab({
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center justify-between">
                       <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                        <span>🎯</span> Lernziel des Trainings
+                        Lernziel des Trainings
                       </Label>
                       <span className="text-[11px] text-slate-500">Konkreter Schwerpunkt & Coachingpunkte</span>
                     </div>
@@ -2811,7 +2811,7 @@ export function SessionsTab({
                     />
                     <div className="p-2.5 rounded-lg bg-slate-50/70 border border-slate-200/70 text-[11px] text-slate-600 leading-relaxed space-y-1">
                       <div className="font-medium text-slate-700 flex items-center gap-1">
-                        <span>💡</span>
+                        
                         <span>Formulierungshilfe:</span>
                         <span className="font-normal text-slate-600">
                           „Die Spieler <strong className="font-semibold text-blue-700">[Handlung]</strong>, indem sie <strong className="font-semibold text-emerald-700">[beobachtbares Verhalten]</strong> in <strong className="font-semibold text-amber-700">[konkreter Spielsituation]</strong> umsetzen.“
@@ -2975,12 +2975,12 @@ export function SessionsTab({
                                     Schnell-Filter:
                                   </span>
                                   {[
-                                    { id: "offensiv", label: "⚽ Offensiv / Aufbau" },
-                                    { id: "defensiv", label: "🛡️ Defensiv / Pressing" },
-                                    { id: "umschalt", label: "⚡ Umschalten" },
-                                    { id: "torschuss", label: "🎯 Torschuss & Abschluss" },
-                                    { id: "pass", label: "👟 Passspiel & Kombination" },
-                                    { id: "spielform", label: "🏃 Spielformen" }
+                                    { id: "offensiv", label: "Offensiv / Aufbau" },
+                                    { id: "defensiv", label: "Defensiv / Pressing" },
+                                    { id: "umschalt", label: "Umschalten" },
+                                    { id: "torschuss", label: "Torschuss & Abschluss" },
+                                    { id: "pass", label: "Passspiel & Kombination" },
+                                    { id: "spielform", label: "Spielformen" }
                                   ].map(chip => {
                                     const isActive = recommendedQuickFilter === chip.id;
                                     return (
@@ -3010,7 +3010,7 @@ export function SessionsTab({
                                 </div>
 
                                 <div className="flex items-center gap-1.5 min-w-[200px] max-w-[320px]">
-                                  <label className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">⚽ Spielphase(n):</label>
+                                  <label className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">Spielphase(n):</label>
                                   <GamePhaseSelect
                                     multiple
                                     selectedValues={exerciseFilterGamePhases}
@@ -3022,7 +3022,7 @@ export function SessionsTab({
                                 </div>
 
                                 <div className="flex items-center gap-1.5 min-w-[200px] max-w-[320px]">
-                                  <label className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">🎯 Prinzip(ien):</label>
+                                  <label className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">Prinzip(ien):</label>
                                   <PrincipleSelect
                                     multiple
                                     selectedValues={exerciseFilterPrinciples}
@@ -3043,7 +3043,7 @@ export function SessionsTab({
                                     multiple
                                     selectedValues={exerciseFilterGamePhases}
                                     onValuesChange={setExerciseFilterGamePhases}
-                                    placeholder="⚽ Alle Spielphasen"
+                                    placeholder="Alle Spielphasen"
                                     variant="compact"
                                     className="border-slate-200 text-xs py-1 min-h-[34px]"
                                   />
@@ -3121,7 +3121,7 @@ export function SessionsTab({
                                         key={phaseItem}
                                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg font-semibold border ${badgeClass}`}
                                       >
-                                        <span>⚽</span>
+                                        
                                         {info?.config ? `${info.config.shortLabel}: ` : ""}{label}
                                         <button
                                           type="button"
@@ -3142,7 +3142,7 @@ export function SessionsTab({
                                           grp ? grp.badgeColor : "bg-blue-100 text-blue-800 border-blue-200"
                                         }`}
                                       >
-                                        <span>🎯</span>
+                                        
                                         {grp ? `${grp.shortPhase}: ` : ""}{p}
                                         <button
                                           type="button"
@@ -3675,10 +3675,10 @@ export function SessionsTab({
                                           }}
                                           className="h-6 text-[11px] bg-white border border-blue-100 rounded-lg px-1 text-slate-700 w-1/2 focus:outline-none focus:ring-1 focus:ring-blue-400 font-medium"
                                         >
-                                          <option value="aufwaermen">🔥 Aufwärmen</option>
-                                          <option value="athletik">🏃 Athletik</option>
-                                          <option value="spielen">⚽ Spielen</option>
-                                          <option value="ueben">🎯 Üben</option>
+                                          <option value="aufwaermen">Aufwärmen</option>
+                                          <option value="athletik">Athletik</option>
+                                          <option value="spielen">Spielen</option>
+                                          <option value="ueben">Üben</option>
                                         </select>
                                       </div>
                                       {currentSketchOrPdf ? (
@@ -4269,10 +4269,10 @@ export function SessionsTab({
                                 }}
                                 className="h-8 text-xs bg-white/50 border border-blue-100 rounded-lg px-2 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-400"
                               >
-                                <option value="aufwaermen">🔥 Aufwärmen</option>
-                                <option value="athletik">🏃 Athletik</option>
-                                <option value="spielen">⚽ Spielen</option>
-                                <option value="ueben">🎯 Üben</option>
+                                <option value="aufwaermen">Aufwärmen</option>
+                                <option value="athletik">Athletik</option>
+                                <option value="spielen">Spielen</option>
+                                <option value="ueben">Üben</option>
                               </select>
                               <div className="flex items-center gap-1 flex-wrap">
                                 <Button
@@ -4843,7 +4843,7 @@ export function SessionsTab({
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
                       <Label className="text-[11px] font-medium text-amber-900 flex items-center gap-1">
-                        🔥 Aufwärmen
+                        Aufwärmen
                       </Label>
                       <div className="relative">
                         <Input
@@ -4863,7 +4863,7 @@ export function SessionsTab({
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
                       <Label className="text-[11px] font-medium text-teal-900 flex items-center gap-1">
-                        🏃 Athletik
+                        Athletik
                       </Label>
                       <div className="relative">
                         <Input
@@ -4883,7 +4883,7 @@ export function SessionsTab({
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
                       <Label className="text-[11px] font-medium text-purple-900 flex items-center gap-1">
-                        ⚽ Spielen
+                        Spielen
                       </Label>
                       <div className="relative">
                         <Input
@@ -4903,7 +4903,7 @@ export function SessionsTab({
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
                       <Label className="text-[11px] font-medium text-blue-900 flex items-center gap-1">
-                        🎯 Üben
+                        Üben
                       </Label>
                       <div className="relative">
                         <Input
@@ -5625,13 +5625,13 @@ export function SessionsTab({
                       )}
                       {session.athleticNotes && (
                         <div className="bg-amber-50/80 p-2 rounded-lg border border-amber-200/60 text-xs">
-                          <span className="font-bold text-amber-900">🏃 Athletiktraining: </span>
+                          <span className="font-bold text-amber-900">Athletiktraining: </span>
                           <span className="text-amber-800">{session.athleticNotes}</span>
                         </div>
                       )}
                       {session.goalkeeperNotes && (
                         <div className="bg-purple-50/80 p-2 rounded-lg border border-purple-200/60 text-xs">
-                          <span className="font-bold text-purple-900">🧤 Torwarttraining: </span>
+                          <span className="font-bold text-purple-900">Torwarttraining: </span>
                           <span className="text-purple-800">{session.goalkeeperNotes}</span>
                         </div>
                       )}

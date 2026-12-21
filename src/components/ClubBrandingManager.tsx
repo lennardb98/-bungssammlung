@@ -492,7 +492,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
                     Trainer-Cockpit
                   </span>
                   <span className="text-[11px] font-bold text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-full">
-                    ⚽ {selectedVerein || "SV Meppen"}
+                    {selectedVerein || "SV Meppen"}
                   </span>
                 </div>
                 <Badge variant="outline" className="text-[11px] font-bold border-emerald-300 text-emerald-800 bg-emerald-50/80">

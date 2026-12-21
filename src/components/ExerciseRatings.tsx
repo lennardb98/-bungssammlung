@@ -130,7 +130,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                     </button>
                   );
                 })}
-                <span className="text-xs font-bold text-slate-500 ml-2 font-mono">
+                <span className="text-xs font-bold text-slate-500 ml-2 tabular-nums">
                   ({selectedRating} von 5)
                 </span>
               </div>
@@ -212,7 +212,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                           <span className="font-bold text-slate-800 text-xs shrink-0">
                             {r.userName}
                           </span>
-                          <span className="text-[11px] text-slate-400 font-medium font-mono">
+                          <span className="text-[11px] text-slate-400 font-medium tabular-nums">
                             {new Date(r.createdAt).toLocaleDateString("de-DE", {
                               day: "2-digit",
                               month: "2-digit",

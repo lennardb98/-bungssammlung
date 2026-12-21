@@ -392,7 +392,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             <Star className={`w-3.5 h-3.5 ${filterFavorite ? 'fill-white' : 'text-amber-500'}`} />
             <span className="hidden sm:inline">Favoriten</span>
             {favorites.length > 0 && (
-              <span className={`text-[11px] font-mono px-1 rounded-lg ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-[11px] tabular-nums px-1 rounded-lg ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
                 {favorites.length}
               </span>
             )}
@@ -520,7 +520,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {filterGamePhases.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100 text-xs">
             <span className="text-slate-400 font-medium flex items-center gap-1 text-[11px]">
-              <span>⚽</span> Spielphasen:
+              Spielphasen:
             </span>
             {filterGamePhases.map((phaseItem) => {
               const info = resolvePhaseInfo(phaseItem);
@@ -559,7 +559,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {filterPrinciples.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100 text-xs">
             <span className="text-slate-400 font-medium flex items-center gap-1 text-[11px]">
-              <span>🎯</span> Prinzipien:
+              Prinzipien:
             </span>
             {filterPrinciples.map((principle) => (
               <span
@@ -693,7 +693,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         </>
                       )}
                       {ex.ratings && ex.ratings.length > 0 && (
-                        <span className="ml-auto inline-flex items-center gap-0.5 text-amber-700 font-semibold text-xs font-mono">
+                        <span className="ml-auto inline-flex items-center gap-0.5 text-amber-700 font-semibold text-xs tabular-nums">
                           <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
                           {(ex.ratings.reduce((acc, r) => acc + r.rating, 0) / ex.ratings.length).toFixed(1)}
                         </span>
