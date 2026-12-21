@@ -66,7 +66,7 @@ export const getTeamQuestions = (teamName?: string): string[] => {
       "Wurden die taktischen Vorgaben erfolgreich umgesetzt und verstanden?",
       "Wie bewertest du das Spieltempo, die Zweikampfhärte und die Dynamik?",
       "Welche strategischen oder mannschaftstaktischen Erkenntnisse wurden gewonnen?",
-      "Welche verletzten oder angeschlagenen Spieler gab es?"
+      "Wer fehlte oder konnte nicht voll mitmachen?"
     ];
   } else if (name.includes("jugend") || name.includes("u1") || name.includes("u2") || name.includes("u9") || name.includes("bambini") || name.includes("youth") || name.includes("kinder")) {
     return [

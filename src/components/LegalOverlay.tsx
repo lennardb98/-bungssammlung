@@ -2,8 +2,21 @@ import React from "react";
 import { X, Shield, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+export type LegalType = "impressum" | "datenschutz" | "nutzung";
+
+const LEGAL_STAND = "Dezember 2026";
+
+function Sec({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="font-bold text-slate-900 text-base">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
 interface LegalOverlayProps {
-  type: "impressum" | "datenschutz" | null;
+  type: LegalType | null;
   onClose: () => void;
 }
 
@@ -18,14 +31,14 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 flex items-center justify-center shrink-0">
-              {type === "impressum" ? <FileText size={18} /> : <Shield size={18} />}
+              {type === "datenschutz" ? <Shield size={18} /> : <FileText size={18} />}
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                {type === "impressum" ? "Impressum" : "Datenschutzerklärung"}
+                {type === "impressum" ? "Impressum" : type === "nutzung" ? "Nutzungsbedingungen" : "Datenschutzerklärung"}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Rechtliche Informationen der CoachCanvas Web-App
+                {type === "impressum" ? "Rechtliche Informationen der CoachCanvas Web-App" : `Stand: ${LEGAL_STAND}`}
               </p>
             </div>
           </div>
@@ -39,7 +52,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
           {type === "impressum" ? (
             <div className="space-y-4">
               <section className="space-y-2">
-                <h3 className="font-bold text-slate-900 text-base">Angaben gemäß § 5 TMG</h3>
+                <h3 className="font-bold text-slate-900 text-base">Angaben gemäß § 5 DDG</h3>
                 <p className="text-slate-700 font-semibold text-base">Lennard Berning</p>
                 <p className="text-slate-600">
                   Dachsweg 36<br />
@@ -71,9 +84,91 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
               <section className="space-y-2">
                 <h3 className="font-semibold text-slate-800 text-xs">Haftung für Inhalte</h3>
                 <p className="text-slate-500 text-xs">
-                  Als Diensteanbieter sind wir gemäß § 7 Abs.1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen. Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt.
+                  Als Diensteanbieter sind wir gemäß § 7 Abs. 1 DDG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 DDG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen. Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt.
                 </p>
               </section>
+            </div>
+          ) : type === "nutzung" ? (
+            <div className="space-y-5">
+              <Sec title="1. Geltung">
+                <p>
+                  Diese Bedingungen gelten für die Nutzung der Web-App CoachCanvas. Anbieter ist die im Impressum genannte Person. Mit der Registrierung bzw. Anmeldung akzeptierst du diese Bedingungen.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="2. Leistungen">
+                <p>
+                  CoachCanvas ist ein Werkzeug für Trainer zur Planung von Übungen, Einheiten und Wochen sowie zur Organisation von Mannschaften. Die Nutzung ist kostenlos. Wir bemühen uns um eine ständige Verfügbarkeit, können diese aber nicht garantieren. Funktionen können geändert, erweitert oder eingestellt werden.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="3. Konto">
+                <p>
+                  Halte deine Zugangsdaten geheim und gib dein Konto nicht an andere weiter. Freischaltung, Rollen und Mannschaftszuordnung werden von den Administratoren vergeben.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="4. Spielerdaten – deine Pflichten">
+                <p>Wenn du Spielerdaten (Kader, Anwesenheit, Spielzeit) einträgst, bestätigst du:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>Du handelst als Trainer bzw. Betreuer im Auftrag deines Vereins und mit dessen Wissen.</li>
+                  <li>Du trägst nur ein, was für Training und Spielbetrieb nötig ist – möglichst nur Vornamen und Rückennummern.</li>
+                  <li>Du trägst <strong className="text-slate-800">keine Gesundheitsdaten</strong> (z. B. Verletzungen, Krankheiten), Kontaktdaten, Fotos oder sonstige sensible Angaben ein – auch nicht in Notiz- oder Freitextfeldern.</li>
+                  <li>Du informierst deinen Verein auf Nachfrage über die Nutzung von CoachCanvas und gibst Lösch- oder Auskunftswünsche von Spielern bzw. Eltern weiter.</li>
+                </ul>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="5. Verarbeitung im Auftrag (Art. 28 DSGVO)">
+                <p>
+                  Für Spielerdaten ist der jeweilige Verein Verantwortlicher; CoachCanvas verarbeitet sie in seinem Auftrag. Mit der Nutzung durch einen Trainer des Vereins gilt dafür Folgendes als vereinbart:
+                </p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li><strong className="text-slate-800">Gegenstand und Zweck:</strong> Speicherung und Anzeige von Kader-, Anwesenheits- und Spielzeitdaten zur Organisation von Training und Spielbetrieb, für die Dauer der Nutzung.</li>
+                  <li><strong className="text-slate-800">Betroffene und Daten:</strong> Spieler der Mannschaft; Name/Vorname, Rückennummer, Jahrgang, Anwesenheitsstatus, Einsatzzeiten.</li>
+                  <li><strong className="text-slate-800">Weisungen:</strong> Die Daten werden nur zur Bereitstellung der App verarbeitet, nicht für eigene Zwecke, nicht für Werbung und nicht zur Weitergabe an Dritte.</li>
+                  <li><strong className="text-slate-800">Vertraulichkeit:</strong> Zugriff haben nur der Anbieter und die vom Verein bzw. den Administratoren freigeschalteten Trainer; alle sind zur Vertraulichkeit verpflichtet.</li>
+                  <li><strong className="text-slate-800">Sicherheit:</strong> verschlüsselte Übertragung (HTTPS), Anmeldung mit Passwort oder Google-Konto, Zugriffsregeln je Mannschaft und Rolle, Speicherung bei Google Firebase.</li>
+                  <li><strong className="text-slate-800">Unterauftragsverarbeiter:</strong> Google Ireland Limited (Firebase) und Netlify, Inc. (Hosting). Über neue Unterauftragsverarbeiter informieren wir in dieser Erklärung; der Verein kann widersprechen.</li>
+                  <li><strong className="text-slate-800">Unterstützung:</strong> Wir helfen dem Verein bei Anfragen von Betroffenen (Auskunft, Berichtigung, Löschung) und melden Datenschutzverletzungen unverzüglich.</li>
+                  <li><strong className="text-slate-800">Löschung:</strong> Auf Verlangen des Vereins oder nach Ende der Nutzung werden die Spielerdaten gelöscht.</li>
+                  <li><strong className="text-slate-800">Nachweise:</strong> Auf Anfrage stellen wir dem Verein die Informationen zur Verfügung, die er zum Nachweis dieser Pflichten braucht.</li>
+                </ul>
+                <p className="text-slate-500 text-xs">
+                  Wünscht ein Verein einen gesonderten, unterschriebenen Vertrag, schließen wir diesen gern ab.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="6. Inhalte">
+                <p>
+                  Du bist für die Inhalte verantwortlich, die du einstellst, und darfst nur Inhalte hochladen, an denen du die nötigen Rechte hast. Übungen und Pläne, die du erstellst, können je nach Freigabe auch von anderen Trainern deines Vereins gesehen und genutzt werden.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="7. Haftung">
+                <p>
+                  Da die Nutzung kostenlos ist, haften wir nur für Vorsatz und grobe Fahrlässigkeit sowie unbeschränkt bei Verletzung von Leben, Körper oder Gesundheit. Für Datenverlust haften wir nicht, soweit er durch übliche Sicherungsmaßnahmen des Nutzers vermeidbar gewesen wäre.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="8. Ende der Nutzung">
+                <p>
+                  Du kannst die Nutzung jederzeit beenden und die Löschung deines Kontos per E-Mail verlangen. Wir können Konten bei Verstößen gegen diese Bedingungen sperren oder löschen. Änderungen dieser Bedingungen werden in der App bekannt gegeben.
+                </p>
+              </Sec>
             </div>
           ) : (
             <div className="space-y-5">
@@ -92,7 +187,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
               <section className="space-y-2">
                 <h3 className="font-bold text-slate-900 text-base">2. Verantwortlicher</h3>
                 <p>
-                  Der Verantwortliche für die Datenverarbeitung auf dieser Website ist:
+                  Verantwortlich für die Datenverarbeitung in dieser App ist (für Spielerdaten siehe Abschnitt 7):
                 </p>
                 <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
                   <p className="font-bold text-slate-800">Lennard Berning</p>
@@ -108,46 +203,111 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
 
               <hr className="border-slate-100" />
 
-              <section className="space-y-2">
-                <h3 className="font-bold text-slate-900 text-base">3. Datenerfassung in dieser App</h3>
-                <h4 className="font-semibold text-slate-800 mt-2">A. Registrierung und Benutzerprofil</h4>
+              <Sec title="3. Hosting">
                 <p>
-                  Für die Nutzung der CoachCanvas-Plattform ist eine Registrierung erforderlich. Dabei erfassen wir Ihre E-Mail-Adresse sowie Ihren Namen und Ihren Verein. Dies dient der Verifizierung Ihrer Berechtigung sowie der Bereitstellung personalisierter Funktionen (z.B. Erstellung und Planung von Trainingseinheiten).
+                  Die App wird bei Netlify, Inc. (USA) gehostet. Beim Aufruf verarbeitet Netlify technisch notwendige Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Seite, Browsertyp), um die Seite auszuliefern und vor Missbrauch zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
                 </p>
-                
-                <h4 className="font-semibold text-slate-800 mt-2">B. Firebase Firestore und Authentication</h4>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="4. Benutzerkonto und Anmeldung">
                 <p>
-                  Diese Anwendung nutzt Dienste der Google Firebase Platform (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) für die sichere Nutzeranmeldung und Datenbank-Speicherung:
+                  Für die Nutzung ist ein Konto nötig. Wir speichern dabei Name, E-Mail-Adresse, Verein, zugeordnete Mannschaft(en) und Rolle. Bei der Anmeldung mit Google erhalten wir von Google Name und E-Mail-Adresse. Rechtsgrundlage ist die Bereitstellung der App (Art. 6 Abs. 1 lit. b DSGVO).
                 </p>
-                <ul className="list-disc pl-5 space-y-1 text-slate-500 text-xs">
-                  <li><strong>Firebase Authentication:</strong> Verwaltet Benutzerkonten und Passwörter sicher im Einklang mit europäischen Sicherheitsstandards.</li>
-                  <li><strong>Firebase Firestore:</strong> Cloud-Datenbank zum Speichern Ihrer erstellten Taktiken, Periodisierungen und Einheiten.</li>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="5. Google Firebase">
+                <p>
+                  Für Anmeldung (Firebase Authentication) und Speicherung (Cloud Firestore) nutzen wir Google Firebase, Anbieter: Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Google verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Dabei kann eine Übermittlung in die USA nicht ausgeschlossen werden. Google ist nach dem EU-US Data Privacy Framework zertifiziert; ergänzend gelten die Standardvertragsklauseln der EU-Kommission.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="6. Trainingsinhalte">
+                <p>
+                  Übungen, Trainingseinheiten, Wochen- und Saisonpläne, Bewertungen und Notizen werden gespeichert, damit du und die Trainer deiner Mannschaft damit arbeiten können. Sie enthalten in der Regel keine personenbezogenen Daten außer dem Namen des Erstellers.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="7. Spielerdaten (Kader, Anwesenheit, Spielzeit)">
+                <p>
+                  Trainer können für ihre Mannschaft einen Kader anlegen und damit Anwesenheit und Spielminuten erfassen. Gespeichert werden:
+                </p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>Name bzw. Vorname, Rückennummer und – falls eingetragen – Jahrgang,</li>
+                  <li>Anwesenheit je Trainingseinheit („Da“, „Entschuldigt“, „Fehlt“),</li>
+                  <li>Einsatzzeiten, Ein- und Auswechslungen aus dem Spielzeit-Tracker.</li>
                 </ul>
-                <p className="text-slate-500 text-xs">
-                  Die Datenverarbeitung basiert auf Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung bzw. vorvertragliche Maßnahmen) sowie unserem berechtigten Interesse (Art. 6 Abs. 1 lit. f DSGVO) an einem stabilen und sicheren Systembetrieb.
+                <p>
+                  <strong className="text-slate-800">Gesundheitsdaten werden nicht erfasst</strong> – auch Gründe für ein Fehlen (z. B. Verletzung oder Krankheit) werden bewusst nicht gespeichert. Kontaktdaten, Fotos oder Geburtsdaten von Spielern werden nicht abgefragt.
                 </p>
-              </section>
+                <p>
+                  Zweck ist die Trainings- und Spielorganisation der Mannschaft. Sehen können diese Daten nur die Trainer der jeweiligen Mannschaft und die Administratoren der App; sie sind nicht in Teilen-Links und Ausdrucken enthalten.
+                </p>
+                <p>
+                  Die Spielerdaten werden von den Trainern im Rahmen ihrer Tätigkeit für ihren Verein eingegeben. Verantwortlicher für diese Daten ist der jeweilige Verein; CoachCanvas verarbeitet sie in dessen Auftrag (Art. 28 DSGVO, siehe Nutzungsbedingungen, Abschnitt 5). Rechtsgrundlage ist das berechtigte Interesse des Vereins an der Organisation des Trainings- und Spielbetriebs (Art. 6 Abs. 1 lit. f DSGVO) bzw. die Vereinsmitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO). Da viele Spieler minderjährig sind, beschränken wir die Daten auf das Nötigste.
+                </p>
+                <p>
+                  Spieler bzw. ihre Eltern können sich mit Fragen oder Löschwünschen an ihren Trainer, ihren Verein oder direkt an uns (siehe Abschnitt 2) wenden.
+                </p>
+              </Sec>
 
               <hr className="border-slate-100" />
 
-              <section className="space-y-2">
-                <h3 className="font-bold text-slate-900 text-base">4. Cookies und Local Storage</h3>
+              <Sec title="8. Teilen-Links">
                 <p>
-                  Unsere App verwendet so genannte „Local Storage“ und „Session Storage“ Mechanismen des Webbrowsers, um Ihren Login-Status aufrechtzuerhalten und Ihre Sitzung zu sichern. Es handelt sich hierbei um technisch notwendige Daten, ohne die die Funktionsweise von CoachCanvas (Benutzer-Login) nicht möglich wäre.
+                  Trainer können Übungen, Einheiten und Pläne über einen Link teilen. Wer den Link kennt, kann den geteilten Inhalt ohne Anmeldung ansehen. Geteilt werden nur Trainingsinhalte, keine Kader- oder Anwesenheitsdaten.
                 </p>
-              </section>
+              </Sec>
 
               <hr className="border-slate-100" />
 
-              <section className="space-y-2">
-                <h3 className="font-bold text-slate-900 text-base">5. Ihre Rechte</h3>
+              <Sec title="9. Feedback-Formular">
                 <p>
-                  Sie haben jederzeit das Recht, unentgeltlich Auskunft über Herkunft, Empfänger und Zweck Ihrer gespeicherten personenbezogenen Daten zu erhalten. Sie haben außerdem ein Recht, die Berichtigung oder Löschung dieser Daten zu verlangen.
+                  Über „Feedback geben“ gelangst du zu einem Formular von Google Forms (Google Ireland Limited). Es öffnet sich erst nach deinem Klick in einem neuen Fenster; dort gilt die Datenschutzerklärung von Google.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="10. Eingebundene Bilder">
+                <p>
+                  Das Logo wird derzeit vom Bilddienst postimages.org (i.postimg.cc) geladen, einige wählbare Hintergrundbilder von Unsplash (images.unsplash.com). Beim Laden erhalten diese Dienste deine IP-Adresse. Rechtsgrundlage ist unser berechtigtes Interesse an einer einheitlichen Darstellung (Art. 6 Abs. 1 lit. f DSGVO).
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="11. Cookies und lokaler Speicher">
+                <p>
+                  Die App setzt keine Werbe- oder Tracking-Cookies und nutzt keine Analysedienste. Im Browser („Local Storage“, „IndexedDB“) werden nur technisch notwendige Daten gespeichert, z. B. der Anmeldestatus und Einstellungen wie „Einführung gesehen“. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG).
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="12. Speicherdauer">
+                <p>
+                  Kontodaten speichern wir, solange das Konto besteht. Trainingsinhalte und Spielerdaten bleiben gespeichert, bis sie von einem Trainer oder Administrator gelöscht werden oder der Verein bzw. der Betroffene die Löschung verlangt. Nach Löschung eines Kontos werden die zugehörigen Profildaten entfernt.
+                </p>
+              </Sec>
+
+              <hr className="border-slate-100" />
+
+              <Sec title="13. Deine Rechte">
+                <p>
+                  Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung, auf Datenübertragbarkeit sowie das Recht, der Verarbeitung auf Grundlage berechtigter Interessen zu widersprechen (Art. 15–21 DSGVO). Eine formlose E-Mail an die oben genannte Adresse genügt.
                 </p>
                 <p>
-                  Hierzu sowie zu weiteren Fragen zum Thema Datenschutz können Sie sich jederzeit unter der im Impressum angegebenen Adresse an uns wenden. Des Weiteren steht Ihnen ein Beschwerderecht bei der zuständigen Aufsichtsbehörde zu.
+                  Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.
                 </p>
-              </section>
+              </Sec>
             </div>
           )}
         </div>

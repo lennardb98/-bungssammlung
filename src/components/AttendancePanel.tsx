@@ -19,8 +19,7 @@ import {
 export const ATTENDANCE_OPTIONS: { id: AttendanceStatus; label: string; short: string; on: string }[] = [
   { id: 'da', label: 'Da', short: 'Da', on: 'bg-emerald-600 text-white border-emerald-600' },
   { id: 'entschuldigt', label: 'Entschuldigt', short: 'Entsch.', on: 'bg-amber-400 text-slate-900 border-amber-400' },
-  { id: 'verletzt', label: 'Verletzt', short: 'Verletzt', on: 'bg-blue-600 text-white border-blue-600' },
-  { id: 'fehlt', label: 'Fehlt unentschuldigt', short: 'Fehlt', on: 'bg-rose-600 text-white border-rose-600' },
+  { id: 'fehlt', label: 'Fehlt', short: 'Fehlt', on: 'bg-rose-600 text-white border-rose-600' },
 ];
 
 const byNumber = (a: KaderPlayer, b: KaderPlayer) => {

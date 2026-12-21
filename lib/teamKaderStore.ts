@@ -91,7 +91,18 @@ export function teamsForUser<T extends { id: string; trainerUids?: string[] }>(t
 
 // --- Anwesenheit im Training: team_kader/{teamId}/anwesenheit/{sessionId} ---
 
-export type AttendanceStatus = 'da' | 'entschuldigt' | 'verletzt' | 'fehlt';
+export type AttendanceStatus = 'da' | 'entschuldigt' | 'fehlt';
+
+// Früher gab es den Status „verletzt“. Aus Datenschutzgründen (Gesundheitsdaten)
+// wird er nicht mehr erfasst; alte Einträge werden beim Lesen als „fehlt“ gezeigt
+// und beim nächsten Speichern der Einheit überschrieben.
+function normalizeAttendance(a: TeamAttendance): TeamAttendance {
+  const status: Record<string, AttendanceStatus> = {};
+  for (const [pid, st] of Object.entries(a.status || {})) {
+    status[pid] = (st as string) === 'verletzt' ? 'fehlt' : st;
+  }
+  return { ...a, status };
+}
 
 export interface TeamAttendance {
   sessionId: string;
@@ -111,7 +122,7 @@ export function subscribeAttendance(
 ): () => void {
   return onSnapshot(
     doc(db, COLLECTION, teamId, 'anwesenheit', sessionId),
-    (snap) => onData(snap.exists() ? (snap.data() as TeamAttendance) : null),
+    (snap) => onData(snap.exists() ? normalizeAttendance(snap.data() as TeamAttendance) : null),
     onError
   );
 }
@@ -128,7 +139,7 @@ export function subscribeTeamAttendance(
 ): () => void {
   return onSnapshot(
     collection(db, COLLECTION, teamId, 'anwesenheit'),
-    (qs) => onData(qs.docs.map((d) => d.data() as TeamAttendance)),
+    (qs) => onData(qs.docs.map((d) => normalizeAttendance(d.data() as TeamAttendance))),
     onError
   );
 }

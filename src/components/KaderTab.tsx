@@ -355,19 +355,18 @@ function TrainingParticipation({ teamId, players }: { teamId: string; players: K
                 <th className="py-2 pr-2">Name</th>
                 <th className="py-2 pr-2 text-right">Da</th>
                 <th className="py-2 pr-2 text-right">Entsch.</th>
-                <th className="py-2 pr-2 text-right">Verletzt</th>
                 <th className="py-2 pr-2 text-right">Fehlt</th>
                 <th className="py-2 text-right">Quote</th>
               </tr>
             </thead>
             <tbody>
               {players.map((p) => {
-                const c = { da: 0, entschuldigt: 0, verletzt: 0, fehlt: 0 };
+                const c = { da: 0, entschuldigt: 0, fehlt: 0 };
                 sessions.forEach((a) => {
                   const st = a.status?.[p.id];
                   if (st) c[st]++;
                 });
-                const total = c.da + c.entschuldigt + c.verletzt + c.fehlt;
+                const total = c.da + c.entschuldigt + c.fehlt;
                 const quote = total ? Math.round((c.da / total) * 100) : null;
                 return (
                   <tr key={p.id} className="border-b border-slate-100">
@@ -375,7 +374,6 @@ function TrainingParticipation({ teamId, players }: { teamId: string; players: K
                     <td className="py-2 pr-2 font-medium text-slate-900">{p.name}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{c.da}</td>
                     <td className="py-2 pr-2 text-right tabular-nums text-slate-500">{c.entschuldigt || '–'}</td>
-                    <td className="py-2 pr-2 text-right tabular-nums text-slate-500">{c.verletzt || '–'}</td>
                     <td className={`py-2 pr-2 text-right tabular-nums ${c.fehlt ? 'font-semibold text-rose-600' : 'text-slate-500'}`}>{c.fehlt || '–'}</td>
                     <td className="py-2 text-right tabular-nums font-semibold">{quote == null ? '–' : quote + ' %'}</td>
                   </tr>

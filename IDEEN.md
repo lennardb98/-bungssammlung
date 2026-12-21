@@ -68,14 +68,13 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 - [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
   - Spieltagsvorbereitung und Nutzerverwaltung konnten mit dem Gastkonto nicht angesehen werden.
 
-- [ ] **Rechtliches: Datenschutz & Impressum aktualisieren** (Check vom 21.12., keine Rechtsberatung)
-  - Impressum und Haftungstext nennen noch das alte TMG → seit Mai 2024 gilt das DDG (§ 5 DDG).
-  - Datenschutzerklärung erwähnt nicht: Kader/Spielernamen, Anwesenheit (inkl. „verletzt“ = Gesundheitsdaten), Spielzeiten, Minderjährige, Teilen-Links, Hosting bei Netlify, Datenübermittlung in die USA (Google/Netlify), Google-Formular für Feedback, KI (Gemini) falls genutzt.
-  - Mit dem Verein klären, wer „Verantwortlicher“ für die Spielerdaten ist (vermutlich der Verein → Auftragsverarbeitungsvertrag mit dir).
-  - In Firebase/Google Cloud und Netlify die Auftragsverarbeitungs-Bedingungen (DPA) annehmen.
-  - Externe Bilder (i.postimg.cc, gstatic-Google-Symbol, Unsplash) selbst hosten, damit keine IP-Adressen an Dritte gehen.
-  - Cookie-Banner: Es wird nur technisch Notwendiges gespeichert → reiner Hinweis reicht, „Einverstanden“ ist irreführend.
-  - Löschen: Beim Entfernen eines Nutzers wird nur das Profil gelöscht, nicht das Anmeldekonto.
+- [ ] **Rechtliches – Rest** (Check vom 21.12., keine Rechtsberatung)
+  - In Firebase/Google Cloud und Netlify die Auftragsverarbeitungs-Bedingungen (DPA) annehmen (nur mit Lennards Konto).
+  - Logo selbst hosten (Originaldatei nötig); danach Abschnitt 10 der Datenschutzerklärung anpassen.
+  - Alte Anwesenheits-Einträge „verletzt“ stehen noch in der Datenbank (werden als „Fehlt“ angezeigt und beim nächsten Speichern überschrieben). Endgültig bereinigen nur mit Zustimmung.
+  - Bestehende Nutzer haben die neuen Nutzungsbedingungen noch nicht aktiv bestätigt (evtl. einmaliger Hinweis nach dem Login).
+  - Beim Entfernen eines Nutzers wird nur das Profil gelöscht, nicht das Anmeldekonto (in Firebase von Hand löschen).
+  - KI-Funktionen laufen über `server.ts`, das bei Netlify nicht mitläuft. Falls die KI live genutzt werden soll: Gemini in die Datenschutzerklärung aufnehmen.
 
 ## 💡 Ideen-Sammlung
 
@@ -105,6 +104,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 ## ✅ Erledigt
 
+- **Rechtstexte & Datenschutz** (21.12.)
+  - Anwesenheit: Status „Verletzt“ entfernt (Gesundheitsdaten). Es gibt nur noch Da / Entschuldigt / Fehlt; alte „verletzt“-Einträge werden als „Fehlt“ gezeigt. Reflexionsfrage „verletzte Spieler“ neutral formuliert.
+  - Impressum: TMG → DDG.
+  - Datenschutzerklärung neu: Hosting (Netlify), Firebase inkl. USA-Übermittlung, Spielerdaten (keine Gesundheitsdaten, Verein = Verantwortlicher), Teilen-Links, Feedback-Formular, externe Bilder, Speicherdauer, Rechte, Aufsichtsbehörde NRW.
+  - Neue Nutzungsbedingungen mit Pflichten beim Eintragen von Spielerdaten und Auftragsverarbeitung nach Art. 28 DSGVO; Hinweis bei Anmeldung/Registrierung, Links in Menü und Anmeldeseite.
+  - Fehler behoben: Impressum/Datenschutz ließen sich auf der Anmeldeseite nicht öffnen.
+  - Cookie-Hinweis: „Verstanden“ statt „Einverstanden“; Google-Symbol beim Login wird nicht mehr von Google-Servern geladen.
+
 - **Einheitlicher Stil** (21.12.)
   - Schreibmaschinen-Schrift (bei KW, Datum, Zahlen) überall durch die normale Schrift ersetzt. Zahlen stehen trotzdem sauber untereinander. Nur Fehlermeldungen und der Teilen-Link behalten sie.
   - Emojis aus Feldnamen, Spaltenköpfen und Auswahllisten entfernt (Wochenplanung, Standard-Wochenplan, Kalender, geteilte Einheit, Übungsfilter, Übersicht).
@@ -116,7 +123,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Die Wochendramaturgie hat „Heute“ nur nach dem Wochentag markiert (z. B. Montag 30.11. als „Heute“, obwohl der 21.12. war). Jetzt wird „Heute“ nur markiert, wenn das Datum wirklich stimmt. Liegt heute nicht in der gezeigten Woche, steht unten „Heute liegt nicht in dieser Woche“ und es gibt keinen „Zurück zu Heute“-Knopf.
 
 - **Anwesenheit, Handy-Leiste, Spielzeit kompakt, Nutzerliste** (18.12.)
-  - Anwesenheit: Im Kalender eine Einheit öffnen → „Anwesenheit“ (da / entschuldigt / verletzt / fehlt, „Alle übrigen auf Da“). Die Mannschaft wird über den Namen der Einheit gefunden. Gespeichert unter `team_kader/{Mannschaft}/anwesenheit/{Einheit}` – nicht im Teilen-Link, nicht im Ausdruck. Keine neue Firestore-Regel nötig.
+  - Anwesenheit: Im Kalender eine Einheit öffnen → „Anwesenheit“ (da / entschuldigt / fehlt – „verletzt“ wurde am 21.12. entfernt, „Alle übrigen auf Da“). Die Mannschaft wird über den Namen der Einheit gefunden. Gespeichert unter `team_kader/{Mannschaft}/anwesenheit/{Einheit}` – nicht im Teilen-Link, nicht im Ausdruck. Keine neue Firestore-Regel nötig.
   - Im Bereich „Kader“ zeigt „Trainingsbeteiligung“ pro Spieler die Zahlen und die Quote.
   - Handy-Leiste: „Spielzeit“ statt „Turnier“ (Turnier jetzt unter „Mehr“).
   - Spielzeit-Tracker auf dem Handy: Titel und Mannschaft in einer Zeile, Uhr und „Anpfiff“ nebeneinander.

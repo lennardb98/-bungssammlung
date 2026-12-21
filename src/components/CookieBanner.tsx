@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Cookie, ShieldAlert, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { LegalType } from "./LegalOverlay";
 
 export const COOKIE_CONSENT_EVENT = "coachcanvas:cookie-consent";
 
 interface CookieBannerProps {
-  onOpenLegal: (type: "impressum" | "datenschutz") => void;
+  onOpenLegal: (type: LegalType) => void;
 }
 
 export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
@@ -41,7 +42,7 @@ export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
         <div className="space-y-1">
           <h4 className="text-sm font-bold text-slate-900 tracking-tight">Privatsphäre &amp; Datennutzung</h4>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Wir verwenden technisch notwendige Browserspeicher (Local Storage / Firebase Auth), um Sie angemeldet zu halten und Ihre erstellten Übungsdaten sicher zu speichern. Es werden keine Werbe- oder Tracking-Cookies geladen.
+            CoachCanvas speichert im Browser nur, was technisch nötig ist – zum Beispiel, dass du angemeldet bist. Es gibt keine Werbe- oder Tracking-Cookies und keine Analysedienste.
           </p>
         </div>
       </div>
@@ -68,7 +69,7 @@ export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
           size="sm" 
           className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
         >
-          Einverstanden
+          Verstanden
           <ArrowRight size={14} />
         </Button>
       </div>
