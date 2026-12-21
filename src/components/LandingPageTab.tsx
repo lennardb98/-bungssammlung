@@ -881,55 +881,6 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
 
       </div>
 
-      {/* ========================================================================= */}
-      {/* 4. SCHNELLE ZUGRIFFSLEISTE AUF DIE HAUPTBEREICHE */}
-      {/* ========================================================================= */}
-      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-        <Card
-          onClick={() => onNavigateTab("browse")}
-          className="p-3.5 rounded-xl bg-white border border-slate-200/70 hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group flex items-center gap-3"
-        >
-          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-200/70 transition-colors">
-            <Folder className="w-4 h-4" />
-          </div>
-          <div className="overflow-hidden">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-              Übungssammlung
-            </div>
-            <div className="text-[11px] text-slate-400 truncate">Katalog & Filter</div>
-          </div>
-        </Card>
-
-        <Card
-          onClick={() => onNavigateTab("sessions")}
-          className="p-3.5 rounded-xl bg-white border border-slate-200/70 hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group flex items-center gap-3"
-        >
-          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-200/70 transition-colors">
-            <Calendar className="w-4 h-4" />
-          </div>
-          <div className="overflow-hidden">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-              Kalender
-            </div>
-            <div className="text-[11px] text-slate-400 truncate">Planer & PDF-Export</div>
-          </div>
-        </Card>
-
-        <Card
-          onClick={() => onNavigateTab("periodization")}
-          className="p-3.5 rounded-xl bg-white border border-slate-200/70 hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group flex items-center gap-3"
-        >
-          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-slate-200/70 transition-colors">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div className="overflow-hidden">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-              Wochenplanung
-            </div>
-            <div className="text-[11px] text-slate-400 truncate">NLZ Wochencockpit</div>
-          </div>
-        </Card>
-      </div>
       </>
       )}
 

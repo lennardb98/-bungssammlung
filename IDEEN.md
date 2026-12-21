@@ -74,7 +74,6 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
   - [ ] (zurückgestellt) KI-Knöpfe: KI ist nur für den Superuser freigeschaltet, die Knöpfe sind für Trainer aber sichtbar (z. B. „Texte harmonisieren (KI)“).
-  - [ ] Übersicht: Die Kacheln unten doppeln das Menü.
   - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
   - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
   - [ ] Videoanalyse: „Exportieren“ ist aktiv, obwohl kein Video geladen ist.
@@ -97,6 +96,10 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Übersicht aufgeräumt + „Heute“-Fehler** (21.12.)
+  - Die drei Kacheln unten (Übungssammlung / Kalender / Wochenplanung) sind weg – sie haben nur das Menü wiederholt.
+  - Die Wochendramaturgie hat „Heute“ nur nach dem Wochentag markiert (z. B. Montag 30.11. als „Heute“, obwohl der 21.12. war). Jetzt wird „Heute“ nur markiert, wenn das Datum wirklich stimmt. Liegt heute nicht in der gezeigten Woche, steht unten „Heute liegt nicht in dieser Woche“ und es gibt keinen „Zurück zu Heute“-Knopf.
 
 - **Anwesenheit, Handy-Leiste, Spielzeit kompakt, Nutzerliste** (18.12.)
   - Anwesenheit: Im Kalender eine Einheit öffnen → „Anwesenheit“ (da / entschuldigt / verletzt / fehlt, „Alle übrigen auf Da“). Die Mannschaft wird über den Namen der Einheit gefunden. Gespeichert unter `team_kader/{Mannschaft}/anwesenheit/{Einheit}` – nicht im Teilen-Link, nicht im Ausdruck. Keine neue Firestore-Regel nötig.

@@ -35,7 +35,6 @@ interface ReadOnlyWeeklyDramaturgyTableProps {
   onOpenInPeriodizationTab?: () => void;
 }
 
-const GERMAN_WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
 const DEFAULT_DAYS: WeeklyTrainingDay[] = [
   { id: "d-1", dayName: "Montag", type: "training", focus: "Schwerpunkt", intensity: "Medium" },
@@ -73,7 +72,6 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
   // Current real-world date
   const now = useMemo(() => new Date(), []);
-  const todayWeekdayName = useMemo(() => GERMAN_WEEKDAYS[now.getDay()], [now]);
   const todayIsoDate = useMemo(() => {
     const y = now.getFullYear();
     const m = String(now.getMonth() + 1).padStart(2, "0");
@@ -81,33 +79,24 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
     return `${y}-${m}-${d}`;
   }, [now]);
 
-  // Determine index of today
+  // Determine index of today: only a day whose (calculated) date is really today.
+  // -1 when today is not part of this week.
   const todayIndex = useMemo(() => {
-    if (days.length === 0) return 0;
-
-    // 1. Check exact date match
-    const byDate = days.findIndex((d) => {
+    if (days.length === 0) return -1;
+    return days.findIndex((d) => {
       const calcDate = d.date || (planStartDate && week.weekNumber ? getCalculatedDateForDay(planStartDate, week.weekNumber, d.dayName) : "");
       return calcDate === todayIsoDate;
     });
-    if (byDate !== -1) return byDate;
+  }, [days, planStartDate, week.weekNumber, todayIsoDate]);
+  const defaultFocusIndex = todayIndex >= 0 ? todayIndex : 0;
 
-    // 2. Check weekday name match
-    const byWeekday = days.findIndex((d) =>
-      d.dayName.trim().toLowerCase().startsWith(todayWeekdayName.toLowerCase().slice(0, 3))
-    );
-    if (byWeekday !== -1) return byWeekday;
-
-    return 0;
-  }, [days, planStartDate, week.weekNumber, todayIsoDate, todayWeekdayName]);
-
-  // Focused day state (initialized to today)
-  const [focusedDayIndex, setFocusedDayIndex] = useState<number>(todayIndex);
+  // Focused day state (initialized to today, or the first day)
+  const [focusedDayIndex, setFocusedDayIndex] = useState<number>(defaultFocusIndex);
 
   // Always reset/sync focus to today when week changes or on initial mount
   useEffect(() => {
-    setFocusedDayIndex(todayIndex);
-  }, [todayIndex, week.id]);
+    setFocusedDayIndex(defaultFocusIndex);
+  }, [defaultFocusIndex, week.id]);
 
   // Auto-scroll to today column on mount or week switch
   useEffect(() => {
@@ -254,7 +243,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
         </div>
 
         <div className="flex items-center gap-2">
-          {focusedDayIndex !== todayIndex && (
+          {todayIndex >= 0 && focusedDayIndex !== todayIndex && (
             <Button
               type="button"
               size="sm"
@@ -998,10 +987,16 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
       {/* Footer Info Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5 text-xs text-slate-500">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-          <span className="font-medium">
-            Aktueller Tag (<strong className="font-semibold text-slate-700">{days[todayIndex]?.dayName || "Heute"}</strong>) ist automatisch hervorgehoben
-          </span>
+          {todayIndex >= 0 ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className="font-medium">
+                Aktueller Tag (<strong className="font-semibold text-slate-700">{days[todayIndex]?.dayName}</strong>) ist automatisch hervorgehoben
+              </span>
+            </>
+          ) : (
+            <span className="font-medium">Heute liegt nicht in dieser Woche</span>
+          )}
           <span className="hidden sm:inline text-slate-400">
             · Klicke auf eine Spalte, um sie vergrößert darzustellen
           </span>
