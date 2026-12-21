@@ -68,6 +68,15 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 - [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
   - Spieltagsvorbereitung und Nutzerverwaltung konnten mit dem Gastkonto nicht angesehen werden.
 
+- [ ] **Rechtliches: Datenschutz & Impressum aktualisieren** (Check vom 21.12., keine Rechtsberatung)
+  - Impressum und Haftungstext nennen noch das alte TMG → seit Mai 2024 gilt das DDG (§ 5 DDG).
+  - Datenschutzerklärung erwähnt nicht: Kader/Spielernamen, Anwesenheit (inkl. „verletzt“ = Gesundheitsdaten), Spielzeiten, Minderjährige, Teilen-Links, Hosting bei Netlify, Datenübermittlung in die USA (Google/Netlify), Google-Formular für Feedback, KI (Gemini) falls genutzt.
+  - Mit dem Verein klären, wer „Verantwortlicher“ für die Spielerdaten ist (vermutlich der Verein → Auftragsverarbeitungsvertrag mit dir).
+  - In Firebase/Google Cloud und Netlify die Auftragsverarbeitungs-Bedingungen (DPA) annehmen.
+  - Externe Bilder (i.postimg.cc, gstatic-Google-Symbol, Unsplash) selbst hosten, damit keine IP-Adressen an Dritte gehen.
+  - Cookie-Banner: Es wird nur technisch Notwendiges gespeichert → reiner Hinweis reicht, „Einverstanden“ ist irreführend.
+  - Löschen: Beim Entfernen eines Nutzers wird nur das Profil gelöscht, nicht das Anmeldekonto.
+
 ## 💡 Ideen-Sammlung
 
 _Hier landen neue Ideen, bevor wir sie einordnen._
