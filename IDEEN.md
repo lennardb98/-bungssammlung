@@ -73,14 +73,13 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
-  - [ ] KI-Knöpfe ausblenden, solange die KI auf Netlify nicht läuft.
+  - [ ] (zurückgestellt) KI-Knöpfe: KI ist nur für den Superuser freigeschaltet, die Knöpfe sind für Trainer aber sichtbar (z. B. „Texte harmonisieren (KI)“).
   - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
   - [ ] Übersicht: Die Kacheln unten doppeln das Menü.
-  - [ ] Handy-Kopfzeile: Der Seitenname ist abgeschnitten und doppelt sich mit dem Seitenkopf.
   - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
   - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
   - [ ] Videoanalyse: „Exportieren“ ist aktiv, obwohl kein Video geladen ist.
-- **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` gibt es schon.
+- **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` ist beschädigt und lässt sich nicht öffnen. Dafür wird die Original-Logodatei gebraucht.
 - **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
 - **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
 - **Spielerübersicht** – Pro Spieler Einsatzminuten (Spielzeit-Archiv) und Trainingsbeteiligung (gibt es schon im Kader) zusammenführen.
@@ -142,6 +141,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
+
+- **Handy-Kopfzeile** (21.12.): Seitenname oben rechts entfernt (stand direkt darunter noch einmal), Logo mit fester Größe.
 
 - **„Neue Übung“-Formulare vereinheitlicht** (21.12.)
   - Hochladen und Zeichnen haben jetzt dieselben Felder und Namen: Name der Übung, Trainer, Trainingsziel(e), Trainingstyp, Trainingsphase, Spieleranzahl, Spielphase & Unterphasen, Taktische Prinzipien, Methoden & Steuerungsformen, Organisation, Ablauf, Variationsmöglichkeiten, Coachingpunkte.

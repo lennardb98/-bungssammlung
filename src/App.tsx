@@ -712,8 +712,6 @@ function AppContent() {
     .map((id) => visibleNavItems.find((item) => item.id === id))
     .filter(Boolean) as NavItem[];
   const isInMoreMenu = !mobilePrimaryIds.some((id) => isNavActive(id));
-  const currentNavLabel =
-    activeTab === "designer" ? "Grafik erstellen" : visibleNavItems.find((item) => item.id === activeTab)?.label || "";
 
   return (
     <div className="min-h-screen bg-slate-50/60 flex flex-col md:flex-row overflow-hidden">
@@ -844,16 +842,17 @@ function AppContent() {
 
       {/* Mobile Header (Menüband) */}
       <div className="md:hidden bg-white border-b border-slate-200/80 px-4 py-3 sticky top-0 z-50 print:hidden flex items-center justify-between">
-        <div className="flex items-center gap-2" onClick={handleLogoClick}>
+        <div className="flex items-center gap-2 min-w-0" onClick={handleLogoClick}>
+          {/* feste Größe + leerer Alt-Text: Der Schriftzug daneben nennt den Namen schon */}
           <img 
             src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-            alt="CoachCanvas Logo" 
-            className="h-7 w-auto object-contain rounded-lg"
+            alt="" 
+            className="h-7 w-7 object-contain rounded-lg shrink-0"
             referrerPolicy="no-referrer"
           />
           <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></span>
         </div>
-        <span className="text-xs font-semibold text-slate-500 truncate max-w-[45%]">{currentNavLabel}</span>
+        {/* Seitenname steht nicht mehr hier: Er steht direkt darunter als Seitentitel und ist unten in der Leiste markiert */}
       </div>
 
       {/* Mobile Menu Overlay */}
