@@ -350,7 +350,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   onViewSession
 }) => {
   const { isSuperuser } = useAuth();
-  const [viewMode, setViewMode] = useState<"document" | "matrix" | "tabs">("document");
+  const [viewMode, setViewMode] = useState<"document" | "tabs">("document");
   const [activeTab, setActiveTab] = useState<"matchday" | "goal" | "individual" | "specialists" | "dramaturgy" | "transfer" | "evaluation">("matchday");
   const [isSavedFeedback, setIsSavedFeedback] = useState(false);
   const [isGoalAssistantOpen, setIsGoalAssistantOpen] = useState(false);
@@ -1411,17 +1411,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   };
 
   return (
-    <div id="nlz-cockpit-container" className="w-full max-w-full 2xl:max-w-[2200px] mx-auto bg-slate-50/40 min-h-full p-1.5 sm:p-3 md:p-5 lg:p-6 space-y-4 sm:space-y-5 text-left">
+    <div id="nlz-cockpit-container" className={`w-full max-w-full 2xl:max-w-[2200px] mx-auto min-h-full space-y-4 sm:space-y-5 text-left ${isSharedView ? "bg-slate-50/40 p-1.5 sm:p-3 md:p-5 lg:p-6" : ""}`}>
       {/* ACTION & VIEW CONTROLS (Floating Header) */}
       {!isSharedView && (
-        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs print:hidden">
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-            {/* Week & KW Badge */}
-            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200/80 text-slate-900 flex flex-col items-center justify-center shrink-0 leading-tight">
-              <span className="text-[11px] font-semibold text-slate-500">KW</span>
-              <span className="text-xs sm:text-sm font-bold tabular-nums">{calculatedIsoKw || week.calendarWeek || week.weekNumber}</span>
-            </div>
-
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 bg-white p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs print:hidden">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             {/* Week Switcher Controls (Prev / Next / Select) */}
             {allWeeks.length > 1 && onSelectWeek && (
               <div className="flex items-center bg-slate-50 p-0.5 rounded-xl border border-slate-200/80 shrink-0">
@@ -1444,9 +1438,10 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 >
                   {allWeeks.map((w) => {
                     const kw = getEffectiveWeekKw(w, planStartDate);
+                    const mo = getWeekMondayIso(w, planStartDate);
                     return (
                       <option key={w.id} value={w.id}>
-                        KW {kw}
+                        KW {kw}{mo ? ` · ${formatShortDate(mo)}–${formatShortDate(addDaysIso(mo, 6))}` : ""}
                       </option>
                     );
                   })}
@@ -1466,34 +1461,20 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               </div>
             )}
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
-                  Trainingswochenplan Cockpit
-                </h2>
-                <span className="text-xs font-medium text-slate-500 tabular-nums">
-                  · KW <strong className="font-semibold text-slate-800">{calculatedIsoKw || week.calendarWeek || week.weekNumber}</strong>
+            <div className="min-w-0 flex items-center gap-2 flex-wrap text-xs text-slate-500 font-medium">
+              {allWeeks.length <= 1 && (
+                <span className="font-semibold text-slate-800 tabular-nums">
+                  KW {calculatedIsoKw || week.calendarWeek || week.weekNumber}
+                  {mondayDate && <> · {formatShortDate(mondayDate)} – {formatShortDate(sundayDate)}</>}
                 </span>
-                {isCurrentTodayWeek && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200/80">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Aktuelle KW
-                  </span>
-                )}
-                {matchedPhase && (
-                  <span className="text-xs text-slate-500 font-medium">
-                    · {matchedPhase.name}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-normal truncate mt-0.5">
-                <span>NLZ Emsland Vorlage</span>
-                {mondayDate && (
-                  <span className="tabular-nums text-slate-600 font-medium">
-                    · {formatShortDate(mondayDate)} – {formatShortDate(sundayDate)}
-                  </span>
-                )}
-              </div>
+              )}
+              {isCurrentTodayWeek && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200/80">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Aktuelle KW
+                </span>
+              )}
+              {matchedPhase && <span>{matchedPhase.name}</span>}
             </div>
           </div>
 
@@ -1510,19 +1491,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 text-slate-500" />
-                <span>Dokument</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("matrix")}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  viewMode === "matrix"
-                    ? "bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/70"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5 text-slate-500" />
-                <span>Matrix</span>
+                <span>Lesen</span>
               </button>
               <button
                 type="button"
@@ -1534,10 +1503,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 }`}
               >
                 <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                <span>Editor</span>
+                <span>Bearbeiten</span>
               </button>
             </div>
 
+            {viewMode === "tabs" && (
             <Button
               type="button"
               variant="outline"
@@ -1549,6 +1519,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
               <span className="hidden lg:inline">NLZ Muster</span>
             </Button>
+            )}
 
             {/* Drucken / Teilen Action & Menu */}
             <div className="relative inline-flex items-center">
@@ -1569,7 +1540,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 ) : (
                   <>
                     <Printer className="w-3.5 h-3.5 text-slate-600" />
-                    <span>Drucken / Teilen</span>
+                    <span className="hidden sm:inline">Woche drucken / teilen</span>
+                    <span className="sm:hidden">Drucken</span>
                   </>
                 )}
               </Button>

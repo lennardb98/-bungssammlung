@@ -62,7 +62,8 @@ import {
   Target,
   X,
   FileDown,
-  Loader2
+  Loader2,
+  MoreHorizontal
 } from "lucide-react";
 import { printAsPdf } from "../lib/pdfExport";
 import {
@@ -1112,6 +1113,23 @@ export function PeriodizationTab({
 
   const [dayOverviewMode, setDayOverviewMode] = useState<"cockpit" | "table" | "table-edit">("cockpit");
   const tableEditMode = dayOverviewMode === "table-edit";
+  const [isPlanMenuOpen, setIsPlanMenuOpen] = useState(false);
+  const planMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isPlanMenuOpen) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      if (planMenuRef.current && !planMenuRef.current.contains(e.target as Node)) setIsPlanMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsPlanMenuOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [isPlanMenuOpen]);
   const setTableEditMode = (edit: boolean | ((prev: boolean) => boolean)) => {
     if (typeof edit === "function") {
       setDayOverviewMode(prev => (prev === "table-edit" ? "table" : "table-edit"));
@@ -2214,31 +2232,30 @@ export function PeriodizationTab({
   };
 
   return (
-    <div id="periodization-plan-container" className="space-y-8 animate-in fade-in duration-300 print:bg-white print:p-0">
+    <div id="periodization-plan-container" className="space-y-4 sm:space-y-6 animate-in fade-in duration-300 print:bg-white print:p-0">
       
       {/* Print-Only Title block */}
       <div className="hidden print:block text-center border-b pb-4 mb-6">
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">Periodisierungsplan: {activePlan?.title}</h1>
-        <p className="text-sm font-semibold text-slate-500 mt-1">Mannschaft: {activePlan?.team} | Zeitraum: {activePlan?.startDate} bis {activePlan?.endDate}</p>
+        <p className="text-sm font-semibold text-slate-500 mt-1">Mannschaft: {activePlan?.team} | Zeitraum: {formatDateGerman(activePlan?.startDate)} bis {formatDateGerman(activePlan?.endDate)}</p>
         <p className="text-xs text-slate-400 mt-2 max-w-xl mx-auto">{activePlan?.description}</p>
       </div>
 
-      {/* Top Controls Box (Sticky non-print header) */}
-      <div className="print:hidden bg-white/95 backdrop-blur-md relative md:sticky md:top-0 z-40 px-4 py-3 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 w-full md:w-auto">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
-              <Layers className="w-5 h-5" />
+      {/* Eine Kopfleiste: Mannschaft, Plan, Ansicht (Woche/Saison) und ein Menü für alles Seltene */}
+      <div className="print:hidden bg-white/95 backdrop-blur-md relative md:sticky md:top-0 z-40 px-4 py-3 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+          <div className="flex items-center gap-x-3 gap-y-2 min-w-0 w-full sm:w-auto">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="hidden sm:flex w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 items-center justify-center shrink-0">
+                <Layers className="w-[18px] h-[18px]" />
+              </div>
+              <h1 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Wochenplanung</h1>
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Wochenplanung</h1>
-          </div>
-          {/* Team selector */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">Mannschaft:</span>
             <select
               value={selectedTeam}
               onChange={(e) => handleTeamSelectChange(e.target.value)}
-              className="bg-white border border-slate-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 transition-all cursor-pointer min-w-[170px] h-8"
+              aria-label="Mannschaft"
+              className="bg-white border border-slate-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 transition-all cursor-pointer flex-1 min-w-0 sm:flex-none sm:min-w-[170px] h-8"
             >
               <option value="all">
                 {canSeeAllPeriodizations 
@@ -2258,60 +2275,127 @@ export function PeriodizationTab({
             </select>
           </div>
 
-          {activePlan && (
-            <span className="text-xs text-slate-500 font-medium">
-              · <strong className="font-semibold text-slate-800 tabular-nums">{activePlan.weeks.length}</strong> {activePlan.weeks.length === 1 ? "Trainingswoche" : "Trainingswochen"}
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {activePlan && (
+              <>
+                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/70" role="group" aria-label="Ansicht">
+                  <button
+                    type="button"
+                    onClick={() => setDayOverviewMode("cockpit")}
+                    aria-pressed={dayOverviewMode === "cockpit"}
+                    className={`flex items-center gap-1.5 px-3 h-7 rounded-md text-xs font-medium transition-all cursor-pointer ${dayOverviewMode === "cockpit" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600 hover:text-slate-900"}`}
+                    title="Eine Woche im Detail"
+                  >
+                    <Calendar className="w-3.5 h-3.5 hidden sm:block" /> Woche
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDayOverviewMode(tableEditMode ? "table-edit" : "table")}
+                    aria-pressed={dayOverviewMode !== "cockpit"}
+                    className={`flex items-center gap-1.5 px-3 h-7 rounded-md text-xs font-medium transition-all cursor-pointer ${dayOverviewMode !== "cockpit" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600 hover:text-slate-900"}`}
+                    title="Alle Wochen der Saison als Tabelle"
+                  >
+                    <TableIcon className="w-3.5 h-3.5 hidden sm:block" /> Saison
+                  </button>
+                </div>
+                {dayOverviewMode !== "cockpit" && (
+                  <button
+                    type="button"
+                    onClick={() => setDayOverviewMode(tableEditMode ? "table" : "table-edit")}
+                    aria-pressed={tableEditMode}
+                    className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium border transition-all cursor-pointer ${tableEditMode ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
+                    title="Tabelle direkt bearbeiten"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> {tableEditMode ? "Bearbeiten an" : "Bearbeiten"}
+                  </button>
+                )}
+              </>
+            )}
+
+            {!activePlan && selectedTeam !== "all" && (
+              <Button
+                onClick={() => handleStartTeamPeriodization(selectedTeam)}
+                size="sm"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg gap-1.5 shadow-xs cursor-pointer h-8 px-3 text-xs"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Periodisierung für {selectedTeam} starten
+              </Button>
+            )}
+
+            {/* Menü für seltene Aktionen */}
+            <div className="sm:relative" ref={planMenuRef}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPlanMenuOpen(v => !v)}
+                aria-expanded={isPlanMenuOpen}
+                aria-label="Weitere Aktionen"
+                className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer h-8 px-2.5 text-xs shadow-2xs"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+                <span className="hidden sm:inline">Mehr</span>
+              </Button>
+              {isPlanMenuOpen && (
+                <>
+                  <div className="absolute left-3 right-3 sm:left-auto sm:right-0 top-full mt-1.5 sm:w-64 bg-white rounded-xl border border-slate-200 shadow-lg p-1.5 z-50 text-left">
+                    {(() => {
+                      const item = (icon: React.ReactNode, label: string, hint: string, onClick: () => void, disabled = false) => (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => { setIsPlanMenuOpen(false); onClick(); }}
+                          className="w-full flex items-start gap-2.5 p-2 rounded-lg text-xs hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-left"
+                        >
+                          <span className="text-slate-500 mt-0.5 shrink-0">{icon}</span>
+                          <span>
+                            <span className="block font-semibold text-slate-900">{label}</span>
+                            <span className="block text-[11px] text-slate-500">{hint}</span>
+                          </span>
+                        </button>
+                      );
+                      return (
+                        <>
+                          {activePlan && item(<Plus className="w-4 h-4" />, "Woche hinzufügen", "Neue Woche am Ende des Plans", handleAddWeek)}
+                          {activePlan && item(<Clock className="w-4 h-4" />, "Standard-Wochenplan", "Wochenstruktur als Vorlage pflegen", handleOpenTemplateModal)}
+                          {activePlan && item(<Share2 className="w-4 h-4" />, sharing ? "Link wird erstellt …" : "Plan teilen", "Link zum ganzen Saisonplan", handleSharePlan, sharing)}
+                          {activePlan && item(<Printer className="w-4 h-4" />, "Saisonplan drucken / PDF", "Alle Wochen als Tabelle", () => { setDayOverviewMode("table"); setTimeout(() => handleExportPlanPdf(), 400); }, isExportingPlanPdf)}
+                          {activePlan && <div className="border-t border-slate-100 my-1" />}
+                          {item(<Sparkles className="w-4 h-4 text-amber-500" />, "Musterpläne laden", "Beispiel-Periodisierungen", handleResetPresets)}
+                          {isSuperuser && item(<RefreshCw className={`w-4 h-4 text-rose-600 ${isSyncingFromSessions ? "animate-spin" : ""}`} />, "Notfall-Sync", "Pläne aus Einheiten wiederherstellen (Superuser)", () => setIsEmergencyRecoveryModalOpen(true))}
+                        </>
+                      );
+                    })()}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-          {/* Restore standard presets button */}
-          <Button
-            onClick={handleResetPresets}
-            variant="outline"
-            size="sm"
-            className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer h-8 px-3 text-xs shadow-2xs"
-            title="Standard-Periodisierungspläne (Muster-Vorlagen) laden"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            Musterpläne
-          </Button>
-
-          {isSuperuser && (
-            <Button
-              onClick={() => setIsEmergencyRecoveryModalOpen(true)}
-              variant="outline"
-              size="sm"
-              className="border-rose-200 bg-rose-50/50 hover:bg-rose-100 text-rose-800 font-medium rounded-lg gap-1.5 cursor-pointer h-8 px-3 text-xs shadow-2xs"
-              title="Notfall-Funktion für Superuser: Periodisierungspläne manuell aus Einheiten rekonstruieren"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-rose-600 ${isSyncingFromSessions ? 'animate-spin' : ''}`} />
-              Notfall-Sync
-            </Button>
-          )}
-
-          {activePlan ? (
-            <Button
-              onClick={handleAddWeek}
-              size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg gap-1.5 shadow-xs cursor-pointer h-8 px-3 text-xs"
-              title="Neue Woche zur Periodisierung hinzufügen"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Woche hinzufügen
-            </Button>
-          ) : selectedTeam !== "all" ? (
-            <Button
-              onClick={() => handleStartTeamPeriodization(selectedTeam)}
-              size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg gap-1.5 shadow-xs cursor-pointer h-8 px-3 text-xs"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Periodisierung für {selectedTeam} starten
-            </Button>
-          ) : null}
-        </div>
+        {activePlan && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 font-medium">
+            <span className="font-semibold text-slate-800">{activePlan.title}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{(() => {
+              // Zeitraum aus den tatsächlichen Wochen (Mo der ersten bis So der letzten Woche)
+              const ws = activePlan.weeks || [];
+              const first = ws.length ? getWeekMondayIso(ws[0], activePlan.startDate) : "";
+              const last = ws.length ? getWeekMondayIso(ws[ws.length - 1], activePlan.startDate) : "";
+              const from = first || activePlan.startDate;
+              const to = last ? addDaysIso(last, 6) : activePlan.endDate;
+              return `${formatDateGerman(from)} – ${formatDateGerman(to)}`;
+            })()}</span>
+            <span aria-hidden="true">·</span>
+            <span>{activePlan.weeks.length} {activePlan.weeks.length === 1 ? "Woche" : "Wochen"}</span>
+            {isDirty && (
+              <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[11px] px-2 py-0.5 rounded-lg font-medium">
+                Ungespeicherte Änderungen
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {periodizationNotice && (
@@ -2364,145 +2448,9 @@ export function PeriodizationTab({
       {activePlan ? (
         <div className="space-y-6">
           
-          {/* Active Plan Metadata Card (Description & Actions) */}
-          <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-2xs print:hidden">
-            <div className="space-y-1.5 max-w-xl">
-              <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                <span className="font-semibold text-emerald-800">{activePlan.team}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{(() => {
-                  // Zeitraum aus den tatsächlichen Wochen (Mo der ersten bis So der letzten Woche)
-                  const ws = activePlan.weeks || [];
-                  const first = ws.length ? getWeekMondayIso(ws[0], activePlan.startDate) : "";
-                  const last = ws.length ? getWeekMondayIso(ws[ws.length - 1], activePlan.startDate) : "";
-                  const from = first || activePlan.startDate;
-                  const to = last ? addDaysIso(last, 6) : activePlan.endDate;
-                  return `${formatDateGerman(from)} – ${formatDateGerman(to)}`;
-                })()}</span>
-                <span aria-hidden="true">·</span>
-                <span>{activePlan.weeks.length} Wochen</span>
-              </div>
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight leading-tight">{activePlan.title}</h2>
-              {activePlan.description && (
-                <p className="text-xs text-slate-500 font-normal leading-relaxed">{activePlan.description}</p>
-              )}
-            </div>
-            
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-stretch md:self-auto border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
-              <Button
-                onClick={handleOpenTemplateModal}
-                variant="outline"
-                className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer text-xs h-8 px-3 shadow-2xs transition-all"
-                title="Universelle Wochenstruktur & Standard-Ablauf anpassen"
-              >
-                <Clock className="w-3.5 h-3.5 text-slate-500" />
-                Standard-Wochenplan
-              </Button>
-
-              <Button
-                onClick={handleSharePlan}
-                disabled={sharing}
-                variant="outline"
-                className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg gap-1.5 cursor-pointer text-xs h-8 px-3 shadow-2xs"
-              >
-                <Share2 className="w-3.5 h-3.5 text-slate-500" />
-                {sharing ? "Generiere Link..." : "Teilen"}
-              </Button>
-            </div>
-          </div>
-
           {/* KALENDER-TABELLE (Primary Calendar Table View) */}
           <div className="space-y-4">
               
-              {/* Header & Mode Controls Bar */}
-              <div className="print:hidden bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/70 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                    <TableIcon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-slate-900 text-sm tracking-tight flex items-center gap-2">
-                      Periodisierungs-Kalendertabelle
-                      {isDirty && (
-                        <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[11px] px-2 py-0.5 rounded-lg font-medium">
-                          Ungespeicherte Änderungen
-                        </span>
-                      )}
-                    </h3>
-                    <p className="text-xs text-slate-500 font-normal">
-                      Saisonüberblick & Detailsteuerung der Wochen
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 print:hidden">
-                  {/* Modus Umschalter: Cockpit vs Tabelle vs Direkt editieren */}
-                  <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/70">
-                    <button
-                      type="button"
-                      onClick={() => setDayOverviewMode("cockpit")}
-                      className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        dayOverviewMode === "cockpit"
-                          ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                      title="NLZ Wochenplan Cockpit (Zentrale Bearbeitung & Einheiten-Planung)"
-                    >
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Wochen-Cockpit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDayOverviewMode("table")}
-                      className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        dayOverviewMode === "table"
-                          ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                      title="Kompakte Tabellen-Leseansicht"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Tabelle (Lesen)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDayOverviewMode("table-edit")}
-                      className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                        dayOverviewMode === "table-edit"
-                          ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                      title="Tabelle mit Inline-Eingabefeldern direkt bearbeiten"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Direkt-Editieren</span>
-                    </button>
-                  </div>
-
-                  {/* PDF Export & Drucken */}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isExportingPlanPdf}
-                    onClick={handleExportPlanPdf}
-                    className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200 font-medium text-xs h-8 px-3 rounded-lg shadow-2xs gap-1.5 cursor-pointer"
-                    title="Drucken oder als PDF speichern (im Druckfenster „Als PDF speichern“ wählen)"
-                  >
-                    {isExportingPlanPdf ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                        <span className="text-emerald-700">Druckfenster offen…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Printer className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Druck / PDF</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-
               {/* 1. Modus: NLZ Wochenplan Cockpit (Zentrales Arbeits-Cockpit) */}
               {dayOverviewMode === "cockpit" ? (
                 (() => {
@@ -2522,7 +2470,7 @@ export function PeriodizationTab({
                   }
 
                   return (
-                    <div className="bg-white rounded-xl border border-slate-200/70 p-2 sm:p-4 shadow-2xs">
+                    <div>
                       <NLZWeeklyPlanCockpit
                         week={selectedWeek}
                         planTitle={activePlan.title}

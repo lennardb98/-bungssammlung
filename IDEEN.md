@@ -71,7 +71,6 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
-  - [ ] Wochenplanung vereinfachen: zwei Ansichts-Umschalter und zwei Druck-Knöpfe übereinander, vier verschachtelte Ebenen.
   - [ ] Zwei verschiedene „Neue Übung“-Formulare (Zeichnen und Hochladen) mit unterschiedlichen Feldnamen vereinheitlichen.
   - [ ] KI-Knöpfe ausblenden, solange die KI auf Netlify nicht läuft.
   - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
@@ -143,6 +142,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
+
+- **Wochenplanung aufgeräumt** (21.12.)
+  - Eine Kopfleiste: Mannschaft, Plan-Name mit Zeitraum, Ansicht „Woche | Saison“ und ein Menü „Mehr“ (Woche hinzufügen, Standard-Wochenplan, Plan teilen, Saisonplan drucken, Musterpläne).
+  - In der Woche nur noch „Lesen | Bearbeiten“. „Matrix“ war identisch mit „Dokument“ und ist weg.
+  - Ein Druck-Knopf pro Ansicht: „Woche drucken / teilen“ in der Woche, „Saisonplan drucken“ im Menü.
+  - KW-Auswahl zeigt den Datumsbereich (KW 49 · 30.11.–06.12.). Doppelte KW-Anzeigen und „NLZ Emsland Vorlage“ entfernt.
+  - Eine Ebene weniger Rahmen um den Wochenplan, auf dem Handy deutlich kürzerer Kopf.
+  - „NLZ Muster“ (überschreibt die Woche mit Beispieldaten) nur noch im Bearbeiten-Modus.
 
 - **Kalender auf dem Handy neu** (20.12.)
   - Startet mit „Termine“: Wochenstreifen (wischen oder Pfeile, Punkte in Mannschaftsfarbe) und darunter die Einheiten der Woche als kompakte Zeilen.
