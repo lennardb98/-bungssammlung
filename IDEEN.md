@@ -74,7 +74,6 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
   - [ ] (zurückgestellt) KI-Knöpfe: KI ist nur für den Superuser freigeschaltet, die Knöpfe sind für Trainer aber sichtbar (z. B. „Texte harmonisieren (KI)“).
-  - [ ] Übungssammlung auf dem Handy: Filter in ein ausklappbares Feld, damit Übungen sofort sichtbar sind.
   - [ ] Übersicht: Die Kacheln unten doppeln das Menü.
   - [ ] Einheitlich: Schreibmaschinen-Schrift an einzelnen Stellen, Emojis in Feldnamen, runde Knöpfe in Changing Teams.
   - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
@@ -141,6 +140,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Das Gast-Passwort steht nicht mehr im Code.
 
 ### Dezember 2026 (Pull Request #1)
+
+- **Übungssammlung auf dem Handy** (21.12.): Filter hinter einem Knopf „Filter“ (zeigt die Zahl aktiver Filter), Übungen sofort sichtbar. „Filter zurücksetzen“ im ausgeklappten Bereich, Favoriten als Stern.
 
 - **Handy-Kopfzeile** (21.12.): Seitenname oben rechts entfernt (stand direkt darunter noch einmal), Logo mit fester Größe.
 
