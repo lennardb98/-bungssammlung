@@ -27,6 +27,7 @@ import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { PdfViewerEmbed } from "./PdfViewerEmbed";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 export const getTeamColors = (teamName?: string) => {
   if (!teamName) {
@@ -3445,16 +3446,16 @@ export function SessionsTab({
                                   <ChevronDown className="w-3.5 h-3.5" />
                                 </Button>
                               </div>
-                              <Button
+                              <HoldToDeleteButton
                                 type="button"
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-slate-400 hover:text-rose-500 cursor-pointer"
-                                onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
+                                onHoldComplete={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
                                 title="Entfernen"
                               >
                                 <X className="w-4 h-4" />
-                              </Button>
+                              </HoldToDeleteButton>
                             </div>
                           </div>
                           <div className="flex flex-col md:flex-row gap-3 pl-11">
@@ -3541,7 +3542,7 @@ export function SessionsTab({
                                           placeholder="Freitext Übung beschreiben..."
                                         />
                                       </div>
-                                      <Button aria-label="Aus Gruppe entfernen" variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
+                                      <HoldToDeleteButton aria-label="Aus Gruppe entfernen" variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onHoldComplete={() => {
                                         setSelectedExerciseIds(prev => {
                                           const newIds = [...prev];
                                           const split = [...(newIds[index] as string[])];
@@ -3551,7 +3552,7 @@ export function SessionsTab({
                                         });
                                       }}>
                                         <X className="w-3 h-3" />
-                                      </Button>
+                                      </HoldToDeleteButton>
                                     </div>
                                     <div className="flex flex-col gap-1 mt-1">
                                       <Input
@@ -3600,11 +3601,11 @@ export function SessionsTab({
                                               >
                                                 <FileUp size={10} className="mr-0.5" /> Ersetzen
                                               </Button>
-                                              <Button
+                                              <HoldToDeleteButton
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                onClick={() => {
+                                                onHoldComplete={() => {
                                                   setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
                                                   setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
                                                 }}
@@ -3612,7 +3613,7 @@ export function SessionsTab({
                                                 title="Entfernen"
                                               >
                                                 <X size={10} />
-                                              </Button>
+                                              </HoldToDeleteButton>
                                             </div>
                                           </div>
                                         ) : attachmentKind === "sketch" ? (
@@ -3633,18 +3634,18 @@ export function SessionsTab({
                                               >
                                                 <PenTool size={10} className="mr-0.5" /> Bearbeiten
                                               </Button>
-                                              <Button
+                                              <HoldToDeleteButton
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                onClick={() => {
+                                                onHoldComplete={() => {
                                                   setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
                                                   setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
                                                 }}
                                                 className="h-5 text-[11px] px-1 text-rose-600 hover:bg-rose-50"
                                               >
                                                 <X size={10} />
-                                              </Button>
+                                              </HoldToDeleteButton>
                                             </div>
                                           </div>
                                         ) : (
@@ -3695,11 +3696,11 @@ export function SessionsTab({
                                               >
                                                 <FileUp size={10} />
                                               </Button>
-                                              <Button
+                                              <HoldToDeleteButton
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                onClick={() => {
+                                                onHoldComplete={() => {
                                                   setExerciseSketches(prev => { const u = { ...prev }; delete u[splitId]; return u; });
                                                   setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[splitId]; return u; });
                                                 }}
@@ -3707,7 +3708,7 @@ export function SessionsTab({
                                                 title="Entfernen"
                                               >
                                                 <X size={10} />
-                                              </Button>
+                                              </HoldToDeleteButton>
                                             </div>
                                           </div>
                                         )
@@ -3761,7 +3762,7 @@ export function SessionsTab({
                                         <h4 className="font-semibold text-xs text-slate-900 line-clamp-1">{ex.name}</h4>
                                         <p className="text-[11px] text-slate-500 line-clamp-1">{ex.goal}</p>
                                       </div>
-                                      <Button aria-label="Aus Gruppe entfernen" variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onClick={() => {
+                                      <HoldToDeleteButton aria-label="Aus Gruppe entfernen" variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-rose-500" onHoldComplete={() => {
                                         setSelectedExerciseIds(prev => {
                                           const newIds = [...prev];
                                           const split = [...(newIds[index] as string[])];
@@ -3771,7 +3772,7 @@ export function SessionsTab({
                                         });
                                       }}>
                                         <X className="w-3 h-3" />
-                                      </Button>
+                                      </HoldToDeleteButton>
                                     </div>
                                   ) : (
                                     <div className="flex flex-col gap-1.5 w-full">
@@ -4133,16 +4134,16 @@ export function SessionsTab({
                                   <ChevronDown className="w-3.5 h-3.5" />
                                 </Button>
                               </div>
-                              <Button
+                              <HoldToDeleteButton
                                 type="button"
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-slate-400 hover:text-rose-500 cursor-pointer"
-                                onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
+                                onHoldComplete={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
                                 title="Entfernen"
                               >
                                 <X className="w-4 h-4" />
-                              </Button>
+                              </HoldToDeleteButton>
                             </div>
                           </div>
                           <div className="mt-3 pl-12 flex flex-col sm:flex-row gap-2">
@@ -4243,18 +4244,18 @@ export function SessionsTab({
                                     >
                                       <FileUp size={12} className="mr-1" /> Ersetzen
                                     </Button>
-                                    <Button
+                                    <HoldToDeleteButton
                                       type="button"
                                       variant="ghost"
                                       size="sm"
-                                      onClick={() => {
+                                      onHoldComplete={() => {
                                         setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
                                         setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
                                       }}
                                       className="h-7 text-xs text-rose-600 hover:bg-rose-50"
                                     >
                                       <X size={12} /> Entfernen
-                                    </Button>
+                                    </HoldToDeleteButton>
                                   </div>
                                 </div>
                               </div>
@@ -4279,18 +4280,18 @@ export function SessionsTab({
                                   >
                                     <PenTool size={12} className="mr-1" /> Bearbeiten
                                   </Button>
-                                  <Button
+                                  <HoldToDeleteButton
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {
+                                    onHoldComplete={() => {
                                       setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
                                       setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
                                     }}
                                     className="h-7 text-xs text-rose-600 hover:bg-rose-50"
                                   >
                                     <X size={12} /> Entfernen
-                                  </Button>
+                                  </HoldToDeleteButton>
                                 </div>
                               </div>
                             ) : (
@@ -4356,18 +4357,18 @@ export function SessionsTab({
                                   >
                                     <FileUp size={12} /> Ersetzen
                                   </Button>
-                                  <Button
+                                  <HoldToDeleteButton
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {
+                                    onHoldComplete={() => {
                                       setExerciseSketches(prev => { const u = { ...prev }; delete u[id]; return u; });
                                       setExerciseCanvasStates(prev => { const u = { ...prev }; delete u[id]; return u; });
                                     }}
                                     className="h-7 text-xs text-rose-600 hover:bg-rose-50 gap-1"
                                   >
                                     <X size={12} /> Entfernen
-                                  </Button>
+                                  </HoldToDeleteButton>
                                 </div>
                               </div>
                             )
@@ -4433,16 +4434,16 @@ export function SessionsTab({
                                 <ChevronDown className="w-3.5 h-3.5" />
                               </Button>
                             </div>
-                            <Button
+                            <HoldToDeleteButton
                               type="button"
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 text-slate-400 hover:text-rose-500 cursor-pointer"
-                              onClick={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
+                              onHoldComplete={() => setSelectedExerciseIds(prev => prev.filter((_, i) => i !== index))}
                               title="Entfernen"
                             >
                               <X className="w-4 h-4" />
-                            </Button>
+                            </HoldToDeleteButton>
                           </div>
                         </div>
                         <div className="mt-3 pl-12 flex gap-2">
@@ -5637,7 +5638,7 @@ export function SessionsTab({
                 return (
                   <>
                     <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
-                    <Button className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer" onClick={confirmDelete}>Löschen</Button>
+                    <HoldToDeleteButton className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer" onHoldComplete={confirmDelete}>Löschen</HoldToDeleteButton>
                   </>
                 );
               }

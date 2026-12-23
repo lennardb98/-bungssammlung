@@ -38,6 +38,7 @@ import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { WeeklyTrainingDay, MesoWeek, CustomWeeklyTemplate } from "../../types";
 import { NLZ_LEISTUNGSBEREICH_PRESETS, NLZ_WINTERPLATZ_HINWEIS } from "../lib/nlzWeeklyTemplates";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 const WEEKDAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
@@ -529,17 +530,14 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     <Bookmark className="w-3 h-3" />
                     <span>{custom.name}</span>
                   </button>
-                  <button
+                  <HoldToDeleteButton
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteCustomTemplate(custom.id);
-                    }}
+                    onHoldComplete={() => handleDeleteCustomTemplate(custom.id)}
                     className="pr-2 pl-1 py-1.5 hover:text-rose-300 opacity-60 hover:opacity-100 cursor-pointer"
                     title="Vorlage löschen"
                   >
                     ✕
-                  </button>
+                  </HoldToDeleteButton>
                 </div>
               ))}
             </div>
@@ -766,18 +764,18 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         <span className="text-[11px] text-slate-400">Min</span>
                       </div>
 
-                      <Button
+                      <HoldToDeleteButton
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
+                        onHoldComplete={() => {
                           setDraftDays(draftDays.filter((_, i) => i !== idx));
                         }}
                         className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 h-7 w-7 p-0 rounded-lg cursor-pointer"
                         title="Tag entfernen"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                      </HoldToDeleteButton>
                     </div>
                   </div>
 

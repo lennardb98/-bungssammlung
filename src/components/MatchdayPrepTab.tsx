@@ -32,6 +32,7 @@ import {
   CheckCircle2,
   X
 } from "lucide-react";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 export function MatchdayPrepTab() {
   const { isSuperuser, profile, user } = useAuth();
@@ -303,18 +304,15 @@ export function MatchdayPrepTab() {
   };
 
   // Delete plan handler
-  const handleDeletePlan = async () => {
-    if (!deleteConfirmPlanId) return;
+  const handleDeletePlan = async (planId: string) => {
     setPrepNotice(null);
     try {
-      await deleteMatchdayPlan(deleteConfirmPlanId);
-      if (selectedPlanId === deleteConfirmPlanId) {
+      await deleteMatchdayPlan(planId);
+      if (selectedPlanId === planId) {
         handleResetToNew();
       }
-      setDeleteConfirmPlanId(null);
     } catch (err) {
       console.error("Fehler beim Löschen des Spieltagsplans:", err);
-      setDeleteConfirmPlanId(null);
       setPrepNotice({ type: "error", text: "Konnte den Spieltagsplan nicht löschen." });
     }
   };
@@ -444,16 +442,13 @@ export function MatchdayPrepTab() {
                     >
                       {p.team} vs. {p.opponent} ({p.matchDate})
                     </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteConfirmPlanId(p.id);
-                      }}
+                    <HoldToDeleteButton
+                      onHoldComplete={() => handleDeletePlan(p.id)}
                       className="text-slate-400 hover:text-rose-600 transition-colors ml-1"
                       title="Spieltagsplan löschen"
                     >
                       <X size={12} />
-                    </button>
+                    </HoldToDeleteButton>
                   </div>
                 );
               })}
@@ -772,14 +767,14 @@ export function MatchdayPrepTab() {
                 />
               </div>
 
-              <Button aria-label="Eintrag entfernen"
+              <HoldToDeleteButton aria-label="Eintrag entfernen"
                 variant="ghost"
                 size="icon"
-                onClick={() => handleRemoveTimelineItem(item.id)}
+                onHoldComplete={() => handleRemoveTimelineItem(item.id)}
                 className="h-8 w-8 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0"
               >
                 <Trash2 size={14} />
-              </Button>
+              </HoldToDeleteButton>
             </div>
           ))}
         </div>
@@ -1012,49 +1007,6 @@ export function MatchdayPrepTab() {
             >
               <Printer size={14} />
               Jetzt drucken
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ----------------- DELETE CONFIRMATION MODAL ----------------- */}
-      <Dialog open={!!deleteConfirmPlanId} onOpenChange={(open) => !open && setDeleteConfirmPlanId(null)}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
-          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 mt-0.5">
-                <Trash2 className="w-4.5 h-4.5" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
-                  Spieltagsplan wirklich löschen?
-                </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5 text-left">
-                  Aktion kann nicht rückgängig gemacht werden
-                </p>
-              </div>
-            </div>
-          </DialogHeader>
-          <div className="p-6">
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Möchtest du diesen gespeicherten Spieltag unwiderruflich aus der Datenbank entfernen?
-            </p>
-          </div>
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteConfirmPlanId(null)}
-              className="text-xs font-medium rounded-xl h-9 px-4 border-slate-200 text-slate-700 cursor-pointer"
-            >
-              Abbrechen
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleDeletePlan}
-              className="text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 px-4 cursor-pointer"
-            >
-              Ja, Plan löschen
             </Button>
           </DialogFooter>
         </DialogContent>

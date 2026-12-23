@@ -19,6 +19,7 @@ import {
   TeamAttendance,
   teamsForUser,
 } from '@/lib/teamKaderStore';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 const LAST_TEAM_KEY = 'coachcanvas_kader_team';
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -304,14 +305,14 @@ export function KaderTab() {
                     aria-label={`Jahrgang von ${p.name}`}
                     className="hidden sm:block min-h-[44px] rounded-lg border border-slate-200 px-2 text-center text-sm"
                   />
-                  <button
+                  <HoldToDeleteButton
                     type="button"
-                    onClick={() => persist(players.filter((x) => x.id !== p.id))}
+                    onHoldComplete={() => persist(players.filter((x) => x.id !== p.id))}
                     aria-label={`${p.name} entfernen`}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </HoldToDeleteButton>
                 </div>
               ))}
             </div>

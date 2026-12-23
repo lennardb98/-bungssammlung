@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Drawing, PlaybackSpeed } from './types';
 import { DRAWING_LABELS } from './canvasHelpers';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface MultiTrackTimelineProps {
   isPlaying: boolean;
@@ -374,14 +375,14 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                           <Eye className="w-3.5 h-3.5" />
                         )}
                       </button>
-                      <button
+                      <HoldToDeleteButton
                         type="button"
-                        onClick={() => onDeleteDrawing(d.id)}
+                        onHoldComplete={() => onDeleteDrawing(d.id)}
                         title="Löschen"
                         className="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </HoldToDeleteButton>
                     </div>
                   </div>
 

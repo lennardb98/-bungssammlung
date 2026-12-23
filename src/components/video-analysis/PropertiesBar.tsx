@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Drawing, DrawingType } from './types';
 import { COLORS, DRAWING_LABELS, GRAB_PRESETS, STROKE_WIDTHS, getSpotlightSpots } from './canvasHelpers';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface PropertiesBarProps {
   tool: DrawingType;
@@ -196,14 +197,14 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
             </button>
 
             {spotlightCount > 1 && (
-              <button
+              <HoldToDeleteButton
                 type="button"
-                onClick={onRemoveLastSpotlightSpot}
+                onHoldComplete={onRemoveLastSpotlightSpot}
                 title="Letzten markierten Spieler aus diesem Spotlight entfernen"
                 className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <UserMinus className="w-3.5 h-3.5" />
-              </button>
+              </HoldToDeleteButton>
             )}
           </div>
         )}
@@ -337,14 +338,14 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
               {selectedDrawing.hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
 
-            <button
+            <HoldToDeleteButton
               type="button"
-              onClick={() => onDeleteSelected(selectedDrawing.id)}
+              onHoldComplete={() => onDeleteSelected(selectedDrawing.id)}
               title="Auswahl löschen [Entf]"
               className="p-1.5 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            </HoldToDeleteButton>
           </>
         )}
       </div>

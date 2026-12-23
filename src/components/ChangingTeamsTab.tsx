@@ -33,6 +33,7 @@ import {
   saveChangingTeamsTemplates,
   ChangingTeamsTemplate,
 } from '@/lib/changingTeamsStore';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 // --- Types ---
 
@@ -437,92 +438,54 @@ export function ChangingTeamsTab() {
     addToast(`Vorlage „${template.name}“ geladen.`, "success");
   };
 
-  const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
-  const deleteTemplate = (id: string) => {
-    if (templateToDelete === id) {
-      persistTemplates(templates.filter(t => t.id !== id));
-      setTemplateToDelete(null);
-    } else {
-      setTemplateToDelete(id);
-      setTimeout(() => setTemplateToDelete(cur => (cur === id ? null : cur)), 3000);
-    }
-  };
-
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [showResetStatsConfirm, setShowResetStatsConfirm] = useState(false);
-  const [showResetFullConfirm, setShowResetFullConfirm] = useState(false);
+  const deleteTemplate = (id: string) => persistTemplates(templates.filter(t => t.id !== id));
 
   const clearAllPlayers = () => {
-    if (showClearConfirm) {
-      setPlayers([]);
-      addToast("Spielerliste geleert.", "info");
-      setShowClearConfirm(false);
-    } else {
-      setShowClearConfirm(true);
-      setTimeout(() => setShowClearConfirm(false), 3000);
-    }
+    setPlayers([]);
+    addToast("Spielerliste geleert.", "info");
   };
 
   const resetTournamentStatsOnly = () => {
-    if (showResetStatsConfirm) {
-      setPlayers(prev => prev.map(p => ({
-        ...p,
-        gamesPlayed: 0,
-        pauseCount: 0,
-        lastPausedRound: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        goals: 0,
-        individualGoals: 0,
-        points: 0,
-        lastFieldIndex: null,
-        consecutiveFieldCount: 0,
-        fieldStats: {},
-        partners: {},
-        lastPartners: [],
-      })));
-      setRound(1);
-      setActiveMatches([]);
-      setPausedPlayers([]);
-      setView('setup');
-      addToast("Turnier-Tabelle und Statistiken wurden auf 0 zurückgesetzt. Spieler wurden behalten.", "success");
-      setShowResetStatsConfirm(false);
-    } else {
-      setShowResetStatsConfirm(true);
-      setTimeout(() => setShowResetStatsConfirm(false), 3000);
-    }
+    setPlayers(prev => prev.map(p => ({
+      ...p,
+      gamesPlayed: 0,
+      pauseCount: 0,
+      lastPausedRound: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      goals: 0,
+      individualGoals: 0,
+      points: 0,
+      lastFieldIndex: null,
+      consecutiveFieldCount: 0,
+      fieldStats: {},
+      partners: {},
+      lastPartners: [],
+    })));
+    setRound(1);
+    setActiveMatches([]);
+    setPausedPlayers([]);
+    setView('setup');
+    addToast("Turnier-Tabelle und Statistiken wurden auf 0 zurückgesetzt. Spieler wurden behalten.", "success");
   };
 
   const resetTournamentFull = () => {
-    if (showResetFullConfirm) {
-      setPlayers([]);
-      setRound(1);
-      setActiveMatches([]);
-      setPausedPlayers([]);
-      setView('setup');
-      addToast("Turnier komplett zurückgesetzt und Spielerliste geleert.", "info");
-      setShowResetFullConfirm(false);
-    } else {
-      setShowResetFullConfirm(true);
-      setTimeout(() => setShowResetFullConfirm(false), 3000);
-    }
+    setPlayers([]);
+    setRound(1);
+    setActiveMatches([]);
+    setPausedPlayers([]);
+    setView('setup');
+    addToast("Turnier komplett zurückgesetzt und Spielerliste geleert.", "info");
   };
 
   const resetTournament = () => {
-    if (showResetConfirm) {
-      setPlayers([]);
-      setRound(1);
-      setActiveMatches([]);
-      setPausedPlayers([]);
-      setView('setup');
-      addToast("Turnier zurückgesetzt", "info");
-      setShowResetConfirm(false);
-    } else {
-      setShowResetConfirm(true);
-      setTimeout(() => setShowResetConfirm(false), 3000);
-    }
+    setPlayers([]);
+    setRound(1);
+    setActiveMatches([]);
+    setPausedPlayers([]);
+    setView('setup');
+    addToast("Turnier zurückgesetzt", "info");
   };
 
   const toggleGK = (id: string) => {
@@ -1118,14 +1081,14 @@ export function ChangingTeamsTab() {
                           >
                             {t.name} <span className="font-medium text-slate-400">({t.players.length})</span>
                           </button>
-                          <button
+                          <HoldToDeleteButton
                             type="button"
-                            onClick={() => deleteTemplate(t.id)}
+                            onHoldComplete={() => deleteTemplate(t.id)}
                             aria-label={`Vorlage ${t.name} löschen`}
-                            className={`px-2 py-1.5 text-xs font-bold border-l border-slate-200 cursor-pointer ${templateToDelete === t.id ? 'bg-rose-50 text-rose-600' : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50'}`}
+                            className="px-2 py-1.5 text-xs font-bold border-l border-slate-200 cursor-pointer text-slate-400 hover:text-rose-500 hover:bg-rose-50"
                           >
-                            {templateToDelete === t.id ? 'Löschen?' : '×'}
-                          </button>
+                            ×
+                          </HoldToDeleteButton>
                         </span>
                       ))}
                     </div>
@@ -1180,13 +1143,13 @@ export function ChangingTeamsTab() {
                         </button>
                     )}
                     {players.length > 0 && (
-                        <button 
+                        <HoldToDeleteButton 
                           type="button"
-                          onClick={clearAllPlayers} 
-                          className={`text-[11px] font-bold transition-all cursor-pointer ${showClearConfirm ? 'text-amber-600 animate-pulse' : 'text-rose-500 hover:text-rose-600'}`}
+                          onHoldComplete={clearAllPlayers} 
+                          className="text-[11px] font-bold transition-all cursor-pointer text-rose-500 hover:text-rose-600"
                         >
-                          {showClearConfirm ? 'Sicher? (Nochmal!)' : 'Alle löschen'}
-                        </button>
+                          Alle löschen
+                        </HoldToDeleteButton>
                     )}
                   </div>
                 </h2>
@@ -1206,13 +1169,13 @@ export function ChangingTeamsTab() {
                         >
                           <Hand className="w-3.5 h-3.5" />
                         </button>
-                        <button 
+                        <HoldToDeleteButton 
                           type="button"
-                          onClick={() => removePlayer(p.id)}
+                          onHoldComplete={() => removePlayer(p.id)}
                           className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all cursor-pointer text-slate-400"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </HoldToDeleteButton>
                       </div>
                     </div>
                   ))}
@@ -1350,33 +1313,25 @@ export function ChangingTeamsTab() {
                 </p>
                 
                 <div className="flex flex-col gap-3">
-                  <button 
+                  <HoldToDeleteButton 
                     type="button"
                     id="btn-reset-stats"
-                    onClick={resetTournamentStatsOnly}
-                    className={`w-full py-3 rounded-lg text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 ${
-                      showResetStatsConfirm 
-                        ? 'bg-amber-500 text-white border-amber-600 shadow-md shadow-amber-500/15 animate-pulse' 
-                        : 'bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 border-emerald-100 hover:border-emerald-200'
-                    }`}
+                    onHoldComplete={resetTournamentStatsOnly}
+                    className="w-full py-3 rounded-lg text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 border-emerald-100 hover:border-emerald-200"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    {showResetStatsConfirm ? 'Wirklich alle Statistiken auf 0 setzen?' : 'Tabelle & Statistik auf 0 (Spieler behalten)'}
-                  </button>
+                    Tabelle & Statistik auf 0 (Spieler behalten)
+                  </HoldToDeleteButton>
                   
-                  <button 
+                  <HoldToDeleteButton 
                     type="button"
                     id="btn-reset-full"
-                    onClick={resetTournamentFull}
-                    className={`w-full py-3 rounded-lg text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 ${
-                      showResetFullConfirm 
-                        ? 'bg-rose-600 text-white border-rose-700 shadow-md shadow-rose-600/15 animate-pulse' 
-                        : 'bg-rose-50/55 hover:bg-rose-50 text-rose-600 border-rose-100 hover:border-rose-200'
-                    }`}
+                    onHoldComplete={resetTournamentFull}
+                    className="w-full py-3 rounded-lg text-xs font-bold transition-all border cursor-pointer outline-none flex items-center justify-center gap-2 bg-rose-50/55 hover:bg-rose-50 text-rose-600 border-rose-100 hover:border-rose-200"
                   >
                     <Trash2 className="w-4 h-4" />
-                    {showResetFullConfirm ? 'Wirklich ALLES löschen und zurücksetzen?' : 'Alles zurücksetzen (Spielerliste leeren)'}
-                  </button>
+                    Alles zurücksetzen (Spielerliste leeren)
+                  </HoldToDeleteButton>
                 </div>
                 </div>
               </details>
@@ -1610,13 +1565,13 @@ export function ChangingTeamsTab() {
                       <input type="number" value={settings.indGoalPoints} onChange={(e) => setSettings({...settings, indGoalPoints: parseInt(e.target.value)})} className="bg-white w-full rounded-xl p-2 text-xs font-bold text-slate-800 outline-none border border-slate-200" />
                     </div>
                     <div className="flex items-end">
-                      <button 
+                      <HoldToDeleteButton 
                         type="button"
-                        onClick={resetTournament}
-                        className={`w-full border py-2.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${showResetConfirm ? 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse' : 'bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200'}`}
+                        onHoldComplete={resetTournament}
+                        className="w-full border py-2.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200"
                       >
-                        {showResetConfirm ? 'Sicher?' : 'Turnier Reset'}
-                      </button>
+                        Turnier Reset
+                      </HoldToDeleteButton>
                     </div>
                   </div>
                 </motion.div>

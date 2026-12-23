@@ -21,6 +21,7 @@ import {
 } from '@/lib/spielzeitStore';
 import { KaderPlayer, deleteTeamGame, saveTeamGame, subscribeTeamGames, subscribeTeamKader } from '@/lib/teamKaderStore';
 import { useMyTeams } from './KaderTab';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 // --- Typen & Hilfsfunktionen ---
 
@@ -689,25 +690,19 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
     } else go();
   };
 
-  const removeArchived = (g: ArchivedGame) => {
+  const removeArchived = async (g: ArchivedGame) => {
     if (!user) return;
-    setConfirm({
-      message: `Spiel vom ${deDate(g.date)}${g.opp ? ' gegen ' + g.opp : ''} aus dem Archiv löschen?`,
-      danger: true,
-      onYes: async () => {
-        try {
-          if (teamRef.current) await deleteTeamGame(teamRef.current, g.id);
-          else await deleteGame(user.uid, g.id);
-          if (G.savedId === g.id) {
-            delete G.savedId;
-            delete G.savedSig;
-            commit();
-          }
-        } catch {
-          setFlash('g-' + g.id, 'Löschen hat nicht geklappt. Bitte später erneut versuchen.');
-        }
-      },
-    });
+    try {
+      if (teamRef.current) await deleteTeamGame(teamRef.current, g.id);
+      else await deleteGame(user.uid, g.id);
+      if (G.savedId === g.id) {
+        delete G.savedId;
+        delete G.savedSig;
+        commit();
+      }
+    } catch {
+      setFlash('g-' + g.id, 'Löschen hat nicht geklappt. Bitte später erneut versuchen.');
+    }
   };
 
   // --- Darstellung ---
@@ -1077,37 +1072,32 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
                 >
                   {p.start ? 'Startelf' : 'Bank'}
                 </button>
-                <button
+                <HoldToDeleteButton
                   type="button"
-                  onClick={() => removePlayer(p)}
+                  requireHold={!(p.id in G.on && started())}
+                  onHoldComplete={() => removePlayer(p)}
                   aria-label={`${p.name} entfernen`}
                   className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg px-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
                   <span className="hidden sm:inline">Entfernen</span>
-                </button>
+                </HoldToDeleteButton>
               </div>
             ))}
           </div>
           {!team && S.players.length > 0 && (
-            <button
+            <HoldToDeleteButton
               type="button"
-              onClick={() =>
-                setConfirm({
-                  message: 'Alle Spieler aus dem Kader löschen?',
-                  danger: true,
-                  onYes: () => {
-                    S.players = [];
-                    S.g = newGame([]);
-                    undoStack.current = [];
-                    commit();
-                  },
-                })
-              }
+              onHoldComplete={() => {
+                S.players = [];
+                S.g = newGame([]);
+                undoStack.current = [];
+                commit();
+              }}
               className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
             >
               Kader leeren
-            </button>
+            </HoldToDeleteButton>
           )}
         </section>
       )}
@@ -1274,9 +1264,9 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
                           <button type="button" onClick={() => exportGame(g, 'g-' + g.id)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer">
                             Als Excel-Datei
                           </button>
-                          <button type="button" onClick={() => removeArchived(g)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+                          <HoldToDeleteButton type="button" onHoldComplete={() => removeArchived(g)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
                             Löschen
-                          </button>
+                          </HoldToDeleteButton>
                           {msg['g-' + g.id] && <span className="text-xs text-slate-500">{msg['g-' + g.id]}</span>}
                         </div>
                       </div>
@@ -1356,7 +1346,8 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
         }}
         title="Bitte bestätigen"
         message={confirm?.message || ''}
-        confirmLabel="Ja"
+        confirmLabel={confirm?.danger ? 'Entfernen' : 'Ja'}
+        holdToConfirm={!!confirm?.danger}
         variant={confirm?.danger ? 'danger' : 'default'}
       />
     </div>

@@ -20,6 +20,8 @@ import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { UploadTab } from "./UploadTab";
+import { Popup } from "@/components/ui/Popup";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
@@ -65,9 +67,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     });
   };
 
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [deletePassword, setDeletePassword] = useState("");
-  const [deleteError, setDeleteError] = useState(false);
   const [deleteErrorMsg, setDeleteErrorMsg] = useState("");
 
   const [editId, setEditId] = useState<string | null>(null);
@@ -106,26 +105,19 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     };
   }, []);
 
-  const confirmDelete = async () => {
-    if (!deleteId) return;
-    const ex = exercises.find(e => e.id === deleteId);
+  const handleDeleteExercise = async (exerciseId: string) => {
+    const ex = exercises.find(e => e.id === exerciseId);
     const canDelete = isSuperuser || (user?.uid && (ex?.createdBy === user.uid || ex?.trainerId === user.uid));
     
     if (!canDelete) {
-      setDeleteError(true);
       setDeleteErrorMsg("Nur der Ersteller dieser Übung und der Superuser dürfen sie löschen.");
       return;
     }
 
     try {
-      await deleteExercise(deleteId);
-      setDeleteId(null);
-      setDeletePassword("");
-      setDeleteError(false);
-      setDeleteErrorMsg("");
+      await deleteExercise(exerciseId);
     } catch (error: any) {
       console.error("Error deleting:", error);
-      setDeleteError(true);
       setDeleteErrorMsg("Fehler beim Löschen der Übung.");
     }
   };
@@ -969,22 +961,15 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
                 {(isSuperuser || (user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid))) && (
-                  <Button 
+                  <HoldToDeleteButton 
                     variant="ghost" 
                     size="icon" 
                     className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-400 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
                     title="Übung löschen"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      setDeleteId(ex.id!);
-                      setDeletePassword("");
-                      setDeleteError(false);
-                      setDeleteErrorMsg("");
-                    }}
+                    onHoldComplete={() => handleDeleteExercise(ex.id!)}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
+                  </HoldToDeleteButton>
                 )}
               </div>
             </div>
@@ -992,40 +977,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
-          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 mt-0.5">
-                <Trash2 className="w-4.5 h-4.5" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
-                  Übung endgültig löschen
-                </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5 text-left">
-                  Aktion kann nicht rückgängig gemacht werden
-                </p>
-              </div>
-            </div>
-          </DialogHeader>
-          <div className="p-6 space-y-3">
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Bist du sicher, dass du diese Übung unwiderruflich löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.
-            </p>
-            {deleteErrorMsg && (
-              <p className="text-xs text-rose-600 font-medium bg-rose-50 border border-rose-200/80 p-3 rounded-xl leading-relaxed">
-                {deleteErrorMsg}
-              </p>
-            )}
-          </div>
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
-            <Button variant="outline" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }} className="rounded-xl h-9 px-4 text-xs font-medium border-slate-200 text-slate-700 cursor-pointer">Abbrechen</Button>
-            <Button variant="destructive" onClick={confirmDelete} className="rounded-xl h-9 px-4 text-xs font-semibold bg-rose-600 hover:bg-rose-700 cursor-pointer">Löschen bestätigen</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Popup
+        isOpen={!!deleteErrorMsg}
+        onClose={() => setDeleteErrorMsg("")}
+        title="Übung nicht gelöscht"
+        message={deleteErrorMsg}
+        type="error"
+      />
 
       {/* Edit Password Dialog */}
       <Dialog open={!!editId} onOpenChange={(open) => !open && setEditId(null)}>

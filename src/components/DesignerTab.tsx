@@ -22,6 +22,7 @@ import { checkTextQuality, optimizeExerciseDescription, TranslateCanvasResult } 
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface DesignerTabProps {
   editExercise?: Exercise | null;
@@ -639,10 +640,10 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   Bild {idx + 1}
                 </div>
                 {frames.length > 1 && (
-                  <button 
+                  <HoldToDeleteButton 
                     className="absolute top-1 right-1 bg-white/80 hover:bg-rose-100 text-rose-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    aria-label={`Bild ${idx + 1} löschen`}
+                    onHoldComplete={() => {
                       saveHistory();
                       const newFrames = frames.filter((_, i) => i !== idx);
                       setFrames(newFrames);
@@ -655,7 +656,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                     }}
                   >
                     ×
-                  </button>
+                  </HoldToDeleteButton>
                 )}
               </div>
             ))}

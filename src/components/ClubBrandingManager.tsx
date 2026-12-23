@@ -11,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { 
   Image as ImageIcon, 
   Upload, 
@@ -25,6 +24,7 @@ import {
   Layers,
   AlertCircle
 } from "lucide-react";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 // Curated high quality stadium and football ground background presets
 const STADIUM_PRESETS = [
@@ -74,7 +74,6 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [urlInput, setUrlInput] = useState<string>("");
   const [showUrlField, setShowUrlField] = useState<boolean>(false);
-  const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -216,12 +215,7 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
   };
 
   // Remove / reset background
-  const handleRemoveBackground = () => {
-    setIsRemoveConfirmOpen(true);
-  };
-
-  const confirmRemoveBackground = async () => {
-    setIsRemoveConfirmOpen(false);
+  const handleRemoveBackground = async () => {
     setIsProcessing(true);
     setStatusMessage(null);
     try {
@@ -517,17 +511,17 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             {backgroundImage && (
-              <Button
+              <HoldToDeleteButton
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleRemoveBackground}
+                onHoldComplete={handleRemoveBackground}
                 disabled={isProcessing}
                 className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold h-9 rounded-xl"
               >
                 <Trash2 className="w-3.5 h-3.5 mr-1" />
                 Hintergrund entfernen
-              </Button>
+              </HoldToDeleteButton>
             )}
             <Button
               type="button"
@@ -551,17 +545,6 @@ export const ClubBrandingManager: React.FC<ClubBrandingManagerProps> = ({
           </div>
         </div>
       </CardContent>
-
-      <ConfirmDialog
-        isOpen={isRemoveConfirmOpen}
-        onClose={() => setIsRemoveConfirmOpen(false)}
-        onConfirm={confirmRemoveBackground}
-        title="Hintergrundbild entfernen?"
-        message={`Möchtest du das Hintergrundbild für "${selectedVerein}" wirklich entfernen?`}
-        confirmLabel="Hintergrund entfernen"
-        cancelLabel="Abbrechen"
-        variant="danger"
-      />
     </Card>
   );
 };

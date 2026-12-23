@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import { drawField, drawGoal, drawPlayer, drawBall, drawCone, drawLine, drawText, getSnappedPosition, findElementIndex, applyAngleSnapping, getPolygonVertices, distToSegment, isPointInsidePolygon } from '@/lib/canvasUtils';
 import { RotateCw, AlertCircle } from 'lucide-react';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 type DragOperation = 
   | { type: 'vertex'; vertexIndex: number }
@@ -1255,9 +1256,8 @@ export const DesignerCanvas = forwardRef(({
             >
               Kopieren
             </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
+            <HoldToDeleteButton
+              onHoldComplete={() => {
                 onSaveHistory?.();
                 setElements(elements.filter((_, i) => !selectedElementIndices.includes(i)));
                 setSelectedElementIndices([]);
@@ -1266,7 +1266,7 @@ export const DesignerCanvas = forwardRef(({
               title="Löschen (Entf)"
             >
               Löschen
-            </button>
+            </HoldToDeleteButton>
             <button
               onClick={(e) => {
                 e.stopPropagation();
