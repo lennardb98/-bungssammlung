@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TrainingSession, Exercise, PeriodizationPlan } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
+import { AttendancePanel } from "./AttendancePanel";
 
 export interface SessionDetailModalProps {
   session: TrainingSession | null;
@@ -58,6 +59,7 @@ export function SessionDetailModal({
             onEditSession={onEditSession}
             onDeleteSession={onDeleteSession}
             isModal={true}
+            extraPanel={<AttendancePanel session={session} />}
           />
         </div>
       </DialogContent>

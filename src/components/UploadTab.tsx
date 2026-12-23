@@ -70,7 +70,8 @@ export function UploadTab() {
   const [goals, setGoals] = useState<string[]>([]);
   const [type, setType] = useState("");
   const [players, setPlayers] = useState("");
-  const [phase, setPhase] = useState("");
+  const [phase, setPhase] = useState(""); // Spielphase (gamePhase)
+  const [trainingPhase, setTrainingPhase] = useState(""); // Aufwärmen / Hauptteil / Schlussteil
   const [principles, setPrinciples] = useState<string[]>([]);
   const [methods, setMethods] = useState("");
   const [organization, setOrganization] = useState("");
@@ -181,7 +182,7 @@ export function UploadTab() {
         goal: goals,
         type: type.trim(),
         players: players.trim(),
-        phase: phase.trim(),
+        phase: trainingPhase,
         gamePhase: phase.trim(),
         principle: principles,
         methods: methods.trim(),
@@ -201,6 +202,7 @@ export function UploadTab() {
       setType("");
       setPlayers("");
       setPhase("");
+      setTrainingPhase("");
       setPrinciples([]);
       setMethods("");
       setOrganization("");
@@ -226,7 +228,7 @@ export function UploadTab() {
     } finally {
       setIsSaving(false);
     }
-  }, [name, trainer, goals, type, players, phase, principles, methods, organization, procedure, variations, coaching, image, isHidden]);
+  }, [name, trainer, goals, type, players, phase, trainingPhase, principles, methods, organization, procedure, variations, coaching, image, isHidden]);
 
   // Global Keyboard Shortcuts (Cmd+S / Ctrl+S to save)
   useEffect(() => {
@@ -256,7 +258,7 @@ export function UploadTab() {
           <div>
             <div className="flex items-center gap-2.5">
               <h2 className="text-xl font-bold text-slate-900 tracking-tight">Neue Übung anlegen</h2>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/70">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/70">
                 <Command className="w-3 h-3 text-slate-400" /> ⌘S / Strg+S zum Speichern
               </span>
             </div>
@@ -270,12 +272,12 @@ export function UploadTab() {
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 px-3 text-xs text-indigo-700 hover:text-indigo-800 bg-indigo-50/50 hover:bg-indigo-100 border-indigo-200 gap-1.5 shadow-2xs rounded-lg transition-colors cursor-pointer"
+              className="h-9 px-3 text-xs text-blue-700 hover:text-blue-800 bg-blue-50/50 hover:bg-blue-100 border-blue-200 gap-1.5 shadow-2xs rounded-lg transition-colors cursor-pointer"
               onClick={handleOptimizeAll}
               disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim() && !organization.trim())}
               title="Formulierungen und Ablaufbeschreibungen automatisch harmonisieren"
             >
-              {isOptimizing ? <Loader2 size={13} className="animate-spin text-indigo-600" /> : <Wand2 size={13} className="text-indigo-600" />}
+              {isOptimizing ? <Loader2 size={13} className="animate-spin text-blue-600" /> : <Wand2 size={13} className="text-blue-600" />}
               <span>Texte harmonisieren (KI)</span>
             </Button>
 
@@ -306,7 +308,7 @@ export function UploadTab() {
                     <FormFieldTooltip content="Wähle einen prägnanten Namen und lade eine saubere Zeichnung hoch. Die Skizze ist das visuelle Herzstück der Übungskarte." />
                   </span>
                   {image && (
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 inline-flex items-center gap-1">
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200/60 inline-flex items-center gap-1">
                       <Check className="w-3 h-3" /> Skizze bereit
                     </span>
                   )}
@@ -315,7 +317,7 @@ export function UploadTab() {
               <CardContent className="p-4 sm:p-5 space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="exercise-name-input" className="text-xs font-semibold text-slate-700">
-                    Übungsname <span className="text-rose-500">*</span>
+                    Name der Übung <span className="text-rose-500">*</span>
                   </Label>
                   <Input 
                     id="exercise-name-input"
@@ -433,7 +435,7 @@ export function UploadTab() {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center">
-                    <Label className="text-xs font-semibold text-slate-700">Variationsmöglichkeiten (Optional)</Label>
+                    <Label className="text-xs font-semibold text-slate-700">Variationsmöglichkeiten</Label>
                     <FormFieldTooltip content="Möglichkeiten zur Steuerung von Tempo, Druck oder Komplexität (z.B. Kontaktbegrenzung, neutralen Spieler herausnehmen, Spielfeld verengen)." />
                   </div>
                   <Textarea 
@@ -446,7 +448,7 @@ export function UploadTab() {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center">
-                    <Label className="text-xs font-semibold text-slate-700">Coaching-Punkte</Label>
+                    <Label className="text-xs font-semibold text-slate-700">Coachingpunkte</Label>
                     <FormFieldTooltip content="Detailhinweise für den Trainer: Worauf wird korrigiert? (z.B. offene Körperstellung, Vororientierung, Passschärfe, Nachrücken)." />
                   </div>
                   <Textarea 
@@ -475,7 +477,7 @@ export function UploadTab() {
                   {isSuperuser && (
                     <label 
                       htmlFor="hidden-upload-toggle" 
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer border transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold cursor-pointer border transition-colors ${
                         isHidden 
                           ? 'bg-amber-50 text-amber-800 border-amber-200' 
                           : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -501,7 +503,7 @@ export function UploadTab() {
                 {/* Trainer */}
                 <div className="space-y-1.5">
                   <div className="flex items-center">
-                    <Label className="text-xs font-semibold text-slate-700">Autor / Trainer</Label>
+                    <Label className="text-xs font-semibold text-slate-700">Trainer</Label>
                     <FormFieldTooltip content="Wer hat diese Übung erstellt oder eingebracht?" />
                   </div>
                   <ComboboxInput 
@@ -530,14 +532,33 @@ export function UploadTab() {
                 <div className="space-y-1.5">
                   <div className="flex items-center">
                     <Label className="text-xs font-semibold text-slate-700">Trainingstyp</Label>
-                    <FormFieldTooltip content="Einordnung in den Einheitenablauf (z.B. Aufwärmen, Hauptteil, Spielform, Torschuss)." />
+                    <FormFieldTooltip content="Art der Übung (z.B. Spielform, Passform, Torschuss, Athletik)." />
                   </div>
                   <ComboboxInput 
                     options={existingTypes} 
                     value={type} 
                     onValueChange={setType} 
-                    placeholder="z.B. Spielform / Hauptteil" 
+                    placeholder="z.B. Spielform, Torschuss" 
                   />
+                </div>
+
+                {/* Trainingsphase */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center">
+                    <Label htmlFor="upload-training-phase" className="text-xs font-semibold text-slate-700">Trainingsphase</Label>
+                    <FormFieldTooltip content="Wo steht die Übung in der Einheit: Aufwärmen, Hauptteil oder Schlussteil." />
+                  </div>
+                  <select
+                    id="upload-training-phase"
+                    value={trainingPhase}
+                    onChange={e => setTrainingPhase(e.target.value)}
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="">Wählen...</option>
+                    <option value="Aufwärmen">Aufwärmen</option>
+                    <option value="Hauptteil">Hauptteil</option>
+                    <option value="Schlussteil">Schlussteil</option>
+                  </select>
                 </div>
 
                 {/* Spieleranzahl */}
@@ -623,7 +644,7 @@ export function UploadTab() {
             {/* Header */}
             <div className="bg-slate-900 text-white px-5 py-4 flex justify-between items-center shrink-0 border-b border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+                <div className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -642,8 +663,8 @@ export function UploadTab() {
 
             {/* Content (Scrollable comparison) */}
             <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 bg-slate-50/70">
-              <div className="bg-indigo-50/70 border border-indigo-200/70 p-3 rounded-xl text-xs text-indigo-900 leading-relaxed flex items-start gap-2.5">
-                <ClipboardList className="w-4 h-4 shrink-0 text-indigo-600 mt-0.5" />
+              <div className="bg-blue-50/70 border border-blue-200/70 p-3 rounded-xl text-xs text-blue-900 leading-relaxed flex items-start gap-2.5">
+                <ClipboardList className="w-4 h-4 shrink-0 text-blue-600 mt-0.5" />
                 <span>
                   Prüfe hier die Änderungen im direkten Vergleich. Du kannst die optimierten Texte mit einem Klick für alle Bereiche übernehmen.
                 </span>
@@ -652,18 +673,18 @@ export function UploadTab() {
               {/* Organisation comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Organisation</span>
+                  <span className="font-bold text-xs text-slate-700">Organisation</span>
                   {organization.trim() !== (optimizedData.organization || "").trim() && (
-                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
-                  <div className="p-3.5 bg-indigo-50/20">
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                  <div className="p-3.5 bg-blue-50/20">
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -672,18 +693,18 @@ export function UploadTab() {
               {/* Ablauf comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Ablauf</span>
+                  <span className="font-bold text-xs text-slate-700">Ablauf</span>
                   {procedure.trim() !== optimizedData.procedure.trim() && (
-                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
-                  <div className="p-3.5 bg-indigo-50/20">
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                  <div className="p-3.5 bg-blue-50/20">
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -692,18 +713,18 @@ export function UploadTab() {
               {/* Variationsmöglichkeiten comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Variationsmöglichkeiten</span>
+                  <span className="font-bold text-xs text-slate-700">Variationsmöglichkeiten</span>
                   {variations.trim() !== optimizedData.variations.trim() && (
-                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
-                  <div className="p-3.5 bg-indigo-50/20">
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                  <div className="p-3.5 bg-blue-50/20">
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -712,18 +733,18 @@ export function UploadTab() {
               {/* Coachingpunkte comparison */}
               <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                 <div className="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-700">Coaching-Punkte</span>
+                  <span className="font-bold text-xs text-slate-700">Coaching-Punkte</span>
                   {coaching.trim() !== optimizedData.coaching.trim() && (
-                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded">Optimiert</span>
+                    <span className="text-[11px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-lg">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-3.5 bg-slate-50/30">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Dein Original:</span>
+                    <span className="text-xs font-bold text-slate-400 block mb-1">Dein Original:</span>
                     <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
-                  <div className="p-3.5 bg-indigo-50/20">
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase block mb-1">Optimierte Fassung:</span>
+                  <div className="p-3.5 bg-blue-50/20">
+                    <span className="text-xs font-bold text-blue-600 block mb-1">Optimierte Fassung:</span>
                     <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
                   </div>
                 </div>
@@ -756,7 +777,7 @@ export function UploadTab() {
                       type: 'success'
                     });
                   }}
-                  className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold h-9 px-4 rounded-lg shadow-2xs"
+                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold h-9 px-4 rounded-lg shadow-2xs"
                 >
                   <Check className="w-3.5 h-3.5 mr-1.5" />
                   Optimierte Texte übernehmen

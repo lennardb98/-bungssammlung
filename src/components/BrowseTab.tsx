@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "./AuthProvider";
-import { Search, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy, UploadCloud, Pencil, Download } from "lucide-react";
+import { EmptyState, LoadingState } from "./EmptyState";
+import { Search, Folder, Trash2, Target, Activity, Users, RefreshCcw, Lightbulb, Wrench, User, ClipboardList, Megaphone, Filter, Printer, X, Star, Edit, PenTool, Shield, Eye, EyeOff, Share2, Check, Copy, UploadCloud, Pencil, Download, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,10 +30,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [exercisesLoaded, setExercisesLoaded] = useState(false);
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   
   const [filterGamePhases, setFilterGamePhases] = useState<string[]>([]);
   const [filterPhase, setFilterPhase] = useState("all");
+  const [showFiltersMobile, setShowFiltersMobile] = useState(false);
   const [filterGoal, setFilterGoal] = useState("all");
   const [filterType, setFilterType] = useState("all");
   const [filterPlayers, setFilterPlayers] = useState("all");
@@ -93,8 +96,10 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   useEffect(() => {
     const unsubscribeEx = subscribeToExercises((data) => {
       setExercises(data);
+      setExercisesLoaded(true);
     });
-    const unsubscribeUsers = subscribeToUsers(setAllUsers);
+    // Nutzerliste nur für Admins (Trainernamen sonst aus den Übungen)
+    const unsubscribeUsers = isAdmin ? subscribeToUsers(setAllUsers) : () => {};
     return () => {
       unsubscribeEx();
       unsubscribeUsers();
@@ -189,7 +194,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     return true;
   });
 
-  const uniquePhases = Array.from(new Set(visibleExercises.map(e => e.phase?.trim()).filter(Boolean)));
+  // Trainingsphase = Aufwärmen/Hauptteil/Schlussteil. Ältere hochgeladene Übungen haben dort versehentlich die Spielphase stehen.
+  const trainingPhaseOf = (e: Exercise) => {
+    const p = (e.phase || "").trim();
+    return p && p !== (e.gamePhase || "").trim() ? p : "";
+  };
+  const uniquePhases = Array.from(new Set(visibleExercises.map(trainingPhaseOf).filter(Boolean)));
   const uniqueGoals = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])).map(g => g?.trim()).filter(Boolean)));
   const uniqueTypes = Array.from(new Set(visibleExercises.map(e => e.type?.trim()).filter(Boolean)));
   const uniquePlayers = Array.from(new Set(visibleExercises.map(e => e.players?.trim()).filter(Boolean)));
@@ -209,7 +219,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     );
 
     const matchesGamePhase = matchesExerciseGamePhase(ex, filterGamePhases);
-    const matchesPhase = filterPhase === "all" || ex.phase?.trim() === filterPhase;
+    const matchesPhase = filterPhase === "all" || trainingPhaseOf(ex) === filterPhase;
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
     const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
@@ -239,7 +249,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
       {/* Floating Search Button */}
       {isScrolled && !isSearchOpen && (
         <Button
-          className="fixed bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
+          className="fixed bottom-24 md:bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
           onClick={() => setIsSearchOpen(true)}
         >
           <Search className="w-6 h-6" />
@@ -260,7 +270,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 autoFocus
               />
             </div>
-            <Button 
+            <Button aria-label="Suche schließen" 
               variant="ghost" 
               size="icon" 
               className="shrink-0 rounded-full bg-slate-100 hover:bg-slate-200"
@@ -273,21 +283,27 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
       )}
 
       {/* Search & Filter Section */}
-      <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/70 shadow-2xs space-y-3.5">
+      <div className="bg-white px-4 py-4 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-slate-100 p-2 rounded-lg text-slate-700">
-              <Search className="w-4 h-4" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
+              <Folder className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">Übungen durchsuchen</h2>
-              <p className="text-xs text-slate-400 font-normal">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Übungssammlung</h1>
+              <p className="text-sm text-slate-500 mt-0.5">
                 {filteredExercises.length} {filteredExercises.length === 1 ? 'Übung' : 'Übungen'} gefunden
               </p>
             </div>
           </div>
           
           <div className="flex items-center gap-2 self-start sm:self-auto">
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="hidden sm:inline-flex text-slate-500 hover:text-slate-900 hover:bg-slate-100 h-8 px-2.5 rounded-lg text-xs font-medium cursor-pointer">
+                <X className="w-3.5 h-3.5 mr-1" />
+                Zurücksetzen
+              </Button>
+            )}
             <Button
               onClick={() => setIsUploadModalOpen(true)}
               size="sm"
@@ -305,12 +321,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               >
                 <PenTool className="w-3.5 h-3.5" />
                 <span>Neue Übung</span>
-              </Button>
-            )}
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters} className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 h-8 px-2.5 rounded-lg text-xs font-medium cursor-pointer">
-                <X className="w-3.5 h-3.5 mr-1" />
-                Zurücksetzen
               </Button>
             )}
           </div>
@@ -340,14 +350,37 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               <button 
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-lg cursor-pointer"
               >
                 <X size={14} />
               </button>
             )}
           </div>
+          {/* Handy: Filter hinter einem Knopf, damit die Übungen sofort sichtbar sind */}
+          {(() => {
+            const activeCount = [
+              filterGamePhases.length > 0, filterPhase !== "all", filterGoal !== "all", filterType !== "all",
+              filterPlayers !== "all", filterPrinciples.length > 0, filterTrainer !== "all"
+            ].filter(Boolean).length;
+            return (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowFiltersMobile(v => !v)}
+                aria-expanded={showFiltersMobile}
+                aria-controls="exercise-filter-grid"
+                className={`sm:hidden h-9 px-3 rounded-lg gap-1.5 text-xs font-medium shrink-0 ${activeCount > 0 || showFiltersMobile ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "bg-white text-slate-700 border-slate-200"}`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filter{activeCount > 0 ? ` (${activeCount})` : ""}</span>
+              </Button>
+            );
+          })()}
           <Button 
             variant={filterFavorite ? "default" : "outline"} 
+            aria-label="Favoriten"
+            aria-pressed={filterFavorite}
             onClick={() => setFilterFavorite(!filterFavorite)}
             size="sm"
             className={`h-9 px-3 rounded-lg gap-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
@@ -357,9 +390,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             }`}
           >
             <Star className={`w-3.5 h-3.5 ${filterFavorite ? 'fill-white' : 'text-amber-500'}`} />
-            <span>Favoriten</span>
+            <span className="hidden sm:inline">Favoriten</span>
             {favorites.length > 0 && (
-              <span className={`text-[10px] font-mono px-1 rounded ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-[11px] tabular-nums px-1 rounded-lg ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
                 {favorites.length}
               </span>
             )}
@@ -367,17 +400,17 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         </div>
         
         {/* Secondary Filter Dropdowns */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1">
+        <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1`}>
           <div className="space-y-1 col-span-2 sm:col-span-1">
-            <div className="flex items-center justify-between">
-              <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5 flex items-center gap-1">
-                <span>⚽</span> Spielphase(n)
+            <div className="flex items-center justify-between h-5">
+              <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center gap-1">
+                Spielphase
               </label>
               {filterGamePhases.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setFilterGamePhases([])}
-                  className="text-[10px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
+                  className="text-[11px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
                 >
                   Abwählen ({filterGamePhases.length})
                 </button>
@@ -387,27 +420,27 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               multiple
               selectedValues={filterGamePhases}
               onValuesChange={setFilterGamePhases}
-              placeholder="Alle Phasen..."
+              placeholder="Alle Spielphasen"
               variant="compact"
               className="bg-slate-50/70 border-slate-200/80 min-h-[34px] rounded-lg hover:bg-slate-100 transition-colors w-full font-medium text-xs"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainingsphase</label>
-            <Select value={filterPhase} onValueChange={setFilterPhase}>
-              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Phasen" /></SelectTrigger>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingsphase</label>
+            <Select value={filterPhase} onValueChange={setFilterPhase} items={{ all: "Alle Trainingsphasen" }}>
+              <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainingsphasen" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Alle Phasen</SelectItem>
+                <SelectItem value="all">Alle Trainingsphasen</SelectItem>
                 {uniquePhases.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainingsziel</label>
-            <Select value={filterGoal} onValueChange={setFilterGoal}>
-              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Ziele" /></SelectTrigger>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingsziel</label>
+            <Select value={filterGoal} onValueChange={setFilterGoal} items={{ all: "Alle Ziele" }}>
+              <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Ziele" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Ziele</SelectItem>
                 {uniqueGoals.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
@@ -416,9 +449,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainingstyp</label>
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Typen" /></SelectTrigger>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingstyp</label>
+            <Select value={filterType} onValueChange={setFilterType} items={{ all: "Alle Typen" }}>
+              <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Typen" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Typen</SelectItem>
                 {uniqueTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
@@ -427,9 +460,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Spieleranzahl</label>
-            <Select value={filterPlayers} onValueChange={setFilterPlayers}>
-              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Spieler" /></SelectTrigger>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Spieleranzahl</label>
+            <Select value={filterPlayers} onValueChange={setFilterPlayers} items={{ all: "Alle Spieler" }}>
+              <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Spieler" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Spieler</SelectItem>
                 {uniquePlayers.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
@@ -438,15 +471,15 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1 col-span-2 sm:col-span-1">
-            <div className="flex items-center justify-between">
-              <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5 flex items-center gap-1">
-                <span>🎯</span> Prinzip(ien)
+            <div className="flex items-center justify-between h-5">
+              <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center gap-1">
+                Taktische Prinzipien
               </label>
               {filterPrinciples.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setFilterPrinciples([])}
-                  className="text-[10px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
+                  className="text-[11px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
                 >
                   Abwählen ({filterPrinciples.length})
                 </button>
@@ -456,29 +489,38 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               multiple
               selectedValues={filterPrinciples}
               onValuesChange={setFilterPrinciples}
-              placeholder="Alle Prinzipien..."
+              placeholder="Alle Prinzipien"
               variant="compact"
               className="bg-slate-50/70 border-slate-200/80 min-h-[34px] rounded-lg hover:bg-slate-100 transition-colors w-full font-medium text-xs"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-0.5">Trainer</label>
-            <Select value={filterTrainer} onValueChange={setFilterTrainer}>
-              <SelectTrigger className="bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainer" /></SelectTrigger>
+            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainer</label>
+            <Select value={filterTrainer} onValueChange={setFilterTrainer} items={{ all: "Alle Trainer" }}>
+              <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainer" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle Trainer</SelectItem>
                 {uniqueTrainers.map(t => <SelectItem key={t as string} value={t as string}>{t as string}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="sm:hidden col-span-2 h-9 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 flex items-center justify-center gap-1.5"
+            >
+              <X className="w-3.5 h-3.5" /> Filter zurücksetzen
+            </button>
+          )}
         </div>
 
         {/* Active Game Phase Badges when game phases are selected */}
         {filterGamePhases.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100 text-xs">
             <span className="text-slate-400 font-medium flex items-center gap-1 text-[11px]">
-              <span>⚽</span> Spielphasen:
+              Spielphasen:
             </span>
             {filterGamePhases.map((phaseItem) => {
               const info = resolvePhaseInfo(phaseItem);
@@ -488,14 +530,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               return (
                 <span
                   key={phaseItem}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
                 >
-                  <span className="text-[10px]">{icon}</span>
+                  <span className="text-[11px]">{icon}</span>
                   <span>{label}</span>
                   <button
                     type="button"
                     onClick={() => setFilterGamePhases((prev) => prev.filter((p) => p !== phaseItem))}
-                    className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                    className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
                     title={`„${phaseItem}“ entfernen`}
                   >
                     <X className="w-3 h-3" />
@@ -517,18 +559,18 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {filterPrinciples.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100 text-xs">
             <span className="text-slate-400 font-medium flex items-center gap-1 text-[11px]">
-              <span>🎯</span> Prinzipien:
+              Prinzipien:
             </span>
             {filterPrinciples.map((principle) => (
               <span
                 key={principle}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
               >
                 <span>{principle}</span>
                 <button
                   type="button"
                   onClick={() => setFilterPrinciples((prev) => prev.filter((p) => p !== principle))}
-                  className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                  className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
                   title={`„${principle}“ entfernen`}
                 >
                   <X className="w-3 h-3" />
@@ -546,9 +588,47 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         )}
       </div>
 
-      {exercises.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border border-slate-200 border-dashed">
-          <p className="text-slate-500">Noch keine Übungen vorhanden. Lade deine erste Skizze hoch!</p>
+      {!exercisesLoaded ? (
+        <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
+          <LoadingState label="Übungen werden geladen …" />
+        </div>
+      ) : exercises.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
+          <EmptyState
+            icon={<ClipboardList className="w-8 h-8" />}
+            title="Noch keine Übungen vorhanden"
+            description="Zeichne deine erste Übung im Grafik-Editor oder lade eine vorhandene Skizze hoch."
+            actions={
+              <>
+                {onNavigateToDesigner && (
+                  <Button onClick={onNavigateToDesigner} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 cursor-pointer">
+                    <PenTool className="w-4 h-4" />
+                    Neue Übung zeichnen
+                  </Button>
+                )}
+                <Button onClick={() => setIsUploadModalOpen(true)} size="sm" variant="outline" className="rounded-lg gap-1.5 cursor-pointer">
+                  <UploadCloud className="w-4 h-4" />
+                  Skizze hochladen
+                </Button>
+              </>
+            }
+          />
+        </div>
+      ) : filteredExercises.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
+          <EmptyState
+            icon={<Search className="w-8 h-8" />}
+            title="Keine passenden Übungen"
+            description="Zu deiner Suche und den gewählten Filtern gibt es keine Übungen."
+            actions={
+              hasActiveFilters && (
+                <Button onClick={clearFilters} size="sm" variant="outline" className="rounded-lg gap-1.5 cursor-pointer">
+                  <X className="w-4 h-4" />
+                  Filter zurücksetzen
+                </Button>
+              )
+            }
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -566,7 +646,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className={`h-7 w-7 rounded-md transition-all absolute top-2.5 right-2.5 z-20 shadow-2xs cursor-pointer ${
+                      className={`h-7 w-7 rounded-lg transition-all absolute top-2.5 right-2.5 z-20 shadow-2xs cursor-pointer ${
                         favorites.includes(ex.id!) 
                           ? 'bg-amber-500 text-white hover:bg-amber-600' 
                           : 'bg-white/90 backdrop-blur-xs text-slate-400 hover:text-amber-500 hover:bg-white'
@@ -586,7 +666,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         {ex.name}
                       </CardTitle>
                       {isSuperuser && ex.isHidden && (
-                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/80 uppercase">
+                        <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded-lg border border-amber-200/80">
                           Versteckt
                         </span>
                       )}
@@ -613,7 +693,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         </>
                       )}
                       {ex.ratings && ex.ratings.length > 0 && (
-                        <span className="ml-auto inline-flex items-center gap-0.5 text-amber-700 font-semibold text-xs font-mono">
+                        <span className="ml-auto inline-flex items-center gap-0.5 text-amber-700 font-semibold text-xs tabular-nums">
                           <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
                           {(ex.ratings.reduce((acc, r) => acc + r.rating, 0) / ex.ratings.length).toFixed(1)}
                         </span>
@@ -646,12 +726,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                           />
                           <div>
                             <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-                            <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Digitales Trainingsarchiv</p>
+                            <p className="text-xs font-semibold text-slate-400">Digitales Trainingsarchiv</p>
                           </div>
                         </div>
                         <div className="text-right">
                           <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-                          <p className="text-[10px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+                          <p className="text-[11px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
                         </div>
                       </div>
 
@@ -684,7 +764,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                               {ex.frames.map((frame, fIdx) => (
                                 <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
                                   <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                                    <span className="absolute top-1 left-2 text-[10px] font-medium text-slate-400 print:text-slate-500">Bild {fIdx + 1}</span>
+                                    <span className="absolute top-1 left-2 text-[11px] font-medium text-slate-400 print:text-slate-500">Bild {fIdx + 1}</span>
                                     <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
                                   </div>
                                 </div>
@@ -738,10 +818,10 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                                   </div>
                                 );
                               })()}
-                              {ex.phase && (
+                              {trainingPhaseOf(ex) && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
                                   <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5" /> Trainingsphase</dt>
-                                  <dd className="text-xs font-semibold text-slate-900 text-right">{ex.phase}</dd>
+                                  <dd className="text-xs font-semibold text-slate-900 text-right">{trainingPhaseOf(ex)}</dd>
                                 </div>
                               )}
                               {ex.principle && (
@@ -793,7 +873,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         <ExerciseRatings exercise={ex} />
 
                         {/* Print-Only Brand Footer */}
-                        <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[10px]">
+                        <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[11px]">
                           <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
                           <div>https://coachcanvas.de</div>
                         </div>
@@ -847,7 +927,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   <Button 
                     variant="ghost" 
                     size="icon" 
-                    className={`h-7 w-7 rounded-md shadow-2xs cursor-pointer ${
+                    className={`h-7 w-7 rounded-lg shadow-2xs cursor-pointer ${
                       ex.isHidden 
                         ? 'bg-amber-100/90 text-amber-700 hover:bg-amber-200' 
                         : 'bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white'
@@ -865,7 +945,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="h-7 w-7 rounded-md bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
+                  className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
                   title="Übung kopieren"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -878,7 +958,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="h-7 w-7 rounded-md bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
+                  className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
                   title="Übung bearbeiten"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -892,7 +972,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   <Button 
                     variant="ghost" 
                     size="icon" 
-                    className="h-7 w-7 rounded-md bg-white/90 backdrop-blur-xs text-slate-400 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
+                    className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-400 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
                     title="Übung löschen"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -984,10 +1064,10 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 function DetailItem({ icon, label, value }: { icon?: React.ReactNode; label: string; value: string }) {
   if (!value) return null;
   return (
-    <div className="space-y-1.5 p-3 rounded-md shadow-sm border bg-white border-slate-200">
+    <div className="space-y-1.5 p-3 rounded-lg shadow-sm border bg-white border-slate-200">
       <div className="flex items-center gap-2 text-slate-500">
         {icon}
-        <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>
+        <p className="text-xs font-semibold">{label}</p>
       </div>
       <p className="text-sm font-medium text-slate-900">{value}</p>
     </div>

@@ -1,3 +1,4 @@
+import { COOKIE_CONSENT_EVENT } from "./CookieBanner";
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -11,17 +12,17 @@ const steps = [
   },
   {
     title: "Übungen finden",
-    description: "Im Reiter 'Sammlung' findest du alle Übungen. Nutze die Suchfunktion und Filter, um schnell das Passende für dein Training zu finden.",
+    description: "Unter 'Übungssammlung' (Toolbox) findest du alle Übungen. Nutze die Suchfunktion und Filter, um schnell das Passende für dein Training zu finden.",
     icon: <Search className="w-5 h-5 text-slate-700" />
   },
   {
     title: "Grafiken zeichnen",
-    description: "Erstelle professionelle Skizzen im Reiter 'Grafik erstellen'.\n\nProfi-Tipp: Mache einen Rechtsklick auf eine gezeichnete Linie (z. B. Lauf oder Pass), um sie zu biegen.",
+    description: "Erstelle professionelle Skizzen über 'Neue Übung' in der Übungssammlung.\n\nProfi-Tipp: Mache einen Rechtsklick auf eine gezeichnete Linie (z. B. Lauf oder Pass), um sie zu biegen.",
     icon: <PenTool className="w-5 h-5 text-slate-700" />
   },
   {
     title: "Einheiten planen",
-    description: "Stelle unter 'Einheiten' deine ausgewählten Übungen zu einem fertigen Trainingsplan zusammen und teile ihn mit deinem Team.",
+    description: "Stelle im 'Kalender' deine ausgewählten Übungen zu einem fertigen Trainingsplan zusammen und teile ihn mit deinem Team.",
     icon: <Calendar className="w-5 h-5 text-emerald-600" />
   }
 ];
@@ -32,9 +33,17 @@ export function TutorialOverlay() {
 
   useEffect(() => {
     const hasSeenTutorial = localStorage.getItem('coachcanvas_tutorial_seen');
-    if (!hasSeenTutorial) {
+    if (hasSeenTutorial) return;
+
+    // Erst den Cookie-Hinweis bestätigen lassen, dann die Einführung zeigen –
+    // sonst liegen beim ersten Login zwei Fenster übereinander.
+    if (localStorage.getItem('coachcanvas_cookie_consent')) {
       setIsOpen(true);
+      return;
     }
+    const openAfterConsent = () => setIsOpen(true);
+    window.addEventListener(COOKIE_CONSENT_EVENT, openAfterConsent);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, openAfterConsent);
   }, []);
 
   const handleClose = () => {

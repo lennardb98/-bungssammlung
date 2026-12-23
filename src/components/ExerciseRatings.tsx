@@ -104,7 +104,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
         <div className="lg:col-span-5 bg-slate-50/50 rounded-2xl p-4 border border-slate-100 flex flex-col justify-between h-fit">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">
                 {userHasRated ? "Deine Bewertung anpassen" : "Übung bewerten"}
               </label>
               <div className="flex items-center gap-1.5">
@@ -130,14 +130,14 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                     </button>
                   );
                 })}
-                <span className="text-xs font-bold text-slate-500 ml-2 font-mono">
+                <span className="text-xs font-bold text-slate-500 ml-2 tabular-nums">
                   ({selectedRating} von 5)
                 </span>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-400">
+              <label className="block text-xs font-semibold text-slate-400">
                 Kommentar (Optional)
               </label>
               <Textarea
@@ -174,7 +174,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
               <button
                 type="button"
                 onClick={() => handleDelete(userRatingObj.id)}
-                className="text-red-500 hover:text-red-600 font-bold hover:underline transition-all cursor-pointer"
+                className="text-rose-500 hover:text-rose-600 font-bold hover:underline transition-all cursor-pointer"
               >
                 Löschen
               </button>
@@ -184,7 +184,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
 
         {/* Feedback List */}
         <div className="lg:col-span-7 space-y-3">
-          <label className="block text-xs font-black uppercase tracking-wider text-slate-400">
+          <label className="block text-xs font-semibold text-slate-400">
             Kommentare &amp; Rezensionen ({ratings.length})
           </label>
           
@@ -192,7 +192,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
             <div className="flex flex-col items-center justify-center py-10 bg-slate-50/20 border border-dashed border-slate-200 rounded-2xl">
               <Star className="w-8 h-8 text-slate-300 stroke-[1.5] mb-2" />
               <p className="text-slate-400 text-xs font-bold">Noch keine Bewertungen vorhanden</p>
-              <p className="text-[10px] text-slate-400">Sei der Erste, der diese Übung bewertet!</p>
+              <p className="text-[11px] text-slate-400">Sei der Erste, der diese Übung bewertet!</p>
             </div>
           ) : (
             <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
@@ -212,7 +212,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                           <span className="font-bold text-slate-800 text-xs shrink-0">
                             {r.userName}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-medium font-mono">
+                          <span className="text-[11px] text-slate-400 font-medium tabular-nums">
                             {new Date(r.createdAt).toLocaleDateString("de-DE", {
                               day: "2-digit",
                               month: "2-digit",
@@ -246,7 +246,7 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                       {canDelete && (
                         <button
                           onClick={() => handleDelete(r.id)}
-                          className="text-slate-300 hover:text-red-500 p-1 rounded-lg hover:bg-red-50 h-fit transition-all cursor-pointer self-start"
+                          className="text-slate-300 hover:text-rose-500 p-1 rounded-lg hover:bg-rose-50 h-fit transition-all cursor-pointer self-start"
                           title="Bewertung löschen"
                         >
                           <Trash2 size={14} />

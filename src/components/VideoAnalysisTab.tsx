@@ -1615,12 +1615,12 @@ export function VideoAnalysisTab() {
   return (
     <div className="w-full flex flex-col gap-3 select-none">
       {/* Compact CoachCanvas Module Header Strip */}
-      <header className="bg-white border border-slate-200/80 rounded-2xl px-4 sm:px-5 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <header className="bg-white border border-slate-200/80 rounded-2xl px-4 sm:px-5 py-4 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
-          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
-            <MonitorPlay className="w-4 h-4" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
+            <MonitorPlay className="w-5 h-5" />
           </div>
-          <h1 className="font-bold text-base sm:text-lg tracking-tight text-slate-900">
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
             Videoanalyse
           </h1>
         </div>
@@ -1629,7 +1629,7 @@ export function VideoAnalysisTab() {
           {statusMsg ? (
             <span className="text-emerald-700 font-semibold">{statusMsg}</span>
           ) : (
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               {videoSrc
                 ? `${canvasSize.width}×${canvasSize.height}px`
                 : 'Kein Video geladen'}
@@ -1811,7 +1811,7 @@ export function VideoAnalysisTab() {
                       }}
                     />
                   </div>
-                  <span className="text-xs font-mono tabular-nums text-emerald-400">
+                  <span className="text-xs tabular-nums text-emerald-400">
                     Frame {cvFrameProgress} / {cvTotalFrames}
                   </span>
                 </div>
@@ -1837,7 +1837,7 @@ export function VideoAnalysisTab() {
                   className="bg-[#090d16] border-2 border-emerald-500 rounded-xl px-3 py-1.5 outline-none font-semibold text-sm min-w-[180px]"
                   style={{ color }}
                 />
-                <span className="text-[10px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded font-mono self-start">
+                <span className="text-[11px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded-lg tabular-nums self-start">
                   Enter zum Bestätigen · Esc zum Abbrechen
                 </span>
               </div>

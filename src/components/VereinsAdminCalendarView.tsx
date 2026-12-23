@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { getTeamColors } from "./SessionsTab";
 import { formatDateGerman, getISOWeekNumber, getCalculatedDateForDay, findCurrentOrClosestWeekId } from "./PeriodizationTab";
+import { getMondayIso, getWeekMondayIso } from "../lib/dateUtils";
 import { getSessionShareLink } from "../lib/shareUtils";
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
@@ -246,35 +247,10 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
       if (teamPlan && teamPlan.weeks && teamPlan.weeks.length > 0) {
         const todayISO = targetDays[0]?.isoDate;
 
-        // 1. Direct match: Check if any week has training days with today's date
-        activeWeek =
-          teamPlan.weeks.find((w) =>
-            w.trainingDays?.some((td) => normalizeDateStr(td.date) === todayISO)
-          ) || null;
-
-        // 2. Check if calculated date range covers today
-        if (!activeWeek && teamPlan.startDate) {
-          activeWeek =
-            teamPlan.weeks.find((w) => {
-              const mon = getCalculatedDateForDay(teamPlan.startDate!, w.weekNumber, "Montag");
-              const sun = getCalculatedDateForDay(teamPlan.startDate!, w.weekNumber, "Sonntag");
-              return mon && sun && todayISO >= mon && todayISO <= sun;
-            }) || null;
-        }
-
-        // 3. Fallback: match by calendar week or closest week helper
-        if (!activeWeek) {
-          if (currentKW) {
-            const normalizedCurrentKW = String(currentKW).replace(/^KW\s*/i, "").trim();
-            activeWeek =
-              teamPlan.weeks.find((w) => {
-                if (w.calendarWeek != null) {
-                  const wKw = String(w.calendarWeek).replace(/^KW\s*/i, "").trim();
-                  if (wKw === normalizedCurrentKW) return true;
-                }
-                return String(w.weekNumber) === normalizedCurrentKW;
-              }) || null;
-          }
+        // Woche über den echten Montag (inkl. Jahr) finden, sonst nächstgelegene Woche
+        if (todayISO) {
+          const todayMonday = getMondayIso(todayISO);
+          activeWeek = teamPlan.weeks.find((w) => getWeekMondayIso(w, teamPlan.startDate) === todayMonday) || null;
         }
 
         if (!activeWeek) {
@@ -508,7 +484,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {selectedTeams.length > 0 && (
-                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-black flex items-center justify-center">
                       {selectedTeams.length}
                     </span>
                   )}
@@ -520,7 +496,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
               {isTeamDropdownOpen && (
                 <div className="absolute right-0 mt-1.5 z-50 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 animate-in fade-in zoom-in-95 duration-150">
                   <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
-                    <span className="text-[11px] font-black text-slate-600 uppercase tracking-wider">
+                    <span className="text-xs font-semibold text-slate-600">
                       Teams auswählen
                     </span>
                     <div className="flex items-center gap-2">
@@ -555,10 +531,10 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => handleToggleTeam(teamName)}
-                              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                              className="h-4 w-4 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                             />
                             <div
-                              className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black shrink-0 border"
+                              className="w-5 h-5 rounded-lg flex items-center justify-center text-[11px] font-black shrink-0 border"
                               style={{
                                 backgroundColor: colors.bg || "#f1f5f9",
                                 color: colors.text || "#0f172a",
@@ -633,7 +609,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
         {/* Quick-Filter Pills Bar */}
         {availableTeams.length > 1 && (
           <div className="pt-3 border-t border-slate-100 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+            <span className="text-xs font-bold text-slate-400 shrink-0 mr-1 flex items-center gap-1">
               <Filter className="w-3 h-3" />
               <span>Teams:</span>
             </span>
@@ -649,7 +625,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
               }`}
             >
               <span>Alle Teams</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+              <span className={`text-[11px] px-1.5 py-0.2 rounded-full font-black ${
                 selectedTeams.length === 0 ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
               }`}>
                 {availableTeams.length}
@@ -674,7 +650,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                   title={`Nur ${teamName} anzeigen (Klicken zum Umschalten)`}
                 >
                   <div
-                    className={`w-4 h-4 rounded-md flex items-center justify-center text-[9px] font-black border shrink-0 ${
+                    className={`w-4 h-4 rounded-lg flex items-center justify-center text-[11px] font-black border shrink-0 ${
                       isSelected ? "border-white/30 text-white" : ""
                     }`}
                     style={{
@@ -817,7 +793,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                     </div>
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-amber-900">
+                        <span className="text-xs font-semibold text-amber-900">
                           Wochenziel:
                         </span>
                         {teamData.activeWeek?.tacticalFocus && hasCustomWochenziel && (
@@ -840,7 +816,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[650px]">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-black uppercase tracking-wider text-slate-600">
+                    <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                       <th className="py-3 px-4 w-[22%]">Wochentag & Datum</th>
                       <th className="py-3 px-4 w-[24%]">Schwerpunkttag</th>
                       <th className="py-3 px-4 w-[34%]">Tagesziel</th>
@@ -866,15 +842,15 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                             <div className="space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {isToday ? (
-                                  <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-2xs">
+                                  <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-semibold text-xs px-2 py-0.5 rounded-full shadow-2xs">
                                     Heute
                                   </Badge>
                                 ) : item.dayInfo.offset === 1 ? (
-                                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-extrabold text-[10px] px-2 py-0.5 rounded-full">
+                                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-extrabold text-[11px] px-2 py-0.5 rounded-full">
                                     Morgen
                                   </Badge>
                                 ) : (
-                                  <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+                                  <span className="text-[11px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
                                     {item.dayInfo.label}
                                   </span>
                                 )}
@@ -915,7 +891,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                                 )}
                               </div>
                               {item.matchedDay?.mdType && (
-                                <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                                <div className="text-xs font-semibold text-slate-500">
                                   {item.matchedDay.mdType}
                                 </div>
                               )}
@@ -971,7 +947,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                                   </span>
                                 )}
                                 {item.matchedSessions.length > 1 && (
-                                  <span className="text-[10px] font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                                  <span className="text-[11px] font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
                                     +{item.matchedSessions.length - 1} weitere Einheit
                                   </span>
                                 )}

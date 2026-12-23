@@ -1,10 +1,10 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch, QuerySnapshot, DocumentData } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, WeeklyTrainingDay, MesoWeek, RoleDefaultPermissions, MatchdayMeetingPlan } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
-import { getISOWeekNumber, parseDateParts, getCanonicalPlanIdForTeam, GERMAN_WEEKDAY_NAMES } from '../src/lib/dateUtils';
+import { getISOWeekNumber, parseDateParts, getCanonicalPlanIdForTeam, GERMAN_WEEKDAY_NAMES, normalizePlanDates, getWeekMondayIso, getMondayIso, addDaysIso, weekdayOffset } from '../src/lib/dateUtils';
 
 const COLLECTION_NAME = 'exercises';
 const SESSIONS_COLLECTION = 'sessions';
@@ -424,59 +424,67 @@ export const renameMultipleTeamsGlobally = async (
   return results;
 };
 
-export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) => {
+// Startet ein Collection-Abo, das nach dem Nutzerprofil gefiltert wird.
+//
+// Früher wurde das Collection-Abo bei *jeder* Änderung am eigenen Profil
+// beendet und neu aufgebaut. Da beim Login immer `lastLogin` geschrieben wird,
+// wurde so die komplette Collection direkt nach dem Start ein zweites Mal vom
+// Server geladen – daher die gelegentlichen Sekunden ohne Daten.
+// Jetzt bleibt das Abo bestehen; bei relevanten Profiländerungen (Rolle,
+// Sichtbarkeiten) wird nur lokal neu gefiltert, andere Änderungen werden ignoriert.
+const subscribeFilteredByProfile = <T>(
+  collectionName: string,
+  relevantProfileFields: string[],
+  build: (snapshot: QuerySnapshot<DocumentData>, profileData: any, uid: string) => T[],
+  callback: (items: T[]) => void,
+  profileErrorLabel: string,
+) => {
   const currentUser = auth.currentUser;
   if (!currentUser) {
     return () => {};
   }
 
   const userProfileRef = doc(db, 'users', currentUser.uid);
+  const q = query(collection(db, collectionName), orderBy('createdAt', 'desc'));
   let unsubCollection: (() => void) | null = null;
+  let latestSnapshot: QuerySnapshot<DocumentData> | null = null;
+  let profileData: any = undefined;
+  let profileKey: string | null = null;
+
+  const emit = () => {
+    if (!latestSnapshot) return;
+    callback(build(latestSnapshot, profileData, currentUser.uid));
+  };
 
   const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCollection) unsubCollection();
+    const data = docSnap.data();
+    const key = JSON.stringify(relevantProfileFields.map((f) => data?.[f] ?? null));
+    if (key === profileKey) return; // z. B. nur lastLogin geändert
+    profileKey = key;
+    profileData = data;
 
-    const profileData = docSnap.data();
-    const role = profileData?.role;
-    
-    if (role === 'neuanmeldung') {
+    if (data?.role === 'neuanmeldung') {
+      if (unsubCollection) {
+        unsubCollection();
+        unsubCollection = null;
+        latestSnapshot = null;
+      }
       callback([]);
       return;
     }
 
-    const canSeeAllExercises = role === 'superuser' || (
-      profileData?.canSeeAllExercises !== undefined
-        ? profileData.canSeeAllExercises
-        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
-    );
-    const visibleExerciseCreators = (profileData?.visibleExerciseCreators || profileData?.visibleTrainers || []).map((id: string) => String(id).trim());
-
-    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
-
-    unsubCollection = onSnapshot(q, (snapshot) => {
-      const exercises: Exercise[] = [];
-      const allowedCreatorsSet = new Set([currentUser.uid, ...visibleExerciseCreators]);
-      snapshot.forEach((doc) => {
-         const data = doc.data();
-         const isOwn = data.createdBy === currentUser.uid || data.trainerId === currentUser.uid;
-         const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
-         
-         if (canSeeAllExercises || isOwn || isVisibleCreator) {
-           exercises.push({ 
-             id: doc.id, 
-             ...data,
-             goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
-             principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
-           } as Exercise);
-         }
+    if (!unsubCollection) {
+      unsubCollection = onSnapshot(q, (snapshot) => {
+        latestSnapshot = snapshot;
+        emit();
+      }, (error) => {
+        handleFirestoreError(error, OperationType.LIST, collectionName);
       });
-      exercises.sort((a, b) => b.createdAt - a.createdAt);
-      callback(exercises);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
-    });
+    } else {
+      emit();
+    }
   }, (error) => {
-    console.error("Error fetching user profile for exercises subscription:", error);
+    console.error(`Error fetching user profile for ${profileErrorLabel} subscription:`, error);
   });
 
   return () => {
@@ -484,6 +492,42 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     if (unsubCollection) unsubCollection();
   };
 };
+
+export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) =>
+  subscribeFilteredByProfile<Exercise>(
+    COLLECTION_NAME,
+    ['role', 'canSeeAllExercises', 'visibleExerciseCreators', 'visibleTrainers'],
+    (snapshot, profileData, uid) => {
+      const role = profileData?.role;
+      const canSeeAllExercises = role === 'superuser' || (
+        profileData?.canSeeAllExercises !== undefined
+          ? profileData.canSeeAllExercises
+          : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+      );
+      const visibleExerciseCreators = (profileData?.visibleExerciseCreators || profileData?.visibleTrainers || []).map((id: string) => String(id).trim());
+      const allowedCreatorsSet = new Set([uid, ...visibleExerciseCreators]);
+
+      const exercises: Exercise[] = [];
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        const isOwn = data.createdBy === uid || data.trainerId === uid;
+        const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
+
+        if (canSeeAllExercises || isOwn || isVisibleCreator) {
+          exercises.push({
+            id: doc.id,
+            ...data,
+            goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
+            principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
+          } as Exercise);
+        }
+      });
+      exercises.sort((a, b) => b.createdAt - a.createdAt);
+      return exercises;
+    },
+    callback,
+    'exercises',
+  );
 
 export const getExercisesAsync = async (): Promise<Exercise[]> => {
   try {
@@ -572,73 +616,56 @@ export const deleteExerciseRatingAsync = async (exerciseId: string, ratingId: st
   }
 };
 
-export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => void) => {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    return () => {};
-  }
-
-  const userProfileRef = doc(db, 'users', currentUser.uid);
-  let unsubProfile: (() => void) | null = null;
-  let unsubCollection: (() => void) | null = null;
-
-  const parseDocToSession = (docSnap: any): TrainingSession => {
-    const data = docSnap.data();
-    let exerciseIds = data.exerciseIds || [];
-    if (typeof exerciseIds === 'string') {
-      try {
-        const parsed = JSON.parse(exerciseIds);
-        if (typeof parsed === 'string') {
-          try {
-            exerciseIds = JSON.parse(parsed);
-          } catch (e) {
-            exerciseIds = [];
-          }
-        } else {
-          exerciseIds = parsed;
+const parseDocToSession = (docSnap: any): TrainingSession => {
+  const data = docSnap.data();
+  let exerciseIds = data.exerciseIds || [];
+  if (typeof exerciseIds === 'string') {
+    try {
+      const parsed = JSON.parse(exerciseIds);
+      if (typeof parsed === 'string') {
+        try {
+          exerciseIds = JSON.parse(parsed);
+        } catch (e) {
+          exerciseIds = [];
         }
-      } catch (e) {
-        exerciseIds = [];
+      } else {
+        exerciseIds = parsed;
       }
-    }
-    if (!Array.isArray(exerciseIds)) {
+    } catch (e) {
       exerciseIds = [];
     }
-    return { id: docSnap.id, ...data, exerciseIds } as TrainingSession;
-  };
+  }
+  if (!Array.isArray(exerciseIds)) {
+    exerciseIds = [];
+  }
+  return { id: docSnap.id, ...data, exerciseIds } as TrainingSession;
+};
 
-  unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCollection) unsubCollection();
+export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => void) =>
+  subscribeFilteredByProfile<TrainingSession>(
+    SESSIONS_COLLECTION,
+    ['role', 'canSeeAllSessions', 'team', 'assignedTeams', 'visibleSessionTeams'],
+    (snapshot, profileData, uid) => {
+      const role = profileData?.role;
+      const canSeeAllSessions = role === 'superuser' || (
+        profileData?.canSeeAllSessions !== undefined
+          ? profileData.canSeeAllSessions
+          : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
+      );
 
-    const profileData = docSnap.data();
-    const role = profileData?.role;
+      const allowedTeams = Array.from(new Set([
+        ...(profileData?.team ? [profileData.team] : []),
+        ...(Array.isArray(profileData?.assignedTeams) ? profileData.assignedTeams : []),
+        ...(Array.isArray(profileData?.visibleSessionTeams) ? profileData.visibleSessionTeams : [])
+      ])).map((t: string) => String(t).trim().toLowerCase()).filter(Boolean);
+      const allowedTeamsSet = new Set(allowedTeams);
 
-    if (role === 'neuanmeldung') {
-      callback([]);
-      return;
-    }
-
-    const canSeeAllSessions = role === 'superuser' || (
-      profileData?.canSeeAllSessions !== undefined
-        ? profileData.canSeeAllSessions
-        : (role === 'admin' || role === 'vereinsadmin' || role === 'cheftrainer')
-    );
-
-    const allowedTeams = Array.from(new Set([
-      ...(profileData?.team ? [profileData.team] : []),
-      ...(Array.isArray(profileData?.assignedTeams) ? profileData.assignedTeams : []),
-      ...(Array.isArray(profileData?.visibleSessionTeams) ? profileData.visibleSessionTeams : [])
-    ])).map((t: string) => String(t).trim().toLowerCase()).filter(Boolean);
-    const allowedTeamsSet = new Set(allowedTeams);
-
-    const q = query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc'));
-    unsubCollection = onSnapshot(q, (snapshot) => {
       const sessions: TrainingSession[] = [];
       const seenIds = new Set<string>();
       snapshot.forEach((doc) => {
         if (seenIds.has(doc.id)) return;
         const s = parseDocToSession(doc);
-        const isOwn = s.createdBy === currentUser.uid;
+        const isOwn = s.createdBy === uid;
         const sTeam = (s.team || "").trim().toLowerCase();
         const matchesTeam = sTeam !== "" && allowedTeamsSet.has(sTeam);
 
@@ -648,19 +675,11 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
         }
       });
       sessions.sort((a, b) => b.createdAt - a.createdAt);
-      callback(sessions);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, SESSIONS_COLLECTION);
-    });
-  }, (error) => {
-    console.error("Error fetching user profile for sessions subscription:", error);
-  });
-
-  return () => {
-    if (unsubProfile) unsubProfile();
-    if (unsubCollection) unsubCollection();
-  };
-};
+      return sessions;
+    },
+    callback,
+    'sessions',
+  );
 
 export const saveSession = async (session: Omit<TrainingSession, 'id' | 'createdAt'>): Promise<string> => {
   checkGuestRestricted();
@@ -708,16 +727,8 @@ export const deleteSession = async (id: string): Promise<void> => {
 // User Management Functions
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
   try {
-    const userDoc = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
-    // In a real app we'd use getDoc, but for now let's use the provided pattern
-    const snapshot = await getDocs(collection(db, 'users'));
-    let profile: UserProfile | null = null;
-    snapshot.forEach((doc) => {
-      if (doc.id === uid) {
-        profile = { uid: doc.id, ...doc.data() } as UserProfile;
-      }
-    });
-    return profile;
+    const snap = await getDoc(doc(db, 'users', uid));
+    return snap.exists() ? ({ uid: snap.id, ...snap.data() } as UserProfile) : null;
   } catch (error) {
     console.error("Error fetching user profile:", error);
     return null;
@@ -740,7 +751,11 @@ export const saveUserProfile = async (profile: UserProfile): Promise<void> => {
   }
 };
 
-export const subscribeToUsers = (callback: (users: UserProfile[]) => void) => {
+/**
+ * Liste aller Nutzer. Nur Admins dürfen sie lesen; für alle anderen wird die
+ * Ablehnung still abgefangen (Trainernamen kommen dann aus den gespeicherten Daten).
+ */
+export const subscribeToUsers = (callback: (users: UserProfile[]) => void, onError?: (error: unknown) => void) => {
   return onSnapshot(collection(db, 'users'), (snapshot) => {
     const users: UserProfile[] = [];
     snapshot.forEach((doc) => {
@@ -748,7 +763,8 @@ export const subscribeToUsers = (callback: (users: UserProfile[]) => void) => {
     });
     callback(users);
   }, (error) => {
-    handleFirestoreError(error, OperationType.LIST, 'users');
+    if (onError) onError(error);
+    else console.warn('Nutzerliste nicht lesbar:', error.code || error.message);
   });
 };
 
@@ -885,7 +901,8 @@ export const getPeriodizationPlanByIdAsync = async (id: string): Promise<any | n
   try {
     const docSnap = await getDoc(doc(db, 'shared_plans', id));
     if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() };
+      const data: any = { id: docSnap.id, ...docSnap.data() };
+      return Array.isArray(data.weeks) ? normalizePlanDates(data) : data;
     }
     return null;
   } catch (error) {
@@ -908,47 +925,22 @@ export const sharePeriodizationPlanAsync = async (plan: any, createdBy: string):
   }
 };
 
-export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPlan[]) => void) => {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    return () => {};
-  }
-
-  const userProfileRef = doc(db, 'users', currentUser.uid);
-  let unsubProfile: (() => void) | null = null;
-  let unsubCollection: (() => void) | null = null;
-
-  unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
-    if (unsubCollection) unsubCollection();
-
-    const profileData = docSnap.data();
-    const role = profileData?.role;
-
-    if (role === 'neuanmeldung') {
-      callback([]);
-      return;
-    }
-
-    // All active trainers who have access to the tab can see, edit and save all periodization plans
-    const q = query(collection(db, PLANS_COLLECTION), orderBy('createdAt', 'desc'));
-    unsubCollection = onSnapshot(q, (snapshot) => {
+export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPlan[]) => void) =>
+  // All active trainers who have access to the tab can see, edit and save all periodization plans
+  subscribeFilteredByProfile<PeriodizationPlan>(
+    PLANS_COLLECTION,
+    ['role'],
+    (snapshot) => {
       const plans: PeriodizationPlan[] = [];
       snapshot.forEach((doc) => {
-        plans.push({ id: doc.id, ...doc.data() } as PeriodizationPlan);
+        // Wochen-Daten immer passend zur echten Kalenderwoche ausliefern
+        plans.push(normalizePlanDates({ id: doc.id, ...doc.data() } as PeriodizationPlan));
       });
-      callback(plans);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, PLANS_COLLECTION);
-    });
-  }, (error) => {
-    console.error("Error fetching user profile for periodization subscription:", error);
-  });
-
-  return () => {
-    if (unsubProfile) unsubProfile();
-    if (unsubCollection) unsubCollection();
-  };
-};
+      return plans;
+    },
+    callback,
+    'periodization',
+  );
 
 export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Promise<string> => {
   checkGuestRestricted();
@@ -957,7 +949,7 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
     const rawPlanId = plan.id || `plan-${Date.now()}`;
     // Sanitize document ID so it contains no forward slashes or invalid Firestore path characters
     const planId = rawPlanId.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const planData: PeriodizationPlan = {
+    const planData: PeriodizationPlan = normalizePlanDates({
       ...plan,
       id: planId,
       createdBy: creator,
@@ -965,7 +957,7 @@ export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> 
       lastEditedBy: auth.currentUser?.uid || 'anonymous',
       lastEditedByName: auth.currentUser?.displayName || auth.currentUser?.email || undefined,
       updatedAt: Date.now()
-    };
+    } as PeriodizationPlan);
     // Strip undefined properties deeply to guarantee clean Firestore write
     const cleanedPlanData = JSON.parse(JSON.stringify(planData));
     await setDoc(doc(db, PLANS_COLLECTION, planId), cleanedPlanData);
@@ -1006,7 +998,7 @@ export const getPeriodizationPlanDocByIdAsync = async (id: string): Promise<Peri
   try {
     const docSnap = await getDoc(doc(db, PLANS_COLLECTION, id));
     if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as PeriodizationPlan;
+      return normalizePlanDates({ id: docSnap.id, ...docSnap.data() } as PeriodizationPlan);
     }
     return null;
   } catch (error) {
@@ -1107,7 +1099,7 @@ export const syncSessionToPeriodizationDay = async (
     const q = query(collection(db, PLANS_COLLECTION));
     const snapshot = await getDocs(q);
     for (const d of snapshot.docs) {
-      const p = { id: d.id, ...d.data() } as PeriodizationPlan;
+      const p = normalizePlanDates({ id: d.id, ...d.data() } as PeriodizationPlan);
       if (plansToUpdate.some(item => item.docId === d.id)) continue;
 
       const hasSessionId = sessionId && p.weeks?.some(w => 
@@ -1133,16 +1125,18 @@ export const syncSessionToPeriodizationDay = async (
       let planModified = false;
       let currentWeeks = [...(plan.weeks || [])];
 
-      // Check if target week already exists
+      // Zielwoche: Hat die Einheit ein Datum, ist es genau die Woche, in deren Montag–Sonntag das Datum liegt.
+      // Nur ohne Datum zählt die gespeicherte Verknüpfung. Andere Wochen werden nie inhaltlich verändert.
       const targetKw = sessionData.date ? getISOWeekNumber(sessionData.date) : null;
-      let targetWeekIdx = currentWeeks.findIndex(w => {
-        if (periodizationLink?.weekId && w.id === periodizationLink.weekId) return true;
-        if (periodizationLink?.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber) return true;
-        if (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) return true;
-        if (sessionData.date && w.trainingDays?.some(d => d.date === sessionData.date)) return true;
-        if (targetKw && Number(w.calendarWeek) === targetKw) return true;
-        return false;
-      });
+      const sessionMonday = sessionData.date ? getMondayIso(sessionData.date) : "";
+      let targetWeekIdx = sessionMonday
+        ? currentWeeks.findIndex(w => getWeekMondayIso(w, plan.startDate) === sessionMonday)
+        : currentWeeks.findIndex(w => {
+            if (periodizationLink?.weekId && w.id === periodizationLink.weekId) return true;
+            if (periodizationLink?.weekNumber !== undefined && w.weekNumber === periodizationLink.weekNumber) return true;
+            if (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) return true;
+            return false;
+          });
 
       // If week does not exist yet and date is provided, create it!
       if (targetWeekIdx === -1 && sessionData.date && targetKw) {
@@ -1209,24 +1203,47 @@ export const syncSessionToPeriodizationDay = async (
         }
       }
 
-      const updatedWeeks = currentWeeks.map((w, wIdx) => {
-        const isTargetWeek = (wIdx === targetWeekIdx) ||
-          (periodizationLink?.weekId && w.id === periodizationLink.weekId) ||
-          (sessionId && (w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId)))) ||
-          (sessionData.date && w.trainingDays?.some(d => d.date === sessionData.date));
+      // Keine passende Woche gefunden (und keine angelegt): diesen Plan nicht anfassen
+      if (targetWeekIdx === -1) continue;
 
-        if (!isTargetWeek && !periodizationLink?.dayId) return w;
+      const sessionOffset = sessionData.date && sessionMonday
+        ? Math.round((Date.parse(sessionData.date + "T12:00:00Z") - Date.parse(sessionMonday + "T12:00:00Z")) / 86400000)
+        : -1;
+
+      const updatedWeeks = currentWeeks.map((w, wIdx) => {
+        if (wIdx !== targetWeekIdx) {
+          // Andere Wochen: nur eine alte Verknüpfung dieser Einheit entfernen, sonst nichts anfassen
+          if (!sessionId) return w;
+          const linkedHere = w.sessionIds?.includes(sessionId) || w.trainingDays?.some(d => d.sessionIds?.includes(sessionId));
+          if (!linkedHere) return w;
+          planModified = true;
+          return {
+            ...w,
+            sessionIds: (w.sessionIds || []).filter(id => id !== sessionId),
+            trainingDays: (w.trainingDays || []).map(d =>
+              d.sessionIds?.includes(sessionId) ? { ...d, sessionIds: d.sessionIds.filter(id => id !== sessionId) } : d
+            ),
+          };
+        }
 
         let weekModified = false;
 
         const updatedDays = (w.trainingDays || []).map(d => {
-          const isTargetDay = (periodizationLink?.dayId && d.id === periodizationLink.dayId) ||
-            (sessionId && d.sessionIds?.includes(sessionId)) ||
-            (isTargetWeek && periodizationLink?.dayName && d.dayName === periodizationLink.dayName) ||
-            (isTargetWeek && sessionData.date && d.date === sessionData.date) ||
-            (sessionData.date && d.date === sessionData.date);
+          const isTargetDay = sessionOffset >= 0
+            ? weekdayOffset(d.dayName) === sessionOffset
+            : (periodizationLink?.dayId && d.id === periodizationLink.dayId) ||
+              (sessionId && d.sessionIds?.includes(sessionId)) ||
+              (periodizationLink?.dayName && d.dayName === periodizationLink.dayName);
 
-          if (!isTargetDay) return d;
+          if (!isTargetDay) {
+            // derselbe Termin kann nur an einem Tag der Woche hängen
+            if (sessionId && d.sessionIds?.includes(sessionId)) {
+              weekModified = true;
+              planModified = true;
+              return { ...d, sessionIds: d.sessionIds.filter(id => id !== sessionId) };
+            }
+            return d;
+          }
 
           weekModified = true;
           planModified = true;
@@ -1241,19 +1258,9 @@ export const syncSessionToPeriodizationDay = async (
             ? sessionData.learningGoal
             : (sessionData.focus !== undefined ? sessionData.focus : (d.learningGoal || d.dailyGoal || d.focus || ""));
 
-          // Effective date & weekday name
-          const effectiveDate = sessionData.date !== undefined && sessionData.date !== "" 
-            ? sessionData.date 
-            : d.date;
-
-          let effectiveDayName = d.dayName;
-          if (effectiveDate) {
-            const dateObj = new Date(effectiveDate + (effectiveDate.includes("T") ? "" : "T00:00:00"));
-            if (!isNaN(dateObj.getTime())) {
-              const germanDays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-              effectiveDayName = germanDays[dateObj.getDay()];
-            }
-          }
+          // Datum und Wochentag ergeben sich aus der Woche – der Tag liegt ja schon im richtigen Datum
+          const effectiveDate = sessionOffset >= 0 && w ? (sessionData.date as string) : d.date;
+          const effectiveDayName = d.dayName;
 
           // Effective athletics and goalkeeper notes
           const effectiveAthletics = sessionData.athletics !== undefined 

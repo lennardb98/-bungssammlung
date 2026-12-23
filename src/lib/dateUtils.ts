@@ -220,16 +220,18 @@ export function isSessionMatchingDay(
     return false;
   }
 
-  // 2. Direct session link on the day
-  if (day.sessionIds && day.sessionIds.includes(session.id)) {
-    return true;
-  }
-  if ((day as any).linkedSessionIds && (day as any).linkedSessionIds.includes(session.id)) {
-    return true;
-  }
-
   // Calculate effective day date
   const effectiveDayDate = day.date || (plan?.startDate && week.weekNumber ? getCalculatedDateForDay(plan.startDate, week.weekNumber, day.dayName) : "");
+
+  // 2. Direct session link on the day – aber nur, wenn das Datum der Einheit nicht widerspricht
+  //    (alte Daten haben Einheiten teils in mehreren Wochen verknüpft)
+  const dateContradicts = !!(session.date && effectiveDayDate && session.date.trim() !== effectiveDayDate.trim());
+  if (!dateContradicts && day.sessionIds && day.sessionIds.includes(session.id)) {
+    return true;
+  }
+  if (!dateContradicts && (day as any).linkedSessionIds && (day as any).linkedSessionIds.includes(session.id)) {
+    return true;
+  }
 
   // 3. Periodization link on the session
   if (session.periodizationLink) {
@@ -271,44 +273,185 @@ export function isSessionMatchingDay(
   return false;
 }
 
+// --- Wochen-Daten: eine Woche = Montag bis Sonntag einer echten Kalenderwoche ---
+
+const toIsoUtc = (d: Date) =>
+  `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+
+/** Datum + n Tage (YYYY-MM-DD). */
+export function addDaysIso(dateStr: string, n: number): string {
+  const p = parseDateParts(dateStr);
+  if (!p) return "";
+  return toIsoUtc(new Date(Date.UTC(p.year, p.month - 1, p.day + n, 12, 0, 0)));
+}
+
+/** Montag der Kalenderwoche, in der das Datum liegt. */
+export function getMondayIso(dateStr?: string | null): string {
+  const p = parseDateParts(dateStr);
+  if (!p) return "";
+  const d = new Date(Date.UTC(p.year, p.month - 1, p.day, 12, 0, 0));
+  const dow = d.getUTCDay() || 7;
+  return addDaysIso(toIsoUtc(d), -(dow - 1));
+}
+
+/** Wochentag-Index (0 = Montag … 6 = Sonntag) zu einem deutschen Tagesnamen, sonst -1. */
+export function weekdayOffset(dayName?: string | null): number {
+  const n = (dayName || "").trim().toLowerCase();
+  if (!n) return -1;
+  for (const [key, val] of Object.entries(GERMAN_WEEKDAYS)) {
+    if (n.startsWith(key)) return val;
+  }
+  return -1;
+}
+
+/** Montag zu ISO-Kalenderwoche + ISO-Jahr. */
+export function getMondayOfIsoWeek(kw: number, isoYear: number): string {
+  const jan4 = new Date(Date.UTC(isoYear, 0, 4, 12, 0, 0));
+  const dow = jan4.getUTCDay() || 7;
+  const week1Monday = new Date(jan4.getTime() - (dow - 1) * 86400000);
+  return toIsoUtc(new Date(week1Monday.getTime() + (kw - 1) * 7 * 86400000));
+}
+
+type WeekLike = { calendarWeek?: number | string; weekNumber?: number; trainingDays?: WeeklyTrainingDay[] };
+
+/** Tages-Versatz in der Woche: nach Tagesname; bei doppelten Namen in einer 7-Tage-Woche nach Position. */
+function dayOffsets(days: WeeklyTrainingDay[]): number[] {
+  const byName = days.map((d) => weekdayOffset(d.dayName));
+  const valid = byName.filter((o) => o >= 0);
+  const unique = new Set(valid).size === valid.length;
+  if (unique) return byName;
+  return days.length === 7 ? days.map((_, i) => i) : byName;
+}
+
 /**
- * Returns the true effective ISO Calendar Week (KW) for a MesoWeek.
- * Checks ground truth in order of reliability:
- * 1. Actual date from training days (e.g. date: "2026-10-20" -> KW 43)
- * 2. Explicit calendarWeek field on the week (e.g. 43)
- * 3. Fallback: planStartDate + (weekNumber - 1) * 7 days
+ * Montag (YYYY-MM-DD) einer Planwoche – die eine Wahrheit für alle Datumsangaben der Woche.
+ * 1. Mehrheit der Tagesdaten (nur Tage, deren Datum zum Wochentag passt), bevorzugt passend zur gespeicherten KW
+ * 2. gespeicherte KW (calendarWeek), Jahr passend zum Planstart
+ * 3. Planstart + (Wochennummer - 1) Wochen
  */
+export function getWeekMondayIso(
+  week: WeekLike | null | undefined,
+  planStartDate?: string | null,
+  taken?: Set<string>
+): string {
+  if (!week) return "";
+  const days = week.trainingDays || [];
+  const offsets = dayOffsets(days);
+  const votes = new Map<string, number>();
+  days.forEach((d, i) => {
+    if (!d.date || offsets[i] < 0) return;
+    const monday = getMondayIso(d.date);
+    if (!monday || addDaysIso(monday, offsets[i]) !== d.date) return; // Datum passt nicht zum Wochentag
+    votes.set(monday, (votes.get(monday) || 0) + 1);
+  });
+  const storedKw = week.calendarWeek !== undefined && week.calendarWeek !== null && week.calendarWeek !== ""
+    ? parseInt(String(week.calendarWeek), 10)
+    : NaN;
+  // `taken`: Montage, die im Plan schon einer anderen Woche gehören
+  const ranked = Array.from(votes.entries())
+    .filter(([m]) => !taken || !taken.has(m))
+    .sort((a, b) => b[1] - a[1]);
+  if (ranked.length) {
+    // Gespeicherte KW bevorzugen, wenn mindestens halb so viele Tage zu ihr passen wie zur häufigsten Woche
+    const matching = !isNaN(storedKw) ? ranked.find(([m]) => getISOWeekNumber(m) === storedKw) : undefined;
+    if (matching && matching[1] * 2 >= ranked[0][1]) return matching[0];
+    return ranked[0][0];
+  }
+  const startMonday = getMondayIso(planStartDate);
+  if (!isNaN(storedKw) && storedKw >= 1 && storedKw <= 53) {
+    // ISO-Jahr so wählen, dass die Woche am nächsten am erwarteten Termin liegt
+    const p = parseDateParts(startMonday);
+    const expected = startMonday && week.weekNumber ? addDaysIso(startMonday, (week.weekNumber - 1) * 7) : startMonday;
+    const baseYear = p ? p.year : new Date().getFullYear();
+    let best = "";
+    let bestDiff = Infinity;
+    for (const y of [baseYear - 1, baseYear, baseYear + 1]) {
+      const m = getMondayOfIsoWeek(storedKw, y);
+      const e = parseDateParts(expected || m);
+      const mp = parseDateParts(m);
+      if (!e || !mp) continue;
+      const diff = Math.abs(Date.UTC(mp.year, mp.month - 1, mp.day) - Date.UTC(e.year, e.month - 1, e.day));
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = m;
+      }
+    }
+    if (best) return best;
+  }
+  if (startMonday && week.weekNumber) return addDaysIso(startMonday, (Math.max(1, week.weekNumber) - 1) * 7);
+  return "";
+}
+
+/**
+ * Bringt die Daten einer Woche in Ordnung: jeder Tag bekommt das Datum seines Wochentags
+ * in der Kalenderwoche der Planwoche, die KW und der Zeitraum werden passend gesetzt.
+ */
+export function normalizeWeekDates<W extends WeekLike & { dateRange?: string }>(
+  week: W,
+  planStartDate?: string | null,
+  mondayOverride?: string
+): W {
+  const monday = mondayOverride || getWeekMondayIso(week, planStartDate);
+  if (!monday) return week;
+  const days = week.trainingDays || [];
+  const offsets = dayOffsets(days);
+  let changed = false;
+  const fixedDays = days.map((d, i) => {
+    const off = offsets[i];
+    if (off < 0) return d;
+    const date = addDaysIso(monday, off);
+    const dayName = GERMAN_WEEKDAY_NAMES[off];
+    if (d.date === date && d.dayName === dayName) return d;
+    changed = true;
+    return { ...d, date, dayName };
+  });
+  const kw = getISOWeekNumber(monday) || undefined;
+  const range = `${formatDateGerman(monday)} - ${formatDateGerman(addDaysIso(monday, 6))}`;
+  const kwChanged = kw !== undefined && String(week.calendarWeek ?? "") !== String(kw);
+  const rangeChanged = !!week.dateRange && /\d{2}\.\d{2}\.\d{4}/.test(week.dateRange) && week.dateRange !== range;
+  if (!changed && !kwChanged && !rangeChanged) return week;
+  return {
+    ...week,
+    trainingDays: fixedDays,
+    ...(kw !== undefined ? { calendarWeek: kw } : {}),
+    ...(rangeChanged ? { dateRange: range } : {}),
+  };
+}
+
+/** Alle Wochen eines Plans in Ordnung bringen (ändert nichts, wenn schon alles stimmt). */
+export function normalizePlanDates<P extends { startDate?: string; weeks?: any[] }>(plan: P): P {
+  if (!plan || !Array.isArray(plan.weeks)) return plan;
+  // Erst jede Woche für sich, dann Doppelungen auflösen: Die Woche mit mehr passenden Tagen behält ihren Montag.
+  const mondays = plan.weeks.map((w) => getWeekMondayIso(w, plan.startDate));
+  const support = plan.weeks.map((w, i) =>
+    (w.trainingDays || []).filter((d: WeeklyTrainingDay) => d.date && getMondayIso(d.date) === mondays[i]).length
+  );
+  const order = plan.weeks.map((_, i) => i).sort((a, b) => support[b] - support[a]);
+  const taken = new Set<string>();
+  for (const i of order) {
+    if (mondays[i] && taken.has(mondays[i])) {
+      const alt = getWeekMondayIso(plan.weeks[i], plan.startDate, taken);
+      if (alt && !taken.has(alt)) mondays[i] = alt;
+    }
+    if (mondays[i]) taken.add(mondays[i]);
+  }
+  let changed = false;
+  const weeks = plan.weeks.map((w, i) => {
+    const n = normalizeWeekDates(w, plan.startDate, mondays[i]);
+    if (n !== w) changed = true;
+    return n;
+  });
+  return changed ? { ...plan, weeks } : plan;
+}
+
+/** Echte Kalenderwoche einer Planwoche (aus dem Montag der Woche). */
 export function getEffectiveWeekKw(
-  week: { calendarWeek?: number | string; weekNumber?: number; trainingDays?: WeeklyTrainingDay[] } | null | undefined,
+  week: WeekLike | null | undefined,
   planStartDate?: string | null
 ): number {
   if (!week) return 1;
-
-  // 1. Direct date on training days (ground truth)
-  const daysWithDate = (week.trainingDays || []).filter(d => Boolean(d.date));
-  if (daysWithDate.length > 0) {
-    const mondayDay = daysWithDate.find(d => d.dayName?.toLowerCase().startsWith("mo"));
-    const firstDate = mondayDay?.date || daysWithDate[0].date;
-    const kwFromDate = getISOWeekNumber(firstDate);
-    if (kwFromDate) return kwFromDate;
-  }
-
-  // 2. Explicit calendarWeek property on week
-  if (week.calendarWeek !== undefined && week.calendarWeek !== null && week.calendarWeek !== "") {
-    const kwNum = typeof week.calendarWeek === "number" ? week.calendarWeek : parseInt(String(week.calendarWeek), 10);
-    if (!isNaN(kwNum) && kwNum >= 1 && kwNum <= 53) {
-      return kwNum;
-    }
-  }
-
-  // 3. Fallback to planStartDate + weekNumber
-  if (planStartDate && week.weekNumber) {
-    const mondayDate = getCalculatedDateForDay(planStartDate, week.weekNumber, "Montag");
-    const kwFromStart = getISOWeekNumber(mondayDate);
-    if (kwFromStart) return kwFromStart;
-  }
-
-  return week.weekNumber || 1;
+  const monday = getWeekMondayIso(week, planStartDate);
+  return (monday && getISOWeekNumber(monday)) || week.weekNumber || 1;
 }
 
 /**

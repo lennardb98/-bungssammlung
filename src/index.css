@@ -1,3 +1,27 @@
+/*
+ * Gestaltungsregeln für CoachCanvas
+ *
+ * Ecken (Tailwind-Klassen):
+ *   rounded-lg   kleine Elemente: Buttons, Eingabefelder, Badges, Chips
+ *   rounded-xl   Boxen innerhalb einer Karte
+ *   rounded-2xl  Karten, Panels, Dialoge
+ *   rounded-full Pillen, Avatare, Punkte
+ *
+ * Farben mit fester Bedeutung (für Oberfläche, Buttons, Hinweise):
+ *   slate    Text, Rahmen, Flächen (neutral)
+ *   emerald  Hauptaktion, aktiv, erfolgreich
+ *   amber    Hinweis, Achtung, „angepasst“
+ *   rose     Fehler, Löschen, gefährliche Aktionen (kein „red“ mehr)
+ *   blue     Information, Links (kein „sky“/„indigo“ mehr)
+ *
+ * Trainingsinhalte (überall gleich):
+ *   Aufwärmen amber · Üben blue · Spielen purple · Athletik teal
+ *
+ * Kategorie-Farben (purple, teal, cyan, orange …) nur dort, wo sie Daten
+ * unterscheiden: Spielphasen (src/lib/gamePhases.ts), Prinzipien
+ * (src/lib/principles.ts), Mannschaften und Trainingsinhalte.
+ */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -129,6 +153,11 @@
     }
 }
 
+/* Druck: Text-Ersatz für Eingabefelder (siehe showFormValuesAsText in lib/pdfExport.ts) */
+.print-field-value {
+  display: none;
+}
+
 @media print {
   /* When a dialog/modal is open, hide the main app root entirely so only the active portal content is printed */
   body:has([data-slot="dialog-content"]) #root,
@@ -192,10 +221,9 @@
     overflow: visible !important;
   }
 
-  /* Keep grid functional for the details layout */
-  .grid {
-    display: grid !important;
-  }
+  /* Hinweis: Hier stand früher „.grid { display: grid !important }“. Das hat jedes
+     „hidden“/„print:hidden“ auf Grid-Elementen ausgehebelt (z. B. wurde die
+     Handy-Ansicht zusätzlich mitgedruckt). Grids bleiben auch ohne diese Regel Grids. */
 
   /* Keep flex functional for print headers */
   .hidden.print\:flex {
@@ -400,4 +428,83 @@
       line-height: 1.35 !important;
     }
   }
+}
+
+/* ========================================================================= */
+/* DRUCK: Eingabefelder als Text + kompakte Wochendramaturgie-Matrix          */
+/* ========================================================================= */
+@media print {
+  .print-field-replaced {
+    display: none !important;
+  }
+
+  .print-field-value {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+
+  .print-field-inline {
+    display: inline;
+    margin-right: 4px;
+  }
+
+  /* Modul E darf über Seiten laufen statt komplett auf eine neue Seite zu rutschen */
+  #nlz-printable-canvas #nlz-module-e {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  /* Matrix: gleich breite Tagesspalten, schmale Beschriftungsspalte */
+  #nlz-matrix-table {
+    table-layout: fixed !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 8pt !important;
+  }
+
+  #nlz-matrix-table th,
+  #nlz-matrix-table td {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 3px 4px !important;
+    vertical-align: top;
+    font-size: 8pt !important;
+  }
+
+  #nlz-matrix-table tr > :first-child {
+    width: 80px !important;
+  }
+
+  #nlz-matrix-table td *,
+  #nlz-matrix-table th * {
+    font-size: inherit !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Kopfzeile mit den Wochentagen auf jeder Seite wiederholen */
+  #nlz-matrix-table thead {
+    display: table-header-group;
+  }
+
+  /* Zeilen möglichst zusammenhalten, aber nie eine ganze Seite freilassen */
+  #nlz-matrix-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Abstände und Mindesthöhen aus der Bearbeitungsansicht entfernen */
+  #nlz-matrix-table [class*="min-h-"] {
+    min-height: 0 !important;
+  }
+}
+
+@media print {
+  /* Lange Matrix-Zeilen dürfen umbrechen, statt große Lücken zu erzeugen */
+  #nlz-printable-canvas #nlz-matrix-table tr { break-inside: auto !important; page-break-inside: auto !important; }
+  .print-value-list { margin: 0; padding: 0; list-style: none; }
+  .print-value-list li { margin: 0 0 2px; padding-left: 6px; border-left: 2px solid #10b981; line-height: 1.25; }
 }

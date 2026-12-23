@@ -40,7 +40,7 @@ const Tool = ({ active, onClick, onContextMenu, icon, label, title, color = "hov
     }`}
   >
     {icon}
-    <span className="text-[9px] font-black uppercase tracking-wider">{label}</span>
+    <span className="text-xs font-semibold">{label}</span>
   </button>
 );
 
@@ -210,7 +210,7 @@ export function DesignerToolbar({
     <div className="relative w-full flex justify-center">
       <div 
         ref={toolbarContainerRef} 
-        className={className || "bg-white p-2 rounded-3xl shadow-xl mb-3 flex flex-wrap justify-center gap-1.5 sm:gap-2 border border-slate-200 items-center w-full max-w-[850px] relative z-40"}
+        className={className || "bg-white p-2 rounded-2xl shadow-xl mb-3 flex flex-wrap justify-center gap-1.5 sm:gap-2 border border-slate-200 items-center w-full max-w-[850px] relative z-40"}
       >
         {/* Spielfeld-Layout */}
         <div className="flex gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200/60 shrink-0">
@@ -237,7 +237,7 @@ export function DesignerToolbar({
                 onClick={(e) => e.stopPropagation()} 
                 className="absolute top-full left-0 mt-2 bg-white p-1.5 rounded-xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 whitespace-nowrap min-w-[130px] animate-in fade-in slide-in-from-top-1 duration-150"
               >
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-2 py-0.5">Halbfeld</span>
+                <span className="text-xs font-bold text-slate-400 px-2 py-0.5">Halbfeld</span>
                 <button 
                   type="button"
                   onClick={(e) => { 
@@ -290,7 +290,7 @@ export function DesignerToolbar({
         {/* Basis-Werkzeuge */}
         <div className="flex items-center gap-1 shrink-0">
           <Tool active={selectedTool === 'select'} onClick={() => setSelectedTool('select')} icon={<MousePointer2 size={17}/>} label="Wählen" />
-          <Tool active={selectedTool === 'eraser'} onClick={() => setSelectedTool(selectedTool === 'eraser' ? 'select' : 'eraser')} icon={<Eraser size={17}/>} label="Löschen" color="hover:text-red-500" />
+          <Tool active={selectedTool === 'eraser'} onClick={() => setSelectedTool(selectedTool === 'eraser' ? 'select' : 'eraser')} icon={<Eraser size={17}/>} label="Löschen" color="hover:text-rose-500" />
           
           <button
             onClick={undo}
@@ -304,7 +304,7 @@ export function DesignerToolbar({
             }`}
           >
             <Undo2 size={17} />
-            <span className="text-[9px] font-black uppercase tracking-wider">Zurück</span>
+            <span className="text-xs font-semibold">Zurück</span>
           </button>
         </div>
 
@@ -330,7 +330,7 @@ export function DesignerToolbar({
                 className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-white p-2.5 sm:p-3 rounded-2xl shadow-2xl border border-slate-200 z-50 min-w-[170px] animate-in fade-in slide-in-from-top-2 duration-150"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Spielerfarbe</span>
+                  <span className="text-xs font-bold text-slate-500">Spielerfarbe</span>
                   <span className="w-3 h-3 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: playerColor }} />
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -390,7 +390,7 @@ export function DesignerToolbar({
                 className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-white p-2.5 sm:p-3 rounded-2xl shadow-2xl border border-slate-200 z-50 min-w-[160px] animate-in fade-in slide-in-from-top-2 duration-150"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Hütchenfarbe</span>
+                  <span className="text-xs font-bold text-slate-500">Hütchenfarbe</span>
                   <span className="w-3 h-3 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: coneColor }} />
                 </div>
                 <div className="flex items-center justify-center gap-1.5">
@@ -447,7 +447,7 @@ export function DesignerToolbar({
               onClick={(e) => e.stopPropagation()} 
               className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-white p-2 rounded-2xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 min-w-[130px] animate-in fade-in slide-in-from-top-2 duration-150"
             >
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Tor-Art</span>
+              <span className="text-xs font-bold text-slate-400 px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Tor-Art</span>
               {[
                 { id: '7m', label: '7m Großtor' },
                 { id: '5m', label: '5m Jugendtor' },
@@ -512,7 +512,7 @@ export function DesignerToolbar({
               className="absolute top-full mt-2.5 right-0 bg-white p-3 rounded-2xl shadow-2xl border border-slate-200 z-50 min-w-[170px] animate-in fade-in slide-in-from-top-2 duration-150"
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Linienfarbe</span>
+                <span className="text-xs font-bold text-slate-500">Linienfarbe</span>
                 <span className="w-3 h-3 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: lineColor }} />
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -566,7 +566,7 @@ export function DesignerToolbar({
               onClick={(e) => e.stopPropagation()} 
               className="absolute top-full mt-2.5 left-0 bg-white p-2 rounded-2xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 min-w-[160px] animate-in fade-in slide-in-from-top-2 duration-150"
             >
-              <span className="text-[10px] font-bold text-slate-400 px-2 py-0.5 border-b border-slate-100 mb-0.5 uppercase tracking-wider block">Feld-Form</span>
+              <span className="text-xs font-bold text-slate-400 px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Feld-Form</span>
               <button 
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setMarkShape('line'); setSelectedTool('mark'); closeAllPickers(); }} 

@@ -30,13 +30,13 @@ export function PdfViewerEmbed({
       {/* Top action toolbar */}
       <div className="flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-blue-50/90 to-slate-50 border-b border-blue-100/80 text-xs">
         <div className="flex items-center gap-2 min-w-0 pr-2">
-          <div className="w-6 h-6 rounded-md bg-red-100 text-red-600 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 shadow-2xs">
             <FileText className="w-3.5 h-3.5" />
           </div>
           <span className="font-bold text-slate-800 truncate" title={title}>
             {title}
           </span>
-          <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-700 border border-red-200/60 shrink-0">
+          <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/60 shrink-0">
             PDF
           </span>
         </div>
@@ -59,7 +59,7 @@ export function PdfViewerEmbed({
             download={downloadFileName}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 h-7 px-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 h-7 px-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
             title="PDF herunterladen"
           >
             <Download className="w-3.5 h-3.5" />
@@ -83,7 +83,7 @@ export function PdfViewerEmbed({
           >
             {/* Fallback if browser blocks both */}
             <div className="w-full h-full p-6 flex flex-col items-center justify-center text-center bg-slate-50 gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shadow-xs">
                 <File className="w-6 h-6" />
               </div>
               <div>
@@ -116,10 +116,10 @@ export function PdfViewerEmbed({
 
       {/* Print-only fallback card */}
       <div className="hidden print:flex items-center gap-3 p-3 bg-slate-50 border-t border-slate-200 text-xs">
-        <FileText className="w-5 h-5 text-red-600 shrink-0" />
+        <FileText className="w-5 h-5 text-rose-600 shrink-0" />
         <div>
           <span className="font-bold text-slate-900 block">PDF-Dokument angehängt: {title}</span>
-          <span className="text-[10px] text-slate-500">Das PDF ist in der digitalen Einheit interaktiv abrufbar.</span>
+          <span className="text-[11px] text-slate-500">Das PDF ist in der digitalen Einheit interaktiv abrufbar.</span>
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from './AuthProvider';
+import { getEffectiveWeekKw, normalizePlanDates, formatDateGerman } from '../lib/dateUtils';
 import { 
   Calendar, 
   Users, 
@@ -52,30 +53,8 @@ interface MesoWeek {
 }
 
 function getWeekKW(week: MesoWeek, startDateStr?: string): string {
-  if (week.calendarWeek) return week.calendarWeek;
-  if (startDateStr) {
-    try {
-      const parts = startDateStr.split("-");
-      if (parts.length === 3) {
-        const start = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        const dayOfWeek = start.getDay();
-        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-        const firstMonday = new Date(start);
-        firstMonday.setDate(start.getDate() + diff);
-        const targetMonday = new Date(firstMonday);
-        targetMonday.setDate(firstMonday.getDate() + (week.weekNumber - 1) * 7);
-        const d = new Date(Date.UTC(targetMonday.getFullYear(), targetMonday.getMonth(), targetMonday.getDate()));
-        const dayNum = d.getUTCDay() || 7;
-        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-        const kw = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-        return String(kw);
-      }
-    } catch {
-      // ignore
-    }
-  }
-  return String(week.weekNumber);
+  // gleiche KW-Logik wie in der Wochenplanung (echte ISO-Woche aus den Tagesdaten)
+  return String(getEffectiveWeekKw(week as any, startDateStr));
 }
 
 // PeriodizationPlan interface
@@ -105,10 +84,10 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-red-50 p-8">
-          <h2 className="text-2xl font-bold text-red-700 mb-4">Ein Fehler ist aufgetreten</h2>
-          <p className="text-red-600 mb-4">Der Periodisierungsplan konnte nicht geladen werden.</p>
-          <pre className="bg-white p-4 rounded border border-red-200 text-sm text-red-800 max-w-2xl overflow-auto">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-rose-50 p-8">
+          <h2 className="text-2xl font-bold text-rose-700 mb-4">Ein Fehler ist aufgetreten</h2>
+          <p className="text-rose-600 mb-4">Der Periodisierungsplan konnte nicht geladen werden.</p>
+          <pre className="bg-white p-4 rounded-lg border border-rose-200 text-sm text-rose-800 max-w-2xl overflow-auto">
             {this.state.error?.toString()}
           </pre>
         </div>
@@ -147,7 +126,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
   useEffect(() => {
     if (planData) {
-      setPlan(planData);
+      setPlan(Array.isArray(planData.weeks) ? normalizePlanDates(planData as PeriodizationPlan) : planData);
       setExercises(planData.exercises || []);
       setSessions(planData.sessions || []);
       setLoading(false);
@@ -300,7 +279,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
         <p className="text-slate-500 max-w-md">Der angeforderte Link ist ungültig oder der Plan wurde gelöscht.</p>
         
         {errorDetails && (
-          <div className="text-left bg-red-50 text-red-800 p-4 rounded-2xl border border-red-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
+          <div className="text-left bg-rose-50 text-rose-800 p-4 rounded-2xl border border-rose-100 max-w-lg w-full text-xs font-mono overflow-auto max-h-40 whitespace-pre-wrap">
             <span className="font-bold block mb-1">Fehlerdetails:</span>
             {errorDetails}
           </div>
@@ -330,7 +309,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
           />
           <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-            <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Geteilter Periodisierungsplan</p>
+            <p className="text-slate-500 text-xs font-bold">Geteilter Periodisierungsplan</p>
           </div>
         </div>
 
@@ -346,18 +325,18 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
           <Button 
             onClick={handlePrint}
             variant="outline"
-            className="border-slate-200 hover:bg-slate-50 text-slate-755 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-2 shadow-md transition-all cursor-pointer h-11"
+            className="border-slate-200 hover:bg-slate-50 text-slate-800 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-2 shadow-md transition-all cursor-pointer h-11"
           >
             <Printer className="w-4 h-4 text-slate-500" /> Plan drucken / PDF exportieren
           </Button>
           
-          {user && (
+          {(
             <Button 
               variant="outline"
               onClick={() => window.location.search = ''}
-              className="border-slate-200 hover:bg-slate-50 text-slate-755 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-1.5 h-11 transition-all cursor-pointer"
+              className="border-slate-200 hover:bg-slate-50 text-slate-800 font-extrabold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-1.5 h-11 transition-all cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Zurück zur App
+              <ArrowLeft className="w-3.5 h-3.5" /> {user ? "Zurück zur App" : "Anmelden"}
             </Button>
           )}
         </div>
@@ -381,7 +360,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
       )}
 
       {isIframe && (
-        <div className="max-w-6xl mx-auto mb-8 p-5 rounded-3xl border border-amber-200 bg-amber-50/40 flex items-start gap-4 shadow-sm shadow-amber-50/10 print:hidden">
+        <div className="max-w-6xl mx-auto mb-8 p-5 rounded-2xl border border-amber-200 bg-amber-50/40 flex items-start gap-4 shadow-sm shadow-amber-50/10 print:hidden">
           <div className="bg-amber-100 p-2.5 rounded-2xl text-amber-800 shrink-0">
             <Printer className="w-5 h-5" />
           </div>
@@ -410,7 +389,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
         <h1 className="text-3xl font-black text-slate-900 tracking-tight">CoachCanvas Periodisierungsplan</h1>
         <h2 className="text-xl font-bold text-slate-800 mt-1">{plan.title}</h2>
         <p className="text-sm font-semibold text-slate-500 mt-1">
-          Zielgruppe/Team: <strong className="text-slate-700">{plan.team || "Allgemein"}</strong> | Zeitraum: <strong className="text-slate-700">{plan.startDate || "n.V."} bis {plan.endDate || "n.V."}</strong>
+          Zielgruppe/Team: <strong className="text-slate-700">{plan.team || "Allgemein"}</strong> | Zeitraum: <strong className="text-slate-700">{plan.startDate ? formatDateGerman(plan.startDate) : "n.V."} bis {plan.endDate ? formatDateGerman(plan.endDate) : "n.V."}</strong>
         </p>
         {plan.description && <p className="text-xs text-slate-500 italic mt-2.5 max-w-2xl mx-auto">{plan.description}</p>}
       </div>
@@ -419,15 +398,15 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
       <div className="max-w-6xl mx-auto space-y-6">
         
         {/* TOP COMPACT SUMMARY CARD (HIDDEN ON PRINT OR REDESIGNED SLIGHTLY) */}
-        <Card className="border-emerald-100 shadow-sm rounded-3xl overflow-hidden print:border-slate-200">
+        <Card className="border-emerald-100 shadow-sm rounded-2xl overflow-hidden print:border-slate-200">
           <CardHeader className="bg-white border-b border-emerald-50/60 pb-5 pt-6 print:pb-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-2xl font-black text-slate-800 tracking-tight">{plan.title}</CardTitle>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5 text-xs text-slate-500 font-medium">
-                  {plan.team && <span className="flex items-center gap-1"><Users className="w-4 h-4 text-slate-450" /> Team: <strong className="text-slate-700 font-semibold">{plan.team}</strong></span>}
-                  {plan.startDate && <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-slate-450" /> Zeitraum: <strong className="text-slate-700 font-semibold">{plan.startDate} bis {plan.endDate}</strong></span>}
-                  <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-slate-450" /> Zyklenlänge: <strong className="text-slate-700 font-semibold">{plan.weeks?.length || 0} Wochen</strong></span>
+                  {plan.team && <span className="flex items-center gap-1"><Users className="w-4 h-4 text-slate-400" /> Team: <strong className="text-slate-700 font-semibold">{plan.team}</strong></span>}
+                  {plan.startDate && <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-slate-400" /> Zeitraum: <strong className="text-slate-700 font-semibold">{plan.startDate} bis {plan.endDate}</strong></span>}
+                  <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-slate-400" /> Zyklenlänge: <strong className="text-slate-700 font-semibold">{plan.weeks?.length || 0} Wochen</strong></span>
                 </div>
               </div>
             </div>
@@ -435,7 +414,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
           <CardContent className="pt-5 space-y-4 text-slate-600 text-sm leading-relaxed print:text-xs">
             {plan.description && (
               <div className="bg-slate-50/50 rounded-2xl border border-slate-100 p-4.5 print:bg-white print:border-none print:p-0">
-                <span className="text-[10px] uppercase font-extrabold tracking-widest text-slate-400 block mb-1">Globale Konzeption & Zielsetzung</span>
+                <span className="text-xs font-semibold text-slate-400 block mb-1">Globale Konzeption & Zielsetzung</span>
                 <p className="font-medium text-slate-700 whitespace-pre-line">{plan.description}</p>
               </div>
             )}
@@ -446,7 +425,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 print:grid-cols-1">
           
           {/* MacroPhases Timeline Column */}
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-150 p-6 space-y-5 shadow-sm print:border-slate-250 print:p-4">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-100 p-6 space-y-5 shadow-sm print:border-slate-200 print:p-4">
             <div className="flex items-center gap-2">
               <Layers className="text-emerald-500 w-5 h-5 shrink-0" />
               <h3 className="font-extrabold text-slate-900 text-base tracking-tight">Makrophasierung & Teilziele</h3>
@@ -466,11 +445,11 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                       phase.color?.includes("amber") ? "bg-amber-500" : "bg-emerald-500"
                     }`} />
                     <h4 className="text-xs font-extrabold text-slate-800 truncate">{phase.name}</h4>
-                    <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest ml-auto">
+                    <span className="text-xs font-semibold text-slate-400 ml-auto">
                       Phase {phase.startWeek} - {phase.endWeek}
                     </span>
                   </div>
-                  <p className="text-[10px] text-emerald-700 font-extrabold leading-normal truncate">{phase.tacticalTheme}</p>
+                  <p className="text-[11px] text-emerald-700 font-extrabold leading-normal truncate">{phase.tacticalTheme}</p>
                   <p className="text-[11px] text-slate-500 font-semibold leading-relaxed line-clamp-2 print:line-clamp-none whitespace-pre-line">{phase.goals || "Keine Teilziele definiert."}</p>
                 </div>
               ))}
@@ -481,7 +460,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
           </div>
 
           {/* Intensity wave & Tactical group analytics */}
-          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-150 p-6 space-y-5 shadow-sm print:border-slate-250 print:p-4">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-100 p-6 space-y-5 shadow-sm print:border-slate-200 print:p-4">
             <div className="flex items-center gap-2">
               <BarChart2 className="text-emerald-500 w-5 h-5 shrink-0" />
               <h3 className="font-extrabold text-slate-900 text-base tracking-tight">Periodisierungs-Intensität</h3>
@@ -499,11 +478,11 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   return (
                     <div
                       key={w.id || idx}
-                      className={`flex-1 rounded-t-md relative group transition-all duration-300 ${height} max-w-[15px]`}
+                      className={`flex-1 rounded-t-lg relative group transition-all duration-300 ${height} max-w-[15px]`}
                       title={`KW ${kw}: Intensität ${w.physicalLoad}`}
                     >
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block transition-all z-50">
-                        <div className="bg-slate-900 text-[9px] text-white px-2 py-1 rounded shadow-lg whitespace-nowrap min-w-[80px] text-center font-bold">
+                        <div className="bg-slate-900 text-[11px] text-white px-2 py-1 rounded-lg shadow-lg whitespace-nowrap min-w-[80px] text-center font-bold">
                           KW {kw}: {w.physicalLoad}
                         </div>
                       </div>
@@ -511,7 +490,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between text-[9px] font-bold text-slate-400 uppercase tracking-widest pl-1 pr-1">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-400 pl-1 pr-1">
                 <span>{plan.weeks?.[0] ? `KW ${getWeekKW(plan.weeks[0], plan.startDate)}` : ""}</span>
                 <span>Belastungsamplitude (Superkompensation)</span>
                 <span>{plan.weeks?.length ? `KW ${getWeekKW(plan.weeks[plan.weeks.length - 1], plan.startDate)}` : ""}</span>
@@ -520,15 +499,15 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
             {/* Tactical themes distribution breakdown */}
             <div className="space-y-1.5 border-t border-slate-100 pt-3.5">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wide block">Taktische Schwerpunkte Verteilung:</span>
+              <span className="text-xs font-semibold text-slate-400 block">Taktische Schwerpunkte Verteilung:</span>
               <div className="flex flex-wrap gap-1.5 pt-1.5">
                 {Object.entries(analytics.themes).map(([themeGroup, count]) => (
-                  <Badge key={themeGroup} variant="secondary" className="bg-slate-50 border border-slate-150 text-[10px] font-semibold text-slate-600 px-2.5 py-1">
+                  <Badge key={themeGroup} variant="secondary" className="bg-slate-50 border border-slate-100 text-[11px] font-semibold text-slate-600 px-2.5 py-1">
                     {themeGroup}: <span className="font-extrabold text-emerald-600 ml-1">{count} KW</span>
                   </Badge>
                 ))}
                 {Object.keys(analytics.themes).length === 0 && (
-                  <span className="text-[10px] text-slate-400 italic">Keine taktischen Schwerpunkte konfiguriert.</span>
+                  <span className="text-[11px] text-slate-400 italic">Keine taktischen Schwerpunkte konfiguriert.</span>
                 )}
               </div>
             </div>
@@ -539,7 +518,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
         {/* WEEKS ACCORDION LIST */}
         <div className="space-y-4 pt-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-slate-150 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
             <div className="flex items-center gap-2">
               <Calendar className="text-emerald-500 w-5.5 h-5.5 shrink-0" />
               <h3 className="font-extrabold text-slate-900 text-lg tracking-tight">Mesozyklus: Wochen-Detailplanung</h3>
@@ -580,8 +559,8 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   key={week.id || idx}
                   className={`rounded-2xl border transition-all duration-300 print:break-inside-avoid print:shadow-none print:border-slate-200 ${
                     isExpanded 
-                      ? "border-emerald-250 shadow-md shadow-emerald-50/10" 
-                      : "border-slate-150 hover:border-slate-250 shadow-sm"
+                      ? "border-emerald-200 shadow-md shadow-emerald-50/10" 
+                      : "border-slate-100 hover:border-slate-200 shadow-sm"
                   }`}
                 >
                   
@@ -601,25 +580,25 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                             KW {kw}
                           </span>
                           {matchedPhase && (
-                            <Badge variant="outline" className="text-[9px] font-extrabold border-slate-200 max-w-[180px] truncate text-slate-500 uppercase px-1.5 h-4.5 py-0">
+                            <Badge variant="outline" className="text-xs font-semibold border-slate-200 max-w-[180px] truncate text-slate-500 px-1.5 h-4.5 py-0">
                               {matchedPhase.name}
                             </Badge>
                           )}
-                          <Badge variant="outline" className={`text-[9px] font-extrabold px-1.5 py-0 h-4.5 uppercase ${badgeColor} tracking-wider`}>
+                          <Badge variant="outline" className={`text-xs font-semibold px-1.5 py-0 h-4.5 ${badgeColor}`}>
                             Load: {week.physicalLoad || "Medium"}
                           </Badge>
                         </div>
                         <p className="text-[11px] text-emerald-700 font-extrabold truncate mt-0.5 text-left">
                           Taktisch: <span className="text-slate-700 font-black">{week.tacticalFocus || "Kein Fokus"}</span>
                         </p>
-                        <p className="text-[10px] text-slate-400 font-bold truncate mt-0.5 text-left">
+                        <p className="text-[11px] text-slate-400 font-bold truncate mt-0.5 text-left">
                           Technisch: <span className="text-slate-600 font-semibold">{week.technicalFocus || "Kein Fokus"}</span>
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2.5 ml-12 md:ml-0 self-end md:self-auto print:hidden">
-                      <span className="text-[10px] text-emerald-700 font-bold hover:underline">
+                      <span className="text-[11px] text-emerald-700 font-bold hover:underline">
                         {isExpanded ? "Details zuklappen ▲" : "Details einsehen ▼"}
                       </span>
                     </div>
@@ -636,14 +615,14 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                         {/* Highlights & Notes Column */}
                         <div className="space-y-4">
                           <div className="space-y-1">
-                            <label className="text-[10px] font-extrabold text-slate-450 uppercase tracking-widest block">Taktischer Hauptschwerpunkt</label>
+                            <label className="text-xs font-semibold text-slate-400 block">Taktischer Hauptschwerpunkt</label>
                             <div className="text-xs font-semibold text-slate-800 bg-slate-50/60 border border-slate-100 p-3 rounded-xl min-h-[36px] whitespace-pre-wrap">
                               {week.tacticalFocus || "Kein Taktischer Schwerpunkt hinterlegt"}
                             </div>
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] font-extrabold text-slate-450 uppercase tracking-widest block">Technischer Schwerpunkt</label>
+                            <label className="text-xs font-semibold text-slate-400 block">Technischer Schwerpunkt</label>
                             <div className="text-xs font-semibold text-slate-800 bg-slate-50/60 border border-slate-100 p-3 rounded-xl min-h-[36px] whitespace-pre-wrap">
                               {week.technicalFocus || "Kein Technischer Schwerpunkt hinterlegt"}
                             </div>
@@ -651,10 +630,10 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
                           {week.notes && (
                             <div className="space-y-1">
-                              <label className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest block flex items-center gap-1">
+                              <label className="text-xs font-semibold text-emerald-600 block flex items-center gap-1">
                                 <Lightbulb className="w-3.5 h-3.5" /> Methodische Notizen & Coaching-Points
                               </label>
-                              <div className="text-xs text-slate-650 bg-emerald-50/10 border border-emerald-100/50 p-3.5 rounded-xl min-h-[70px] leading-relaxed whitespace-pre-wrap font-medium">
+                              <div className="text-xs text-slate-600 bg-emerald-50/10 border border-emerald-100/50 p-3.5 rounded-xl min-h-[70px] leading-relaxed whitespace-pre-wrap font-medium">
                                 {week.notes}
                               </div>
                             </div>
@@ -666,7 +645,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                           
                           {/* Exercises list inside this week */}
                           <div className="space-y-2">
-                            <span className="text-[10px] uppercase font-extrabold tracking-widest text-slate-400 block ml-0.5">
+                            <span className="text-xs font-semibold text-slate-400 block ml-0.5">
                               Verknüpfte Trainingsübungen ({(week.exerciseIds || []).length})
                             </span>
                             
@@ -679,7 +658,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                                   <div 
                                     key={exId || idx}
                                     onClick={() => setSelectedExercise(matchedEx)}
-                                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-150 bg-white hover:border-emerald-500 hover:bg-emerald-50/10 transition-all cursor-pointer shadow-2xs group"
+                                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:border-emerald-500 hover:bg-emerald-50/10 transition-all cursor-pointer shadow-2xs group"
                                   >
                                     <div className="flex items-center gap-3 min-w-0">
                                       {(matchedEx.imageCropped || matchedEx.image) ? (
@@ -697,13 +676,13 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                                         <h5 className="text-xs font-bold text-slate-800 group-hover:text-emerald-800 transition-all truncate">
                                           {matchedEx.name}
                                         </h5>
-                                        <p className="text-[9px] text-slate-405 font-bold truncate">
+                                        <p className="text-[11px] text-slate-400 font-bold truncate">
                                           {matchedEx.phase || "Einheit"} • {getTrainerName(matchedEx)}
                                         </p>
                                       </div>
                                     </div>
                                     
-                                    <Badge variant="outline" className="text-[8px] font-black uppercase text-emerald-600 bg-emerald-50 border-emerald-150 h-5 shrink-0 select-none print:hidden flex items-center gap-0.5">
+                                    <Badge variant="outline" className="text-xs font-semibold text-emerald-600 bg-emerald-50 border-emerald-100 h-5 shrink-0 select-none print:hidden flex items-center gap-0.5">
                                       Ansehen <ExternalLink className="w-2.5 h-2.5 stroke-[2.5]" />
                                     </Badge>
                                   </div>
@@ -711,14 +690,14 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                               })}
 
                               {(!week.exerciseIds || week.exerciseIds.length === 0) && (
-                                <p className="text-[10px] text-slate-400 font-bold italic py-1 text-left ml-0.5">Keine Übungen mit dieser Woche verknüpft.</p>
+                                <p className="text-[11px] text-slate-400 font-bold italic py-1 text-left ml-0.5">Keine Übungen mit dieser Woche verknüpft.</p>
                               )}
                             </div>
                           </div>
 
                           {/* Linked sessions inside this week */}
                           <div className="space-y-2">
-                            <span className="text-[10px] uppercase font-extrabold tracking-widest text-slate-400 block ml-0.5">
+                            <span className="text-xs font-semibold text-slate-400 block ml-0.5">
                               Geplante Trainingseinheiten ({(week.sessionIds || []).length})
                             </span>
 
@@ -734,7 +713,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                                       // Seamlessly navigate to the shared session page or open inspect dialog
                                       setSelectedSession(matchedSession);
                                     }}
-                                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-150 bg-white hover:border-purple-500 hover:bg-purple-50/10 transition-all cursor-pointer shadow-2xs group"
+                                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:border-purple-500 hover:bg-purple-50/10 transition-all cursor-pointer shadow-2xs group"
                                   >
                                     <div className="flex items-center gap-3 min-w-0">
                                       <div className="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center shrink-0">
@@ -744,14 +723,14 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                                         <h5 className="text-xs font-bold text-slate-800 group-hover:text-purple-800 transition-all truncate">
                                           {matchedSession.title || "Trainingseinheit"}
                                         </h5>
-                                        <p className="text-[9px] text-slate-405 font-bold truncate">
+                                        <p className="text-[11px] text-slate-400 font-bold truncate">
                                           {matchedSession.date || "n.V."} • {matchedSession.team || "Keine Gruppe"}
                                         </p>
                                       </div>
                                     </div>
 
                                     <div className="flex items-center gap-1.5 shrink-0 print:hidden">
-                                      <Badge variant="outline" className="text-[8px] font-black uppercase text-purple-600 bg-purple-50 border-purple-150 h-5 select-none flex items-center gap-0.5">
+                                      <Badge variant="outline" className="text-xs font-semibold text-purple-600 bg-purple-50 border-purple-100 h-5 select-none flex items-center gap-0.5">
                                         Ansehen <ExternalLink className="w-2.5 h-2.5 stroke-[2.5]" />
                                       </Badge>
                                     </div>
@@ -760,7 +739,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                               })}
 
                               {(!week.sessionIds || week.sessionIds.length === 0) && (
-                                <p className="text-[10px] text-slate-400 font-bold italic py-1 text-left ml-0.5">Keine Trainingseinheiten für diese Woche geplant.</p>
+                                <p className="text-[11px] text-slate-400 font-bold italic py-1 text-left ml-0.5">Keine Trainingseinheiten für diese Woche geplant.</p>
                               )}
                             </div>
                           </div>
@@ -807,7 +786,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                     <img 
                       src={selectedExercise.imageCropped || selectedExercise.image} 
                       alt={selectedExercise.name} 
-                      className="max-h-[220px] object-contain rounded" 
+                      className="max-h-[220px] object-contain rounded-lg" 
                     />
                   </div>
                 )}

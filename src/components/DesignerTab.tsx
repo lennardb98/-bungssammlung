@@ -12,7 +12,8 @@ import { subscribeToUsers, saveExercise, updateExercise, subscribeToExercises } 
 import { DesignerToolbar } from "./designer/DesignerToolbar";
 import { DesignerCanvas } from "./designer/DesignerCanvas";
 import { AiScreenshotImportDialog } from "./designer/AiScreenshotImportDialog";
-import { Save, Layout, ClipboardList, FolderOpen, Users, Target, User as UserIcon, Wand2, Check, X as CloseIcon, Loader2, Sparkles } from "lucide-react";
+import { Save, PenTool, Layout, ClipboardList, FolderOpen, Users, Target, User as UserIcon, Wand2, Check, X as CloseIcon, Loader2, Sparkles } from "lucide-react";
+import { PageHeader } from "./PageHeader";
 import { Popup } from "@/components/ui/Popup";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, UserProfile } from "@/types";
@@ -29,7 +30,7 @@ interface DesignerTabProps {
 }
 
 export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChange }: DesignerTabProps) {
-  const { user, profile, isSuperuser } = useAuth();
+  const { user, profile, isSuperuser, isAdmin } = useAuth();
   // Unsaved changes state
   const [isDirty, setIsDirty] = useState(false);
   const isDirtyRef = useRef(false);
@@ -153,7 +154,8 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       setExistingTrainers(Array.from(new Set(exercises.map(e => e.trainer).filter(Boolean))) as string[]);
       setExistingGoals(Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[]);
     });
-    const unsubUsers = subscribeToUsers(setAllUsers);
+    // Nutzerliste nur für Admins (Trainername sonst aus der Übung)
+    const unsubUsers = isAdmin ? subscribeToUsers(setAllUsers) : () => {};
     return () => {
       unsubscribeEx();
       unsubUsers();
@@ -175,7 +177,8 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       setGoals(Array.isArray(editExercise.goal) ? editExercise.goal : (editExercise.goal ? [editExercise.goal] : []));
       setType(editExercise.type || "");
       setPlayers(editExercise.players || "");
-      setPhase(editExercise.phase || "");
+      // Ältere hochgeladene Übungen haben die Spielphase versehentlich auch als Trainingsphase gespeichert
+      setPhase(editExercise.phase && editExercise.phase !== editExercise.gamePhase ? editExercise.phase : "");
       setGamePhase(editExercise.gamePhase || "");
       setPrinciples(Array.isArray(editExercise.principle) ? editExercise.principle : (editExercise.principle ? [editExercise.principle] : []));
       setMethods(editExercise.methods || "");
@@ -483,7 +486,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-7 px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
+            className="h-7 px-2 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
             onClick={() => handleAiCheck(field, text, context)}
             disabled={isLoading || !text.trim()}
           >
@@ -495,12 +498,12 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
         {suggestion && (
           <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-3 animate-in fade-in slide-in-from-top-2">
             <div className="flex justify-between items-start mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">KI Vorschlag:</span>
+              <span className="text-xs font-bold text-emerald-700">KI Vorschlag:</span>
               <div className="flex gap-1">
-                <Button 
+                <Button aria-label="KI-Vorschlag verwerfen" 
                   variant="ghost" 
                   size="icon" 
-                  className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-100 rounded-full"
+                  className="h-6 w-6 text-rose-500 hover:text-rose-600 hover:bg-rose-100 rounded-full"
                   onClick={() => setAiSuggestions(prev => {
                     const next = { ...prev };
                     delete next[field];
@@ -509,7 +512,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 >
                   <CloseIcon size={14} />
                 </Button>
-                <Button 
+                <Button aria-label="KI-Vorschlag übernehmen" 
                   variant="ghost" 
                   size="icon" 
                   className="h-6 w-6 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100 rounded-full"
@@ -527,7 +530,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Popup 
         isOpen={popupConfig.isOpen} 
         onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
@@ -535,12 +538,12 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
         message={popupConfig.message}
         type={popupConfig.type}
       />
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">{editExercise ? "Grafik bearbeiten" : "Grafik erstellen"}</h2>
-          <p className="text-muted-foreground">{editExercise ? "Bearbeite die Grafik und Details deiner Übung." : "Zeichne eine Übung und speichere sie direkt in der Datenbank."}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title={editExercise ? "Grafik bearbeiten" : "Grafik erstellen"}
+        icon={<PenTool />}
+        description={editExercise ? "Bearbeite die Grafik und Details deiner Übung." : "Zeichne eine Übung und speichere sie direkt in der Datenbank."}
+        actions={
+          <>
           {editExercise && (
             <Button 
               variant="outline" 
@@ -551,16 +554,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   if (onSaveComplete) onSaveComplete();
                 }
               }} 
-              className="rounded-xl shadow-sm transition-all"
+              className="rounded-lg shadow-2xs transition-all"
             >
               Abbrechen
             </Button>
           )}
-          <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition-all">
+          <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-2xs transition-all">
             <Save size={16} /> {editExercise ? "Übung aktualisieren" : "Als Übung speichern"}
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="flex flex-col xl:flex-row gap-8">
         {/* Left Column: Designer */}
@@ -636,7 +640,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 </div>
                 {frames.length > 1 && (
                   <button 
-                    className="absolute top-1 right-1 bg-white/80 hover:bg-red-100 text-red-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
+                    className="absolute top-1 right-1 bg-white/80 hover:bg-rose-100 text-rose-600 rounded-full w-5 h-5 flex items-center justify-center z-10"
                     onClick={(e) => {
                       e.stopPropagation();
                       saveHistory();
@@ -667,7 +671,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
               }}
             >
               <span className="text-xl leading-none">+</span>
-              <span className="text-[10px] font-bold uppercase mt-1">Duplizieren</span>
+              <span className="text-xs font-bold mt-1">Duplizieren</span>
             </button>
             
             <button 
@@ -681,7 +685,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
               }}
             >
               <span className="text-xl leading-none">+</span>
-              <span className="text-[10px] font-bold uppercase mt-1">Neu</span>
+              <span className="text-xs font-bold mt-1">Neu</span>
             </button>
           </div>
         </div>
@@ -704,7 +708,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 </div>
                 {isSuperuser && (
                   <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
-                    <Label htmlFor="hidden-toggle" className="text-[10px] font-bold uppercase cursor-pointer text-amber-700">Versteckt</Label>
+                    <Label htmlFor="hidden-toggle" className="text-xs font-bold cursor-pointer text-amber-700">Versteckt</Label>
                     <input 
                       id="hidden-toggle"
                       type="checkbox" 
@@ -726,7 +730,10 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div className="space-y-2">
                   <Label>Trainer</Label>
                   {isSuperuser ? (
-                    <Select value={trainerId} onValueChange={(val) => {
+                    <Select value={trainerId} items={{
+                      ...Object.fromEntries(allUsers.map(u => [u.uid, u.displayName || u.email])),
+                      ...(trainerId && !allUsers.find(u => u.uid === trainerId) ? { [trainerId]: trainer || "Unbekannter Trainer" } : {}),
+                    }} onValueChange={(val) => {
                       setTrainerId(val);
                       setIsDirty(true);
                       const selected = allUsers.find(u => u.uid === val);
@@ -762,13 +769,13 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   <MultiSelectCombobox options={existingGoals} selectedValues={goals} onValuesChange={(val) => { setGoals(val); setIsDirty(true); }} placeholder="Wählen..." />
                 </div>
                 <div className="space-y-2">
-                  <Label>Kategorie</Label>
+                  <Label>Trainingstyp</Label>
                   <ComboboxInput options={existingTypes} value={type} onValueChange={(val) => { setType(val); setIsDirty(true); }} placeholder="Wählen..." />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>🔄 Spielphase & Unterphasen</Label>
+                <Label>Spielphase & Unterphasen</Label>
                 <GamePhaseSelect value={gamePhase} onChange={(val) => { setGamePhase(val); setIsDirty(true); }} placeholder="Spielphase & Unterphasen wählen..." />
               </div>
 
@@ -785,10 +792,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-1.5 font-bold text-slate-800">
-                    <Target className="w-4 h-4 text-blue-600" />
-                    Spielprinzip(ien)
-                  </Label>
+                  <Label>Taktische Prinzipien</Label>
                   <PrincipleSelect 
                     multiple 
                     selectedValues={principles} 
@@ -798,12 +802,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <Label>Methoden & Steuerungsformen</Label>
+                <ComboboxInput options={existingMethods} value={methods} onValueChange={(val) => { setMethods(val); setIsDirty(true); }} placeholder="z.B. Provokationsregeln, Zeitdruck" />
+              </div>
+
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <Label className="text-sm font-semibold text-slate-800">Beschreibungstexte</Label>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 px-2.5 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200 hover:border-indigo-300 gap-1.5 shadow-sm rounded-lg transition-all"
+                  className="h-8 px-2.5 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 hover:border-blue-300 gap-1.5 shadow-sm rounded-lg transition-all"
                   onClick={handleOptimizeAll}
                   disabled={isOptimizing || (!procedure.trim() && !variations.trim() && !coaching.trim() && !organization.trim())}
                 >
