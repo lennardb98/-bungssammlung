@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { subscribeToSessions, saveSession, deleteSession, updateSession, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, linkSessionToPeriodizationDay, syncSessionToPeriodizationDay, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
+import { saveSessionWithPlans, deleteSessionWithPlans, subscribeToSessions, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
+import { compareUnitWithDay, fillUnitFromDay, UnitDifference } from "@/src/lib/sharedUnit";
 import { getISOWeekNumber, getGermanWeekdayName, getTodayIsoDate } from "../lib/dateUtils";
 import { MobileAgendaCalendar } from "./MobileAgendaCalendar";
 import { LoadingState } from "./EmptyState";
@@ -1018,7 +1019,21 @@ export function SessionsTab({
     }
   };
 
-  const loadSessionIntoEditor = (session: TrainingSession) => {
+  // Tag im Wochenplan, der zu dieser Einheit gehört
+  const findUnitDay = (sessionId: string) => {
+    for (const plan of periodizationPlans) {
+      for (const w of plan.weeks || []) {
+        const day = w.trainingDays?.find(d => d.unitId === sessionId);
+        if (day) return day;
+      }
+    }
+    return null;
+  };
+
+  const loadSessionIntoEditor = (stored: TrainingSession) => {
+    // Texte, die bei älteren Einheiten nur im Wochenplan stehen, mit anzeigen – sonst gingen sie beim Speichern verloren
+    const unitDay = findUnitDay(stored.id);
+    const session: TrainingSession = unitDay ? { ...stored, ...fillUnitFromDay(stored, unitDay) } : stored;
     setEditId(session.id);
     setTitle(session.title || "");
     setDate(session.date || "");
@@ -1149,15 +1164,13 @@ export function SessionsTab({
     const normTeam = targetTeam.trim().toLowerCase();
     
     // 1. Try periodizationLink if present
-    if (periodizationLink?.planId) {
+    const linkedPlan = periodizationPlans.find(p => p.id === periodizationLink?.planId);
+    if (periodizationLink?.planId && (linkedPlan?.team || '').trim().toLowerCase() === normTeam) {
       const plan = periodizationPlans.find(p => p.id === periodizationLink.planId);
       if (plan) {
         for (const w of plan.weeks || []) {
-          if (periodizationLink.weekId && w.id !== periodizationLink.weekId) continue;
-          const day = (w.trainingDays || []).find(d => 
-            (periodizationLink.dayId && d.id === periodizationLink.dayId) ||
-            (d.date === targetDate)
-          );
+          // Es zählt nur das Datum: Wurde die Einheit verschoben, ist der alte Tag nicht mehr gemeint
+          const day = (w.trainingDays || []).find(d => d.date === targetDate);
           if (day) return { plan, week: w, day };
         }
       }
@@ -1260,6 +1273,9 @@ export function SessionsTab({
         if (d.gamePhase) sessionPayload.gamePhase = d.gamePhase;
         if (d.principle) sessionPayload.principle = d.principle;
         if (d.methodology) sessionPayload.methodology = d.methodology;
+        if (d.cognitiveLoad) sessionPayload.cognitiveLoad = d.cognitiveLoad;
+        if (d.videoInput) sessionPayload.videoInput = d.videoInput;
+        if (d.coachTeam) sessionPayload.coachTeam = d.coachTeam;
         if (d.intensity) sessionPayload.intensity = d.intensity as any;
         if (d.durationMinutes !== undefined) sessionPayload.durationMinutes = Number(d.durationMinutes) || 90;
         if (d.notes) sessionPayload.notes = d.notes;
@@ -1277,71 +1293,26 @@ export function SessionsTab({
         if (d.playerCount) sessionPayload.playerCount = d.playerCount;
       }
 
-      if (effectiveEditId) {
-        await updateSession(effectiveEditId, sessionPayload);
-        if (conflictMode !== 'skip_sync') {
-          try {
-            await syncSessionToPeriodizationDay(
-              effectiveLink,
-              sessionPayload,
-              effectiveEditId
-            );
-          } catch (e) {
-            console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
-          }
-        }
-        setPopupConfig({
-          isOpen: true,
-          title: "Erfolg!",
-          message: "Trainingseinheit erfolgreich aktualisiert.",
-          type: 'success'
-        });
-      } else {
-        if (activeDraftKey) {
-          submittedDraftKeysRef.current.add(activeDraftKey);
-        }
-        const newSessionId = await saveSession(sessionPayload as any);
-        if (!newSessionId) {
-          if (activeDraftKey) submittedDraftKeysRef.current.delete(activeDraftKey);
-          throw new Error("Speichern der Trainingseinheit fehlgeschlagen.");
-        }
-        createdSessionId = newSessionId;
-        setEditId(newSessionId);
-
-        if (effectiveLink && newSessionId) {
-          try {
-            if (effectiveLink.planId && effectiveLink.weekId && effectiveLink.dayId) {
-              await linkSessionToPeriodizationDay(
-                effectiveLink.planId,
-                effectiveLink.weekId,
-                effectiveLink.dayId,
-                newSessionId
-              );
-            }
-          } catch (e) {
-            console.error("Fehler beim Verknüpfen der Einheit mit der Periodisierung:", e);
-          }
-        }
-
-        if (conflictMode !== 'skip_sync') {
-          try {
-            await syncSessionToPeriodizationDay(
-              effectiveLink,
-              sessionPayload,
-              newSessionId
-            );
-          } catch (e) {
-            console.error("Fehler beim Synchronisieren mit Wochendramaturgie:", e);
-          }
-        }
-
-        setPopupConfig({
-          isOpen: true,
-          title: "Erfolg!",
-          message: "Trainingseinheit erfolgreich gespeichert.",
-          type: 'success'
-        });
+      // Einheit und Wochenplan werden in einem Schritt gespeichert
+      if (!effectiveEditId && activeDraftKey) {
+        submittedDraftKeysRef.current.add(activeDraftKey);
       }
+      const savedSessionId = await saveSessionWithPlans(sessionPayload, {
+        id: effectiveEditId,
+        previous: existingSession,
+        updateContent: conflictMode !== 'skip_sync',
+        keepFilled: !effectiveEditId && !openedFromPeriodization
+      });
+      if (!effectiveEditId) {
+        createdSessionId = savedSessionId;
+        setEditId(savedSessionId);
+      }
+      setPopupConfig({
+        isOpen: true,
+        title: "Erfolg!",
+        message: effectiveEditId ? "Trainingseinheit erfolgreich aktualisiert." : "Trainingseinheit erfolgreich gespeichert.",
+        type: 'success'
+      });
 
       try {
         localStorage.removeItem("training_unit_draft");
@@ -1460,92 +1431,22 @@ export function SessionsTab({
     // Check for conflicts with Wochendramaturgie
     if (!opts.forceBypassConflictCheck) {
       const matched = findMatchingPeriodizationDay();
-      if (matched) {
-        const detectedConflicts: { field: string; label: string; sessionValue: string; periodizationValue: string }[] = [];
+      // Gehört der Tag schon zu einer Einheit, gibt es nichts abzugleichen: Die Einheit ist die Quelle.
+      // Dasselbe gilt für eine neue Einheit, die gerade aus genau diesem Plantag heraus geplant wird.
+      const plannedFromThisDay = !effectiveEditId && openedFromPeriodization && periodizationLink?.dayId === matched?.day.id;
+      if (matched && !matched.day.unitId && !plannedFromThisDay) {
+        const detectedConflicts: UnitDifference[] = compareUnitWithDay(matched.day, {
+          learningGoal, dayFunction, gamePhase, principle, methodology, intensity, cognitiveLoad,
+          durationMinutes, videoInput, coachTeam, playerCount, pitch, notes,
+          athletics: athleticNotes,
+          goalkeeper: goalkeeperNotes
+        });
 
-        // 1. Tagesschwerpunkt / Lernziel
-        const sessGoal = (learningGoal || "").trim();
-        const planGoal = (matched.day.learningGoal || matched.day.dailyGoal || matched.day.focus || "").trim();
-        if (sessGoal && planGoal && sessGoal !== planGoal) {
-          detectedConflicts.push({
-            field: "learningGoal",
-            label: "Tagesschwerpunkt / Lernziel",
-            sessionValue: sessGoal,
-            periodizationValue: planGoal
-          });
-        }
+        // Eine gemeinsame Einheit auf einen freien Tag zu verschieben, ist kein Widerspruch
+        const dayIsFree = matched.day.type === "rest" && !(matched.day.learningGoal || matched.day.dailyGoal || matched.day.focus || matched.day.notes);
+        const movesToFreeDay = dayIsFree && !!effectiveEditId && !!findUnitDay(effectiveEditId);
 
-        // 2. Trainingsfunktion
-        const sessFunc = (dayFunction || "").trim();
-        const planFunc = (matched.day.dayFunction || "").trim();
-        if (sessFunc && planFunc && sessFunc !== planFunc) {
-          detectedConflicts.push({
-            field: "dayFunction",
-            label: "Trainingsfunktion",
-            sessionValue: sessFunc,
-            periodizationValue: planFunc
-          });
-        }
-
-        // 3. Spielphase
-        const sessPhase = (gamePhase || "").trim();
-        const planPhase = (matched.day.gamePhase || "").trim();
-        if (sessPhase && planPhase && sessPhase !== planPhase) {
-          detectedConflicts.push({
-            field: "gamePhase",
-            label: "Spielphase",
-            sessionValue: sessPhase,
-            periodizationValue: planPhase
-          });
-        }
-
-        // 4. Taktisches Prinzip
-        const sessPrin = (principle || "").trim();
-        const planPrin = (matched.day.principle || "").trim();
-        if (sessPrin && planPrin && sessPrin !== planPrin) {
-          detectedConflicts.push({
-            field: "principle",
-            label: "Taktisches Prinzip",
-            sessionValue: sessPrin,
-            periodizationValue: planPrin
-          });
-        }
-
-        // 5. Belastungsintensität
-        const sessInt = (intensity || "").trim();
-        const planInt = (matched.day.intensity || "").trim();
-        if (sessInt && planInt && sessInt !== planInt) {
-          detectedConflicts.push({
-            field: "intensity",
-            label: "Belastungssteuerung",
-            sessionValue: sessInt,
-            periodizationValue: planInt
-          });
-        }
-
-        // 6. Dauer
-        const sessDur = Number(durationMinutes) || 90;
-        const planDur = Number(matched.day.durationMinutes) || 90;
-        if (matched.day.durationMinutes !== undefined && sessDur !== planDur) {
-          detectedConflicts.push({
-            field: "durationMinutes",
-            label: "Dauer (Minuten)",
-            sessionValue: `${sessDur} Min.`,
-            periodizationValue: `${planDur} Min.`
-          });
-        }
-
-        // 7. Ruhetag (Frei / Pause) Schutz
-        if (matched.day.type === "rest") {
-          detectedConflicts.push({
-            field: "type",
-            label: "Tagestyp (Wochendramaturgie)",
-            sessionValue: "Trainingseinheit geplant",
-            periodizationValue: "Ruhetag / Frei (Pause)"
-          });
-        }
-
-        if (detectedConflicts.length > 0) {
+        if (detectedConflicts.length > 0 && !movesToFreeDay) {
           setConflictState({
             plan: matched.plan,
             week: matched.week,
@@ -1630,7 +1531,7 @@ export function SessionsTab({
     }
 
     try {
-      await deleteSession(deleteId);
+      await deleteSessionWithPlans(session);
       setDeleteId(null);
       setDeletePassword("");
       setDeleteError(false);
@@ -5716,7 +5617,7 @@ export function SessionsTab({
               if (canDelete) {
                 return (
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Bist du sicher, dass du diese Trainingseinheit endgültig löschen möchtest?
+                    Die Einheit wird endgültig gelöscht und verschwindet aus dem Kalender <strong>und</strong> aus dem Wochenplan. Der Tag im Wochenplan ist danach frei.
                   </p>
                 );
               }

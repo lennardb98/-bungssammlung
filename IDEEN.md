@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 20.12.2026
+**Stand:** 23.12.2026
 
 ---
 
@@ -76,6 +76,9 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Beim Entfernen eines Nutzers wird nur das Profil gelöscht, nicht das Anmeldekonto (in Firebase von Hand löschen).
   - KI-Funktionen laufen über `server.ts`, das bei Netlify nicht mitläuft. Falls die KI live genutzt werden soll: Gemini in die Datenschutzerklärung aufnehmen.
 
+- [ ] **Wochenplan-Tage, die vom Kalender abweichen**
+  - Bleiben bewusst, wie sie sind. Bei Gelegenheit einzeln klären: Einheit öffnen, speichern, auswählen, was gilt.
+
 ## 💡 Ideen-Sammlung
 
 _Hier landen neue Ideen, bevor wir sie einordnen._
@@ -96,6 +99,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **Deploy-Vorschau und Google-Login**
   - Jeder Pull Request bekommt bei Netlify eine eigene Vorschau-Adresse (`deploy-preview-<Nummer>--….netlify.app`).
   - Damit die Google-Anmeldung dort funktioniert, muss die Adresse in Firebase unter **Authentication → Einstellungen → Autorisierte Domains** eingetragen sein.
+  - Vorschauen baut Netlify nur für Pull Requests, die auf `main` zeigen. Die Vorschau speichert in die **echte** Datenbank.
+- **Testen ohne echte Daten:** Die Firebase-Emulatoren (Anmeldung und Firestore) laufen lokal. So lassen sich Anlegen, Verschieben und Löschen gefahrlos durchspielen.
 - **Design-Regeln für Ecken und Farben** stehen als Kommentar oben in `src/index.css`.
 - **Seitenköpfe** nutzen den Baustein `src/components/PageHeader.tsx`.
 - **Leere Bereiche und Ladeanzeigen** nutzen `src/components/EmptyState.tsx` (`EmptyState`, `LoadingState`).
@@ -103,6 +108,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Gemeinsame Einheit für Wochenplan und Kalender** (23.12.)
+  - Eine Einheit gibt es nur noch einmal. Wochenplan und Kalender zeigen dieselbe, egal wo sie angelegt, geändert, verschoben oder gelöscht wird. Beides wird in einem Schritt gespeichert.
+  - Wochentag und KW ergeben sich immer aus dem Datum. Im Wochenplan wählt man ein Datum statt einer KW-Nummer.
+  - Löschen fragt vorher nach und gilt überall. Der Tag ist danach frei.
+  - Vorlagen überschreiben keine Tage, an denen schon eine Einheit steht.
+  - Ältere Tage, bei denen Plan und Kalender Verschiedenes sagen, bleiben unverändert und tragen den Hinweis „Weicht vom Kalender ab“. Wer so eine Einheit im Kalender speichert, wird gefragt, was gilt.
+  - Technik: Der Plantag verweist mit `unitId` auf die Einheit (`src/lib/sharedUnit.ts`), Tests laufen mit `npm test`.
 
 - **Rechtstexte & Datenschutz** (21.12.)
   - Anwesenheit: Status „Verletzt“ entfernt (Gesundheitsdaten). Es gibt nur noch Da / Entschuldigt / Fehlt; alte „verletzt“-Einträge werden als „Fehlt“ gezeigt. Reflexionsfrage „verletzte Spieler“ neutral formuliert.

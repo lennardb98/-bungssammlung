@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
-import { subscribeToTeams, subscribeToExercises, subscribeToSessions, saveSession, subscribeToPeriodizationPlans, savePeriodizationPlan, sharePeriodizationPlanAsync, syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
+import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, savePeriodizationPlanWithUnits, sharePeriodizationPlanAsync, deleteSessionWithPlans } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay, CustomWeeklyTemplate } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
 import { SessionDetailModal } from "./SessionDetailModal";
@@ -11,12 +11,14 @@ import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { GAME_PHASES_DATA, MAIN_GAME_PHASES, getAllGamePhaseOptions, parseGamePhase, getPhaseItems } from "../lib/gamePhases";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
+import { attachUnitToDay, clearDay, moveDayToDate } from "../lib/sharedUnit";
 import { getPeriodizationShareLink, generatePeriodizationHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { autoRestoreAllTeamPeriodizationPlans, consolidateAllTeamPlansAsync, calculateNextWeekBoundaries } from "../lib/periodizationRecovery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutoResizeInput } from "@/components/ui/auto-resize-input";
+import { DateCommitInput } from "@/components/ui/date-commit-input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -285,10 +287,12 @@ export function createTemplateDays(
     const off = weekdayOffset(day.dayName);
     const offset = off >= 0 ? off : idx;
     const existing = existingDays?.find(d => weekdayOffset(d.dayName) === offset);
-    const { date: _templateDate, ...rest } = day;
+    // Tage mit Einheit bleiben unverändert – eine Vorlage überschreibt keine geplante Einheit
+    if (existing?.unitId) return existing;
+    const { date: _templateDate, unitId: _templateUnit, ...rest } = day;
     return {
       ...rest,
-      id: `day-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
+      id: existing?.id || `day-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
       ...(mondayIso ? { date: addDaysIso(mondayIso, offset) } : {}),
       sessionIds: existing?.sessionIds ? [...existing.sessionIds] : []
     };
@@ -762,6 +766,23 @@ export function PeriodizationTab({
   }, [isDirty]);
   const [savingPlan, setSavingPlan] = useState(false);
 
+  // Stand des Plans vor der Bearbeitung: Nur was sich dagegen geändert hat, wird in die Einheiten geschrieben
+  const basePlanRef = useRef<PeriodizationPlan | null>(null);
+  useEffect(() => {
+    if (!isDirty) basePlanRef.current = activePlan;
+  }, [activePlan, isDirty]);
+
+  const persistPlan = async (plan: PeriodizationPlan) => {
+    const base = basePlanRef.current?.id === plan.id ? basePlanRef.current : null;
+    basePlanRef.current = plan;
+    try {
+      await savePeriodizationPlanWithUnits(plan, base);
+    } catch (err) {
+      basePlanRef.current = base;
+      throw err;
+    }
+  };
+
   // Unsaved changes confirmation modal before navigating to session planning or session editing
   const [isUnsavedSessionModalOpen, setIsUnsavedSessionModalOpen] = useState(false);
   const [pendingSessionPrefill, setPendingSessionPrefill] = useState<any>(null);
@@ -858,7 +879,7 @@ export function PeriodizationTab({
 
     try {
       setSavingPlan(true);
-      await savePeriodizationPlan(updatedPlan);
+      await persistPlan(updatedPlan);
     } catch (err: any) {
       console.error("Error saving template:", err);
       showPeriodizationNotice("error", "Fehler beim Speichern der Vorlage: " + (err.message || "Unbekannter Fehler"));
@@ -1172,60 +1193,98 @@ export function PeriodizationTab({
 
   const handleUpdateDay = (weekId: string, dayId: string, updates: Partial<WeeklyTrainingDay>) => {
     if (!activePlan) return;
-    const targetWeek = activePlan.weeks.find(w => w.id === weekId);
+    let plan = activePlan;
+    const targetWeek = plan.weeks.find(w => w.id === weekId);
     const targetDay = targetWeek?.trainingDays?.find(d => d.id === dayId);
+    if (!targetWeek || !targetDay) return;
 
-    const updatedWeeks = activePlan.weeks.map(w => {
-      if (w.id !== weekId) return w;
-      const updatedDays = (w.trainingDays || []).map(d => {
-        if (d.id !== dayId) return d;
-        return { ...d, ...updates };
-      });
-      return { ...w, trainingDays: updatedDays };
-    });
-    const updatedPlan = { ...activePlan, weeks: updatedWeeks };
-    setActivePlan(updatedPlan);
-    setIsDirty(true);
+    const { date, dayName, ...fields } = updates;
+    if (fields.type === "rest" && targetDay.type !== "rest" && targetDay.unitId) {
+      showPeriodizationNotice("info", `Am ${targetDay.dayName} steht eine Einheit. Verschiebe oder lösche sie zuerst, dann ist der Tag frei.`);
+      return;
+    }
 
-    if (targetWeek && targetDay) {
-      const mergedDay = { ...targetDay, ...updates };
-      const daySessions = (sessions || []).filter(s => {
-        if (mergedDay.sessionIds?.includes(s.id)) return true;
-        if (s.periodizationLink?.dayId === dayId) return true;
-        if (s.periodizationLink?.weekId === weekId && s.periodizationLink?.dayName === targetDay.dayName) return true;
-        return false;
-      });
-      mergedDay.sessionIds = Array.from(new Set([...(mergedDay.sessionIds || []), ...daySessions.map(s => s.id)]));
-      syncPeriodizationDayToSessions(mergedDay, targetWeek, activePlan.team, {
-        previousDayName: targetDay.dayName,
-        targetDate: mergedDay.date,
-        planId: activePlan.id
-      }).catch(e => console.error("Error syncing day updates to sessions:", e));
+    if (Object.keys(fields).length > 0) {
+      plan = {
+        ...plan,
+        weeks: plan.weeks.map(w => w.id !== weekId ? w : {
+          ...w,
+          trainingDays: (w.trainingDays || []).map(d => d.id === dayId ? { ...d, ...fields } : d)
+        })
+      };
+    }
 
-      if (updates.date) {
-        for (const s of daySessions) {
-          updateSession(s.id, { date: updates.date }).catch(e => console.error("Error updating session date:", e));
-        }
+    // Anderer Wochentag oder anderes Datum: Der Inhalt samt Einheit zieht auf diesen Tag um
+    const monday = getWeekMondayIso(targetWeek, plan.startDate);
+    const newDate = date && date !== targetDay.date
+      ? date
+      : dayName && dayName !== targetDay.dayName && monday
+      ? addDaysIso(monday, weekdayOffset(dayName))
+      : "";
+    if (newDate) {
+      const moved = moveDayToDate(plan, weekId, dayId, newDate);
+      if (!moved) {
+        showPeriodizationNotice("info", "Für dieses Datum gibt es im Plan noch keinen Tag. Lege zuerst die passende Woche an.");
+        if (plan === activePlan) return;
+      } else {
+        plan = moved;
       }
     }
+
+    if (plan === activePlan) return;
+    setActivePlan(plan);
+    setIsDirty(true);
   };
 
-  const handleDeleteDay = (weekId: string, dayId: string) => {
+  const removeDay = (weekId: string, dayId: string) => {
     if (!activePlan) return;
-    const GERMAN_WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    // Die übrigen Tage rücken nur auf, wenn dahinter keine Einheiten stehen (sonst änderte sich deren Datum)
     const updatedWeeks = activePlan.weeks.map(w => {
       if (w.id !== weekId) return w;
       const current = w.trainingDays || [];
-      const colDayNames = current.map(d => d.dayName);
-      const filtered = current.filter(d => d.id !== dayId);
-      const remapped = filtered.map((d, i) => ({
-        ...d,
-        dayName: colDayNames[i] || GERMAN_WEEKDAYS[i % 7] || d.dayName
-      }));
-      return { ...w, trainingDays: remapped };
+      const idx = current.findIndex(d => d.id === dayId);
+      const remaining = current.filter(d => d.id !== dayId);
+      if (current.slice(idx + 1).some(d => d.unitId || d.sessionIds?.length)) return { ...w, trainingDays: remaining };
+      return { ...w, trainingDays: remaining.map((d, i) => ({ ...d, dayName: current[i].dayName, date: current[i].date })) };
     });
     setActivePlan({ ...activePlan, weeks: updatedWeeks });
     setIsDirty(true);
+  };
+
+  const handleDeleteDay = (weekId: string, dayId: string) => {
+    const day = activePlan?.weeks.find(w => w.id === weekId)?.trainingDays?.find(d => d.id === dayId);
+    if (!day) return;
+    if (!day.unitId) {
+      removeDay(weekId, dayId);
+      return;
+    }
+    const unit = sessions.find(s => s.id === day.unitId);
+    if (!unit || !(isSuperuser || (user?.uid && unit.createdBy === user.uid))) {
+      showPeriodizationNotice("info", "An diesem Tag steht eine Einheit. Nur wer sie erstellt hat oder der Superuser darf sie löschen.");
+      return;
+    }
+    setConfirmDialogConfig({
+      title: "Einheit überall löschen?",
+      message: `Am ${day.dayName}, ${formatDateGerman(day.date)}, steht eine Einheit. Sie wird endgültig gelöscht und verschwindet aus dem Wochenplan und aus dem Kalender.`,
+      confirmLabel: "Einheit löschen",
+      variant: "danger",
+      onConfirm: async () => {
+        setConfirmDialogConfig(null);
+        try {
+          await deleteSessionWithPlans(unit);
+          setActivePlan(prev => prev && {
+            ...prev,
+            weeks: prev.weeks.map(w => ({
+              ...w,
+              trainingDays: w.trainingDays?.map(d => d.unitId === unit.id ? clearDay(d, unit.id) : d)
+            }))
+          });
+        } catch (err) {
+          console.error("Fehler beim Löschen der Einheit:", err);
+          showPeriodizationNotice("error", "Die Einheit konnte nicht gelöscht werden.");
+        }
+      }
+    });
   };
 
   const handleSaveEditingDay = () => {
@@ -1693,17 +1752,10 @@ export function PeriodizationTab({
     setIsDirty(true);
 
     if (updates.trainingDays && targetWeek) {
-      savePeriodizationPlan(updatedPlan).catch(err => {
+      persistPlan(updatedPlan).catch(err => {
         console.error("Error auto-saving plan after trainingDays update:", err);
+        showPeriodizationNotice("error", "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.");
       });
-
-      // Synchronize training days to sessions in real time!
-      for (const d of updates.trainingDays) {
-        syncPeriodizationDayToSessions(d, { ...targetWeek, ...updates }, activePlan.team, {
-          targetDate: d.date,
-          planId: activePlan.id
-        }).catch(e => console.error("Error syncing day from week update to sessions:", e));
-      }
     }
   };
 
@@ -1961,7 +2013,7 @@ export function PeriodizationTab({
     if (!activePlan) return;
     setSavingPlan(true);
     try {
-      await savePeriodizationPlan(activePlan);
+      await persistPlan(activePlan);
       setIsDirty(false);
     } catch (err: any) {
       console.error("Error saving plan:", err);
@@ -2035,7 +2087,7 @@ export function PeriodizationTab({
     if (!activePlan) return;
     setSavingPlan(true);
     try {
-      await savePeriodizationPlan(activePlan);
+      await persistPlan(activePlan);
       setIsDirty(false);
       setIsUnsavedSessionModalOpen(false);
       if (pendingSessionPrefill && onPlanSessionDirect) {
@@ -2487,7 +2539,7 @@ export function PeriodizationTab({
                             setActivePlan(updated);
                             setIsDirty(false);
                             try {
-                              await savePeriodizationPlan(updated);
+                              await persistPlan(updated);
                             } catch (err) {
                               console.error("Error saving default template:", err);
                             }
@@ -2506,7 +2558,7 @@ export function PeriodizationTab({
                             setActivePlan(updated);
                             setIsDirty(false);
                             try {
-                              await savePeriodizationPlan(updated);
+                              await persistPlan(updated);
                             } catch (err) {
                               console.error("Error applying template to weeks:", err);
                             }
@@ -2527,7 +2579,7 @@ export function PeriodizationTab({
                             setActivePlan(updated);
                             setIsDirty(false);
                             try {
-                              await savePeriodizationPlan(updated);
+                              await persistPlan(updated);
                             } catch (err) {
                               console.error("Error saving named template:", err);
                             }
@@ -2541,7 +2593,7 @@ export function PeriodizationTab({
                             setActivePlan(updated);
                             setIsDirty(false);
                             try {
-                              await savePeriodizationPlan(updated);
+                              await persistPlan(updated);
                             } catch (err) {
                               console.error("Error deleting named template:", err);
                             }
@@ -2945,22 +2997,11 @@ export function PeriodizationTab({
                                           ))}
                                         </select>
                                         <div className="flex items-center gap-1">
-                                          <input
-                                            type="date"
+                                          <DateCommitInput
                                             value={day.date || rawDate || ""}
-                                            onChange={(e) => handleUpdateDay(week.id, day.id, { date: e.target.value })}
+                                            onCommit={(date) => handleUpdateDay(week.id, day.id, { date })}
                                             className="h-8.5 w-full text-xs tabular-nums font-bold text-slate-800 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl px-2 shadow-2xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                           />
-                                          {day.date && (
-                                            <button
-                                              type="button"
-                                              onClick={() => handleUpdateDay(week.id, day.id, { date: undefined })}
-                                              className="text-slate-400 hover:text-rose-500 text-[11px] font-bold underline cursor-pointer shrink-0 px-1"
-                                              title="Auf automatische Wochentags-Berechnung zurücksetzen"
-                                            >
-                                              Auto
-                                            </button>
-                                          )}
                                         </div>
                                       </div>
                                     ) : (
@@ -4383,12 +4424,12 @@ export function PeriodizationTab({
               </div>
               <div>
                 <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
-                  Trainingseinheit verknüpfen
+                  Einheit auf diesen Tag legen
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 mt-0.5">
                   {activePlan?.team && activePlan.team !== "all"
-                    ? `Mannschaftsfilter: ${activePlan.team}`
-                    : "Wähle eine Trainingseinheit zum Verknüpfen aus."}
+                    ? `Einheiten von ${activePlan.team}. Die gewählte Einheit bekommt das Datum dieses Tages.`
+                    : "Die gewählte Einheit bekommt das Datum dieses Tages."}
                 </DialogDescription>
               </div>
             </div>
@@ -4412,7 +4453,8 @@ export function PeriodizationTab({
                     <button
                       key={sess.id}
                       type="button"
-                      onClick={() => handleToggleSessionLink(sess.id)}
+                      disabled={alreadyLinked}
+                      onClick={() => handleLinkSession(sess.id)}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs text-left font-medium transition-all cursor-pointer ${
                         alreadyLinked 
                           ? "bg-emerald-50 border border-emerald-200/80 text-emerald-900" 
@@ -5120,30 +5162,16 @@ export function PeriodizationTab({
     handleUpdateWeek(linkingWeekId, { exerciseIds: updatedIds });
   }
 
-  function handleToggleSessionLink(sId: string) {
-    if (!activePlan || !linkingSessionDay) return;
-    const { weekId, dayId } = linkingSessionDay;
-
-    const weekIndex = activePlan.weeks.findIndex(w => w.id === weekId);
-    if (weekIndex === -1) return;
-
-    const week = activePlan.weeks[weekIndex];
-    const dayIndex = week.trainingDays?.findIndex(d => d.id === dayId);
-    if (dayIndex === undefined || dayIndex === -1) return;
-
-    const currentDays = [...(week.trainingDays || [])];
-    const currentDay = { ...currentDays[dayIndex] };
-
-    let updatedSessionIds = currentDay.sessionIds || [];
-    if (updatedSessionIds.includes(sId)) {
-      updatedSessionIds = updatedSessionIds.filter(id => id !== sId);
-    } else {
-      updatedSessionIds = [...updatedSessionIds, sId];
-    }
-
-    currentDay.sessionIds = updatedSessionIds;
-    currentDays[dayIndex] = currentDay;
-
-    handleUpdateWeek(weekId, { trainingDays: currentDays });
+  // Eine Einheit steht immer am Tag ihres Datums. Verknüpfen heißt deshalb: Sie zieht auf diesen Tag um.
+  function handleLinkSession(sId: string) {
+    const session = sessions.find(s => s.id === sId);
+    if (!activePlan || !linkingSessionDay || !session) return;
+    const plan = attachUnitToDay(activePlan, linkingSessionDay.dayId, session);
+    setActivePlan(plan);
+    setIsDirty(true);
+    persistPlan(plan).catch(err => {
+      console.error("Error linking session to day:", err);
+      showPeriodizationNotice("error", "Die Einheit konnte nicht auf diesen Tag gelegt werden.");
+    });
   }
 }
