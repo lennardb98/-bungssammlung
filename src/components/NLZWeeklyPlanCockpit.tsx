@@ -42,8 +42,10 @@ import {
 import { printAsPdf } from "../lib/pdfExport";
 import { getWeeklyPlanShareLink } from "../lib/shareUtils";
 import { MesoWeek, WeeklyTrainingDay, NLZIndividualInsight, NLZIndividualDevelopment, NLZSpecialistCoach, Exercise, TrainingSession, CustomWeeklyTemplate } from "@/types";
-import { syncPeriodizationDayToSessions, updateSession } from "@/lib/db";
+import { deleteSessionWithPlans } from "@/lib/db";
 import { Button } from "@/components/ui/button";
+import { DateCommitInput } from "@/components/ui/date-commit-input";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -69,8 +71,11 @@ import {
   getEffectiveWeekKw,
   parseDateParts,
   getWeekMondayIso,
+  getMondayIso,
+  normalizeWeekDates,
   addDaysIso
 } from "../lib/dateUtils";
+import { clearDay, getDivergingUnits, mergeTemplateDays } from "../lib/sharedUnit";
 
 export const PRINCIPLES_OPTIONS = ALL_PRINCIPLES_FLAT;
 
@@ -349,7 +354,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   onEditSessionDirect,
   onViewSession
 }) => {
-  const { isSuperuser } = useAuth();
+  const { isSuperuser, user } = useAuth();
   const [viewMode, setViewMode] = useState<"document" | "tabs">("document");
   const [activeTab, setActiveTab] = useState<"matchday" | "goal" | "individual" | "specialists" | "dramaturgy" | "transfer" | "evaluation">("matchday");
   const [isSavedFeedback, setIsSavedFeedback] = useState(false);
@@ -502,117 +507,42 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
   const GERMAN_WEEKDAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
-  // Helper to reorder days in week, keeping weekday names fixed to their respective column positions
-  // and ensuring planned sessions move with their respective day and have their date & link updated in Firestore.
-  const handleReorderDays = async (fromIdx: number, toIdx: number) => {
-    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= currentDays.length || toIdx >= currentDays.length) return;
-    const columnDayNames = currentDays.map(d => d.dayName);
+  // Rückfragen, bevor eine Einheit gelöscht oder eine ganze Woche verschoben wird
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: "danger" | "warning";
+    onConfirm: () => void;
+  } | null>(null);
 
-    // 1. Calculate target date for each column position in the week
-    const columnDates: string[] = currentDays.map((_, colIdx) => {
-      const colWeekday = columnDayNames[colIdx] || GERMAN_WEEKDAY_NAMES[colIdx % 7] || "Montag";
-      if (planStartDate && week.weekNumber) {
-        const calc = getCalculatedDateForDay(planStartDate, week.weekNumber, colWeekday);
-        if (calc) return calc;
-      }
-      return currentDays[colIdx]?.date || "";
+  // Wochentag und Datum gehören zur Spalte, der Inhalt (mit seiner Einheit) wandert.
+  // Das neue Datum der Einheiten wird beim Speichern des Plans mitgeschrieben.
+  const placeInColumns = (days: WeeklyTrainingDay[]) =>
+    days.map((d, i) => {
+      const column = currentDays[i];
+      const sessionIds = Array.from(new Set([...(d.sessionIds || []), ...getDaySessions(d).map(s => s.id)]));
+      return { ...d, dayName: column.dayName, date: column.date, sessionIds };
     });
 
-    // 2. Map all currently linked sessions for each day prior to reordering
-    const daySessionsMap = new Map<string, TrainingSession[]>();
-    for (const d of currentDays) {
-      const matchingSessions = (allSessions || []).filter(s =>
-        isSessionMatchingDay(s, d, week, {
-          id: planId,
-          startDate: planStartDate,
-          team: planTeam
-        })
-      );
-      daySessionsMap.set(d.id, matchingSessions);
-    }
-
-    // 3. Shift the days in copy
+  const handleReorderDays = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= currentDays.length || toIdx >= currentDays.length) return;
     const copy = [...currentDays];
     const [movedDay] = copy.splice(fromIdx, 1);
     copy.splice(toIdx, 0, movedDay);
-
-    // 4. Update the training days array: each day takes the weekday name and date of its new column
-    const updated = copy.map((d, i) => {
-      const newDayName = columnDayNames[i] || GERMAN_WEEKDAY_NAMES[i % 7] || d.dayName;
-      const newDate = columnDates[i] || d.date;
-      const existingLinked = daySessionsMap.get(d.id) || [];
-      const mergedSessionIds = Array.from(new Set([...(d.sessionIds || []), ...existingLinked.map(s => s.id)]));
-      return {
-        ...d,
-        dayName: newDayName,
-        date: newDate,
-        sessionIds: mergedSessionIds
-      };
-    });
-
-    // 5. Update local state and parent state
-    onUpdateWeek(week.id, { trainingDays: updated });
+    onUpdateWeek(week.id, { trainingDays: placeInColumns(copy) });
     setActiveDayIndex(toIdx);
-
-    // 6. Update sessions in Firestore for all days in the week whose position changed
-    for (let i = 0; i < copy.length; i++) {
-      const origDay = copy[i];
-      const updatedDay = updated[i];
-      const oldDayName = origDay.dayName;
-      const newDayName = updatedDay.dayName;
-      const newDate = updatedDay.date;
-      const sessions = daySessionsMap.get(origDay.id) || [];
-
-      if (sessions.length > 0) {
-        for (const s of sessions) {
-          const sessionUpdates: any = {};
-          if (newDate) {
-            sessionUpdates.date = newDate;
-          }
-          sessionUpdates["periodizationLink.dayId"] = updatedDay.id;
-          sessionUpdates["periodizationLink.dayName"] = newDayName;
-          sessionUpdates["periodizationLink.weekId"] = week.id;
-          sessionUpdates["periodizationLink.weekNumber"] = week.weekNumber;
-          if (planId) {
-            sessionUpdates["periodizationLink.planId"] = planId;
-          }
-          if (calculatedIsoKw) {
-            sessionUpdates["periodizationLink.calendarWeek"] = String(calculatedIsoKw);
-          } else if (week.calendarWeek) {
-            sessionUpdates["periodizationLink.calendarWeek"] = String(week.calendarWeek);
-          }
-
-          if (s.title && s.title.startsWith(`${oldDayName} – `)) {
-            sessionUpdates.title = `${newDayName} – ${s.title.substring(oldDayName.length + 3)}`;
-          }
-
-          try {
-            await updateSession(s.id, sessionUpdates);
-          } catch (err) {
-            console.error(`Error updating session ${s.id} on day reorder:`, err);
-          }
-        }
-
-        try {
-          await syncPeriodizationDayToSessions(updatedDay, week, planTeam, {
-            previousDayName: oldDayName,
-            targetDate: newDate,
-            planId: planId
-          });
-        } catch (err) {
-          console.error("Error syncing periodization day to sessions on reorder:", err);
-        }
-      }
-    }
   };
 
-  // Generic helper to update a day's fields and immediately sync linked sessions in Firestore
+  // Felder eines Tages ändern. Gehört der Tag zu einer Einheit, wird sie beim Speichern mitgeschrieben.
   const handleUpdateDay = (idx: number, updates: Partial<WeeklyTrainingDay>) => {
     const copy = [...currentDays];
     if (!copy[idx]) return;
 
-    const isFreiType = updates.type === "rest";
-    const isFreiFunction = updates.dayFunction && (
+    // Ein Tag mit Einheit wird nicht nebenbei geleert, sonst wäre auch die Einheit im Kalender leer
+    const hasUnit = !!copy[idx].unitId;
+    const isFreiType = updates.type === "rest" && !hasUnit;
+    const isFreiFunction = !hasUnit && updates.dayFunction && (
       updates.dayFunction.trim().toLowerCase() === "frei" ||
       updates.dayFunction.trim().toLowerCase() === "frei / regeneration" ||
       updates.dayFunction.trim().toLowerCase() === "ruhetag / frei" ||
@@ -665,31 +595,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
       updates.durationMinutes = 0;
     }
 
-    const matchingSessions = getDaySessions(copy[idx]);
-    const mergedSessionIds = Array.from(new Set([...(copy[idx].sessionIds || []), ...matchingSessions.map(s => s.id)]));
-    const updatedDay = { ...copy[idx], sessionIds: mergedSessionIds, ...updates };
-    copy[idx] = updatedDay;
+    copy[idx] = { ...copy[idx], ...updates };
     onUpdateWeek(week.id, { trainingDays: copy });
-    if (updatedDay.sessionIds && updatedDay.sessionIds.length > 0) {
-      syncPeriodizationDayToSessions(updatedDay, week, planTeam, {
-        planId: planId,
-        targetDate: updatedDay.date
-      });
-      // If date was updated, explicitly update session dates as well
-      if (updates.date) {
-        for (const s of matchingSessions) {
-          updateSession(s.id, { date: updates.date }).catch(err => {
-            console.error(`Error updating session date for ${s.id}:`, err);
-          });
-        }
-      }
-    }
   };
 
   // Helper to change or toggle a day type
   const handleUpdateDayType = (idx: number, newType: "training" | "match" | "rest") => {
     const copy = [...currentDays];
     if (!copy[idx]) return;
+    if (newType === "rest" && copy[idx].unitId) {
+      showCockpitNotice("error", `Am ${copy[idx].dayName} steht eine Einheit. Verschiebe oder lösche sie zuerst, dann ist der Tag frei.`);
+      return;
+    }
     let updatedDay = { ...copy[idx], type: newType };
     if (newType === "rest") {
       // Clear all further input fields when "Frei" is selected
@@ -732,9 +649,6 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     }
     copy[idx] = updatedDay;
     onUpdateWeek(week.id, { trainingDays: copy });
-    if (updatedDay.sessionIds && updatedDay.sessionIds.length > 0) {
-      syncPeriodizationDayToSessions(updatedDay, week, planTeam);
-    }
   };
 
   const handleCycleDayType = (idx: number, e?: React.MouseEvent) => {
@@ -744,12 +658,25 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     }
     const current = currentDays[idx]?.type || "training";
     const nextType: "training" | "match" | "rest" =
-      current === "training" ? "match" : current === "match" ? "rest" : "training";
+      current === "training" ? "match" : current === "match" && !currentDays[idx]?.unitId ? "rest" : "training";
     handleUpdateDayType(idx, nextType);
   };
 
-  // Helper to delete a day (reliably working in iframe; weekday remains in the same column and rest shifts)
-  const handleDeleteDay = async (idx: number, e?: React.MouseEvent) => {
+  // Einheit überall löschen (Kalender und Wochenplan), der Tag bleibt als freier Tag stehen
+  const handleDeleteUnit = async (idx: number, session: TrainingSession) => {
+    try {
+      await deleteSessionWithPlans(session);
+      const copy = [...currentDays];
+      copy[idx] = clearDay(copy[idx], session.id);
+      onUpdateWeek(week.id, { trainingDays: copy });
+      showCockpitNotice("success", "Einheit gelöscht. Der Tag ist jetzt frei.");
+    } catch (err) {
+      console.error("Fehler beim Löschen der Einheit:", err);
+      showCockpitNotice("error", "Die Einheit konnte nicht gelöscht werden.");
+    }
+  };
+
+  const handleDeleteDay = (idx: number, e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -757,86 +684,55 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     const day = currentDays[idx];
     if (!day) return;
 
-    const columnDayNames = currentDays.map(d => d.dayName);
-    const columnDates: string[] = currentDays.map((_, colIdx) => {
-      const colWeekday = columnDayNames[colIdx] || GERMAN_WEEKDAY_NAMES[colIdx % 7] || "Montag";
-      if (planStartDate && week.weekNumber) {
-        const calc = getCalculatedDateForDay(planStartDate, week.weekNumber, colWeekday);
-        if (calc) return calc;
+    if (day.unitId) {
+      const unit = getDaySessions(day).find(s => s.id === day.unitId);
+      if (!unit || !(isSuperuser || (user?.uid && unit.createdBy === user.uid))) {
+        showCockpitNotice("error", "An diesem Tag steht eine Einheit. Nur wer sie erstellt hat oder der Superuser darf sie löschen.");
+        return;
       }
-      return currentDays[colIdx]?.date || "";
-    });
-
-    const daySessionsMap = new Map<string, TrainingSession[]>();
-    for (const d of currentDays) {
-      const matchingSessions = (allSessions || []).filter(s =>
-        isSessionMatchingDay(s, d, week, {
-          id: planId,
-          startDate: planStartDate,
-          team: planTeam
-        })
-      );
-      daySessionsMap.set(d.id, matchingSessions);
+      setPendingConfirm({
+        title: "Einheit überall löschen?",
+        message: `Am ${day.dayName}, ${formatDateGerman(day.date)}, steht eine Einheit. Sie wird endgültig gelöscht und verschwindet aus dem Wochenplan und aus dem Kalender.`,
+        confirmLabel: "Einheit löschen",
+        variant: "danger",
+        onConfirm: () => handleDeleteUnit(idx, unit)
+      });
+      return;
     }
 
-    const shifted = currentDays.filter((_, i) => i !== idx);
-
-    // Keep the weekday name in the same column position and shift the rest of the column data
-    const updated = shifted.map((d, i) => {
-      const newDayName = columnDayNames[i] || GERMAN_WEEKDAY_NAMES[i % 7] || d.dayName;
-      const newDate = columnDates[i] || d.date;
-      const existingLinked = daySessionsMap.get(d.id) || [];
-      const mergedSessionIds = Array.from(new Set([...(d.sessionIds || []), ...existingLinked.map(s => s.id)]));
-      return {
-        ...d,
-        dayName: newDayName,
-        date: newDate,
-        sessionIds: mergedSessionIds
-      };
-    });
-
-    onUpdateWeek(week.id, { trainingDays: updated });
-    if (activeDayIndex >= updated.length) {
-      setActiveDayIndex(Math.max(0, updated.length - 1));
+    // Die übrigen Tage rücken nur auf, wenn dahinter keine Einheiten stehen.
+    // Sonst bekämen die Einheiten im Kalender unbemerkt ein anderes Datum.
+    const remaining = currentDays.filter((_, i) => i !== idx);
+    const hasUnitsBehind = currentDays.slice(idx + 1).some(d => getDaySessions(d).length > 0);
+    onUpdateWeek(week.id, { trainingDays: hasUnitsBehind ? remaining : placeInColumns(remaining) });
+    if (activeDayIndex >= remaining.length) {
+      setActiveDayIndex(Math.max(0, remaining.length - 1));
     }
+  };
 
-    for (let i = idx; i < updated.length; i++) {
-      const origDay = shifted[i];
-      const updatedDay = updated[i];
-      const oldDayName = origDay.dayName;
-      const newDayName = updatedDay.dayName;
-      const newDate = updatedDay.date;
-      const sessions = daySessionsMap.get(origDay.id) || [];
-
-      if (sessions.length > 0) {
-        for (const s of sessions) {
-          const sessionUpdates: any = {};
-          if (newDate) sessionUpdates.date = newDate;
-          sessionUpdates["periodizationLink.dayId"] = updatedDay.id;
-          sessionUpdates["periodizationLink.dayName"] = newDayName;
-          sessionUpdates["periodizationLink.weekId"] = week.id;
-          sessionUpdates["periodizationLink.weekNumber"] = week.weekNumber;
-          if (planId) sessionUpdates["periodizationLink.planId"] = planId;
-          if (s.title && s.title.startsWith(`${oldDayName} – `)) {
-            sessionUpdates.title = `${newDayName} – ${s.title.substring(oldDayName.length + 3)}`;
-          }
-          try {
-            await updateSession(s.id, sessionUpdates);
-          } catch (err) {
-            console.error(`Error updating session ${s.id} on day delete:`, err);
-          }
-        }
-        try {
-          await syncPeriodizationDayToSessions(updatedDay, week, planTeam, {
-            previousDayName: oldDayName,
-            targetDate: newDate,
-            planId: planId
-          });
-        } catch (err) {
-          console.error("Error syncing periodization day to sessions on day delete:", err);
-        }
+  // Woche über ein Datum festlegen – die KW ergibt sich daraus
+  const handleChooseWeekDate = (date: string) => {
+    const monday = getMondayIso(date);
+    if (!monday || monday === mondayDate) return;
+    const kw = getISOWeekNumber(monday);
+    const occupied = allWeeks.some(w => w.id !== week.id && getWeekMondayIso(w, planStartDate) === monday);
+    if (occupied) {
+      showCockpitNotice("error", `KW ${kw} gibt es in diesem Plan schon. Wähle ein anderes Datum.`);
+      return;
+    }
+    const unitCount = currentDays.reduce((n, d) => n + getDaySessions(d).length, 0);
+    setPendingConfirm({
+      title: `Woche in KW ${kw} verschieben?`,
+      message: `Alle Tage dieser Woche liegen danach zwischen ${formatDateGerman(monday)} und ${formatDateGerman(addDaysIso(monday, 6))}.` +
+        (unitCount > 0 ? ` ${unitCount === 1 ? "Eine Einheit wird" : `${unitCount} Einheiten werden`} im Kalender mitverschoben.` : ""),
+      confirmLabel: "Woche verschieben",
+      variant: "warning",
+      onConfirm: () => {
+        const days = placeInColumns(currentDays);
+        const moved = normalizeWeekDates({ ...week, trainingDays: days }, planStartDate, monday);
+        onUpdateWeek(week.id, { trainingDays: moved.trainingDays, calendarWeek: moved.calendarWeek, dateRange: moved.dateRange });
       }
-    }
+    });
   };
 
   // Quick Custom Template Save & Load State
@@ -937,17 +833,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
   // Apply template directly to current week
   const handleApplyTemplateDirectly = (templateDays: WeeklyTrainingDay[], templateName: string) => {
-    const templated = templateDays.map((tDay, i) => {
-      const existingDay = currentDays[i];
-      return {
-        ...tDay,
-        id: existingDay?.id || `day-${Date.now()}-${i}`,
-        dayName: tDay.dayName || existingDay?.dayName || `Tag ${i + 1}`,
-        date: existingDay?.date || tDay.date,
-        sessionIds: existingDay?.sessionIds || []
-      };
-    });
-
+    const templated = mergeTemplateDays(templateDays, currentDays);
     onUpdateWeek(week.id, { trainingDays: templated });
     showTemplateToast(`✓ Vorlage "${templateName}" in KW ${calculatedIsoKw || week.calendarWeek || week.weekNumber} geladen!`);
     setIsLoadTemplateDialogOpen(false);
@@ -958,27 +844,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     const subsequentWeeks = allWeeks.filter((w) => w.weekNumber > week.weekNumber);
     const targetIds = subsequentWeeks.map((w) => w.id);
 
-    const templatedCurrent = templateDays.map((tDay, i) => {
-      const existingDay = currentDays[i];
-      return {
-        ...tDay,
-        id: existingDay?.id || `day-${Date.now()}-${i}`,
-        dayName: tDay.dayName || existingDay?.dayName || `Tag ${i + 1}`,
-        date: existingDay?.date || tDay.date,
-        sessionIds: existingDay?.sessionIds || []
-      };
-    });
+    const templatedCurrent = mergeTemplateDays(templateDays, currentDays);
     onUpdateWeek(week.id, { trainingDays: templatedCurrent });
 
     if (onApplyToWeeks) {
       onApplyToWeeks(targetIds, templateDays);
     } else {
       subsequentWeeks.forEach((sw) => {
-        const templated = templateDays.map((d, i) => ({
-          ...d,
-          id: `day-${Date.now()}-${sw.weekNumber}-${i}`,
-          sessionIds: []
-        }));
+        const templated = mergeTemplateDays(templateDays, sw.trainingDays || []);
         onUpdateWeek(sw.id, { trainingDays: templated });
       });
     }
@@ -1789,7 +1662,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
               </div>
               <div className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-left sm:text-right">
                 <span className="text-[11px] text-slate-500 font-medium block">Woche</span>
-                <span className="text-xs sm:text-sm font-bold text-emerald-700 tabular-nums">KW {week.calendarWeek || week.weekNumber}</span>
+                <span className="text-xs sm:text-sm font-bold text-emerald-700 tabular-nums">KW {calculatedIsoKw}</span>
               </div>
             </div>
           </div>
@@ -1814,12 +1687,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   <td className="w-1/4 p-2.5 bg-white font-semibold text-slate-900">
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-600">KW</span>
-                      <input
-                        type="text"
-                        value={week.calendarWeek || calculatedIsoKw || week.weekNumber || ""}
-                        onChange={(e) => onUpdateWeek(week.id, { calendarWeek: e.target.value })}
-                        placeholder={`${calculatedIsoKw || week.weekNumber}`}
-                        className="w-14 bg-slate-50/70 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-emerald-500"
+                      <span className="text-xs tabular-nums font-semibold text-slate-900">{calculatedIsoKw}</span>
+                      <DateCommitInput
+                        value={mondayDate}
+                        onCommit={handleChooseWeekDate}
+                        aria-label="Woche über ein Datum wählen"
+                        title="Datum wählen – die Kalenderwoche ergibt sich daraus"
+                        className="ml-1 w-[8.5rem] bg-slate-50/70 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-medium text-slate-700 tabular-nums focus:outline-none focus:border-emerald-500 print:hidden"
                       />
                     </div>
                   </td>
@@ -1866,13 +1740,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 <span className="text-xs font-semibold text-slate-900">{planTeam || "U17"}</span>
                 <div className="flex items-center gap-1">
                   <span className="text-xs font-medium text-slate-600">KW</span>
-                  <input
-                    type="text"
-                    value={week.calendarWeek || calculatedIsoKw || week.weekNumber || ""}
-                    onChange={(e) => onUpdateWeek(week.id, { calendarWeek: e.target.value })}
-                    placeholder={`${calculatedIsoKw || week.weekNumber}`}
-                    className="w-12 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5 text-xs font-semibold text-slate-900 text-center tabular-nums"
-                  />
+                  <span className="text-xs tabular-nums font-semibold text-slate-900">{calculatedIsoKw}</span>
+                      <DateCommitInput
+                        value={mondayDate}
+                        onCommit={handleChooseWeekDate}
+                        aria-label="Woche über ein Datum wählen"
+                        title="Datum wählen – die Kalenderwoche ergibt sich daraus"
+                        className="ml-1 w-[8.5rem] bg-slate-50/70 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-medium text-slate-700 tabular-nums focus:outline-none focus:border-emerald-500 print:hidden"
+                      />
                 </div>
               </div>
             </div>
@@ -3214,8 +3089,13 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-slate-600 font-semibold text-xs flex items-center gap-1.5">
                                 <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>Verknüpfte Einheit:</span>
+                                <span>Einheit:</span>
                               </span>
+                              {getDivergingUnits(day, daySessions).length > 0 && (
+                                <p className="text-[11px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-1 print:hidden" title="Dieser ältere Eintrag bleibt unverändert. Öffne die Einheit und speichere sie, um festzulegen, was gilt.">
+                                  Weicht vom Kalender ab
+                                </p>
+                              )}
                               {daySessions.map((s) => (
                                 <div key={s.id} className="flex items-center gap-1.5">
                                   <Button
@@ -4122,6 +4002,11 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               {/* Plan direct session or open planned session */}
                               {daySessions.length > 0 ? (
                                 <div className="pt-1 flex flex-col gap-1 w-full print:hidden">
+                                  {getDivergingUnits(day, daySessions).length > 0 && (
+                                    <p className="text-[11px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-1 print:hidden" title="Dieser ältere Eintrag bleibt unverändert. Öffne die Einheit und speichere sie, um festzulegen, was gilt.">
+                                      Weicht vom Kalender ab
+                                    </p>
+                                  )}
                                   {daySessions.map((s) => (
                                     <div key={s.id} className="flex items-center gap-0.5 w-full">
                                       <button
@@ -4487,11 +4372,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
           }
         }}
         onApplyToCurrentWeek={(templateDays) => {
-          const templated = templateDays.map((d, i) => ({
-            ...d,
-            id: `day-${Date.now()}-${i}`,
-            sessionIds: []
-          }));
+          const templated = mergeTemplateDays(templateDays, currentDays);
           onUpdateWeek(week.id, { trainingDays: templated });
         }}
         onApplyToSubsequentWeeks={(templateDays) => {
@@ -4501,11 +4382,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             onApplyToWeeks(targetIds, templateDays);
           } else {
             subsequentWeeks.forEach((sw) => {
-              const templated = templateDays.map((d, i) => ({
-                ...d,
-                id: `day-${Date.now()}-${sw.weekNumber}-${i}`,
-                sessionIds: []
-              }));
+              const templated = mergeTemplateDays(templateDays, sw.trainingDays || []);
               onUpdateWeek(sw.id, { trainingDays: templated });
             });
           }
@@ -4515,11 +4392,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
             onApplyToWeeks(targetWeekIds, templateDays);
           } else {
             targetWeekIds.forEach((targetId) => {
-              const templated = templateDays.map((d, i) => ({
-                ...d,
-                id: `day-${Date.now()}-${i}`,
-                sessionIds: []
-              }));
+              const templated = mergeTemplateDays(templateDays, allWeeks.find((w) => w.id === targetId)?.trainingDays || []);
               onUpdateWeek(targetId, { trainingDays: templated });
             });
           }
@@ -5092,6 +4965,19 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
           }}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={!!pendingConfirm}
+        onClose={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          pendingConfirm?.onConfirm();
+          setPendingConfirm(null);
+        }}
+        title={pendingConfirm?.title || ""}
+        message={pendingConfirm?.message || ""}
+        confirmLabel={pendingConfirm?.confirmLabel || "Bestätigen"}
+        variant={pendingConfirm?.variant || "warning"}
+      />
 
       {/* Datalist for Schwerpunkttag Options */}
       <datalist id="cockpit-dayfunction-options">

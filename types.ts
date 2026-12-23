@@ -193,6 +193,9 @@ export interface WeeklyTrainingDay {
   notes?: string;
   date?: string;
   sessionIds?: string[];
+  // Einheit (sessions/{id}), der dieser Tag gehört. Ist sie gesetzt, ist die Einheit die einzige
+  // Quelle für die Tagesinhalte; die Felder hier sind nur eine Kopie (z. B. für Teilen-Links).
+  unitId?: string;
   // NLZ Wochenplan extensions for daily dramaturgy
   dayFunction?: string; // e.g. "Individualisieren / Aktivieren", "Entwickeln", "Vertiefen / Belasten", "Stabilisieren / Vorbereiten"
   mdType?: string; // e.g. "MD-3", "MD-2", "MD-1", "MD", "MD+1"
