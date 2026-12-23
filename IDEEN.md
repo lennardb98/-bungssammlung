@@ -99,6 +99,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **Deploy-Vorschau und Google-Login**
   - Jeder Pull Request bekommt bei Netlify eine eigene Vorschau-Adresse (`deploy-preview-<Nummer>--….netlify.app`).
   - Damit die Google-Anmeldung dort funktioniert, muss die Adresse in Firebase unter **Authentication → Einstellungen → Autorisierte Domains** eingetragen sein.
+  - Vorschauen baut Netlify nur für Pull Requests, die auf `main` zeigen. Die Vorschau speichert in die **echte** Datenbank.
+- **Testen ohne echte Daten:** Die Firebase-Emulatoren (Anmeldung und Firestore) laufen lokal. So lassen sich Anlegen, Verschieben und Löschen gefahrlos durchspielen.
 - **Design-Regeln für Ecken und Farben** stehen als Kommentar oben in `src/index.css`.
 - **Seitenköpfe** nutzen den Baustein `src/components/PageHeader.tsx`.
 - **Leere Bereiche und Ladeanzeigen** nutzen `src/components/EmptyState.tsx` (`EmptyState`, `LoadingState`).
