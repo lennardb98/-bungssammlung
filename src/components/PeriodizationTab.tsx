@@ -87,6 +87,7 @@ import {
   GERMAN_WEEKDAYS,
   GERMAN_WEEKDAY_NAMES as WEEKDAY_NAMES
 } from "../lib/dateUtils";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 export {
   parseDateParts,
@@ -1026,28 +1027,19 @@ export function PeriodizationTab({
       showPeriodizationNotice("info", "Ein Periodisierungsplan muss mindestens eine Woche enthalten.");
       return;
     }
-    setConfirmDialogConfig({
-      title: "Woche entfernen?",
-      message: "Möchtest du diese Woche wirklich entfernen? Alle Trainingstage dieser Woche werden gelöscht.",
-      confirmLabel: "Woche entfernen",
-      variant: "danger",
-      onConfirm: () => {
-        setActivePlan(prev => {
-          if (!prev) return prev;
-          const remainingWeeks = prev.weeks.filter(w => w.id !== weekId);
-          const renumberedWeeks = remainingWeeks.map((w, idx) => ({
-            ...w,
-            weekNumber: idx + 1
-          }));
-          return {
-            ...prev,
-            weeks: renumberedWeeks
-          };
-        });
-        setIsDirty(true);
-        setConfirmDialogConfig(null);
-      }
+    setActivePlan(prev => {
+      if (!prev) return prev;
+      const remainingWeeks = prev.weeks.filter(w => w.id !== weekId);
+      const renumberedWeeks = remainingWeeks.map((w, idx) => ({
+        ...w,
+        weekNumber: idx + 1
+      }));
+      return {
+        ...prev,
+        weeks: renumberedWeeks
+      };
     });
+    setIsDirty(true);
   };
 
   const handleDirectPlanSession = (week: MesoWeek, day: WeeklyTrainingDay, calculatedOrManualDate: string) => {
@@ -2752,16 +2744,16 @@ export function PeriodizationTab({
                                       >
                                         <Copy className="w-3 h-3 text-slate-500" /> Duplizieren
                                       </Button>
-                                      <Button
+                                      <HoldToDeleteButton
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() => handleDeleteWeek(week.id)}
+                                        onHoldComplete={() => handleDeleteWeek(week.id)}
                                         className="h-7 text-[11px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg cursor-pointer"
                                         title="Ganze Woche löschen"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                      </Button>
+                                      </HoldToDeleteButton>
                                     </div>
                                   </div>
 
@@ -3445,16 +3437,17 @@ export function PeriodizationTab({
                                       >
                                         <Pencil className="w-3.5 h-3.5" />
                                       </Button>
-                                      <Button
+                                      <HoldToDeleteButton
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() => handleDeleteDay(week.id, day.id)}
+                                        requireHold={!day.unitId}
+                                        onHoldComplete={() => handleDeleteDay(week.id, day.id)}
                                         className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                                         title="Tag entfernen"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                      </Button>
+                                      </HoldToDeleteButton>
                                     </div>
                                   </td>
                                 </tr>
@@ -3859,17 +3852,17 @@ export function PeriodizationTab({
                         />
                       </div>
 
-                      <Button
+                      <HoldToDeleteButton
                         type="button"
                         variant="ghost"
-                        onClick={() => {
+                        onHoldComplete={() => {
                           setTemplateDays(templateDays.filter((_, i) => i !== idx));
                         }}
                         className="text-slate-400 hover:text-rose-500 hover:bg-rose-50 p-1.5 h-8 w-8 rounded-xl shrink-0 cursor-pointer"
                         title="Tag entfernen"
                       >
                         <Trash2 className="w-4 h-4" />
-                      </Button>
+                      </HoldToDeleteButton>
                     </div>
 
                     {/* 1. Lernziel & Fokus */}
@@ -4319,13 +4312,13 @@ export function PeriodizationTab({
             >
               Abbrechen
             </Button>
-            <Button
+            <HoldToDeleteButton
               type="button"
-              onClick={handleConfirmDeletePhase}
+              onHoldComplete={handleConfirmDeletePhase}
               className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
             >
               Phase endgültig löschen
-            </Button>
+            </HoldToDeleteButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -5085,6 +5078,7 @@ export function PeriodizationTab({
         message={confirmDialogConfig?.message || ""}
         confirmLabel={confirmDialogConfig?.confirmLabel || "Bestätigen"}
         variant={confirmDialogConfig?.variant || "default"}
+        holdToConfirm={confirmDialogConfig?.variant === "danger"}
       />
 
     </div>

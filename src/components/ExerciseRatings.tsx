@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "./AuthProvider";
 import { Exercise, ExerciseRating } from "@/types";
 import { addExerciseRatingAsync, deleteExerciseRatingAsync } from "@/lib/db";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface ExerciseRatingsProps {
   exercise: Exercise;
@@ -171,13 +172,13 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                 <Sparkles size={12} />
                 Du hast diese Übung bereits bewertet!
               </span>
-              <button
+              <HoldToDeleteButton
                 type="button"
-                onClick={() => handleDelete(userRatingObj.id)}
+                onHoldComplete={() => handleDelete(userRatingObj.id)}
                 className="text-rose-500 hover:text-rose-600 font-bold hover:underline transition-all cursor-pointer"
               >
                 Löschen
-              </button>
+              </HoldToDeleteButton>
             </div>
           )}
         </div>
@@ -244,13 +245,13 @@ export function ExerciseRatings({ exercise }: ExerciseRatingsProps) {
                       </div>
 
                       {canDelete && (
-                        <button
-                          onClick={() => handleDelete(r.id)}
+                        <HoldToDeleteButton
+                          onHoldComplete={() => handleDelete(r.id)}
                           className="text-slate-300 hover:text-rose-500 p-1 rounded-lg hover:bg-rose-50 h-fit transition-all cursor-pointer self-start"
                           title="Bewertung löschen"
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </HoldToDeleteButton>
                       )}
                     </div>
                   );

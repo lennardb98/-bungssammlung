@@ -8,6 +8,7 @@ import { generateFrameImages } from '@/lib/canvasUtils';
 import { TranslateCanvasResult } from '../../services/geminiService';
 import { useAuth } from '../AuthProvider';
 import { PenTool, Check, Trash2, Sparkles, X } from 'lucide-react';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface SketchModalProps {
   isOpen: boolean;
@@ -222,9 +223,9 @@ export function SketchModal({
         </div>
 
         <DialogFooter className="mx-0 mb-0 shrink-0 px-5 py-3.5 flex flex-row items-center justify-between gap-2 bg-slate-50/70 border-t border-slate-100 rounded-b-2xl">
-          <Button variant="ghost" size="sm" onClick={handleClear} className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5 rounded-xl text-xs font-medium cursor-pointer" disabled={elements.length === 0}>
+          <HoldToDeleteButton variant="ghost" size="sm" onHoldComplete={handleClear} className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5 rounded-xl text-xs font-medium cursor-pointer" disabled={elements.length === 0}>
             <Trash2 size={15} /> Alles löschen
-          </Button>
+          </HoldToDeleteButton>
 
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={onClose} className="rounded-xl text-xs font-medium h-9 cursor-pointer">

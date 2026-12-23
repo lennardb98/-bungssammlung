@@ -14,6 +14,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { DrawingType } from './types';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface ToolRailProps {
   tool: DrawingType;
@@ -119,9 +120,9 @@ export const ToolRail: React.FC<ToolRailProps> = ({
           </button>
         </div>
 
-        <button
+        <HoldToDeleteButton
           type="button"
-          onClick={onClearAll}
+          onHoldComplete={onClearAll}
           disabled={!hasDrawings}
           title="Alle Zeichnungen löschen"
           className={`flex items-center justify-center gap-1 w-10 lg:w-full py-2 px-1 rounded-xl border text-[11px] font-medium transition-colors whitespace-nowrap ${
@@ -132,7 +133,7 @@ export const ToolRail: React.FC<ToolRailProps> = ({
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span className="hidden lg:inline">Leeren</span>
-        </button>
+        </HoldToDeleteButton>
       </div>
     </aside>
   );

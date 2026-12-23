@@ -14,6 +14,7 @@ import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
 import { RolePermissionsManager } from "./RolePermissionsManager";
 import { TeamRenamingManager } from "./TeamRenamingManager";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 const ROLE_LABELS: Record<string, string> = {
   superuser: "Superuser",
@@ -47,9 +48,6 @@ export function UserManagement() {
   const [userToDeleteUid, setUserToDeleteUid] = useState<string | null>(null);
   const [userToDeleteEmail, setUserToDeleteEmail] = useState("");
 
-  const [isDeleteInvitationModalOpen, setIsDeleteInvitationModalOpen] = useState(false);
-  const [invitationToDeleteId, setInvitationToDeleteId] = useState<string | null>(null);
-  const [invitationToDeleteEmail, setInvitationToDeleteEmail] = useState("");
 
   // States for Editing User Profile
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
@@ -281,21 +279,12 @@ export function UserManagement() {
     }
   };
 
-  const handleDeleteInvitation = (id: string, email: string) => {
-    setInvitationToDeleteId(id);
-    setInvitationToDeleteEmail(email);
-    setIsDeleteInvitationModalOpen(true);
-  };
-
-  const confirmDeleteInvitation = async () => {
-    if (!invitationToDeleteId) return;
+  const handleDeleteInvitation = async (id: string) => {
     try {
-      await deleteInvitation(invitationToDeleteId);
-      setIsDeleteInvitationModalOpen(false);
-      setInvitationToDeleteId(null);
-      setInvitationToDeleteEmail("");
+      await deleteInvitation(id);
     } catch (err) {
       console.error("Error deleting invitation:", err);
+      setStatusMessage({ type: "error", text: "Die Einladung konnte nicht gelöscht werden." });
     }
   };
 
@@ -773,14 +762,14 @@ export function UserManagement() {
                       {new Date(inv.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button aria-label="Einladung löschen" 
+                      <HoldToDeleteButton aria-label="Einladung löschen" 
                         variant="ghost" 
                         size="icon" 
                         className="text-rose-500 hover:text-rose-600 hover:bg-rose-50"
-                        onClick={() => handleDeleteInvitation(inv.id, inv.email)}
+                        onHoldComplete={() => handleDeleteInvitation(inv.id)}
                       >
                         <Trash2 className="w-4 h-4" />
-                      </Button>
+                      </HoldToDeleteButton>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -997,53 +986,12 @@ export function UserManagement() {
             >
               Abbrechen
             </Button>
-            <Button
-              onClick={confirmDeleteUser}
+            <HoldToDeleteButton
+              onHoldComplete={confirmDeleteUser}
               className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
             >
               Löschen
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* DELETE INVITATION PROMPT */}
-      <Dialog open={isDeleteInvitationModalOpen} onOpenChange={setIsDeleteInvitationModalOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
-          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 mt-0.5">
-                <Trash2 className="w-4.5 h-4.5" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
-                  Einladung löschen?
-                </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5 text-left">
-                  Ausstehende Einladung widerrufen
-                </p>
-              </div>
-            </div>
-          </DialogHeader>
-          <div className="p-6 text-left">
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Möchtest du die Einladung für <strong className="text-slate-900">{invitationToDeleteEmail}</strong> wirklich löschen?
-            </p>
-          </div>
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2 flex justify-end">
-            <Button
-              onClick={() => setIsDeleteInvitationModalOpen(false)}
-              variant="outline"
-              className="border-slate-200 text-slate-700 hover:bg-slate-50 font-medium rounded-xl h-9 px-4 text-xs cursor-pointer"
-            >
-              Abbrechen
-            </Button>
-            <Button
-              onClick={confirmDeleteInvitation}
-              className="bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer"
-            >
-              Löschen
-            </Button>
+            </HoldToDeleteButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

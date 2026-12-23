@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { X, AlertTriangle, HelpCircle } from "lucide-react";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -10,6 +11,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "danger" | "warning" | "default";
+  /** Beim Löschen: Der Bestätigungs-Button muss gedrückt gehalten werden. */
+  holdToConfirm?: boolean;
 }
 
 export function ConfirmDialog({
@@ -21,6 +24,7 @@ export function ConfirmDialog({
   confirmLabel = "Bestätigen",
   cancelLabel = "Abbrechen",
   variant = "default",
+  holdToConfirm = false,
 }: ConfirmDialogProps) {
   useEffect(() => {
     if (!isOpen) return;
@@ -96,16 +100,16 @@ export function ConfirmDialog({
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            onClick={() => {
+          <HoldToDeleteButton
+            requireHold={holdToConfirm}
+            onHoldComplete={() => {
               onConfirm();
               onClose();
             }}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${confirmBtnStyle}`}
           >
             {confirmLabel}
-          </button>
+          </HoldToDeleteButton>
         </div>
       </div>
     </div>

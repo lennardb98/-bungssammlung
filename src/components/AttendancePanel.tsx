@@ -15,6 +15,7 @@ import {
   subscribeAttendance,
   subscribeTeamKader,
 } from '@/lib/teamKaderStore';
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 export const ATTENDANCE_OPTIONS: { id: AttendanceStatus; label: string; short: string; on: string }[] = [
   { id: 'da', label: 'Da', short: 'Da', on: 'bg-emerald-600 text-white border-emerald-600' },
@@ -152,9 +153,9 @@ export function AttendancePanel({ session }: { session: TrainingSession }) {
                   Alle übrigen auf „Da“
                 </button>
                 {recorded > 0 && (
-                  <button type="button" onClick={() => persist({})} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">
+                  <HoldToDeleteButton type="button" onHoldComplete={() => persist({})} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">
                     Zurücksetzen
-                  </button>
+                  </HoldToDeleteButton>
                 )}
                 <span className={`ml-auto text-xs ${saveState === 'error' ? 'font-semibold text-rose-600' : 'text-slate-400'}`} aria-live="polite">
                   {saveState === 'saving' ? 'wird gespeichert …' : saveState === 'saved' ? '✓ gespeichert' : saveState === 'error' ? 'Speichern fehlgeschlagen' : ''}

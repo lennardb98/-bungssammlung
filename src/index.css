@@ -508,3 +508,9 @@
   .print-value-list { margin: 0; padding: 0; list-style: none; }
   .print-value-list li { margin: 0 0 2px; padding-left: 6px; border-left: 2px solid #10b981; line-height: 1.25; }
 }
+
+/* Füllbalken beim Gedrückthalten eines Lösch-Buttons (components/ui/hold-to-delete-button.tsx) */
+@keyframes hold-to-delete-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

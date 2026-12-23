@@ -76,6 +76,7 @@ import {
   addDaysIso
 } from "../lib/dateUtils";
 import { clearDay, getDivergingUnits, mergeTemplateDays } from "../lib/sharedUnit";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 export const PRINCIPLES_OPTIONS = ALL_PRINCIPLES_FLAT;
 
@@ -676,11 +677,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     }
   };
 
-  const handleDeleteDay = (idx: number, e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
+  const handleDeleteDay = (idx: number) => {
     const day = currentDays[idx];
     if (!day) return;
 
@@ -861,9 +858,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
   };
 
   // Delete a custom template
-  const handleDeleteCustomTemplateDirectly = (templateId: string, templateName: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    
+  const handleDeleteCustomTemplateDirectly = (templateId: string, templateName: string) => {
     // Mark as deleted in local component state immediately
     setDeletedTemplateIds((prev) => [...prev, templateId, templateName.toLowerCase()]);
 
@@ -1952,9 +1947,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 />
                               </td>
                               <td className="p-1.5 text-center align-top print:hidden">
-                                <button
+                                <HoldToDeleteButton
                                   type="button"
-                                  onClick={() => {
+                                  onHoldComplete={() => {
                                     const copy = (currentReview.individualInsights || []).filter((_, i) => i !== idx);
                                     onUpdateWeek(week.id, { matchdayReview: { ...currentReview, individualInsights: copy } });
                                   }}
@@ -1962,7 +1957,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                   title="Zeile entfernen"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                </HoldToDeleteButton>
                               </td>
                             </tr>
                           ))}
@@ -2281,9 +2276,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               />
                             </td>
                             <td className="p-1.5 text-center align-top print:hidden">
-                              <button
+                              <HoldToDeleteButton
                                 type="button"
-                                onClick={() => {
+                                onHoldComplete={() => {
                                   const copy = currentIndividuals.filter((_, i) => i !== idx);
                                   onUpdateWeek(week.id, { individualDevelopment: copy });
                                 }}
@@ -2291,7 +2286,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 title="Entfernen"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </HoldToDeleteButton>
                             </td>
                           </tr>
                         ))}
@@ -2392,9 +2387,9 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               />
                             </td>
                             <td className="p-1.5 text-center align-top print:hidden">
-                              <button
+                              <HoldToDeleteButton
                                 type="button"
-                                onClick={() => {
+                                onHoldComplete={() => {
                                   const copy = currentSpecialists.filter((_, i) => i !== idx);
                                   onUpdateWeek(week.id, { specialistCoaches: copy });
                                 }}
@@ -2402,7 +2397,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 title="Entfernen"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </HoldToDeleteButton>
                             </td>
                           </tr>
                         ))}
@@ -2644,14 +2639,15 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         >
                           {day.type === "match" ? "MD" : day.type === "rest" ? "Frei" : "TE"}
                         </span>
-                        <button
+                        <HoldToDeleteButton
                           type="button"
-                          onClick={(e) => handleDeleteDay(idx, e)}
+                          requireHold={!day.unitId}
+                          onHoldComplete={() => handleDeleteDay(idx)}
                           className="opacity-40 group-hover:opacity-100 hover:text-rose-600 hover:bg-rose-50 p-1 rounded-lg ml-0.5 cursor-pointer transition-colors"
                           title={`Tag "${day.dayName}" löschen`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </HoldToDeleteButton>
                       </div>
                     );
                   })}
@@ -2733,17 +2729,18 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             <span className="text-slate-500">Min.</span>
                           </div>
 
-                          <Button
+                          <HoldToDeleteButton
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={(e) => handleDeleteDay(idx, e)}
+                            requireHold={!day.unitId}
+                            onHoldComplete={() => handleDeleteDay(idx)}
                             className="text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300 text-xs font-medium h-7 px-2.5 gap-1 rounded-lg cursor-pointer"
                             title={`Tag "${day.dayName}" löschen`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">Löschen</span>
-                          </Button>
+                          </HoldToDeleteButton>
                         </div>
                       </div>
 
@@ -3383,17 +3380,15 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                     <ChevronRight className="w-3 h-3" />
                                   </button>
 
-                                  <button
+                                  <HoldToDeleteButton
                                     type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDeleteDay(idx, e);
-                                    }}
+                                    requireHold={!day.unitId}
+                                    onHoldComplete={() => handleDeleteDay(idx)}
                                     className="p-0.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
                                     title={`Tag "${day.dayName}" löschen`}
                                   >
                                     <Trash2 className="w-3 h-3" />
-                                  </button>
+                                  </HoldToDeleteButton>
                                 </div>
                               </div>
 
@@ -4892,15 +4887,15 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 <ArrowRight className="w-3 h-3" />
                                 <span>Folgewochen</span>
                               </Button>
-                              <button
+                              <HoldToDeleteButton
                                 type="button"
-                                onClick={(e) => handleDeleteCustomTemplateDirectly(tmpl.id, tmpl.name, e)}
+                                onHoldComplete={() => handleDeleteCustomTemplateDirectly(tmpl.id, tmpl.name)}
                                 className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
                                 title={`Vorlage "${tmpl.name}" löschen`}
                                 aria-label={`Vorlage ${tmpl.name} löschen`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </HoldToDeleteButton>
                             </div>
                           </div>
 
@@ -4977,6 +4972,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
         message={pendingConfirm?.message || ""}
         confirmLabel={pendingConfirm?.confirmLabel || "Bestätigen"}
         variant={pendingConfirm?.variant || "warning"}
+        holdToConfirm={pendingConfirm?.variant === "danger"}
       />
 
       {/* Datalist for Schwerpunkttag Options */}

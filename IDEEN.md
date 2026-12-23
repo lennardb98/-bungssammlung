@@ -109,6 +109,13 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 ## ✅ Erledigt
 
+- **Löschen durch Gedrückthalten** (23.12.)
+  - Lösch-Buttons müssen knapp eine Sekunde gedrückt bleiben (Maus, Finger, Leertaste oder Enter). Ein kurzer Druck löscht nichts und zeigt „Zum Löschen gedrückt halten“.
+  - Einfache „Wirklich löschen?“-Fenster und das zweimalige Antippen in Changing Teams sind dafür weg.
+  - Das Fenster bleibt, wo es eine Folge erklärt: Einheit (verschwindet aus Kalender und Wochenplan), Nutzer, Saison-Phase, Spieler auf dem Platz. Dort wird der Lösch-Button im Fenster gehalten.
+  - Nicht betroffen: Filter und Auswahlen aufheben, „Original wiederherstellen“, Radierer und Entf-Taste beim Zeichnen und in der Videoanalyse.
+  - Neue Lösch-Buttons nutzen den Baustein `components/ui/hold-to-delete-button.tsx`.
+
 - **Gemeinsame Einheit für Wochenplan und Kalender** (23.12.)
   - Eine Einheit gibt es nur noch einmal. Wochenplan und Kalender zeigen dieselbe, egal wo sie angelegt, geändert, verschoben oder gelöscht wird. Beides wird in einem Schritt gespeichert.
   - Wochentag und KW ergeben sich immer aus dem Datum. Im Wochenplan wählt man ein Datum statt einer KW-Nummer.

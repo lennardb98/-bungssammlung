@@ -34,6 +34,7 @@ import { optimizeExerciseDescription } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 /**
  * Inline accessible Tooltip for field guidance
@@ -335,14 +336,14 @@ export function UploadTab() {
                       Übungsskizze <span className="text-rose-500">*</span>
                     </Label>
                     {image && (
-                      <button
+                      <HoldToDeleteButton
                         type="button"
-                        onClick={() => setImage("")}
+                        onHoldComplete={() => setImage("")}
                         className="text-xs text-rose-600 hover:text-rose-700 font-medium inline-flex items-center gap-1 cursor-pointer"
                         title="Bild entfernen"
                       >
                         <Trash2 className="w-3 h-3" /> Entfernen
-                      </button>
+                      </HoldToDeleteButton>
                     )}
                   </div>
 
