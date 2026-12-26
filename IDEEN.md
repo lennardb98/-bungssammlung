@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 23.12.2026
+**Stand:** 26.12.2026
 
 ---
 
@@ -108,6 +108,11 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **„Mannschaften rückwirkend umbenennen“ entfernt** (26.12.)
+  - Der Kasten oben in der Nutzerverwaltung ist weg. Gespeicherte Daten ändern sich dadurch nicht.
+  - Damit gibt es in der App keinen Weg mehr, eine Mannschaft umzubenennen. Einheiten, Pläne und Nutzerrechte hängen am Namen: Wer ihn nur direkt in Firebase unter `teams` ändert, trennt sie von der Mannschaft.
+  - Wird es wieder gebraucht (z. B. Saisonwechsel): Der alte Code steht in der Git-Historie (`TeamRenamingManager.tsx`, `renameTeamGlobally`).
 
 - **Löschen durch Gedrückthalten** (23.12.)
   - Lösch-Buttons müssen knapp eine Sekunde gedrückt bleiben (Maus, Finger, Leertaste oder Enter). Ein kurzer Druck löscht nichts und zeigt „Zum Löschen gedrückt halten“.
