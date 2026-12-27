@@ -62,26 +62,26 @@ export function MultiSelectDropdown({
               ? "Alle"
               : `${selected.length} ausg.`}
           </span>
-          <ChevronDown className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <ChevronDown className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-500" />
         </button>
       </div>
 
       {isOpen && (
         <div className="absolute left-0 top-10 z-50 mt-1 w-56 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black ring-opacity-5">
-          <div className="flex items-center justify-between border-b border-slate-100 p-1.5 mb-1 text-xs text-slate-400 font-bold">
+          <div className="flex items-center justify-between border-b border-slate-100 p-1.5 mb-1 text-xs text-slate-500 font-bold">
             <span className="truncate max-w-[120px]">{label}</span>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={handleSelectAll}
-                className="text-emerald-600 hover:text-emerald-700 font-extrabold cursor-pointer hover:underline"
+                className="text-emerald-700 hover:text-emerald-700 font-extrabold cursor-pointer hover:underline"
               >
                 Alle
               </button>
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="text-slate-500 hover:text-slate-600 font-extrabold cursor-pointer hover:underline"
+                className="text-slate-600 hover:text-slate-600 font-extrabold cursor-pointer hover:underline"
               >
                 Keine
               </button>
@@ -98,12 +98,12 @@ export function MultiSelectDropdown({
                   className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 transition-all text-left font-medium cursor-pointer"
                 >
                   <span className="truncate pr-2">{option.label}</span>
-                  {isSelected && <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />}
+                  {isSelected && <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0" />}
                 </button>
               );
             })}
             {options.length === 0 && (
-              <div className="px-2 py-3 text-center text-xs text-slate-400 italic">
+              <div className="px-2 py-3 text-center text-xs text-slate-500 italic">
                 Keine Optionen
               </div>
             )}

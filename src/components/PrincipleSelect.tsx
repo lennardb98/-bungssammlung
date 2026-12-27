@@ -270,7 +270,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         className={`w-full text-left transition-all flex items-center justify-between gap-1.5 cursor-pointer select-none ${
           isTableInline
-            ? "min-h-[32px] h-auto px-2.5 py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-blue-500"
+            ? "min-h-[32px] h-auto px-2.5 py-1 text-2xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-blue-500"
             : isCompact
             ? "min-h-[34px] h-auto px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-blue-500"
             : "min-h-[38px] h-auto px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-xl shadow-2xs focus:ring-2 focus:ring-blue-500"
@@ -285,13 +285,13 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                 <span
                   key={val}
                   className={`inline-flex items-center gap-1 font-bold rounded-lg border max-w-full leading-snug whitespace-normal break-words ${
-                    isTableInline ? "text-[11px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
+                    isTableInline ? "text-2xs px-1.5 py-0.5" : "text-2xs px-2 py-0.5"
                   } ${
                     grp ? grp.badgeColor : "bg-slate-100 text-slate-800 border-slate-200"
                   }`}
                 >
                   {grp && (
-                    <span className="opacity-80 font-black text-[8.5px] shrink-0">{grp.shortPhase}</span>
+                    <span className="opacity-80 font-black text-2xs shrink-0">{grp.shortPhase}</span>
                   )}
                   <span className="break-words leading-tight">{val}</span>
                   {!disabled && (
@@ -308,7 +308,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                           handleRemove(val);
                         }
                       }}
-                      className="text-slate-400 hover:text-rose-600 rounded-lg p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5 print:hidden"
+                      className="text-slate-500 hover:text-rose-600 rounded-lg p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5 print:hidden"
                       title={`„${val}“ entfernen`}
                     >
                       <X className={`${isTableInline ? "w-2.5 h-2.5" : "w-3 h-3"}`} />
@@ -322,14 +322,14 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
           <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1 py-0.5">
             {!multiple && matchedGroup && (
               <span
-                className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${matchedGroup.badgeColor}`}
+                className={`shrink-0 text-2xs px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${matchedGroup.badgeColor}`}
               >
                 {matchedGroup.shortPhase}
               </span>
             )}
             <span
               className={`whitespace-normal break-words leading-snug text-left ${
-                (multiple ? currentValues.length > 0 : value) ? "text-slate-900 font-bold" : "text-slate-400 font-normal"
+                (multiple ? currentValues.length > 0 : value) ? "text-slate-900 font-bold" : "text-slate-500 font-normal"
               }`}
             >
               {!multiple && value ? value : placeholder}
@@ -343,14 +343,14 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               role="button"
               tabIndex={0}
               onClick={handleClear}
-              className="text-slate-400 hover:text-rose-500 p-0.5 rounded-lg hover:bg-slate-100 transition-colors"
+              className="text-slate-500 hover:text-rose-500 p-0.5 rounded-lg hover:bg-slate-100 transition-colors"
               title="Auswahl löschen"
             >
               <X className="w-3.5 h-3.5" />
             </span>
           )}
           <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+            className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
               isOpen ? "rotate-180 text-blue-600" : ""
             }`}
           />
@@ -381,7 +381,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                     Taktische Prinzipien
                   </span>
                   {multiple && currentValues.length > 0 && (
-                    <span className="text-[11px] bg-blue-500/30 text-blue-300 font-extrabold px-1.5 py-0.5 rounded-full border border-blue-400/40">
+                    <span className="text-2xs bg-blue-500/30 text-blue-300 font-extrabold px-1.5 py-0.5 rounded-full border border-blue-400/40">
                       {currentValues.length} gewählt
                     </span>
                   )}
@@ -391,7 +391,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                     <button
                       type="button"
                       onClick={handleClear}
-                      className="text-[11px] text-rose-300 hover:text-white underline font-semibold cursor-pointer"
+                      className="text-2xs text-rose-300 hover:text-white underline font-semibold cursor-pointer"
                       title="Alle ausgewählten Prinzipien abwählen"
                     >
                       Alle abwählen
@@ -408,7 +408,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
               </div>
 
               {/* 4 Spielphasen Filter Tabs */}
-              <div className="grid grid-cols-5 gap-1 bg-slate-800/80 p-1 rounded-xl text-[11px] font-bold">
+              <div className="grid grid-cols-5 gap-1 bg-slate-800/80 p-1 rounded-xl text-2xs font-bold">
                 <button
                   type="button"
                   onClick={() => setActiveTab("all")}
@@ -440,7 +440,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
 
               {/* Search Bar */}
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -455,7 +455,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
             {/* List Content */}
             <div className="p-2 space-y-3 overflow-y-auto flex-1 scrollbar-thin">
               {filteredGroups.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400 space-y-2">
+                <div className="p-6 text-center text-xs text-slate-500 space-y-2">
                   <p>Kein Prinzip gefunden für „{searchQuery}“.</p>
                   {searchQuery.trim() && (
                     <button
@@ -480,13 +480,13 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="text-sm shrink-0">{group.icon}</span>
                         <span className="truncate">{group.phase}</span>
-                        <span className="text-[11px] opacity-75 font-normal ml-1">
+                        <span className="text-2xs opacity-75 font-normal ml-1">
                           ({group.principles.length} Prinzipien)
                         </span>
                       </div>
 
                       {multiple && (
-                        <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold">
+                        <div className="flex items-center gap-1.5 shrink-0 text-2xs font-bold">
                           {(() => {
                             const fullTexts = group.principles.map((p) => p.fullText);
                             const allSelected = fullTexts.length > 0 && fullTexts.every((t) => currentValues.includes(t));
@@ -534,7 +534,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                                 </span>
                               </div>
                               {item.description && (
-                                <p className="text-[11px] text-slate-500 group-hover:text-slate-700 leading-snug">
+                                <p className="text-2xs text-slate-600 group-hover:text-slate-700 leading-snug">
                                   {item.description}
                                 </p>
                               )}
@@ -555,7 +555,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
             </div>
 
             {/* Custom Input Option in Footer */}
-            <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 shrink-0 gap-2">
+            <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 shrink-0 gap-2">
               {isAddingCustom ? (
                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
                   <input
@@ -579,7 +579,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                     }}
                     placeholder="Eigenes taktisches Prinzip eingeben..."
                     autoFocus
-                    className="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                   <button
                     type="button"
@@ -591,7 +591,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                         setCustomPrincipleText("");
                       }
                     }}
-                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-lg text-2xs font-bold transition-colors cursor-pointer shrink-0"
                   >
                     Übernehmen
                   </button>
@@ -601,7 +601,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                       setIsAddingCustom(false);
                       setCustomPrincipleText("");
                     }}
-                    className="px-2 py-1 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-lg text-[11px] font-medium transition-colors cursor-pointer shrink-0"
+                    className="px-2 py-1 text-slate-600 hover:text-slate-800 hover:bg-slate-200/70 rounded-lg text-2xs font-medium transition-colors cursor-pointer shrink-0"
                   >
                     Abbrechen
                   </button>
@@ -615,7 +615,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                         setCustomPrincipleText(!multiple && value && value !== "all" ? value : "");
                         setIsAddingCustom(true);
                       }}
-                      className="text-[11px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
+                      className="text-2xs font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
                     >
                       + Eigenes Prinzip eingeben
                     </button>
@@ -630,7 +630,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                       <span>Fertig ({currentValues.length})</span>
                     </button>
                   ) : (
-                    <span className="text-[11px]">
+                    <span className="text-2xs">
                       {TACTICAL_PRINCIPLES_DATA.reduce((acc, g) => acc + g.principles.length, 0)} Prinzipien
                     </span>
                   )}

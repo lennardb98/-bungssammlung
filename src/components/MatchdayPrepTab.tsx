@@ -351,7 +351,7 @@ export function MatchdayPrepTab() {
             </div>
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Spieltagsvorbereitung</h1>
-              <p className="text-sm text-slate-500 mt-0.5 leading-snug">
+              <p className="text-sm text-slate-600 mt-0.5 leading-snug">
                 Kabinenbesprechung (Einleitung, Hauptteil, Schluss) und Ablaufplan für den Spieltag.
               </p>
             </div>
@@ -364,7 +364,7 @@ export function MatchdayPrepTab() {
               onClick={handleResetToNew}
               className="text-xs font-bold gap-1.5 border-slate-200 hover:bg-slate-50 cursor-pointer"
             >
-              <Plus size={14} className="text-emerald-600" />
+              <Plus size={14} className="text-emerald-700" />
               Neuer Spieltag
             </Button>
 
@@ -382,7 +382,7 @@ export function MatchdayPrepTab() {
               size="sm"
               onClick={handleSave}
               disabled={isSaving}
-              className="text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
+              className="text-xs font-bold gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs cursor-pointer"
             >
               {saveSuccess ? (
                 <>
@@ -412,7 +412,7 @@ export function MatchdayPrepTab() {
             <button
               type="button"
               onClick={() => setPrepNotice(null)}
-              className="p-1 rounded-lg hover:bg-white/60 text-slate-500 hover:text-slate-800 cursor-pointer"
+              className="p-1 rounded-lg hover:bg-white/60 text-slate-600 hover:text-slate-800 cursor-pointer"
               aria-label="Hinweis schließen"
             >
               <X size={14} />
@@ -423,7 +423,7 @@ export function MatchdayPrepTab() {
         {/* Existing plans bar */}
         {plans.length > 0 && (
           <div className="flex items-center gap-2 pt-3 border-t border-slate-100 overflow-x-auto pb-1 text-xs">
-            <span className="font-semibold text-slate-500 shrink-0">Gespeicherte Spieltage:</span>
+            <span className="font-semibold text-slate-600 shrink-0">Gespeicherte Spieltage:</span>
             <div className="flex items-center gap-1.5 flex-wrap">
               {plans.map((p) => {
                 const isSelected = p.id === selectedPlanId;
@@ -444,7 +444,7 @@ export function MatchdayPrepTab() {
                     </button>
                     <HoldToDeleteButton
                       onHoldComplete={() => handleDeletePlan(p.id)}
-                      className="text-slate-400 hover:text-rose-600 transition-colors ml-1"
+                      className="text-slate-500 hover:text-rose-600 transition-colors ml-1"
                       title="Spieltagsplan löschen"
                     >
                       <X size={12} />
@@ -459,7 +459,7 @@ export function MatchdayPrepTab() {
         {/* Match Header Form Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 pt-2">
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Mannschaft</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Mannschaft</label>
             <select
               value={team}
               onChange={(e) => setTeam(e.target.value)}
@@ -474,7 +474,7 @@ export function MatchdayPrepTab() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Spieldatum</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Spieldatum</label>
             <Input
               type="date"
               value={matchDate}
@@ -484,7 +484,7 @@ export function MatchdayPrepTab() {
           </div>
 
           <div className="lg:col-span-2">
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Gegner</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Gegner</label>
             <Input
               type="text"
               placeholder="z. B. VfL Bochum U17"
@@ -500,7 +500,7 @@ export function MatchdayPrepTab() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Spielort / Heimrecht</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Spielort / Heimrecht</label>
             <div className="flex rounded-lg border border-slate-200 overflow-hidden h-9 p-0.5 bg-slate-50">
               <button
                 type="button"
@@ -524,7 +524,7 @@ export function MatchdayPrepTab() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Anpfiff</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Anpfiff</label>
             <Input
               type="time"
               value={matchKickoffTime}
@@ -536,7 +536,7 @@ export function MatchdayPrepTab() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 text-xs">
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Ort / Platz</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Ort / Platz</label>
             <Input
               type="text"
               placeholder="z. B. Rasenplatz 1 / Hauptarena"
@@ -547,7 +547,7 @@ export function MatchdayPrepTab() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Besprechungsbeginn</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Besprechungsbeginn</label>
             <Input
               type="time"
               value={meetingStartTime}
@@ -557,7 +557,7 @@ export function MatchdayPrepTab() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">Platz- / Wetternotiz</label>
+            <label className="text-2xs font-bold text-slate-600 block mb-1">Platz- / Wetternotiz</label>
             <Input
               type="text"
               placeholder="z. B. tiefer Rasen, nass, Regenjacke"
@@ -573,7 +573,7 @@ export function MatchdayPrepTab() {
       {linkedPeriodizationData && (
         <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-slate-50 border border-emerald-200/80 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs print:hidden">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
               <Layers size={18} />
             </div>
             <div>
@@ -599,7 +599,7 @@ export function MatchdayPrepTab() {
             onClick={handleAdoptWeeklyGoal}
             className="text-xs font-bold bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 shrink-0 gap-1.5 cursor-pointer shadow-xs"
           >
-            <Sparkles size={14} className="text-emerald-600" />
+            <Sparkles size={14} className="text-emerald-700" />
             In Hauptteil der Besprechung übernehmen
           </Button>
         </div>
@@ -612,11 +612,11 @@ export function MatchdayPrepTab() {
             <h2 className="text-lg font-black text-slate-900 tracking-tight">
               Dramaturgie der Kabinenbesprechung
             </h2>
-            <span className="text-xs font-medium text-slate-500 tabular-nums">
+            <span className="text-xs font-medium text-slate-600 tabular-nums">
               (Dauer: ca. {(introduction.durationMinutes || 3) + (mainPart.durationMinutes || 7) + (conclusion.durationMinutes || 2)} Min.)
             </span>
           </div>
-          <div className="text-xs text-slate-400 hidden sm:block">
+          <div className="text-xs text-slate-500 hidden sm:block">
             NLZ-Standard: Maximal 10–12 Minuten, klare Reizreduktion
           </div>
         </div>
@@ -686,12 +686,12 @@ export function MatchdayPrepTab() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <Clock size={16} className="text-emerald-600" />
+              <Clock size={16} className="text-emerald-700" />
               <h3 className="text-base font-black text-slate-900 tracking-tight">
                 Spieltags-Timeline (Ablauf vom Treffpunkt bis Anpfiff)
               </h3>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Organisatorischer Zeitplan für Betreuer, Trainerteam und Spieler.
             </p>
           </div>
@@ -701,7 +701,7 @@ export function MatchdayPrepTab() {
               variant="ghost"
               size="sm"
               onClick={handleResetTimeline}
-              className="text-xs text-slate-500 hover:text-slate-700 gap-1 cursor-pointer"
+              className="text-xs text-slate-600 hover:text-slate-700 gap-1 cursor-pointer"
             >
               <RotateCcw size={12} />
               Standardablauf
@@ -712,7 +712,7 @@ export function MatchdayPrepTab() {
               onClick={handleAddTimelineItem}
               className="text-xs font-bold gap-1 border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
             >
-              <Plus size={14} className="text-emerald-600" />
+              <Plus size={14} className="text-emerald-700" />
               Station hinzufügen
             </Button>
           </div>
@@ -724,7 +724,7 @@ export function MatchdayPrepTab() {
               key={item.id}
               className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/80 hover:bg-slate-100/60 transition-colors"
             >
-              <div className="w-6 text-center text-xs font-bold text-slate-400 tabular-nums">
+              <div className="w-6 text-center text-xs font-bold text-slate-500 tabular-nums">
                 {idx + 1}.
               </div>
 
@@ -763,7 +763,7 @@ export function MatchdayPrepTab() {
                   placeholder="Details / Bemerkungen"
                   value={item.notes || ""}
                   onChange={(e) => handleUpdateTimelineItem(item.id, "notes", e.target.value)}
-                  className="h-8 text-xs text-slate-500 bg-white"
+                  className="h-8 text-xs text-slate-600 bg-white"
                 />
               </div>
 
@@ -771,7 +771,7 @@ export function MatchdayPrepTab() {
                 variant="ghost"
                 size="icon"
                 onHoldComplete={() => handleRemoveTimelineItem(item.id)}
-                className="h-8 w-8 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0"
+                className="h-8 w-8 text-slate-500 hover:text-rose-600 cursor-pointer shrink-0"
               >
                 <Trash2 size={14} />
               </HoldToDeleteButton>
@@ -789,7 +789,7 @@ export function MatchdayPrepTab() {
                 <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
                   Druckausgabe & Kabinenaushang
                 </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5 text-left">
+                <p className="text-xs text-slate-600 mt-0.5 text-left">
                   Wähle zwischen dem kompakten Trainer-Spickzettel oder dem Kabinenaushang für das Team.
                 </p>
               </div>
@@ -845,7 +845,7 @@ export function MatchdayPrepTab() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-bold text-slate-500 block">Besprechung</span>
+                    <span className="text-xs font-bold text-slate-600 block">Besprechung</span>
                     <span className="text-lg font-black tabular-nums text-slate-900">{meetingStartTime} Uhr</span>
                   </div>
                 </div>
@@ -856,18 +856,18 @@ export function MatchdayPrepTab() {
                   <div className="border border-slate-300 rounded-xl p-3.5 space-y-2 bg-slate-50/40">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
                       <span className="text-xs font-semibold text-slate-900">01. Einleitung</span>
-                      <span className="text-[11px] font-bold text-slate-500 tabular-nums">{introduction.durationMinutes || 3} Min.</span>
+                      <span className="text-2xs font-bold text-slate-600 tabular-nums">{introduction.durationMinutes || 3} Min.</span>
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-400 block">Ziel:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Ziel:</span>
                       <p className="text-xs font-bold text-slate-800">{introduction.goal}</p>
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-400 block">Methode:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Methode:</span>
                       <p className="text-xs text-slate-700 font-medium">{introduction.method}</p>
                     </div>
                     <div className="pt-1">
-                      <span className="text-xs font-bold text-slate-400 block">Trainer-Notizen:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Trainer-Notizen:</span>
                       <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {introduction.notes || "Keine Notizen hinterlegt."}
                       </pre>
@@ -878,18 +878,18 @@ export function MatchdayPrepTab() {
                   <div className="border-2 border-emerald-600/40 rounded-xl p-3.5 space-y-2 bg-emerald-50/20">
                     <div className="flex items-center justify-between border-b border-emerald-200 pb-1.5">
                       <span className="text-xs font-semibold text-emerald-950">02. Hauptteil</span>
-                      <span className="text-[11px] font-bold text-emerald-700 tabular-nums">{mainPart.durationMinutes || 7} Min.</span>
+                      <span className="text-2xs font-bold text-emerald-700 tabular-nums">{mainPart.durationMinutes || 7} Min.</span>
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-400 block">Ziel:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Ziel:</span>
                       <p className="text-xs font-bold text-slate-800">{mainPart.goal}</p>
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-400 block">Methode:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Methode:</span>
                       <p className="text-xs text-slate-700 font-medium">{mainPart.method}</p>
                     </div>
                     <div className="pt-1">
-                      <span className="text-xs font-bold text-slate-400 block">Taktik & Wochenthema:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Taktik & Wochenthema:</span>
                       <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {mainPart.notes || "Keine Notizen hinterlegt."}
                       </pre>
@@ -900,18 +900,18 @@ export function MatchdayPrepTab() {
                   <div className="border border-slate-300 rounded-xl p-3.5 space-y-2 bg-slate-50/40">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
                       <span className="text-xs font-semibold text-slate-900">03. Schluss</span>
-                      <span className="text-[11px] font-bold text-slate-500 tabular-nums">{conclusion.durationMinutes || 2} Min.</span>
+                      <span className="text-2xs font-bold text-slate-600 tabular-nums">{conclusion.durationMinutes || 2} Min.</span>
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-400 block">Ziel:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Ziel:</span>
                       <p className="text-xs font-bold text-slate-800">{conclusion.goal}</p>
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-400 block">Methode:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Methode:</span>
                       <p className="text-xs text-slate-700 font-medium">{conclusion.method}</p>
                     </div>
                     <div className="pt-1">
-                      <span className="text-xs font-bold text-slate-400 block">Finaler Impuls:</span>
+                      <span className="text-xs font-bold text-slate-500 block">Finaler Impuls:</span>
                       <pre className="text-xs text-slate-900 whitespace-pre-wrap font-sans mt-0.5 leading-relaxed bg-white p-2 rounded-lg border border-slate-200">
                         {conclusion.notes || "Keine Notizen hinterlegt."}
                       </pre>
@@ -929,7 +929,7 @@ export function MatchdayPrepTab() {
                       <div key={item.id} className="p-2 border border-slate-200 rounded-lg bg-slate-50 text-xs">
                         <span className="tabular-nums font-bold text-emerald-700">{item.time}</span>
                         <p className="font-semibold text-slate-900 truncate">{item.title}</p>
-                        {item.location && <p className="text-[11px] text-slate-500 truncate">{item.location}</p>}
+                        {item.location && <p className="text-2xs text-slate-600 truncate">{item.location}</p>}
                       </div>
                     ))}
                   </div>
@@ -939,7 +939,7 @@ export function MatchdayPrepTab() {
               // 2. TEAM LOCKER ROOM SHEET (FOR LOCKER DOOR / WALL)
               <div className="space-y-6 text-slate-900 p-2">
                 <div className="text-center border-b-2 border-slate-900 pb-4">
-                  <span className="text-xs font-semibold text-emerald-600 block">
+                  <span className="text-xs font-semibold text-emerald-700 block">
                     KABINENAUSHANG · SPIELTAG
                   </span>
                   <h1 className="text-3xl font-black text-slate-900 mt-1">
@@ -964,7 +964,7 @@ export function MatchdayPrepTab() {
                           </span>
                           <div>
                             <span className="font-bold text-slate-900">{item.title}</span>
-                            {item.notes && <p className="text-xs text-slate-500">{item.notes}</p>}
+                            {item.notes && <p className="text-xs text-slate-600">{item.notes}</p>}
                           </div>
                         </div>
                         {item.location && (
@@ -1003,7 +1003,7 @@ export function MatchdayPrepTab() {
             <Button
               size="sm"
               onClick={handleTriggerPrint}
-              className="text-xs font-semibold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-9 px-4 cursor-pointer"
+              className="text-xs font-semibold gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl h-9 px-4 cursor-pointer"
             >
               <Printer size={14} />
               Jetzt drucken
@@ -1071,14 +1071,14 @@ function PhaseCard({
         <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="tabular-nums text-xs font-black text-emerald-600">{number}.</span>
+              <span className="tabular-nums text-xs font-black text-emerald-700">{number}.</span>
               <h3 className="text-base font-black text-slate-900 tracking-tight">{title}</h3>
             </div>
-            <p className="text-[11px] font-medium text-slate-500">{subtitle}</p>
+            <p className="text-2xs font-medium text-slate-600">{subtitle}</p>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-400">Dauer:</span>
+            <span className="text-2xs font-semibold text-slate-500">Dauer:</span>
             <div className="flex items-center gap-1">
               <Input
                 type="number"
@@ -1088,7 +1088,7 @@ function PhaseCard({
                 onChange={(e) => onDurationChange(parseInt(e.target.value) || 1)}
                 className="w-12 h-7 text-xs font-bold text-center p-0.5"
               />
-              <span className="text-xs font-semibold text-slate-500">Min.</span>
+              <span className="text-xs font-semibold text-slate-600">Min.</span>
             </div>
           </div>
         </div>
@@ -1096,8 +1096,8 @@ function PhaseCard({
         {/* Ziel Field (Freifeld) */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[11px] font-bold text-slate-700">1. Ziel der Phase</label>
-            <span className="text-[11px] text-slate-400 font-medium">Was soll erreicht werden?</span>
+            <label className="text-2xs font-bold text-slate-700">1. Ziel der Phase</label>
+            <span className="text-2xs text-slate-500 font-medium">Was soll erreicht werden?</span>
           </div>
 
           <Input
@@ -1112,8 +1112,8 @@ function PhaseCard({
         {/* Methode Field (Freifeld) */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[11px] font-bold text-slate-700">2. Methode</label>
-            <span className="text-[11px] text-slate-400 font-medium">Wie wird es vermittelt?</span>
+            <label className="text-2xs font-bold text-slate-700">2. Methode</label>
+            <span className="text-2xs text-slate-500 font-medium">Wie wird es vermittelt?</span>
           </div>
 
           <Input
@@ -1128,8 +1128,8 @@ function PhaseCard({
         {/* Notizen / Stichpunkte */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-[11px] font-bold text-slate-700">3. Trainer-Notizen & Kernpunkte</label>
-            <span className="text-[11px] text-slate-400 font-medium">Spickzettel</span>
+            <label className="text-2xs font-bold text-slate-700">3. Trainer-Notizen & Kernpunkte</label>
+            <span className="text-2xs text-slate-500 font-medium">Spickzettel</span>
           </div>
 
           <textarea

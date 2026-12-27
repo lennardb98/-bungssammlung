@@ -61,6 +61,9 @@ const GERMAN_DAYS = [
   { key: 0, name: "Sonntag", short: "So" },
 ];
 
+// Kürzel für das kleine Kästchen: Jahrgang („15“ aus „NLZ Emsland U15“), sonst die ersten zwei Buchstaben
+const teamShort = (name: string) => name.match(/\bU\s?(\d{1,2})\b/i)?.[1] || name.trim().substring(0, 2).toUpperCase();
+
 function normalizeDateStr(d?: string): string {
   if (!d) return "";
   const trimmed = d.trim();
@@ -453,7 +456,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-xs text-slate-600 font-medium">
                 Wochenziele und Trainingsdramaturgie für Heute & die folgenden 3 Tage pro Mannschaft.
               </p>
             </div>
@@ -473,7 +476,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
-                  <Filter className={`w-3.5 h-3.5 shrink-0 ${selectedTeams.length > 0 ? "text-blue-600" : "text-slate-400"}`} />
+                  <Filter className={`w-3.5 h-3.5 shrink-0 ${selectedTeams.length > 0 ? "text-blue-600" : "text-slate-500"}`} />
                   <span className="truncate">
                     {selectedTeams.length === 0
                       ? "Alle Mannschaften"
@@ -484,11 +487,11 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {selectedTeams.length > 0 && (
-                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-black flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-2xs font-black flex items-center justify-center">
                       {selectedTeams.length}
                     </span>
                   )}
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isTeamDropdownOpen ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isTeamDropdownOpen ? "rotate-180" : ""}`} />
                 </div>
               </button>
 
@@ -504,7 +507,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                         <button
                           type="button"
                           onClick={() => setSelectedTeams([])}
-                          className="text-[11px] font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                          className="text-2xs font-bold text-slate-600 hover:text-slate-800 transition cursor-pointer"
                         >
                           Alle
                         </button>
@@ -534,14 +537,14 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                               className="h-4 w-4 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                             />
                             <div
-                              className="w-5 h-5 rounded-lg flex items-center justify-center text-[11px] font-black shrink-0 border"
+                              className="w-5 h-5 rounded-lg flex items-center justify-center text-2xs font-black shrink-0 border"
                               style={{
                                 backgroundColor: colors.bg || "#f1f5f9",
                                 color: colors.text || "#0f172a",
                                 borderColor: colors.border || "#cbd5e1",
                               }}
                             >
-                              {teamName.substring(0, 2).toUpperCase()}
+                              {teamShort(teamName)}
                             </div>
                             <span className="truncate">{teamName}</span>
                           </div>
@@ -570,19 +573,19 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
 
             {/* Search input */}
             <div className="relative w-full sm:w-60">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Team suchen..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-8 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all h-9"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-8 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all h-9"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-0.5 cursor-pointer"
                   title="Suche leeren"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -596,7 +599,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                 variant="ghost"
                 size="sm"
                 onClick={handleResetFilters}
-                className="h-9 px-2.5 text-xs font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer shrink-0 gap-1"
+                className="h-9 px-2.5 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer shrink-0 gap-1"
                 title="Alle Filter zurücksetzen"
               >
                 <X className="w-3.5 h-3.5" />
@@ -609,7 +612,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
         {/* Quick-Filter Pills Bar */}
         {availableTeams.length > 1 && (
           <div className="pt-3 border-t border-slate-100 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <span className="text-xs font-bold text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+            <span className="text-xs font-bold text-slate-500 shrink-0 mr-1 flex items-center gap-1">
               <Filter className="w-3 h-3" />
               <span>Teams:</span>
             </span>
@@ -625,7 +628,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
               }`}
             >
               <span>Alle Teams</span>
-              <span className={`text-[11px] px-1.5 py-0.2 rounded-full font-black ${
+              <span className={`text-2xs px-1.5 py-0.2 rounded-full font-black ${
                 selectedTeams.length === 0 ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
               }`}>
                 {availableTeams.length}
@@ -650,7 +653,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                   title={`Nur ${teamName} anzeigen (Klicken zum Umschalten)`}
                 >
                   <div
-                    className={`w-4 h-4 rounded-lg flex items-center justify-center text-[11px] font-black border shrink-0 ${
+                    className={`w-4 h-4 rounded-lg flex items-center justify-center text-2xs font-black border shrink-0 ${
                       isSelected ? "border-white/30 text-white" : ""
                     }`}
                     style={{
@@ -659,7 +662,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                       borderColor: isSelected ? "rgba(255,255,255,0.4)" : (colors.border || "#cbd5e1"),
                     }}
                   >
-                    {teamName.substring(0, 2).toUpperCase()}
+                    {teamShort(teamName)}
                   </div>
                   <span>{teamName}</span>
                   {isSelected && (
@@ -675,13 +678,13 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
       {/* Empty State if no teams are available or match search/filter */}
       {teamTablesData.length === 0 && (
         <Card className="p-8 sm:p-12 text-center bg-white rounded-2xl border-slate-200 shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mx-auto mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 mx-auto mb-4">
             <Users className="w-7 h-7" />
           </div>
           <h3 className="text-base font-bold text-slate-900 mb-1">
             {isFiltered ? "Keine Mannschaften entsprechen dem Filter" : "Keine Mannschaften vorhanden"}
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mb-6">
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mb-6">
             {isFiltered
               ? "Für deine aktuellen Suche- und Filter-Einstellungen wurden keine passenden Mannschaften gefunden."
               : "Es sind aktuell keine Mannschaften im System angelegt oder für deinen Account freigegeben."}
@@ -700,7 +703,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
             <Button
               size="sm"
               onClick={() => onNavigateTab("sessions")}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl cursor-pointer"
             >
               Erste Einheit planen
             </Button>
@@ -739,17 +742,17 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                           {teamData.teamName}
                         </h3>
                         {teamData.teamPlan?.name && (
-                          <Badge variant="outline" className="text-[11px] font-bold bg-white text-slate-600 border-slate-200">
+                          <Badge variant="outline" className="text-2xs font-bold bg-white text-slate-600 border-slate-200">
                             {teamData.teamPlan.name}
                           </Badge>
                         )}
                         {teamData.activeWeek?.calendarWeek != null && (
-                          <Badge variant="outline" className="text-[11px] font-bold bg-blue-50 text-blue-700 border-blue-200">
+                          <Badge variant="outline" className="text-2xs font-bold bg-blue-50 text-blue-700 border-blue-200">
                             KW {String(teamData.activeWeek.calendarWeek).replace(/^KW\s*/i, "").trim()}
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 font-medium">
+                      <p className="text-xs text-slate-600 font-medium">
                         Trainingsübersicht für Heute und die kommenden 3 Tage
                       </p>
                     </div>
@@ -763,7 +766,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                       onClick={() => onNavigateTab("periodization")}
                       className="text-xs h-8 px-3 rounded-xl border-slate-200 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer gap-1.5"
                     >
-                      <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                      <Layers className="w-3.5 h-3.5 text-emerald-700" />
                       <span>Wochenplan</span>
                     </Button>
                     {onPlanSessionDirect && (
@@ -787,7 +790,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                       : "bg-slate-50 border-slate-200/70"
                   }`}>
                     <div className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${
-                      hasCustomWochenziel ? "bg-amber-500 text-white shadow-2xs" : "bg-slate-200 text-slate-500"
+                      hasCustomWochenziel ? "bg-amber-500 text-white shadow-2xs" : "bg-slate-200 text-slate-600"
                     }`}>
                       <Target className="w-4 h-4" />
                     </div>
@@ -797,13 +800,13 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                           Wochenziel:
                         </span>
                         {teamData.activeWeek?.tacticalFocus && hasCustomWochenziel && (
-                          <span className="text-[11px] font-bold text-slate-500">
+                          <span className="text-2xs font-bold text-slate-600">
                             (Schwerpunkt: {teamData.activeWeek.tacticalFocus})
                           </span>
                         )}
                       </div>
                       <p className={`text-xs sm:text-sm font-bold leading-relaxed ${
-                        hasCustomWochenziel ? "text-slate-900" : "text-slate-400 italic"
+                        hasCustomWochenziel ? "text-slate-900" : "text-slate-500 italic"
                       }`}>
                         {teamData.wochenziel}
                       </p>
@@ -820,7 +823,7 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                       <th className="py-3 px-4 w-[22%]">Wochentag & Datum</th>
                       <th className="py-3 px-4 w-[24%]">Schwerpunkttag</th>
                       <th className="py-3 px-4 w-[34%]">Tagesziel</th>
-                      <th className="py-3 px-4 w-[20%] text-right">Einheit (Shared View)</th>
+                      <th className="py-3 px-4 w-[20%] text-right">Einheit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
@@ -842,15 +845,15 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                             <div className="space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {isToday ? (
-                                  <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-semibold text-xs px-2 py-0.5 rounded-full shadow-2xs">
+                                  <Badge className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-2 py-0.5 rounded-full shadow-2xs">
                                     Heute
                                   </Badge>
                                 ) : item.dayInfo.offset === 1 ? (
-                                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-extrabold text-[11px] px-2 py-0.5 rounded-full">
+                                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-extrabold text-2xs px-2 py-0.5 rounded-full">
                                     Morgen
                                   </Badge>
                                 ) : (
-                                  <span className="text-[11px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+                                  <span className="text-2xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
                                     {item.dayInfo.label}
                                   </span>
                                 )}
@@ -858,8 +861,8 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                                   {item.dayInfo.dayName}
                                 </span>
                               </div>
-                              <div className="text-slate-500 font-medium text-[11px] flex items-center gap-1">
-                                <Calendar className="w-3 h-3 text-slate-400" />
+                              <div className="text-slate-600 font-medium text-2xs flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-slate-500" />
                                 <span>{item.dayInfo.formattedDate}</span>
                               </div>
                             </div>
@@ -870,28 +873,28 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                             <div className="space-y-1">
                               <div className="inline-flex items-center gap-1.5">
                                 {item.schwerpunktType === "match" ? (
-                                  <Badge className="bg-amber-100 text-amber-800 border-amber-300 font-extrabold text-[11px] px-2.5 py-1 rounded-lg gap-1">
+                                  <Badge className="bg-amber-100 text-amber-800 border-amber-300 font-extrabold text-2xs px-2.5 py-1 rounded-lg gap-1">
                                     <Trophy className="w-3 h-3 text-amber-600" />
                                     <span>{item.schwerpunkttag}</span>
                                   </Badge>
                                 ) : item.schwerpunktType === "rest" ? (
-                                  <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 font-bold text-[11px] px-2.5 py-1 rounded-lg gap-1">
-                                    <HeartPulse className="w-3 h-3 text-slate-400" />
+                                  <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 font-bold text-2xs px-2.5 py-1 rounded-lg gap-1">
+                                    <HeartPulse className="w-3 h-3 text-slate-500" />
                                     <span>{item.schwerpunkttag}</span>
                                   </Badge>
                                 ) : item.schwerpunkttag !== "Kein Schwerpunkt hinterlegt" ? (
-                                  <Badge className="bg-emerald-100/90 text-emerald-900 border-emerald-300 font-extrabold text-[11px] px-2.5 py-1 rounded-lg gap-1">
-                                    <Activity className="w-3 h-3 text-emerald-600" />
+                                  <Badge className="bg-emerald-100/90 text-emerald-900 border-emerald-300 font-extrabold text-2xs px-2.5 py-1 rounded-lg gap-1">
+                                    <Activity className="w-3 h-3 text-emerald-700" />
                                     <span>{item.schwerpunkttag}</span>
                                   </Badge>
                                 ) : (
-                                  <span className="text-slate-400 italic text-xs">
+                                  <span className="text-slate-500 italic text-xs">
                                     Kein Schwerpunkt hinterlegt
                                   </span>
                                 )}
                               </div>
                               {item.matchedDay?.mdType && (
-                                <div className="text-xs font-semibold text-slate-500">
+                                <div className="text-xs font-semibold text-slate-600">
                                   {item.matchedDay.mdType}
                                 </div>
                               )}
@@ -904,12 +907,12 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                               <p className={`font-semibold leading-snug ${
                                 item.tagesziel !== "Kein spezifisches Tagesziel hinterlegt"
                                   ? "text-slate-900"
-                                  : "text-slate-400 italic"
+                                  : "text-slate-500 italic"
                               }`}>
                                 {item.tagesziel}
                               </p>
                               {item.matchedDay?.notes && item.matchedDay.notes !== item.tagesziel && (
-                                <p className="text-[11px] text-slate-500 line-clamp-1">
+                                <p className="text-2xs text-slate-600 line-clamp-1">
                                   {item.matchedDay.notes}
                                 </p>
                               )}
@@ -924,17 +927,17 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                                   <Button
                                     size="sm"
                                     onClick={() => setSelectedSharedSession(item.primarySession)}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-8 px-3 cursor-pointer whitespace-nowrap"
-                                    title="Shared View der Einheit ansehen"
+                                    className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-8 px-3 cursor-pointer whitespace-nowrap"
+                                    title="Einheit ansehen"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
-                                    <span>Shared View</span>
+                                    <span>Einheit öffnen</span>
                                   </Button>
                                   <a
                                     href={getSessionShareLink(item.primarySession, exercises)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-200 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 transition-colors shrink-0"
+                                    className="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-200 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 transition-colors shrink-0"
                                     title="In neuem Tab öffnen"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
@@ -942,27 +945,27 @@ export const VereinsAdminCalendarView: React.FC<VereinsAdminCalendarViewProps> =
                                 </div>
 
                                 {item.primarySession.topic && (
-                                  <span className="text-[11px] font-bold text-slate-600 max-w-[200px] truncate block text-right">
+                                  <span className="text-2xs font-bold text-slate-600 max-w-[200px] truncate block text-right">
                                     {item.primarySession.topic}
                                   </span>
                                 )}
                                 {item.matchedSessions.length > 1 && (
-                                  <span className="text-[11px] font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                                  <span className="text-2xs font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
                                     +{item.matchedSessions.length - 1} weitere Einheit
                                   </span>
                                 )}
                               </div>
                             ) : (
                               <div className="flex flex-col items-end gap-1">
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
-                                  <Clock className="w-3 h-3 text-slate-400" />
+                                <span className="inline-flex items-center gap-1 text-2xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                  <Clock className="w-3 h-3 text-slate-500" />
                                   <span>Keine Einheit</span>
                                 </span>
                                 {onPlanSessionDirect && (
                                   <button
                                     type="button"
                                     onClick={() => onPlanSessionDirect({ team: teamData.teamName, date: item.dayInfo.isoDate })}
-                                    className="text-[11px] font-bold text-emerald-600 hover:text-emerald-800 hover:underline cursor-pointer flex items-center gap-0.5"
+                                    className="text-2xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer flex items-center gap-0.5"
                                   >
                                     <Plus className="w-3 h-3" />
                                     <span>Planen</span>

@@ -233,12 +233,12 @@ export function AiScreenshotImportDialog({
       <DialogContent className="max-w-2xl w-[95vw] p-0 overflow-hidden bg-white rounded-2xl border border-slate-200/80 shadow-xl gap-0">
         <DialogHeader className="px-5 py-4 pr-12 bg-white border-b border-slate-100">
           <DialogTitle className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-700 flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </span>
             Grafik per KI in CoachCanvas übersetzen
           </DialogTitle>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             Lade einen Taktik-Screenshot oder eine abfotografierte Handskizze hoch – die KI erkennt Spielfeld, Spieler, Hütchen, Tore und Laufwege als bearbeitbare Elemente.
           </p>
         </DialogHeader>
@@ -279,13 +279,13 @@ export function AiScreenshotImportDialog({
                       : "border-slate-200 bg-slate-50/70 hover:border-slate-300"
                   }`}
                 >
-                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/80 text-slate-500 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/80 text-slate-600 flex items-center justify-center mx-auto mb-3 shadow-2xs">
                     <ImageIcon className="w-5 h-5" />
                   </div>
                   <p className="text-sm font-semibold text-slate-800">
                     Screenshot oder Foto hier ablegen oder per <span className="text-emerald-700">Strg+V / Cmd+V</span> einfügen
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Unterstützt digitale Grafiken, PDF-Ausschnitte sowie abfotografierte Flipcharts und Handskizzen (JPG, PNG, WebP).
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -334,11 +334,11 @@ export function AiScreenshotImportDialog({
                     />
                     {isAnalyzing && (
                       <div className="absolute inset-0 bg-white/85 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 p-4 text-center">
-                        <Loader2 className="w-7 h-7 animate-spin text-emerald-600" />
+                        <Loader2 className="w-7 h-7 animate-spin text-emerald-700" />
                         <p className="text-sm font-semibold text-slate-800">
                           KI erkennt Spielfeld, Objekte &amp; prüft Pass-, Laufwege und Feldlinien…
                         </p>
-                        <p className="text-xs text-slate-500">Zweistufige Genauigkeitsprüfung – dauert nur wenige Sekunden.</p>
+                        <p className="text-xs text-slate-600">Zweistufige Genauigkeitsprüfung – dauert nur wenige Sekunden.</p>
                       </div>
                     )}
                   </div>
@@ -396,7 +396,7 @@ export function AiScreenshotImportDialog({
                   KI-Erkennung abgeschlossen
                 </div>
                 <p className="text-xs text-slate-700 leading-relaxed">{pendingResult.summary}</p>
-                <div className="text-[11px] text-slate-600 font-medium pt-1">
+                <div className="text-2xs text-slate-600 font-medium pt-1">
                   Feld: <span className="text-slate-900">{FIELD_TYPE_LABELS[pendingResult.fieldType] || pendingResult.fieldType}</span>
                   {" · "}
                   {getElementBreakdown(pendingResult.elements)}
@@ -445,7 +445,7 @@ export function AiScreenshotImportDialog({
                   void runAnalysis(previewDataUrl, sourceType, hint);
                 }
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer"
             >
               {isAnalyzing ? (
                 <>
@@ -478,7 +478,7 @@ export function AiScreenshotImportDialog({
                   onApply(pendingResult, "replace");
                   onClose();
                 }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer"
               >
                 <Replace className="w-3.5 h-3.5" /> Aktuelle Grafik ersetzen
               </Button>

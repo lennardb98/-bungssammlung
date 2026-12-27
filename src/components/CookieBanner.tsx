@@ -41,14 +41,14 @@ export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
         </div>
         <div className="space-y-1">
           <h4 className="text-sm font-bold text-slate-900 tracking-tight">Privatsphäre &amp; Datennutzung</h4>
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             CoachCanvas speichert im Browser nur, was technisch nötig ist – zum Beispiel, dass du angemeldet bist. Es gibt keine Werbe- oder Tracking-Cookies und keine Analysedienste.
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+        <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
           <button 
             onClick={() => onOpenLegal("impressum")} 
             className="hover:text-slate-900 hover:underline transition-colors cursor-pointer"
@@ -67,7 +67,7 @@ export function CookieBanner({ onOpenLegal }: CookieBannerProps) {
         <Button 
           onClick={handleAccept} 
           size="sm" 
-          className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+          className="h-9 px-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
         >
           Verstanden
           <ArrowRight size={14} />

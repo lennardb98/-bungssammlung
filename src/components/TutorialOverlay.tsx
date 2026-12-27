@@ -8,7 +8,7 @@ const steps = [
   {
     title: "Willkommen bei CoachCanvas!",
     description: "Dein digitaler Trainingsplaner. Sammle Übungen, zeichne eigene Grafiken und plane komplette Trainingseinheiten.",
-    icon: <Map className="w-5 h-5 text-emerald-600" />
+    icon: <Map className="w-5 h-5 text-emerald-700" />
   },
   {
     title: "Übungen finden",
@@ -23,7 +23,7 @@ const steps = [
   {
     title: "Einheiten planen",
     description: "Stelle im 'Kalender' deine ausgewählten Übungen zu einem fertigen Trainingsplan zusammen und teile ihn mit deinem Team.",
-    icon: <Calendar className="w-5 h-5 text-emerald-600" />
+    icon: <Calendar className="w-5 h-5 text-emerald-700" />
   }
 ];
 
@@ -74,7 +74,7 @@ export function TutorialOverlay() {
               {steps[currentStep].icon}
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+              <div className="text-2xs font-medium text-slate-500 tabular-nums">
                 Schritt {currentStep + 1} von {steps.length}
               </div>
               <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
@@ -119,7 +119,7 @@ export function TutorialOverlay() {
             type="button"
             size="sm"
             onClick={nextStep}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer"
+            className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer"
           >
             {currentStep === steps.length - 1 ? (
               <>Loslegen <Check className="w-4 h-4 ml-1" /></>

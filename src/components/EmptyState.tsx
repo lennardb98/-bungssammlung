@@ -22,12 +22,12 @@ export function EmptyState({ icon, title, description, actions, compact, classNa
         compact ? "gap-2.5 py-6 px-4" : "gap-4 py-12 px-6"
       } ${className}`}
     >
-      <div className={`bg-emerald-50 text-emerald-600 ${compact ? "p-2.5 rounded-2xl" : "p-4 rounded-2xl"}`}>
+      <div className={`bg-emerald-50 text-emerald-700 ${compact ? "p-2.5 rounded-2xl" : "p-4 rounded-2xl"}`}>
         {icon}
       </div>
       <div className="space-y-1.5 max-w-md">
         <h3 className={`font-bold text-slate-900 ${compact ? "text-sm" : "text-base"}`}>{title}</h3>
-        {description && <p className="text-sm text-slate-500 leading-relaxed">{description}</p>}
+        {description && <p className="text-sm text-slate-600 leading-relaxed">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center justify-center gap-2">{actions}</div>}
     </div>
@@ -46,7 +46,7 @@ export function LoadingState({ label = "Wird geladen …", compact, className = 
       className={`flex flex-col items-center justify-center text-center mx-auto gap-3 ${compact ? "py-8 px-4" : "py-12 px-6"} ${className}`}
     >
       <div className="h-7 w-7 rounded-full border-2 border-slate-200 border-t-emerald-600 animate-spin" />
-      <p className="text-sm text-slate-500">{label}</p>
+      <p className="text-sm text-slate-600">{label}</p>
     </div>
   );
 }

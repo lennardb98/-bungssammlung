@@ -96,7 +96,7 @@ export function GoalFormulationAssistantModal({
       <DialogContent className="max-w-xl p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
         <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100">
           {(gamePhase || principle || ageGroup) && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium mb-0.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-medium mb-0.5">
               {gamePhase && <span className="text-emerald-700 font-semibold">{gamePhase}</span>}
               {gamePhase && principle && <span aria-hidden="true">·</span>}
               {principle && <span>{principle}</span>}
@@ -105,7 +105,7 @@ export function GoalFormulationAssistantModal({
             </div>
           )}
           <DialogTitle className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Sparkles className="w-4.5 h-4.5 text-emerald-600 shrink-0" />
+            <Sparkles className="w-4.5 h-4.5 text-emerald-700 shrink-0" />
             Formulierungshilfe für {type === "daily" ? "Tagesziel" : "Wochenschwerpunkt"}
           </DialogTitle>
         </DialogHeader>
@@ -136,7 +136,7 @@ export function GoalFormulationAssistantModal({
 
           {/* Preset Suggestions */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
-            <div className="text-xs font-medium text-slate-500">
+            <div className="text-xs font-medium text-slate-600">
               Bewährte Formulierungen (Klicken zum Übernehmen)
             </div>
             <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
@@ -147,7 +147,7 @@ export function GoalFormulationAssistantModal({
                   onClick={() => setGoalText(sug)}
                   className="w-full text-left p-2.5 rounded-xl border border-slate-200/80 hover:border-emerald-400 hover:bg-emerald-50/40 text-xs text-slate-700 font-medium transition-colors flex items-start gap-2 cursor-pointer group"
                 >
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 mt-0.5 shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-700 mt-0.5 shrink-0" />
                   <span className="leading-snug">{sug}</span>
                 </button>
               ))}
@@ -167,7 +167,7 @@ export function GoalFormulationAssistantModal({
           <Button
             type="button"
             onClick={handleApply}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer gap-1.5"
+            className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9 px-4 text-xs transition-colors cursor-pointer gap-1.5"
           >
             <Check className="w-4 h-4" />
             Ziel übernehmen

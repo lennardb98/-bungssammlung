@@ -7,6 +7,15 @@
  *   rounded-2xl  Karten, Panels, Dialoge
  *   rounded-full Pillen, Avatare, Punkte
  *
+ * Schrift (kleinste Größe am Bildschirm: 13 px, keine festen px-Werte verwenden):
+ *   text-2xs     Beschriftungen und Nebeninfos (13 px)
+ *   text-xs      dichte Tabellen, Buttons (13,5 px)
+ *   text-sm      normaler Text (15 px)
+ *   Im Druck gelten die kleineren Größen, damit alles auf die Seite passt.
+ *
+ * Kontrast: Text auf Weiß mindestens text-slate-500, Buttons mit weißer
+ * Schrift in bg-emerald-700 (emerald-600 ist dafür zu hell).
+ *
  * Farben mit fester Bedeutung (für Oberfläche, Buttons, Hinweise):
  *   slate    Text, Rahmen, Flächen (neutral)
  *   emerald  Hauptaktion, aktiv, erfolgreich
@@ -28,6 +37,25 @@
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
+
+@theme {
+    --text-2xs: 0.8125rem;
+    --text-2xs--line-height: 1.4;
+    --text-xs: 0.84375rem;
+    --text-xs--line-height: 1.4;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.45;
+}
+
+@media print {
+    :root {
+        --text-2xs: 0.6875rem;
+        --text-xs: 0.75rem;
+        --text-xs--line-height: calc(1 / 0.75);
+        --text-sm: 0.875rem;
+        --text-sm--line-height: calc(1.25 / 0.875);
+    }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);

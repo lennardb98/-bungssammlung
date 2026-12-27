@@ -145,57 +145,57 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
     switch (intensity) {
       case "High":
         return (
-          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
+          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
             <Flame className="w-3 h-3 text-rose-600 shrink-0" />
             <span>Hoch</span>
           </span>
         );
       case "Medium":
         return (
-          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
+          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
             <Activity className="w-3 h-3 text-amber-600 shrink-0" />
             <span>Mittel</span>
           </span>
         );
       case "Low":
         return (
-          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
-            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
+            <CheckCircle2 className="w-3 h-3 text-emerald-700 shrink-0" />
             <span>Gering</span>
           </span>
         );
       case "Recovery":
         return (
-          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
+          <span className={`inline-flex items-center gap-1 font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
             <Coffee className="w-3 h-3 text-blue-600 shrink-0" />
             <span>Regenerativ</span>
           </span>
         );
       default:
-        return <span className="text-slate-400 font-medium text-xs">–</span>;
+        return <span className="text-slate-500 font-medium text-xs">–</span>;
     }
   };
 
   // Cognitive load badge
   const getCognitiveBadge = (load?: string, isLarge = false) => {
-    if (!load || load === "-") return <span className="text-slate-400 font-medium text-xs">–</span>;
+    if (!load || load === "-") return <span className="text-slate-500 font-medium text-xs">–</span>;
     const l = load.toLowerCase();
     if (l.includes("hoch") || l.includes("high") || l.includes("sehr")) {
       return (
-        <span className={`inline-flex items-center font-semibold rounded-lg bg-purple-50 text-purple-800 border border-purple-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
+        <span className={`inline-flex items-center font-semibold rounded-lg bg-purple-50 text-purple-800 border border-purple-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
           {load}
         </span>
       );
     }
     if (l.includes("mittel") || l.includes("medium")) {
       return (
-        <span className={`inline-flex items-center font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
+        <span className={`inline-flex items-center font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
           {load}
         </span>
       );
     }
     return (
-      <span className={`inline-flex items-center font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
+      <span className={`inline-flex items-center font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 ${isLarge ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-2xs"}`}>
         {load}
       </span>
     );
@@ -207,7 +207,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
       <div className="flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/70 p-2 sm:p-2.5 rounded-xl border border-slate-200/80">
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 text-slate-700 pl-1">
-            <Eye className="w-3.5 h-3.5 text-emerald-600" />
+            <Eye className="w-3.5 h-3.5 text-emerald-700" />
             <span className="font-semibold text-xs text-slate-700">
               Tagesansicht:
             </span>
@@ -231,7 +231,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                 >
                   <span>{day.dayName}</span>
                   {isToday && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-emerald-700">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       Heute
                     </span>
@@ -252,13 +252,13 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
               className="text-xs font-semibold text-emerald-700 bg-white border-emerald-200 hover:bg-emerald-50 h-7 px-2.5 rounded-lg cursor-pointer gap-1.5 shadow-2xs"
               title="Zum aktuellen Tag zurückkehren"
             >
-              <Calendar className="w-3 h-3 text-emerald-600" />
+              <Calendar className="w-3 h-3 text-emerald-700" />
               <span>Zurück zu Heute ({days[todayIndex]?.dayName || "Heute"})</span>
             </Button>
           )}
 
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 px-2 py-1">
-            <Lock className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-1.5 text-2xs font-medium text-slate-600 px-2 py-1">
+            <Lock className="w-3 h-3 text-slate-500" />
             <span className="hidden sm:inline">Schreibgeschützte Übersicht</span>
             <span className="sm:hidden">Leseansicht</span>
           </div>
@@ -279,7 +279,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                 className="p-3 text-left bg-slate-100 text-slate-800 sticky left-0 z-20 border-r border-slate-200"
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-emerald-700 font-semibold text-[11px]">Wochenmatrix</span>
+                  <span className="text-emerald-700 font-semibold text-2xs">Wochenmatrix</span>
                   <span className="text-slate-900 text-xs font-bold">Trainingstag</span>
                 </div>
               </th>
@@ -328,19 +328,19 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                       {/* Status & Date row */}
                       <div className="flex items-center justify-between w-full gap-1">
                         {isToday ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-white border border-emerald-200/80 px-1.5 py-0.5 rounded-lg">
+                          <span className="inline-flex items-center gap-1 text-2xs font-semibold text-emerald-700 bg-white border border-emerald-200/80 px-1.5 py-0.5 rounded-lg">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             <span>Heute</span>
                           </span>
                         ) : isEnlarged ? (
-                          <span className="inline-flex items-center text-[11px] font-semibold text-slate-700 bg-white border border-slate-200/80 px-1.5 py-0.5 rounded-lg">
+                          <span className="inline-flex items-center text-2xs font-semibold text-slate-700 bg-white border border-slate-200/80 px-1.5 py-0.5 rounded-lg">
                             Fokus
                           </span>
                         ) : (
-                          <span className="text-[11px] text-slate-400 font-medium tabular-nums">Tag {idx + 1}</span>
+                          <span className="text-2xs text-slate-500 font-medium tabular-nums">Tag {idx + 1}</span>
                         )}
 
-                        <span className="text-[11px] tabular-nums text-slate-500 font-medium">
+                        <span className="text-2xs tabular-nums text-slate-600 font-medium">
                           {formattedDate || ""}
                         </span>
                       </div>
@@ -360,7 +360,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                       <div className="w-full flex items-center justify-center">
                         <span
                           className={`font-semibold rounded-lg border truncate block ${
-                            isEnlarged ? "text-[11px] px-2.5 py-0.5" : "text-[11px] px-2 py-0.5"
+                            isEnlarged ? "text-2xs px-2.5 py-0.5" : "text-2xs px-2 py-0.5"
                           } ${
                             day.type === "match"
                               ? "bg-amber-50 text-amber-800 border-amber-200/80"
@@ -387,7 +387,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
           <tbody className="divide-y divide-slate-200/80">
             {/* ROW 1: SCHWERPUNKTTAG / TAGESFUNKTION */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Schwerpunkttag
               </td>
               {days.map((day, idx) => {
@@ -408,14 +408,14 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`rounded-lg ${
                           isEnlarged
                             ? "bg-white p-2.5 border border-slate-200/80 text-xs leading-snug flex items-center gap-1.5 text-slate-900 font-semibold"
-                            : "text-[11px] truncate font-medium text-slate-800"
+                            : "text-2xs truncate font-medium text-slate-800"
                         }`}
                       >
-                        {isEnlarged && <Target className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                        {isEnlarged && <Target className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
                         <span className={isEnlarged ? "" : "truncate"}>{value}</span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -424,7 +424,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 2: TRAININGSZIEL */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Trainingsziel
               </td>
               {days.map((day, idx) => {
@@ -445,12 +445,12 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`rounded-lg ${
                           isEnlarged
                             ? "bg-white p-3 border border-slate-200/80 space-y-1"
-                            : "text-[11px] text-slate-700 font-normal line-clamp-3 leading-snug"
+                            : "text-2xs text-slate-700 font-normal line-clamp-3 leading-snug"
                         }`}
                       >
                         {isEnlarged && (
-                          <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mb-0.5">
-                            <Target className="w-3 h-3 text-emerald-600" />
+                          <div className="flex items-center gap-1 text-2xs font-semibold text-emerald-700 mb-0.5">
+                            <Target className="w-3 h-3 text-emerald-700" />
                             <span>Tagesziel & Leitlinie</span>
                           </div>
                         )}
@@ -459,7 +459,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         </p>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -468,7 +468,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 3: SPIELPHASE */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Spielphase
               </td>
               {days.map((day, idx) => {
@@ -489,13 +489,13 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`inline-block font-medium rounded-lg border truncate ${
                           isEnlarged
                             ? "bg-emerald-50/80 text-emerald-900 border-emerald-200/80 px-2.5 py-1 text-xs"
-                            : "bg-emerald-50/60 text-emerald-800 border-emerald-200/70 px-1.5 py-0.5 text-[11px] max-w-full"
+                            : "bg-emerald-50/60 text-emerald-800 border-emerald-200/70 px-1.5 py-0.5 text-2xs max-w-full"
                         }`}
                       >
                         {phase}
                       </span>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -504,7 +504,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 4: PRINZIP */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Prinzip
               </td>
               {days.map((day, idx) => {
@@ -528,7 +528,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                             className={`inline-block font-medium rounded-lg border leading-snug whitespace-normal break-words ${
                               isEnlarged
                                 ? "bg-white text-slate-800 border-slate-200/90 px-2 py-0.5 text-xs"
-                                : "bg-slate-50 text-slate-700 border-slate-200/80 px-1.5 py-0.5 text-[11px] max-w-full"
+                                : "bg-slate-50 text-slate-700 border-slate-200/80 px-1.5 py-0.5 text-2xs max-w-full"
                             }`}
                           >
                             {p.trim()}
@@ -536,7 +536,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         ))}
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -545,7 +545,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 5: METHODISCHE HINWEISE */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Methodische Hinweise
               </td>
               {days.map((day, idx) => {
@@ -566,13 +566,13 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`${
                           isEnlarged
                             ? "text-xs font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-200/80"
-                            : "text-[11px] font-normal text-slate-600 truncate"
+                            : "text-2xs font-normal text-slate-600 truncate"
                         }`}
                       >
                         {meth}
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -581,7 +581,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 6: PHYSISCHE BELASTUNG */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Physische Belastung
               </td>
               {days.map((day, idx) => {
@@ -604,7 +604,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 7: KOGNITIVE BELASTUNG */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Kognitive Belastung
               </td>
               {days.map((day, idx) => {
@@ -627,7 +627,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 8: VIDEOANALYSE */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Videoanalyse
               </td>
               {days.map((day, idx) => {
@@ -648,14 +648,14 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`flex items-center gap-1.5 ${
                           isEnlarged
                             ? "text-xs font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-200/80"
-                            : "text-[11px] font-normal text-slate-700 truncate"
+                            : "text-2xs font-normal text-slate-700 truncate"
                         }`}
                       >
                         <Video className="w-3 h-3 text-blue-600 shrink-0" />
                         <span className={isEnlarged ? "" : "truncate"}>{vid}</span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -664,7 +664,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 9: TRAINERTEAM */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Trainerteam
               </td>
               {days.map((day, idx) => {
@@ -685,14 +685,14 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`flex items-center gap-1.5 ${
                           isEnlarged
                             ? "text-xs font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-200/80"
-                            : "text-[11px] font-normal text-slate-700 truncate"
+                            : "text-2xs font-normal text-slate-700 truncate"
                         }`}
                       >
-                        <Users className="w-3 h-3 text-slate-500 shrink-0" />
+                        <Users className="w-3 h-3 text-slate-600 shrink-0" />
                         <span className={isEnlarged ? "" : "truncate"}>{teamVal}</span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -701,7 +701,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 10: ATHLETIK */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Athletik
               </td>
               {days.map((day, idx) => {
@@ -722,14 +722,14 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`flex items-center gap-1.5 ${
                           isEnlarged
                             ? "text-xs font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-200/80"
-                            : "text-[11px] font-normal text-slate-700 truncate"
+                            : "text-2xs font-normal text-slate-700 truncate"
                         }`}
                       >
-                        <Dumbbell className="w-3 h-3 text-emerald-600 shrink-0" />
+                        <Dumbbell className="w-3 h-3 text-emerald-700 shrink-0" />
                         <span className={isEnlarged ? "" : "truncate"}>{ath}</span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -738,7 +738,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 11: TORWART */}
             <tr className="divide-x divide-slate-200/80 hover:bg-slate-50/50 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-700 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Torwart
               </td>
               {days.map((day, idx) => {
@@ -759,14 +759,14 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         className={`flex items-center gap-1.5 ${
                           isEnlarged
                             ? "text-xs font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-200/80"
-                            : "text-[11px] font-normal text-slate-700 truncate"
+                            : "text-2xs font-normal text-slate-700 truncate"
                         }`}
                       >
                         <Shield className="w-3 h-3 text-amber-600 shrink-0" />
                         <span className={isEnlarged ? "" : "truncate"}>{tw}</span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px]">–</span>
+                      <span className="text-slate-500 font-medium text-2xs">–</span>
                     )}
                   </td>
                 );
@@ -775,7 +775,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 12: ORGANISATION (DAUER & PLATZ) */}
             <tr className="divide-x divide-slate-200/80 bg-slate-50/40 hover:bg-slate-50/80 transition-colors">
-              <td className="p-2.5 bg-slate-100/80 font-semibold text-slate-800 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-100/80 font-semibold text-slate-800 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Organisation
               </td>
               {days.map((day, idx) => {
@@ -795,27 +795,27 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     } transition-colors cursor-pointer`}
                   >
                     {day.type === "rest" ? (
-                      <span className="text-slate-400 font-medium text-[11px] block text-center">–</span>
+                      <span className="text-slate-500 font-medium text-2xs block text-center">–</span>
                     ) : isEnlarged ? (
                       <div className="grid grid-cols-3 gap-1.5">
                         <div className="bg-white p-1.5 rounded-lg border border-slate-200/80 text-center">
-                          <span className="text-[11px] font-medium text-slate-500 block">Spieler</span>
+                          <span className="text-2xs font-medium text-slate-600 block">Spieler</span>
                           <span className="text-xs font-semibold text-slate-900 tabular-nums">{players || "–"}</span>
                         </div>
                         <div className="bg-white p-1.5 rounded-lg border border-slate-200/80 text-center">
-                          <span className="text-[11px] font-medium text-slate-500 block">Platz</span>
+                          <span className="text-2xs font-medium text-slate-600 block">Platz</span>
                           <span className="text-xs font-semibold text-slate-900 truncate block">{pitch || "–"}</span>
                         </div>
                         <div className="bg-white p-1.5 rounded-lg border border-slate-200/80 text-center">
-                          <span className="text-[11px] font-medium text-slate-500 block">Dauer</span>
+                          <span className="text-2xs font-medium text-slate-600 block">Dauer</span>
                           <span className="text-xs font-semibold text-emerald-700 tabular-nums">{dur ? `${dur}m` : "90m"}</span>
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-0.5 text-[11px] text-slate-600 font-medium text-center tabular-nums">
+                      <div className="space-y-0.5 text-2xs text-slate-600 font-medium text-center tabular-nums">
                         <span className="block text-emerald-700 font-semibold">{dur ? `${dur} Min.` : "90 Min."}</span>
                         {(players || pitch) && (
-                          <span className="block text-slate-500 truncate">{[players, pitch].filter(Boolean).join(" · ")}</span>
+                          <span className="block text-slate-600 truncate">{[players, pitch].filter(Boolean).join(" · ")}</span>
                         )}
                       </div>
                     )}
@@ -826,7 +826,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 13: GEPLANTE TRAININGSEINHEITEN */}
             <tr className="divide-x divide-slate-200/80 bg-white hover:bg-slate-50/40 transition-colors">
-              <td className="p-2.5 bg-slate-50 font-semibold text-slate-800 text-[11px] sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-50 font-semibold text-slate-800 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Geplante Einheit
               </td>
               {days.map((day, idx) => {
@@ -855,14 +855,14 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1.5">
-                              <span className={`font-semibold text-slate-900 truncate ${isEnlarged ? "text-xs" : "text-[11px]"}`}>
+                              <span className={`font-semibold text-slate-900 truncate ${isEnlarged ? "text-xs" : "text-2xs"}`}>
                                 {s.title || (s.team ? `${s.team} Training` : "Trainingseinheit")}
                               </span>
                               {(() => {
                                 const dur = getSessionTotalDuration(s);
                                 if (!dur) return null;
                                 return (
-                                  <span className="text-[11px] tabular-nums font-semibold text-emerald-700 shrink-0">
+                                  <span className="text-2xs tabular-nums font-semibold text-emerald-700 shrink-0">
                                     {dur}m
                                   </span>
                                 );
@@ -871,7 +871,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
                             {isEnlarged && (
                               <div className="flex items-center justify-between gap-1 pt-1">
-                                <span className="text-[11px] text-slate-500 font-medium tabular-nums">
+                                <span className="text-2xs text-slate-600 font-medium tabular-nums">
                                   {s.exerciseIds ? `${s.exerciseIds.length} Übungen` : "Einheit erfasst"}
                                 </span>
                                 <div className="flex items-center gap-1">
@@ -882,7 +882,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                                         e.stopPropagation();
                                         onViewSession(s);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer transition-colors"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-2xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer transition-colors"
                                     >
                                       <Eye className="w-3 h-3" />
                                       <span>Ansehen</span>
@@ -895,7 +895,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                                         e.stopPropagation();
                                         onEditSessionDirect(s.id);
                                       }}
-                                      className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                                      className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-slate-100 cursor-pointer transition-colors"
                                       title="Bearbeiten"
                                     >
                                       <Pencil className="w-3 h-3" />
@@ -912,7 +912,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                                   e.stopPropagation();
                                   onViewSession(s);
                                 }}
-                                className="w-full text-[11px] font-medium text-emerald-700 hover:underline text-left truncate flex items-center gap-1 pt-0.5 cursor-pointer"
+                                className="w-full text-2xs font-medium text-emerald-700 hover:underline text-left truncate flex items-center gap-1 pt-0.5 cursor-pointer"
                               >
                                 <ExternalLink className="w-2.5 h-2.5 shrink-0" />
                                 <span>Details</span>
@@ -965,8 +965,8 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                           }}
                           className={`w-full font-semibold rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1 ${
                             isEnlarged
-                              ? "bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 px-3"
-                              : "bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200/80 text-[11px] py-1 px-1.5"
+                              ? "bg-emerald-700 hover:bg-emerald-800 text-white text-xs py-2 px-3"
+                              : "bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200/80 text-2xs py-1 px-1.5"
                           }`}
                         >
                           <Plus className="w-3 h-3" />
@@ -974,7 +974,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                         </button>
                       </div>
                     ) : (
-                      <span className="text-slate-400 font-medium text-[11px] block text-center">–</span>
+                      <span className="text-slate-500 font-medium text-2xs block text-center">–</span>
                     )}
                   </td>
                 );
@@ -985,7 +985,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
       </div>
 
       {/* Footer Info Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5 text-xs text-slate-600">
         <div className="flex items-center gap-1.5 flex-wrap">
           {todayIndex >= 0 ? (
             <>
@@ -997,7 +997,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
           ) : (
             <span className="font-medium">Heute liegt nicht in dieser Woche</span>
           )}
-          <span className="hidden sm:inline text-slate-400">
+          <span className="hidden sm:inline text-slate-500">
             · Klicke auf eine Spalte, um sie vergrößert darzustellen
           </span>
         </div>

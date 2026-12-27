@@ -135,7 +135,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                   key={w}
                   type="button"
                   onClick={() => onChangeWidth(w)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2 py-1 rounded-lg text-2xs font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeWidth === w
                       ? 'bg-white text-emerald-700 font-semibold shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -188,7 +188,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
               title="Weiteren Spieler zu diesem Spotlight hinzufügen"
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 addSpotlightSpotMode
-                  ? 'bg-emerald-600 border-emerald-600 text-white font-semibold shadow-2xs'
+                  ? 'bg-emerald-700 border-emerald-600 text-white font-semibold shadow-2xs'
                   : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-semibold'
               }`}
             >
@@ -221,9 +221,9 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => onChangeGrabSize(preset.width, preset.height)}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 rounded-lg text-2xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isPresetActive
-                        ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
+                        ? 'bg-emerald-700 text-white font-semibold shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -234,7 +234,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="text-[11px] text-slate-500 font-medium whitespace-nowrap">Breite</label>
+              <label className="text-2xs text-slate-600 font-medium whitespace-nowrap">Breite</label>
               <input
                 type="range"
                 min={20}
@@ -243,13 +243,13 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                 onChange={(e) => onChangeGrabSize(Number(e.target.value), activeGrabH)}
                 className="w-20 h-1.5 accent-emerald-600 cursor-pointer"
               />
-              <span className="text-[11px] font-mono tabular-nums text-emerald-700 font-medium w-9">
+              <span className="text-2xs font-mono tabular-nums text-emerald-700 font-medium w-9">
                 {Math.round(activeGrabW)}px
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="text-[11px] text-slate-500 font-medium whitespace-nowrap">Höhe</label>
+              <label className="text-2xs text-slate-600 font-medium whitespace-nowrap">Höhe</label>
               <input
                 type="range"
                 min={30}
@@ -258,7 +258,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                 onChange={(e) => onChangeGrabSize(activeGrabW, Number(e.target.value))}
                 className="w-20 h-1.5 accent-emerald-600 cursor-pointer"
               />
-              <span className="text-[11px] font-mono tabular-nums text-emerald-700 font-medium w-9">
+              <span className="text-2xs font-mono tabular-nums text-emerald-700 font-medium w-9">
                 {Math.round(activeGrabH)}px
               </span>
             </div>
@@ -292,7 +292,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                 title="Aktuelle Position als Keyframe an diesem Zeitpunkt speichern"
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                <Plus className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Keyframe</span>
               </button>
             )}
@@ -320,7 +320,7 @@ export const PropertiesBar: React.FC<PropertiesBarProps> = ({
                     type="button"
                     onClick={onStartCVTracking}
                     title="Spieler im Video anvisieren, um Position automatisch zu verfolgen"
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                   >
                     <Cpu className="w-3.5 h-3.5" />
                     <span>Auto-Tracking</span>

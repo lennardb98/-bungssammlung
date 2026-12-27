@@ -64,10 +64,10 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
       <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 overflow-hidden shadow-xl border border-slate-200/80 gap-0">
         <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100">
           <DialogTitle className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <User className="w-4.5 h-4.5 text-emerald-600" />
+            <User className="w-4.5 h-4.5 text-emerald-700" />
             Mein Profil
           </DialogTitle>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Verbinde dein Profil mit deinem Verein und deiner Mannschaft, damit deine Daten priorisiert werden.
           </p>
         </DialogHeader>
@@ -80,14 +80,14 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                 <Input
                   value={user?.email || ""}
                   disabled
-                  className="bg-slate-50 text-slate-500 text-xs cursor-not-allowed rounded-xl border-slate-200"
+                  className="bg-slate-50 text-slate-600 text-xs cursor-not-allowed rounded-xl border-slate-200"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-700">Rolle</Label>
                 <div className="flex items-center gap-2 px-3 h-9 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-700 text-xs font-medium">
-                  <Shield className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <Shield className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   <span className="capitalize truncate">
                     {profile?.role === 'standard_abo' 
                       ? 'Standard-Abo' 
@@ -115,7 +115,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
 
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                <Building2 className="w-3.5 h-3.5 text-slate-500" />
                 Verein / Club
               </Label>
               <Input
@@ -128,7 +128,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
 
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                <Users2 className="w-3.5 h-3.5 text-slate-400" />
+                <Users2 className="w-3.5 h-3.5 text-slate-500" />
                 Hauptmannschaft
               </Label>
               <div className="space-y-2">
@@ -140,7 +140,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                 />
                 {availableTeams.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    <span className="text-[11px] text-slate-400 mr-1 self-center">Schnellwahl:</span>
+                    <span className="text-2xs text-slate-500 mr-1 self-center">Schnellwahl:</span>
                     {availableTeams.map((t) => (
                       <button
                         key={t.id || t.name}
@@ -158,14 +158,14 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-2xs text-slate-500">
                 Einheiten und Periodisierungspläne dieser Mannschaft werden dir automatisch als erstes angezeigt.
               </p>
             </div>
 
             {successMessage && (
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-xl flex items-center gap-2 animate-in fade-in">
-                <Check className="w-4 h-4 text-emerald-600" />
+                <Check className="w-4 h-4 text-emerald-700" />
                 {successMessage}
               </div>
             )}
@@ -173,10 +173,10 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             {/* Feedback Link */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
-                <MessageSquareHeart className="w-4 h-4 text-emerald-600 shrink-0" />
+                <MessageSquareHeart className="w-4 h-4 text-emerald-700 shrink-0" />
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-800 truncate">Feedback oder Wünsche?</p>
-                  <p className="text-[11px] text-slate-500 truncate">Hilf uns, CoachCanvas weiter zu verbessern.</p>
+                  <p className="text-2xs text-slate-600 truncate">Hilf uns, CoachCanvas weiter zu verbessern.</p>
                 </div>
               </div>
               <a
@@ -186,7 +186,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-medium text-xs transition-colors shrink-0 cursor-pointer"
               >
                 <span>Feedback</span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
               </a>
             </div>
           </div>
@@ -203,7 +203,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             <Button
               type="submit"
               disabled={isSaving}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-9 px-4 rounded-xl font-semibold cursor-pointer"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs h-9 px-4 rounded-xl font-semibold cursor-pointer"
             >
               {isSaving ? "Speichern..." : "Profil speichern"}
             </Button>

@@ -192,7 +192,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
             type="button"
             onClick={() => onSeek(Math.max(0, currentTime - 2))}
             title="2 Sekunden zurück"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <SkipBack className="w-4 h-4" />
           </button>
@@ -200,7 +200,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
             type="button"
             onClick={() => onStepFrame(-1)}
             title="1 Frame zurück [←]"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -209,7 +209,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
             type="button"
             onClick={onTogglePlay}
             title={isPlaying ? 'Pause [Leertaste]' : 'Abspielen [Leertaste]'}
-            className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center transition-colors cursor-pointer mx-1 shadow-2xs"
+            className="w-9 h-9 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center transition-colors cursor-pointer mx-1 shadow-2xs"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4 fill-white" />
@@ -222,7 +222,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
             type="button"
             onClick={() => onStepFrame(1)}
             title="1 Frame vor [→]"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -230,14 +230,14 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
             type="button"
             onClick={() => onSeek(Math.min(effectiveDuration, currentTime + 2))}
             title="2 Sekunden vor"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <SkipForward className="w-4 h-4" />
           </button>
 
           <div className="ml-2 font-mono text-xs tabular-nums text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 whitespace-nowrap">
-            {formatTime(currentTime)} <span className="text-slate-400">/</span>{' '}
-            <span className="text-slate-500">{formatTime(effectiveDuration)}</span>
+            {formatTime(currentTime)} <span className="text-slate-500">/</span>{' '}
+            <span className="text-slate-600">{formatTime(effectiveDuration)}</span>
           </div>
         </div>
 
@@ -248,7 +248,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                 type="button"
                 onClick={onSetInPoint}
                 title="Einblendung ab aktuellem Zeitpunkt starten"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-2xs font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 Start ab hier
               </button>
@@ -256,7 +256,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                 type="button"
                 onClick={onSetOutPoint}
                 title="Ausblendung ab aktuellem Zeitpunkt"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-2xs font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 Ende bis hier
               </button>
@@ -269,9 +269,9 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                 key={spd}
                 type="button"
                 onClick={() => onChangeSpeed(spd)}
-                className={`px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-2 py-1 rounded-lg text-2xs font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                   playbackSpeed === spd
-                    ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
+                    ? 'bg-emerald-700 text-white font-semibold shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -286,8 +286,8 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
       <div className="flex flex-col">
         <div className="flex items-center border-b border-slate-200/80 bg-slate-50/80">
           <div className="w-40 sm:w-52 shrink-0 px-3 py-2 border-r border-slate-200/80 flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-600">Objekt-Spuren</span>
-            <span className="text-[11px] font-mono tabular-nums text-slate-500">
+            <span className="text-2xs font-semibold text-slate-600">Objekt-Spuren</span>
+            <span className="text-2xs font-mono tabular-nums text-slate-600">
               {drawings.length}
             </span>
           </div>
@@ -314,7 +314,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
         </div>
 
         {drawings.length === 0 ? (
-          <div className="px-4 py-4 text-xs text-slate-500 flex items-center justify-center text-center">
+          <div className="px-4 py-4 text-xs text-slate-600 flex items-center justify-center text-center">
             Zeichne einen Pfeil, eine Zone oder greife einen Spieler, um die zugehörige Zeitspur hier zu bearbeiten.
           </div>
         ) : (
@@ -349,7 +349,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                       <span
                         className={`text-xs truncate ${
                           d.hidden
-                            ? 'text-slate-400 line-through'
+                            ? 'text-slate-500 line-through'
                             : isSelected
                             ? 'text-slate-900 font-semibold'
                             : 'text-slate-700'
@@ -367,7 +367,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                         type="button"
                         onClick={() => onToggleHidden(d.id)}
                         title={d.hidden ? 'Einblenden' : 'Ausblenden'}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                        className="p-1 rounded-lg text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
                       >
                         {d.hidden ? (
                           <EyeOff className="w-3.5 h-3.5" />
@@ -379,7 +379,7 @@ export const MultiTrackTimeline: React.FC<MultiTrackTimelineProps> = ({
                         type="button"
                         onHoldComplete={() => onDeleteDrawing(d.id)}
                         title="Löschen"
-                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                        className="p-1 rounded-lg text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </HoldToDeleteButton>

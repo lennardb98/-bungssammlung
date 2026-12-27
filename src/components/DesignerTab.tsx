@@ -487,7 +487,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-7 px-2 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
+            className="h-7 px-2 text-xs font-bold text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50 gap-1.5"
             onClick={() => handleAiCheck(field, text, context)}
             disabled={isLoading || !text.trim()}
           >
@@ -516,7 +516,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <Button aria-label="KI-Vorschlag übernehmen" 
                   variant="ghost" 
                   size="icon" 
-                  className="h-6 w-6 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100 rounded-full"
+                  className="h-6 w-6 text-emerald-700 hover:text-emerald-700 hover:bg-emerald-100 rounded-full"
                   onClick={() => applyAiSuggestion(field, setter)}
                 >
                   <Check size={14} />
@@ -560,7 +560,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
               Abbrechen
             </Button>
           )}
-          <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-2xs transition-all">
+          <Button onClick={handleSaveToDatabase} className="gap-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg shadow-2xs transition-all">
             <Save size={16} /> {editExercise ? "Übung aktualisieren" : "Als Übung speichern"}
           </Button>
           </>
@@ -587,7 +587,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   <button
                     type="button"
                     onClick={() => setAiCanvasNotice(null)}
-                    className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
+                    className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
                     aria-label="Hinweis schließen"
                   >
                     <CloseIcon size={13} />
@@ -636,7 +636,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 className={`relative flex-shrink-0 w-24 h-16 rounded-lg border-2 cursor-pointer overflow-hidden transition-all ${currentFrameIndex === idx ? 'border-emerald-500 shadow-md' : 'border-slate-200 hover:border-emerald-300'}`}
                 onClick={() => setCurrentFrameIndex(idx)}
               >
-                <div className="absolute inset-0 bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500">
+                <div className="absolute inset-0 bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600">
                   Bild {idx + 1}
                 </div>
                 {frames.length > 1 && (
@@ -662,7 +662,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
             ))}
             
             <button 
-              className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-500 hover:text-emerald-600 transition-all"
+              className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-600 hover:text-emerald-700 transition-all"
               onClick={() => {
                 saveHistory();
                 const newFrame = { id: `frame-${Date.now()}`, elements: JSON.parse(JSON.stringify(elements)) };
@@ -676,7 +676,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
             </button>
             
             <button 
-              className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-500 hover:text-emerald-600 transition-all"
+              className="flex-shrink-0 w-24 h-16 rounded-lg border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex flex-col items-center justify-center text-slate-600 hover:text-emerald-700 transition-all"
               onClick={() => {
                 saveHistory();
                 const newFrame = { id: `frame-${Date.now()}`, elements: [] };
@@ -699,7 +699,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div>
                   <div className="flex items-center gap-2">
                     <CardTitle>Übungsdetails</CardTitle>
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <span className="text-2xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                       Alle Angaben optional
                     </span>
                   </div>
@@ -868,14 +868,14 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                   <h3 className="font-bold text-base text-slate-900 tracking-tight leading-tight">
                     Beschreibung harmonisieren & prüfen
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     Entwürfe auf Kohärenz, verständliche Sprache und einheitliche Fußball-Fachbegriffe geprüft.
                   </p>
                 </div>
               </div>
               <button 
                 onClick={() => setShowOptimizationModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 title="Schließen"
               >
                 <CloseIcon size={18} />
@@ -885,7 +885,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
             {/* Content (Scrollable comparison) */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1 bg-slate-50/40">
               <div className="bg-white border border-slate-200/80 p-3.5 rounded-xl text-xs text-slate-600 leading-relaxed flex items-start gap-2.5">
-                <ClipboardList className="w-4 h-4 shrink-0 text-slate-500 mt-0.5" />
+                <ClipboardList className="w-4 h-4 shrink-0 text-slate-600 mt-0.5" />
                 <span>
                   Prüfe hier die vorgeschlagenen Anpassungen. Du kannst die optimierten Texte für alle Bereiche gemeinsam übernehmen.
                 </span>
@@ -896,17 +896,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div className="bg-slate-50/70 px-4 py-2.5 border-b border-slate-100 flex justify-between items-center">
                   <span className="font-semibold text-xs text-slate-800">Organisation</span>
                   {organization.trim() !== (optimizedData.organization || "").trim() && (
-                    <span className="text-[11px] font-semibold text-emerald-700">Optimiert</span>
+                    <span className="text-2xs font-semibold text-emerald-700">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-4 bg-slate-50/30">
-                    <span className="text-[11px] font-medium text-slate-400 block mb-1.5">Dein Original</span>
-                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-slate-500 block mb-1.5">Dein Original</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{organization || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-4 bg-white">
-                    <span className="text-[11px] font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
-                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.organization || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.organization || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                 </div>
               </div>
@@ -916,17 +916,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div className="bg-slate-50/70 px-4 py-2.5 border-b border-slate-100 flex justify-between items-center">
                   <span className="font-semibold text-xs text-slate-800">Ablauf</span>
                   {procedure.trim() !== optimizedData.procedure.trim() && (
-                    <span className="text-[11px] font-semibold text-emerald-700">Optimiert</span>
+                    <span className="text-2xs font-semibold text-emerald-700">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-4 bg-slate-50/30">
-                    <span className="text-[11px] font-medium text-slate-400 block mb-1.5">Dein Original</span>
-                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-slate-500 block mb-1.5">Dein Original</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{procedure || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-4 bg-white">
-                    <span className="text-[11px] font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
-                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.procedure || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.procedure || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                 </div>
               </div>
@@ -936,17 +936,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div className="bg-slate-50/70 px-4 py-2.5 border-b border-slate-100 flex justify-between items-center">
                   <span className="font-semibold text-xs text-slate-800">Variationsmöglichkeiten</span>
                   {variations.trim() !== optimizedData.variations.trim() && (
-                    <span className="text-[11px] font-semibold text-emerald-700">Optimiert</span>
+                    <span className="text-2xs font-semibold text-emerald-700">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-4 bg-slate-50/30">
-                    <span className="text-[11px] font-medium text-slate-400 block mb-1.5">Dein Original</span>
-                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-slate-500 block mb-1.5">Dein Original</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{variations || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-4 bg-white">
-                    <span className="text-[11px] font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
-                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.variations || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.variations || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                 </div>
               </div>
@@ -956,17 +956,17 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 <div className="bg-slate-50/70 px-4 py-2.5 border-b border-slate-100 flex justify-between items-center">
                   <span className="font-semibold text-xs text-slate-800">Coachingpunkte</span>
                   {coaching.trim() !== optimizedData.coaching.trim() && (
-                    <span className="text-[11px] font-semibold text-emerald-700">Optimiert</span>
+                    <span className="text-2xs font-semibold text-emerald-700">Optimiert</span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
                   <div className="p-4 bg-slate-50/30">
-                    <span className="text-[11px] font-medium text-slate-400 block mb-1.5">Dein Original</span>
-                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-slate-500 block mb-1.5">Dein Original</span>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{coaching || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                   <div className="p-4 bg-white">
-                    <span className="text-[11px] font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
-                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.coaching || <span className="italic text-slate-400">Keine Angabe</span>}</p>
+                    <span className="text-2xs font-medium text-emerald-700 block mb-1.5">Optimierte Fassung</span>
+                    <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-medium">{optimizedData.coaching || <span className="italic text-slate-500">Keine Angabe</span>}</p>
                   </div>
                 </div>
               </div>
@@ -997,7 +997,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                       type: 'success'
                     });
                   }}
-                  className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
+                  className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer"
                 >
                   Alle übernehmen
                 </Button>

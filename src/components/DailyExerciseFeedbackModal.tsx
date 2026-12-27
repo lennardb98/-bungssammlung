@@ -220,7 +220,7 @@ export function DailyExerciseFeedbackModal() {
           <button
             type="button"
             onClick={handleDismissToday}
-            className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
             title="Schließen"
             aria-label="Feedback-Fenster schließen"
           >
@@ -228,8 +228,8 @@ export function DailyExerciseFeedbackModal() {
           </button>
 
           <div className="pr-9 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 font-medium mb-1 tabular-nums">
-              <span className="text-emerald-600 font-semibold">Tägliches Trainer-Feedback</span>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 font-medium mb-1 tabular-nums">
+              <span className="text-emerald-700 font-semibold">Tägliches Trainer-Feedback</span>
               {targetSession && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -247,7 +247,7 @@ export function DailyExerciseFeedbackModal() {
             <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
               Wie lief das Training mit deinem Team?
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 mt-1 leading-relaxed">
+            <DialogDescription className="text-xs text-slate-600 mt-1 leading-relaxed">
               Bewerte kurz eine deiner genutzten Übungen aus dem Training, um die Trainingsqualität im Verein kontinuierlich zu steigern.
             </DialogDescription>
           </div>
@@ -256,12 +256,12 @@ export function DailyExerciseFeedbackModal() {
         {submitted ? (
           /* Success State */
           <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-4">
-            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200/70 text-emerald-600 rounded-xl flex items-center justify-center mx-auto shrink-0">
+            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200/70 text-emerald-700 rounded-xl flex items-center justify-center mx-auto shrink-0">
               <CheckCircle2 size={24} />
             </div>
             <div className="min-w-0 max-w-sm">
               <h3 className="text-base font-bold tracking-tight text-slate-900">Vielen Dank für dein Feedback</h3>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed break-words">
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed break-words">
                 Deine Bewertung zu <strong className="text-slate-800 font-semibold">„{selectedExercise.name}“</strong> wurde gespeichert.
               </p>
             </div>
@@ -269,7 +269,7 @@ export function DailyExerciseFeedbackModal() {
               <Button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-5 h-10 text-xs cursor-pointer"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl px-5 h-10 text-xs cursor-pointer"
               >
                 Fertig
               </Button>
@@ -282,7 +282,7 @@ export function DailyExerciseFeedbackModal() {
               {/* Multiple Exercise Selector if session has more than 1 */}
               {sessionExercises.length > 1 && (
                 <div className="space-y-1.5 min-w-0">
-                  <label className="text-xs font-medium text-slate-500 block">
+                  <label className="text-xs font-medium text-slate-600 block">
                     Übung aus dieser Einheit auswählen
                   </label>
                   <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto min-w-0">
@@ -320,7 +320,7 @@ export function DailyExerciseFeedbackModal() {
                       className="w-full h-full object-contain rounded-lg"
                     />
                   ) : (
-                    <Dumbbell className="w-6 h-6 text-slate-400" />
+                    <Dumbbell className="w-6 h-6 text-slate-500" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -328,7 +328,7 @@ export function DailyExerciseFeedbackModal() {
                     {selectedExercise.name}
                   </h4>
                   {(selectedExercise.phase || selectedExercise.type) && (
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-xs text-slate-600">
                       {selectedExercise.phase && <span>{selectedExercise.phase}</span>}
                       {selectedExercise.phase && selectedExercise.type && <span aria-hidden="true">·</span>}
                       {selectedExercise.type && <span>{selectedExercise.type}</span>}
@@ -373,7 +373,7 @@ export function DailyExerciseFeedbackModal() {
               <div className="space-y-2 min-w-0">
                 <label className="text-xs font-semibold text-slate-700 flex items-center justify-between gap-2">
                   <span>Dein Kommentar / Praxistipp</span>
-                  <span className="text-[11px] text-slate-400 font-normal shrink-0">Optional</span>
+                  <span className="text-2xs text-slate-500 font-normal shrink-0">Optional</span>
                 </label>
                 <Textarea
                   placeholder="Wie haben die Spieler reagiert? Gab es Anpassungen bei Regeln, Spielfeldgröße oder Spielerzahl?"
@@ -391,7 +391,7 @@ export function DailyExerciseFeedbackModal() {
                         key={tag}
                         type="button"
                         onClick={() => handleTagClick(tag)}
-                        className={`text-[11px] font-medium px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+                        className={`text-2xs font-medium px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
                           isSelected
                             ? "bg-emerald-50 border-emerald-300 text-emerald-800"
                             : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
@@ -412,14 +412,14 @@ export function DailyExerciseFeedbackModal() {
                 variant="ghost"
                 onClick={handleDismissToday}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto text-slate-500 hover:text-slate-800 text-xs font-medium rounded-xl cursor-pointer h-10"
+                className="w-full sm:w-auto text-slate-600 hover:text-slate-800 text-xs font-medium rounded-xl cursor-pointer h-10"
               >
                 Heute nicht / Später
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer h-10 px-5"
+                className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer h-10 px-5"
               >
                 {isSubmitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

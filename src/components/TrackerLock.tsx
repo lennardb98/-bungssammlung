@@ -62,7 +62,7 @@ function LockDialog({ title, onClose, children }: { title: string; onClose: () =
       <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 id="lock-title" className="text-lg font-bold text-slate-900">{title}</h3>
-          <button type="button" aria-label="Schließen" onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 cursor-pointer">
+          <button type="button" aria-label="Schließen" onClick={onClose} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -89,7 +89,7 @@ function PinInput({ value, onChange, hidden, disabled }: { value: string; onChan
   );
 }
 
-const primaryBtn = "min-h-[44px] rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer";
+const primaryBtn = "min-h-[44px] rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer";
 const secondaryBtn = "min-h-[44px] rounded-lg bg-slate-100 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer";
 
 /** Fenster zum Einschalten der Sperre. */
@@ -251,7 +251,7 @@ export function LockedScreen({ lock, setLock, children }: { lock: TrackerLock; s
         <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800">
           Gesperrt
           {lock.releaseAt && (
-            <span className="block text-xs font-medium text-slate-500">
+            <span className="block text-xs font-medium text-slate-600">
               endet um {new Date(lock.releaseAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr
             </span>
           )}

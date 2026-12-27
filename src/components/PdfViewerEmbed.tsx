@@ -88,7 +88,7 @@ export function PdfViewerEmbed({
               </div>
               <div>
                 <p className="font-bold text-slate-800 text-sm">PDF-Vorschau nicht direkt unterstützt</p>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm">
+                <p className="text-xs text-slate-600 mt-1 max-w-sm">
                   Dein Browser erlaubt keine direkte Einbettung dieses Dokuments. Du kannst es direkt herunterladen oder öffnen.
                 </p>
               </div>
@@ -119,7 +119,7 @@ export function PdfViewerEmbed({
         <FileText className="w-5 h-5 text-rose-600 shrink-0" />
         <div>
           <span className="font-bold text-slate-900 block">PDF-Dokument angehängt: {title}</span>
-          <span className="text-[11px] text-slate-500">Das PDF ist in der digitalen Einheit interaktiv abrufbar.</span>
+          <span className="text-2xs text-slate-600">Das PDF ist in der digitalen Einheit interaktiv abrufbar.</span>
         </div>
       </div>
 
@@ -137,7 +137,7 @@ export function PdfViewerEmbed({
               <a
                 href={pdfUrl}
                 download={downloadFileName}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-colors"
               >
                 <Download className="w-3.5 h-3.5" /> Herunterladen
               </a>

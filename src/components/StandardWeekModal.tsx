@@ -385,13 +385,13 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
               <SlidersHorizontal className="w-4.5 h-4.5" />
             </div>
             <div>
-              <p className="text-[11px] font-medium text-slate-500 tabular-nums">
+              <p className="text-2xs font-medium text-slate-600 tabular-nums">
                 Aktuell: KW {currentWeek.calendarWeek || currentWeek.weekNumber}{planTeam ? ` · ${planTeam}` : ""}
               </p>
               <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-slate-900 mt-0.5">
                 Standardwoche & Wochendramaturgie-Vorlagen
               </DialogTitle>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 Hinterlege eine komplette Standard-Wochendramaturgie als Vorlage und lade sie flexibel in Folgewochen oder den gesamten Plan.
               </p>
             </div>
@@ -400,7 +400,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             title="Schließen"
           >
             <X className="w-4.5 h-4.5" />
@@ -411,13 +411,13 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
         {feedbackMessage && (
           <div className="bg-emerald-50 border-b border-emerald-200/80 text-emerald-800 text-xs font-medium px-6 py-2.5 flex items-center justify-between gap-2 shrink-0 animate-in fade-in">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>{feedbackMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => setFeedbackMessage(null)}
-              className="text-emerald-600 hover:text-emerald-900 font-semibold cursor-pointer"
+              className="text-emerald-700 hover:text-emerald-900 font-semibold cursor-pointer"
             >
               ✕
             </button>
@@ -443,8 +443,8 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
           {/* 1. SECTION: TEMPLATE SELECTION BAR */}
           <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-emerald-600" />
+              <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-emerald-700" />
                 Vorlage auswählen oder aus aktueller Woche übernehmen:
               </label>
 
@@ -471,7 +471,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 onClick={() => handleLoadPreset("active-default")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activePresetTab === "active-default"
-                    ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                    ? "bg-emerald-700 text-white border-emerald-600 shadow-xs"
                     : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70"
                 }`}
               >
@@ -506,7 +506,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   }`}
                 >
                   <span>{preset.name}</span>
-                  <span className="text-[11px] opacity-70 bg-black/10 px-1.5 py-0.2 rounded-lg font-normal">
+                  <span className="text-2xs opacity-70 bg-black/10 px-1.5 py-0.2 rounded-lg font-normal">
                     {preset.badge}
                   </span>
                 </button>
@@ -550,12 +550,12 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 <div className="mt-3 p-4 bg-slate-50/80 text-slate-900 rounded-xl border border-slate-200/80 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-lg">
+                      <span className="text-2xs font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-lg">
                         {activeBuiltIn.badge}
                       </span>
                       <h4 className="text-sm font-bold text-slate-900">{activeBuiltIn.name}</h4>
                     </div>
-                    <span className="text-[11px] font-medium text-slate-600">
+                    <span className="text-2xs font-medium text-slate-600">
                       Rhythmus: {activeBuiltIn.matchdayRhythm}
                     </span>
                   </div>
@@ -563,7 +563,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     {activeBuiltIn.description}
                   </p>
                   {/* Winterbetrieb Notice */}
-                  <div className="flex items-start gap-2 text-[11px] text-blue-900 bg-blue-50/80 p-2.5 rounded-lg border border-blue-200/80">
+                  <div className="flex items-start gap-2 text-2xs text-blue-900 bg-blue-50/80 p-2.5 rounded-lg border border-blue-200/80">
                     <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
                       <strong className="font-semibold text-blue-950">Hinweis Winterbetrieb (begrenzte Platzverhältnisse):</strong>
@@ -584,7 +584,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 <h4 className="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-1.5">
                   <span>Wochendramaturgie-Verlauf ({draftDays.length} Tage)</span>
                 </h4>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-2xs text-slate-600">
                   Passe die einzelnen Trainingstage, Schwerpunkte, Belastungsstufen und Funktionen an.
                 </p>
               </div>
@@ -634,7 +634,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                       setActivePresetTab("active-default");
                     }
                   }}
-                  className="text-xs text-slate-400 hover:text-slate-700 h-8 gap-1 cursor-pointer"
+                  className="text-xs text-slate-500 hover:text-slate-700 h-8 gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Zurücksetzen</span>
@@ -749,8 +749,8 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <div className="flex items-center gap-1 text-slate-500 text-xs font-bold bg-white px-2 py-1 rounded-lg border border-slate-200">
-                        <Clock className="w-3 h-3 text-slate-400" />
+                      <div className="flex items-center gap-1 text-slate-600 text-xs font-bold bg-white px-2 py-1 rounded-lg border border-slate-200">
+                        <Clock className="w-3 h-3 text-slate-500" />
                         <input
                           type="number"
                           value={day.durationMinutes || 90}
@@ -761,7 +761,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                           }}
                           className="w-10 text-center font-black text-slate-800 focus:outline-none"
                         />
-                        <span className="text-[11px] text-slate-400">Min</span>
+                        <span className="text-2xs text-slate-500">Min</span>
                       </div>
 
                       <HoldToDeleteButton
@@ -771,7 +771,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                         onHoldComplete={() => {
                           setDraftDays(draftDays.filter((_, i) => i !== idx));
                         }}
-                        className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 h-7 w-7 p-0 rounded-lg cursor-pointer"
+                        className="text-slate-500 hover:text-rose-600 hover:bg-rose-50 h-7 w-7 p-0 rounded-lg cursor-pointer"
                         title="Tag entfernen"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -791,7 +791,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                             Freies Notizfeld (Ruhetag / Erholung)
                           </span>
                         </div>
-                        <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
+                        <span className="text-2xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg">
                           Trainingsfrei
                         </span>
                       </div>
@@ -815,7 +815,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                               copy[idx] = { ...copy[idx], notes: next, focus: next, learningGoal: next };
                               setDraftDays(copy);
                             }}
-                            className="text-[11px] font-medium bg-slate-50 hover:bg-blue-50 hover:text-blue-800 text-slate-600 border border-slate-200 hover:border-blue-300 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
+                            className="text-2xs font-medium bg-slate-50 hover:bg-blue-50 hover:text-blue-800 text-slate-600 border border-slate-200 hover:border-blue-300 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
                           >
                             + {preset}
                           </button>
@@ -925,7 +925,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
                       {/* Notes & Coaching Points */}
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                        <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
                           Grobe Inhalte / Notizen
                         </label>
                         <AutoResizeInput
@@ -950,7 +950,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                <ArrowRight className="w-4 h-4 text-emerald-600" />
+                <ArrowRight className="w-4 h-4 text-emerald-700" />
                 Ziel für das Laden & Übertragen festlegen:
               </label>
 
@@ -981,9 +981,9 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-xs text-slate-900">Auf alle Folgewochen</span>
-                  {applyMode === "subsequent" && <Check className="w-4 h-4 text-emerald-600 font-bold" />}
+                  {applyMode === "subsequent" && <Check className="w-4 h-4 text-emerald-700 font-bold" />}
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-2xs text-slate-600 font-medium">
                   Ab nächster Kalenderwoche bis Saisonende ({subsequentWeeks.length} Folgewochen).
                 </p>
               </button>
@@ -1002,7 +1002,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   <span className="font-extrabold text-xs text-slate-900">Nur in KW {currentWeek.calendarWeek || currentWeek.weekNumber}</span>
                   {applyMode === "current" && <Check className="w-4 h-4 text-blue-600 font-bold" />}
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-2xs text-slate-600 font-medium">
                   Lädt das Schema nur in die aktuell geöffnete Kalenderwoche.
                 </p>
               </button>
@@ -1021,7 +1021,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   <span className="font-extrabold text-xs text-slate-900">Gesamter Plan</span>
                   {applyMode === "all" && <Check className="w-4 h-4 text-purple-600 font-bold" />}
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-2xs text-slate-600 font-medium">
                   Auf alle {allWeeks.length} Kalenderwochen des Plans anwenden.
                 </p>
               </button>
@@ -1040,7 +1040,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   <span className="font-extrabold text-xs text-slate-900">Kalenderwochen auswählen</span>
                   {applyMode === "selected" && <Check className="w-4 h-4 text-amber-600 font-bold" />}
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-2xs text-slate-600 font-medium">
                   Gezielt einzelne Kalenderwochen ankreuzen ({selectedTargetWeekIds.length} gewählt).
                 </p>
               </button>
@@ -1075,7 +1075,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedTargetWeekIds([])}
-                      className="text-xs text-slate-500 hover:underline cursor-pointer"
+                      className="text-xs text-slate-600 hover:underline cursor-pointer"
                     >
                       Keine
                     </button>
@@ -1104,7 +1104,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                               setSelectedTargetWeekIds(selectedTargetWeekIds.filter((id) => id !== w.id));
                             }
                           }}
-                          className="w-3.5 h-3.5 rounded-lg text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded-lg text-emerald-700 focus:ring-emerald-500 cursor-pointer"
                         />
                         <span>KW {w.calendarWeek || w.weekNumber}</span>
                       </label>
@@ -1118,7 +1118,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
 
         {/* Modal Footer Controls */}
         <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="text-xs text-slate-500 font-medium">
+          <div className="text-xs text-slate-600 font-medium">
             Plan: <strong className="text-slate-800">{planTitle || "Periodisierungsplan"}</strong> {planTeam ? `(${planTeam})` : ""}
           </div>
 
@@ -1135,7 +1135,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
             <Button
               type="button"
               onClick={handleExecuteApply}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl h-9 px-4 gap-1.5 cursor-pointer"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl h-9 px-4 gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>
@@ -1165,7 +1165,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                   <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
                     Als eigene Vorlage abspeichern
                   </DialogTitle>
-                  <p className="text-xs text-slate-500 mt-0.5 text-left">
+                  <p className="text-xs text-slate-600 mt-0.5 text-left">
                     Aktuelle Wochendramaturgie benennen
                   </p>
                 </div>
@@ -1218,7 +1218,7 @@ export const StandardWeekModal: React.FC<StandardWeekModalProps> = ({
                 type="button"
                 size="sm"
                 onClick={handleSaveAsNamedCustomTemplate}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl h-9 px-4 cursor-pointer"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl h-9 px-4 cursor-pointer"
               >
                 Speichern
               </Button>

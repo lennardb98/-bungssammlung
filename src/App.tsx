@@ -50,7 +50,7 @@ const DailyExerciseFeedbackModal = lazyNamed(() => import("./components/DailyExe
 
 function PageLoader() {
   return (
-    <div className="min-h-[50vh] w-full flex items-center justify-center text-slate-400">
+    <div className="min-h-[50vh] w-full flex items-center justify-center text-slate-500">
       <Loader2 className="h-8 w-8 animate-spin" aria-label="Wird geladen" />
     </div>
   );
@@ -471,7 +471,7 @@ function AppContent() {
             </div>
             <div>
               <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-slate-500 font-medium mt-1">
+              <p className="text-slate-600 font-medium mt-1">
                 {authMode === 'login' ? 'Willkommen zurück!' : 'Erstelle dein Konto'}
               </p>
             </div>
@@ -481,7 +481,7 @@ function AppContent() {
             {authMode === 'signup' && (
               <>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 ml-1">Name</label>
+                  <label className="text-xs font-bold text-slate-600 ml-1">Name</label>
                   <Input 
                     placeholder="Dein Name" 
                     value={name}
@@ -490,7 +490,7 @@ function AppContent() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 ml-1">Verein</label>
+                  <label className="text-xs font-bold text-slate-600 ml-1">Verein</label>
                   <Input 
                     placeholder="Dein Verein / Klub" 
                     value={verein}
@@ -501,7 +501,7 @@ function AppContent() {
               </>
             )}
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 ml-1">E-Mail</label>
+              <label className="text-xs font-bold text-slate-600 ml-1">E-Mail</label>
               <Input 
                 type="email"
                 placeholder="trainer@beispiel.de" 
@@ -511,7 +511,7 @@ function AppContent() {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 ml-1">Passwort</label>
+              <label className="text-xs font-bold text-slate-600 ml-1">Passwort</label>
               <Input 
                 type="password"
                 placeholder="••••••••" 
@@ -523,14 +523,14 @@ function AppContent() {
 
             {authError && <p className="text-xs text-rose-500 font-medium px-1">{authError}</p>}
 
-            <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md transition-all">
+            <Button type="submit" className="w-full h-12 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold shadow-md transition-all">
               {authMode === 'login' ? 'Anmelden' : 'Registrieren'}
             </Button>
           </form>
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-            <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+            <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-500 font-bold">Oder</span></div>
           </div>
 
           <div className="space-y-3">
@@ -540,21 +540,21 @@ function AppContent() {
             </Button>
           </div>
 
-          <p className="text-center text-xs text-slate-500 leading-relaxed">
+          <p className="text-center text-xs text-slate-600 leading-relaxed">
             Mit der {authMode === 'login' ? 'Anmeldung' : 'Registrierung'} akzeptierst du die{" "}
             <button type="button" onClick={() => setShowLegalModal('nutzung')} className="font-semibold text-slate-700 underline underline-offset-2 hover:text-emerald-700 cursor-pointer">Nutzungsbedingungen</button>{" "}
             und bestätigst, Spielerdaten nur im Auftrag deines Vereins einzugeben. Infos zum Datenschutz findest du in der{" "}
             <button type="button" onClick={() => setShowLegalModal('datenschutz')} className="font-semibold text-slate-700 underline underline-offset-2 hover:text-emerald-700 cursor-pointer">Datenschutzerklärung</button>.
           </p>
 
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-sm text-slate-600">
             {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits ein Konto?'}
             <button 
               onClick={() => {
                 setAuthMode(authMode === 'login' ? 'signup' : 'login');
                 setAuthError("");
               }}
-              className="ml-1 text-emerald-600 font-bold hover:underline"
+              className="ml-1 text-emerald-700 font-bold hover:underline"
             >
               {authMode === 'login' ? 'Jetzt registrieren' : 'Hier anmelden'}
             </button>
@@ -562,12 +562,12 @@ function AppContent() {
         </Card>
 
         {/* Footer legal links on Login screen */}
-        <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-bold mt-4">
-          <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-600 transition-colors cursor-pointer">Impressum</button>
+        <div className="flex items-center justify-center gap-4 text-xs text-slate-500 font-bold mt-4">
+          <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-700 transition-colors cursor-pointer">Impressum</button>
           <span>•</span>
-          <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-600 transition-colors cursor-pointer">Datenschutz</button>
+          <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-700 transition-colors cursor-pointer">Datenschutz</button>
           <span>•</span>
-          <button onClick={() => setShowLegalModal('nutzung')} className="hover:text-emerald-600 transition-colors cursor-pointer">Nutzungsbedingungen</button>
+          <button onClick={() => setShowLegalModal('nutzung')} className="hover:text-emerald-700 transition-colors cursor-pointer">Nutzungsbedingungen</button>
         </div>
         <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
       </div>
@@ -594,10 +594,10 @@ function AppContent() {
             </div>
             <div>
               <h1 className="text-2xl font-black text-slate-900 tracking-tight">Registrierung erfolgreich!</h1>
-              <p className="text-slate-500 font-medium mt-2">
-                Dein Account (<strong className="text-slate-700 font-bold">{user.email}</strong>) wurde als <span className="text-emerald-600 font-bold">Neuanmeldung</span> registriert.
+              <p className="text-slate-600 font-medium mt-2">
+                Dein Account (<strong className="text-slate-700 font-bold">{user.email}</strong>) wurde als <span className="text-emerald-700 font-bold">Neuanmeldung</span> registriert.
               </p>
-              <p className="text-xs text-slate-400 mt-4 leading-relaxed">
+              <p className="text-xs text-slate-500 mt-4 leading-relaxed">
                 Der Superuser muss dein Profil erst freischalten und dir eine passende Rolle (z.B. Trainer oder Cheftrainer) zuweisen, bevor du auf die Plattform zugreifen kannst.
               </p>
             </div>
@@ -776,7 +776,7 @@ function AppContent() {
         <Button 
           variant="ghost" 
           size="icon" 
-          className="absolute -right-3 top-7 bg-white border border-slate-200/80 rounded-full h-6 w-6 shadow-xs z-10 hover:bg-slate-50 text-slate-400 hover:text-slate-700 cursor-pointer"
+          className="absolute -right-3 top-7 bg-white border border-slate-200/80 rounded-full h-6 w-6 shadow-xs z-10 hover:bg-slate-50 text-slate-500 hover:text-slate-700 cursor-pointer"
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           title={isSidebarCollapsed ? "Menü ausklappen" : "Menü einklappen"}
         >
@@ -793,9 +793,9 @@ function AppContent() {
           {!isSidebarCollapsed && (
             <div className="flex flex-col min-w-0">
               <span className="text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap animate-in fade-in duration-200 leading-none">
-                Coach<span className="text-emerald-600">Canvas</span>
+                Coach<span className="text-emerald-700">Canvas</span>
               </span>
-              <span className="text-xs text-slate-400 font-medium mt-0.5">Trainer Suite</span>
+              <span className="text-xs text-slate-500 font-medium mt-0.5">Trainer Suite</span>
             </div>
           )}
         </div>
@@ -806,7 +806,7 @@ function AppContent() {
               {group && (isSidebarCollapsed ? (
                 <div className="mx-2 mb-2 border-t border-slate-100" aria-hidden="true" />
               ) : (
-                <div className="px-3 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{group}</div>
+                <div className="px-3 mb-1 text-2xs font-bold uppercase tracking-wider text-slate-500">{group}</div>
               ))}
               <div className="space-y-1">
                 {items.map((item) => {
@@ -833,14 +833,14 @@ function AppContent() {
             href="https://forms.gle/vTEZJmD2ZYjgAAELA"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-slate-200/60 transition-colors font-medium text-[11px] group cursor-pointer`}
+            className={`flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-slate-200/60 transition-colors font-medium text-2xs group cursor-pointer`}
             title="Feedback geben"
           >
-            <MessageSquareHeart size={16} className="text-emerald-600 shrink-0" />
+            <MessageSquareHeart size={16} className="text-emerald-700 shrink-0" />
             {!isSidebarCollapsed && (
               <div className="flex items-center justify-between w-full">
                 <span>Feedback geben</span>
-                <ExternalLink size={11} className="text-slate-400 group-hover:text-slate-600 transition-colors" />
+                <ExternalLink size={11} className="text-slate-500 group-hover:text-slate-600 transition-colors" />
               </div>
             )}
           </a>
@@ -857,9 +857,9 @@ function AppContent() {
               <div className="flex flex-col overflow-hidden min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-semibold text-slate-900 truncate">{profile?.displayName || user.displayName || user.email?.split('@')[0]}</span>
-                  <Settings size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                  <Settings size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                 </div>
-                <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-500 font-medium">
+                <div className="flex items-center gap-1.5 truncate text-2xs text-slate-600 font-medium">
                   <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
                   {profile?.team && (
                     <>
@@ -872,13 +872,13 @@ function AppContent() {
             )}
           </div>
 
-          <Button variant="ghost" size="sm" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2'} h-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg text-xs font-medium transition-colors cursor-pointer`} onClick={handleLogoutWithCheck}>
+          <Button variant="ghost" size="sm" className={`w-full ${isSidebarCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2'} h-8 text-slate-600 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg text-xs font-medium transition-colors cursor-pointer`} onClick={handleLogoutWithCheck}>
             <LogOut size={16} />
             {!isSidebarCollapsed && <span>Abmelden</span>}
           </Button>
 
           {!isSidebarCollapsed && (
-            <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-slate-400 font-medium border-t border-slate-100 pt-2 flex-wrap">
+            <div className="mt-1 flex items-center justify-center gap-2 text-2xs text-slate-500 font-medium border-t border-slate-100 pt-2 flex-wrap">
               <button onClick={() => setShowLegalModal('impressum')} className="hover:text-slate-700 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-slate-700 transition-colors cursor-pointer">Datenschutz</button>
@@ -899,7 +899,7 @@ function AppContent() {
             className="h-7 w-7 object-contain rounded-lg shrink-0"
             referrerPolicy="no-referrer"
           />
-          <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></span>
+          <span className="text-base font-extrabold text-slate-900 tracking-tight">Coach<span className="text-emerald-700">Canvas</span></span>
         </div>
         {/* Seitenname steht nicht mehr hier: Er steht direkt darunter als Seitentitel und ist unten in der Leiste markiert */}
       </div>
@@ -915,7 +915,7 @@ function AppContent() {
           </div>
           {navGroups.map(({ group, items }, gi) => (
             <div key={group || `m${gi}`}>
-              {group && <div className="px-1 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">{group}</div>}
+              {group && <div className="px-1 mb-1.5 text-2xs font-bold uppercase tracking-wider text-slate-500">{group}</div>}
               <div className="space-y-1.5">
                 {items.map((item) => {
                   const Icon = item.icon;
@@ -936,14 +936,14 @@ function AppContent() {
             className="flex items-center justify-between w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100 transition-colors cursor-pointer text-xs mt-1"
           >
             <div className="flex items-center gap-2">
-              <MessageSquareHeart size={16} className="text-emerald-600" />
+              <MessageSquareHeart size={16} className="text-emerald-700" />
               <span>Feedback geben</span>
             </div>
-            <ExternalLink size={14} className="text-slate-400" />
+            <ExternalLink size={14} className="text-slate-500" />
           </a>
           
           <div className="mt-auto pt-6 border-t border-slate-100">
-            <div className="flex items-center justify-center gap-4 text-xs text-slate-400 font-medium mb-4 flex-wrap">
+            <div className="flex items-center justify-center gap-4 text-xs text-slate-500 font-medium mb-4 flex-wrap">
               <button onClick={() => { setShowLegalModal('impressum'); setIsMobileMenuOpen(false); }} className="hover:text-slate-700 transition-colors cursor-pointer">Impressum</button>
               <span>•</span>
               <button onClick={() => { setShowLegalModal('datenschutz'); setIsMobileMenuOpen(false); }} className="hover:text-slate-700 transition-colors cursor-pointer">Datenschutz</button>
@@ -960,7 +960,7 @@ function AppContent() {
                 </div>
                 <div className="flex flex-col">
                   <span className="font-semibold text-slate-900 text-sm">{profile?.displayName || user.displayName}</span>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
                     <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
                     {profile?.team && (
                       <>
@@ -971,7 +971,7 @@ function AppContent() {
                   </div>
                 </div>
               </div>
-              <Button aria-label="Abmelden" variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-400 hover:text-rose-600 cursor-pointer">
+              <Button aria-label="Abmelden" variant="ghost" size="icon" onClick={handleLogoutWithCheck} className="text-slate-500 hover:text-rose-600 cursor-pointer">
                 <LogOut size={20} />
               </Button>
             </div>
@@ -995,7 +995,7 @@ function AppContent() {
                 type="button"
                 onClick={() => handleTabChange(item.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer transition-colors ${active ? "text-emerald-700" : "text-slate-500"}`}
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-2xs font-semibold cursor-pointer transition-colors ${active ? "text-emerald-700" : "text-slate-600"}`}
               >
                 <span className={`flex items-center justify-center h-7 w-12 rounded-full transition-colors ${active ? "bg-emerald-50" : ""}`}>
                   <Icon size={20} />
@@ -1008,7 +1008,7 @@ function AppContent() {
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-expanded={isMobileMenuOpen}
-            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer transition-colors ${isMobileMenuOpen || isInMoreMenu ? "text-emerald-700" : "text-slate-500"}`}
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-2xs font-semibold cursor-pointer transition-colors ${isMobileMenuOpen || isInMoreMenu ? "text-emerald-700" : "text-slate-600"}`}
           >
             <span className={`flex items-center justify-center h-7 w-12 rounded-full transition-colors ${isMobileMenuOpen || isInMoreMenu ? "bg-emerald-50" : ""}`}>
               {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -1113,7 +1113,7 @@ function AppContent() {
                     ? "Ungespeicherte Änderungen in der Grafik" 
                     : "Ungespeicherte Änderungen in der Periodisierung"}
                 </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-600 mt-0.5">
                   Bereichswechsel bestätigen
                 </p>
               </div>
@@ -1133,7 +1133,7 @@ function AppContent() {
               type="button"
               onClick={handleSaveAndChangeTab}
               disabled={savingPeriodizationInTabChange}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9.5 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9.5 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               {savingPeriodizationInTabChange ? (
                 <>
@@ -1163,7 +1163,7 @@ function AppContent() {
               variant="ghost"
               disabled={savingPeriodizationInTabChange}
               onClick={handleCancelTabChange}
-              className="w-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-medium rounded-xl h-8 px-4 text-xs cursor-pointer"
+              className="w-full text-slate-600 hover:text-slate-800 hover:bg-slate-100 font-medium rounded-xl h-8 px-4 text-xs cursor-pointer"
             >
               {unsavedSource === "designer" ? "Abbrechen (im Grafikeditor bleiben)" : "Abbrechen & im Plan bleiben"}
             </Button>
@@ -1277,7 +1277,7 @@ function NavButton({ active, onClick, icon, label, large, collapsed }: { key?: s
       }`}
       title={collapsed ? label : undefined}
     >
-      <span className={`${active ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'} shrink-0`}>{icon}</span>
+      <span className={`${active ? 'text-white' : 'text-slate-500 group-hover:text-slate-600'} shrink-0`}>{icon}</span>
       {!collapsed && <span className="truncate">{label}</span>}
     </button>
   );
@@ -1333,7 +1333,7 @@ function CompleteRegistrationView({
           </div>
           <div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">Registrierung abschließen</h1>
-            <p className="text-slate-500 font-medium mt-1">
+            <p className="text-slate-600 font-medium mt-1">
               Ergänze bitte deine Angaben, um fortzufahren.
             </p>
           </div>
@@ -1341,17 +1341,17 @@ function CompleteRegistrationView({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 ml-1">E-Mail</label>
+            <label className="text-xs font-bold text-slate-600 ml-1">E-Mail</label>
             <Input 
               type="email"
               value={user?.email || ""} 
               disabled
-              className="h-12 rounded-xl bg-slate-50 text-slate-500 border-slate-200 cursor-not-allowed"
+              className="h-12 rounded-xl bg-slate-50 text-slate-600 border-slate-200 cursor-not-allowed"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 ml-1">Name</label>
+            <label className="text-xs font-bold text-slate-600 ml-1">Name</label>
             <Input 
               placeholder="Dein Name" 
               value={name}
@@ -1362,7 +1362,7 @@ function CompleteRegistrationView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-500 ml-1">Verein</label>
+            <label className="text-xs font-bold text-slate-600 ml-1">Verein</label>
             <Input 
               placeholder="Dein Verein / Klub" 
               value={verein}
@@ -1377,7 +1377,7 @@ function CompleteRegistrationView({
           <Button 
             type="submit" 
             disabled={submitting}
-            className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-12 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             {submitting ? (
               <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1387,7 +1387,7 @@ function CompleteRegistrationView({
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-          <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-400 font-bold">Oder</span></div>
+          <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-500 font-bold">Oder</span></div>
         </div>
 
         <Button 

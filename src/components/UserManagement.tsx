@@ -289,7 +289,7 @@ export function UserManagement() {
 
   if (!isSuperuser) {
     return (
-      <div className="p-8 text-center text-slate-500 font-semibold">
+      <div className="p-8 text-center text-slate-600 font-semibold">
         Zugriff verweigert. Diese Seite ist nur für den Super User zugänglich.
       </div>
     );
@@ -305,7 +305,7 @@ export function UserManagement() {
           <Card className="md:col-span-1 border-slate-200 shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-slate-900 font-bold">
-                <UserPlus className="w-5 h-5 text-emerald-600" />
+                <UserPlus className="w-5 h-5 text-emerald-700" />
                 Nutzer verwalten
               </CardTitle>
             </CardHeader>
@@ -314,14 +314,14 @@ export function UserManagement() {
               <div className="flex bg-slate-100 p-1 rounded-lg">
                 <button 
                   type="button"
-                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}
                   onClick={() => { setCreateDirectly(true); setStatusMessage(null); }}
                 >
                   Direkt erstellen
                 </button>
                 <button 
                   type="button"
-                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${!createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-bold transition-all ${!createDirectly ? 'bg-white shadow text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}
                   onClick={() => { setCreateDirectly(false); setStatusMessage(null); }}
                 >
                   Nur einladen
@@ -329,7 +329,7 @@ export function UserManagement() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500">E-Mail Adresse</label>
+                <label className="text-xs font-bold text-slate-600">E-Mail Adresse</label>
                 <Input 
                   type="email"
                   placeholder="trainer@beispiel.de" 
@@ -341,7 +341,7 @@ export function UserManagement() {
               {createDirectly && (
                 <>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Name / Anzeigename</label>
+                    <label className="text-xs font-bold text-slate-600">Name / Anzeigename</label>
                     <Input 
                       type="text"
                       placeholder="z.B. Max Mustermann" 
@@ -351,7 +351,7 @@ export function UserManagement() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500">Mannschaft / Team</label>
+                      <label className="text-xs font-bold text-slate-600">Mannschaft / Team</label>
                       <Input 
                         type="text"
                         placeholder="z.B. U19, 1. Herren" 
@@ -361,7 +361,7 @@ export function UserManagement() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500">Verein</label>
+                      <label className="text-xs font-bold text-slate-600">Verein</label>
                       <Input 
                         type="text"
                         placeholder="z.B. FC Musterverein" 
@@ -376,7 +376,7 @@ export function UserManagement() {
                     ))}
                   </datalist>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500">Passwort</label>
+                    <label className="text-xs font-bold text-slate-600">Passwort</label>
                     <Input 
                       type="text"
                       placeholder="Min. 6 Zeichen" 
@@ -388,7 +388,7 @@ export function UserManagement() {
               )}
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500">Rolle</label>
+                <label className="text-xs font-bold text-slate-600">Rolle</label>
                 <Select value={inviteRole} onValueChange={(v: UserRole) => setInviteRole(v)} items={ROLE_LABELS}>
                   <SelectTrigger>
                     <SelectValue />
@@ -415,7 +415,7 @@ export function UserManagement() {
               )}
 
               <Button 
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all" 
+                className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition-all" 
                 onClick={handleInvite}
                 disabled={isSubmitting || !inviteEmail}
               >
@@ -460,29 +460,29 @@ export function UserManagement() {
                     <TableCell className="align-top py-4">
                       <div className="flex flex-col gap-0.5">
                         <span className="font-semibold text-slate-900">{u.displayName || "Unbekannt"}</span>
-                        <span className="text-xs text-slate-500 truncate max-w-[170px]">{u.email}</span>
+                        <span className="text-xs text-slate-600 truncate max-w-[170px]">{u.email}</span>
                         {u.verein && (
-                          <span className="text-[11px] text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100/80">
+                          <span className="text-2xs text-emerald-700 bg-emerald-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100/80">
                             Verein: {u.verein}
                           </span>
                         )}
                         {u.team && (
-                          <span className="text-[11px] text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-blue-200">
+                          <span className="text-2xs text-blue-700 bg-blue-50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-blue-200">
                             Mannschaft: {u.team}
                           </span>
                         )}
                         {u.license && (
-                          <span className="text-[11px] text-emerald-800 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100">
+                          <span className="text-2xs text-emerald-800 bg-emerald-50/50 max-w-fit px-1.5 py-0.5 mt-1 rounded-lg font-bold border border-emerald-100">
                             {u.license}
                           </span>
                         )}
                         {u.phone && (
-                          <span className="text-[11px] text-slate-500 mt-1">
+                          <span className="text-2xs text-slate-600 mt-1">
                             {u.phone}
                           </span>
                         )}
                         {u.specialization && (
-                          <span className="text-[11px] text-slate-500 italic mt-0.5">
+                          <span className="text-2xs text-slate-600 italic mt-0.5">
                             Fokus: {u.specialization}
                           </span>
                         )}
@@ -528,7 +528,7 @@ export function UserManagement() {
                               year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[11px] text-slate-400 tabular-nums">
+                          <span className="text-2xs text-slate-500 tabular-nums">
                             {new Date(u.lastLogin).toLocaleTimeString('de-DE', {
                               hour: '2-digit',
                               minute: '2-digit'
@@ -537,25 +537,25 @@ export function UserManagement() {
                         </div>
                       ) : u.createdAt ? (
                         <div className="flex flex-col gap-0.5">
-                          <span className="text-slate-500 font-medium text-xs">
+                          <span className="text-slate-600 font-medium text-xs">
                             {new Date(u.createdAt).toLocaleDateString('de-DE', {
                               day: '2-digit',
                               month: '2-digit',
                               year: 'numeric'
                             })}
                           </span>
-                          <span className="text-[11px] text-slate-400 tabular-nums">
+                          <span className="text-2xs text-slate-500 tabular-nums">
                             {new Date(u.createdAt).toLocaleTimeString('de-DE', {
                               hour: '2-digit',
                               minute: '2-digit'
                             })} Uhr
                           </span>
-                          <span className="text-[11px] text-amber-600 bg-amber-50 px-1 py-0.5 rounded-lg max-w-fit font-bold border border-amber-100">
+                          <span className="text-2xs text-amber-600 bg-amber-50 px-1 py-0.5 rounded-lg max-w-fit font-bold border border-amber-100">
                             Registriert
                           </span>
                         </div>
                       ) : (
-                        <span className="text-slate-400 italic text-xs">Nie</span>
+                        <span className="text-slate-500 italic text-xs">Nie</span>
                       )}
                     </TableCell>
                     <TableCell className="align-top py-4">
@@ -573,7 +573,7 @@ export function UserManagement() {
                                 <div>
                                   <Badge 
                                     variant={canSeeAll ? "default" : "outline"}
-                                    className={`cursor-pointer text-[11px] px-2 py-0.5 ${canSeeAll ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    className={`cursor-pointer text-2xs px-2 py-0.5 ${canSeeAll ? 'bg-blue-600 hover:bg-blue-700 font-bold border-transparent text-white' : 'text-slate-600 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'exercises')}
                                   >
                                     {canSeeAll ? "Alle Übungen" : "Gewählte Ersteller"}
@@ -591,7 +591,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdateExerciseCreators(u, nextVal)}
                                   />
                                 )}
-                                <p className="text-[11px] text-slate-400 italic">Eigene Übungen immer sichtbar & bearbeitbar</p>
+                                <p className="text-2xs text-slate-500 italic">Eigene Übungen immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -604,7 +604,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : u.role === 'standard_abo' ? (
-                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[11px] font-medium">
+                        <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-2xs font-medium">
                           Kein Zugriff (Standard-Abo)
                         </Badge>
                       ) : (
@@ -617,7 +617,7 @@ export function UserManagement() {
                                 <div>
                                   <Badge 
                                     variant={canSeeAll ? "default" : "outline"}
-                                    className={`cursor-pointer text-[11px] px-2 py-0.5 ${canSeeAll ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    className={`cursor-pointer text-2xs px-2 py-0.5 ${canSeeAll ? 'bg-purple-600 hover:bg-purple-700 font-bold border-transparent text-white' : 'text-slate-600 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'sessions')}
                                   >
                                     {canSeeAll ? "Alle Einheiten" : "Gewählte Mannschaften"}
@@ -635,7 +635,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdateSessionTeams(u, nextVal)}
                                   />
                                 )}
-                                <p className="text-[11px] text-slate-400 italic">Eigene Einheiten immer sichtbar & bearbeitbar</p>
+                                <p className="text-2xs text-slate-500 italic">Eigene Einheiten immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -648,7 +648,7 @@ export function UserManagement() {
                           Superuser-Vollzugriff
                         </Badge>
                       ) : u.role === 'standard_abo' ? (
-                        <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[11px] font-medium">
+                        <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-2xs font-medium">
                           Kein Zugriff (Standard-Abo)
                         </Badge>
                       ) : (
@@ -661,7 +661,7 @@ export function UserManagement() {
                                 <div>
                                   <Badge 
                                     variant={canSeeAll ? "default" : "outline"}
-                                    className={`cursor-pointer text-[11px] px-2 py-0.5 ${canSeeAll ? 'bg-emerald-600 hover:bg-emerald-700 font-bold border-transparent text-white' : 'text-slate-500 hover:text-slate-900 border-slate-200'}`}
+                                    className={`cursor-pointer text-2xs px-2 py-0.5 ${canSeeAll ? 'bg-emerald-700 hover:bg-emerald-800 font-bold border-transparent text-white' : 'text-slate-600 hover:text-slate-900 border-slate-200'}`}
                                     onClick={() => toggleSeeAll(u, 'periodizations')}
                                   >
                                     {canSeeAll ? "Alle Pläne" : "Gewählte Mannschaften"}
@@ -679,7 +679,7 @@ export function UserManagement() {
                                     onChange={(nextVal) => handleUpdatePeriodizationTeams(u, nextVal)}
                                   />
                                 )}
-                                <p className="text-[11px] text-slate-400 italic">Eigene Pläne immer sichtbar & bearbeitbar</p>
+                                <p className="text-2xs text-slate-500 italic">Eigene Pläne immer sichtbar & bearbeitbar</p>
                               </>
                             );
                           })()}
@@ -692,7 +692,7 @@ export function UserManagement() {
                           <Button aria-label="Nutzer bearbeiten" 
                             variant="ghost" 
                             size="icon" 
-                            className="text-slate-500 hover:text-emerald-600 hover:bg-slate-50"
+                            className="text-slate-600 hover:text-emerald-700 hover:bg-slate-50"
                             onClick={() => setEditingUser(u)}
                           >
                             <Pencil className="w-4 h-4" />
@@ -751,10 +751,10 @@ export function UserManagement() {
                       {inv.status === 'pending' ? (
                         <span className="flex items-center gap-1 text-amber-600 text-sm"><Clock className="w-3 h-3" /> Ausstehend</span>
                       ) : (
-                        <span className="flex items-center gap-1 text-emerald-600 text-sm"><CheckCircle className="w-3 h-3" /> Akzeptiert</span>
+                        <span className="flex items-center gap-1 text-emerald-700 text-sm"><CheckCircle className="w-3 h-3" /> Akzeptiert</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-slate-500 text-sm">
+                    <TableCell className="text-slate-600 text-sm">
                       {new Date(inv.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
@@ -771,7 +771,7 @@ export function UserManagement() {
                 ))}
                 {invitations.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-slate-500">Keine offenen Einladungen</TableCell>
+                    <TableCell colSpan={4} className="text-center py-8 text-slate-600">Keine offenen Einladungen</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -793,7 +793,7 @@ export function UserManagement() {
                   <h3 className="text-slate-900 font-bold text-base tracking-tight">
                     Trainer-Profil bearbeiten
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     Ändere Name, E-Mail-Adresse, Kontaktdaten oder die Lizenz dieses Trainers.
                   </p>
                 </div>
@@ -801,7 +801,7 @@ export function UserManagement() {
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 title="Schließen"
               >
                 <X className="w-4 h-4" />
@@ -941,7 +941,7 @@ export function UserManagement() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-9 px-4 rounded-xl cursor-pointer"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs h-9 px-4 rounded-xl cursor-pointer"
                 >
                   Speichern
                 </Button>
@@ -963,7 +963,7 @@ export function UserManagement() {
                 <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
                   Nutzer wirklich löschen?
                 </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5 text-left">
+                <p className="text-xs text-slate-600 mt-0.5 text-left">
                   Sofortiger Entzug des Zugriffs
                 </p>
               </div>

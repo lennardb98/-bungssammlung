@@ -47,18 +47,18 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                   referrerPolicy="no-referrer"
                 />
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Coach<span className="text-emerald-600">Canvas</span></h1>
-                  <p className="text-[11px] font-semibold text-slate-400">Digitales Trainingsarchiv</p>
+                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Coach<span className="text-emerald-700">Canvas</span></h1>
+                  <p className="text-2xs font-semibold text-slate-500">Digitales Trainingsarchiv</p>
                 </div>
               </div>
               <div className="text-right tabular-nums">
                 <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-                <p className="text-[11px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+                <p className="text-2xs font-medium text-slate-500">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
               </div>
             </div>
 
             <DialogHeader className="pb-4 pr-10 shrink-0 border-b border-slate-100 mb-6 print:border-b-2 print:border-slate-200 print:mb-4">
-              <div className="flex items-center gap-2 text-xs text-slate-500 font-medium mb-1">
+              <div className="flex items-center gap-2 text-xs text-slate-600 font-medium mb-1">
                 {exercise.type && <span>{exercise.type}</span>}
                 {exercise.type && exercise.players && <span aria-hidden="true">·</span>}
                 {exercise.players && <span className="tabular-nums">{exercise.players}</span>}
@@ -76,7 +76,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                     {exercise.frames.map((frame, fIdx) => (
                       <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
                         <div className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                          <span className="absolute top-1.5 left-2 text-[11px] font-semibold text-slate-400 tabular-nums print:text-slate-500">Bild {fIdx + 1}</span>
+                          <span className="absolute top-1.5 left-2 text-2xs font-semibold text-slate-500 tabular-nums print:text-slate-600">Bild {fIdx + 1}</span>
                           <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
                         </div>
                       </div>
@@ -95,7 +95,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                   <dl className="divide-y divide-slate-100 border-y border-slate-100">
                     {exercise.goal && (
                       <div className="py-3 flex flex-col gap-1">
-                        <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5"><Target className="w-3.5 h-3.5 text-slate-400" /> Trainingsziel</dt>
+                        <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5"><Target className="w-3.5 h-3.5 text-slate-500" /> Trainingsziel</dt>
                         <dd className="text-sm font-medium text-slate-900">
                           {(Array.isArray(exercise.goal) ? exercise.goal : [exercise.goal]).join(" · ")}
                         </dd>
@@ -105,13 +105,13 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                       <div className="py-3 grid grid-cols-2 gap-4">
                         {exercise.type && (
                           <div className="flex flex-col gap-1">
-                            <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-slate-400" /> Trainingstyp</dt>
+                            <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-slate-500" /> Trainingstyp</dt>
                             <dd className="text-sm font-medium text-slate-900">{exercise.type}</dd>
                           </div>
                         )}
                         {exercise.players && (
                           <div className="flex flex-col gap-1">
-                            <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-slate-400" /> Spieleranzahl</dt>
+                            <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-slate-500" /> Spieleranzahl</dt>
                             <dd className="text-sm font-medium text-slate-900 tabular-nums">{exercise.players}</dd>
                           </div>
                         )}
@@ -121,8 +121,8 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                       const items = getPhaseItems(exercise.gamePhase);
                       return (
                         <div className="py-3 flex flex-col gap-1">
-                          <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                            <RefreshCcw className="w-3.5 h-3.5 text-slate-400" /> Spielphase &amp; Unterphasen
+                          <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                            <RefreshCcw className="w-3.5 h-3.5 text-slate-500" /> Spielphase &amp; Unterphasen
                           </dt>
                           <dd className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-800">
                             {items.length === 0 ? (
@@ -134,7 +134,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                                     {item.phase}
                                   </span>
                                   {item.subPhases.length > 0 && (
-                                    <span className="text-slate-500">
+                                    <span className="text-slate-600">
                                       ({item.subPhases.join(", ")})
                                     </span>
                                   )}
@@ -147,13 +147,13 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                     })()}
                     {exercise.phase && (
                       <div className="py-3 flex flex-col gap-1">
-                        <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5 text-slate-400" /> Trainingsphase</dt>
+                        <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5 text-slate-500" /> Trainingsphase</dt>
                         <dd className="text-sm font-medium text-slate-900">{exercise.phase}</dd>
                       </div>
                     )}
                     {exercise.principle && (
                       <div className="py-3 flex flex-col gap-1">
-                        <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5"><Lightbulb className="w-3.5 h-3.5 text-slate-400" /> Prinzip</dt>
+                        <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5"><Lightbulb className="w-3.5 h-3.5 text-slate-500" /> Prinzip</dt>
                         <dd className="text-sm font-medium text-slate-900">
                           {(Array.isArray(exercise.principle) ? exercise.principle : [exercise.principle]).join(" · ")}
                         </dd>
@@ -168,7 +168,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 {exercise.organization && (
                   <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
-                      <Boxes className="w-4 h-4 text-slate-500" />
+                      <Boxes className="w-4 h-4 text-slate-600" />
                       Organisation
                     </h3>
                     <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.organization}</p>
@@ -178,7 +178,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 {exercise.procedure && (
                   <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
-                      <ClipboardList className="w-4 h-4 text-emerald-600" />
+                      <ClipboardList className="w-4 h-4 text-emerald-700" />
                       Ablauf
                     </h3>
                     <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.procedure}</p>
@@ -188,7 +188,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 {exercise.variations && (
                   <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
-                      <RefreshCcw className="w-4 h-4 text-slate-500" />
+                      <RefreshCcw className="w-4 h-4 text-slate-600" />
                       Variationsmöglichkeiten
                     </h3>
                     <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.variations}</p>
@@ -198,7 +198,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 {exercise.coaching && (
                   <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
-                      <Megaphone className="w-4 h-4 text-slate-500" />
+                      <Megaphone className="w-4 h-4 text-slate-600" />
                       Coachingpunkte
                     </h3>
                     <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.coaching}</p>
@@ -210,7 +210,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
               <ExerciseRatings exercise={exercise} />
 
               {/* Print-Only Brand Footer */}
-              <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[11px]">
+              <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-500 text-2xs">
                 <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
                 <div>https://coachcanvas.de</div>
               </div>
@@ -226,7 +226,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 className={`flex items-center gap-2 font-semibold rounded-xl transition-colors h-9 px-4 text-xs cursor-pointer ${
                   isSelected
                     ? "bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    : "bg-emerald-700 hover:bg-emerald-800 text-white"
                 }`}
               >
                 {isSelected ? (
@@ -256,7 +256,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
             >
               HTML exportieren
             </Button>
-            <Button onClick={handleShare} variant="default" className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors h-9 px-4 text-xs cursor-pointer">
+            <Button onClick={handleShare} variant="default" className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl transition-colors h-9 px-4 text-xs cursor-pointer">
               {copied ? (
                 <>
                   <Check className="w-4 h-4" />

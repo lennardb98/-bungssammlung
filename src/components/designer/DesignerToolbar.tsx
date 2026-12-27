@@ -36,7 +36,7 @@ const Tool = ({ active, onClick, onContextMenu, icon, label, title, color = "hov
     onContextMenu={onContextMenu}
     title={title}
     className={`p-1.5 sm:p-2 px-2 sm:px-2.5 flex flex-col items-center gap-1 rounded-xl sm:rounded-2xl transition-all duration-200 cursor-pointer select-none ${
-      active ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 scale-105' : `text-slate-500 hover:bg-slate-100 ${color}`
+      active ? 'bg-emerald-700 text-white shadow-lg shadow-emerald-600/25 scale-105' : `text-slate-600 hover:bg-slate-100 ${color}`
     }`}
   >
     {icon}
@@ -218,7 +218,7 @@ export function DesignerToolbar({
             type="button"
             onClick={() => setFieldType('full')} 
             title="Ganzfeld" 
-            className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType === 'full' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
+            className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType === 'full' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-100'}`}
           >
             <Maximize2 size={17} />
           </button>
@@ -228,7 +228,7 @@ export function DesignerToolbar({
               type="button"
               onClick={handleToggleHalfMenu} 
               title="Halbfeld (Klicken zum Umschalten)" 
-              className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType.startsWith('half') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
+              className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType.startsWith('half') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-100'}`}
             >
               <Square size={17} />
             </button>
@@ -237,7 +237,7 @@ export function DesignerToolbar({
                 onClick={(e) => e.stopPropagation()} 
                 className="absolute top-full left-0 mt-2 bg-white p-1.5 rounded-xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 whitespace-nowrap min-w-[130px] animate-in fade-in slide-in-from-top-1 duration-150"
               >
-                <span className="text-xs font-bold text-slate-400 px-2 py-0.5">Halbfeld</span>
+                <span className="text-xs font-bold text-slate-500 px-2 py-0.5">Halbfeld</span>
                 <button 
                   type="button"
                   onClick={(e) => { 
@@ -248,7 +248,7 @@ export function DesignerToolbar({
                   className={`text-xs px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between ${fieldType === 'half-top' ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   <span>Obere Hälfte</span>
-                  {fieldType === 'half-top' && <Check size={12} className="text-emerald-600" />}
+                  {fieldType === 'half-top' && <Check size={12} className="text-emerald-700" />}
                 </button>
                 <button 
                   type="button"
@@ -260,7 +260,7 @@ export function DesignerToolbar({
                   className={`text-xs px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between ${fieldType === 'half-bottom' ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   <span>Untere Hälfte</span>
-                  {fieldType === 'half-bottom' && <Check size={12} className="text-emerald-600" />}
+                  {fieldType === 'half-bottom' && <Check size={12} className="text-emerald-700" />}
                 </button>
               </div>
             )}
@@ -270,7 +270,7 @@ export function DesignerToolbar({
             type="button"
             onClick={() => setFieldType('empty')} 
             title="Leer (Ohne Linien)" 
-            className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType === 'empty' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
+            className={`p-2 rounded-lg cursor-pointer transition-colors ${fieldType === 'empty' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-100'}`}
           >
             <LayoutTemplate size={17} />
           </button>
@@ -279,7 +279,7 @@ export function DesignerToolbar({
             type="button"
             onClick={() => setUseGrid(!useGrid)} 
             title="Raster (20px) ausrichten" 
-            className={`p-2 rounded-lg cursor-pointer transition-colors ${useGrid ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
+            className={`p-2 rounded-lg cursor-pointer transition-colors ${useGrid ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-600 hover:bg-slate-100'}`}
           >
             <Grid size={17} />
           </button>
@@ -322,7 +322,7 @@ export function DesignerToolbar({
               }`}
               title="Spielerfarbe wählen"
             >
-              <Palette size={10} className={showPlayerPicker ? 'text-emerald-600' : 'text-slate-600'} />
+              <Palette size={10} className={showPlayerPicker ? 'text-emerald-700' : 'text-slate-600'} />
             </button>
             {showPlayerPicker && (
               <div 
@@ -330,7 +330,7 @@ export function DesignerToolbar({
                 className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-white p-2.5 sm:p-3 rounded-2xl shadow-2xl border border-slate-200 z-50 min-w-[170px] animate-in fade-in slide-in-from-top-2 duration-150"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                  <span className="text-xs font-bold text-slate-500">Spielerfarbe</span>
+                  <span className="text-xs font-bold text-slate-600">Spielerfarbe</span>
                   <span className="w-3 h-3 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: playerColor }} />
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -382,7 +382,7 @@ export function DesignerToolbar({
               }`}
               title="Hütchenfarbe wählen"
             >
-              <Palette size={10} className={showConePicker ? 'text-emerald-600' : 'text-slate-600'} />
+              <Palette size={10} className={showConePicker ? 'text-emerald-700' : 'text-slate-600'} />
             </button>
             {showConePicker && (
               <div 
@@ -390,7 +390,7 @@ export function DesignerToolbar({
                 className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-white p-2.5 sm:p-3 rounded-2xl shadow-2xl border border-slate-200 z-50 min-w-[160px] animate-in fade-in slide-in-from-top-2 duration-150"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                  <span className="text-xs font-bold text-slate-500">Hütchenfarbe</span>
+                  <span className="text-xs font-bold text-slate-600">Hütchenfarbe</span>
                   <span className="w-3 h-3 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: coneColor }} />
                 </div>
                 <div className="flex items-center justify-center gap-1.5">
@@ -440,14 +440,14 @@ export function DesignerToolbar({
             }`}
             title="Torgröße wählen"
           >
-            <Palette size={10} className={showGoalPicker ? 'text-emerald-600' : 'text-slate-600'} />
+            <Palette size={10} className={showGoalPicker ? 'text-emerald-700' : 'text-slate-600'} />
           </button>
           {showGoalPicker && (
             <div 
               onClick={(e) => e.stopPropagation()} 
               className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-white p-2 rounded-2xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 min-w-[130px] animate-in fade-in slide-in-from-top-2 duration-150"
             >
-              <span className="text-xs font-bold text-slate-400 px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Tor-Art</span>
+              <span className="text-xs font-bold text-slate-500 px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Tor-Art</span>
               {[
                 { id: '7m', label: '7m Großtor' },
                 { id: '5m', label: '5m Jugendtor' },
@@ -468,7 +468,7 @@ export function DesignerToolbar({
                   }`}
                 >
                   <span>{label}</span>
-                  {goalType === v && <Check size={12} className="text-emerald-600" />}
+                  {goalType === v && <Check size={12} className="text-emerald-700" />}
                 </button>
               ))}
             </div>
@@ -504,7 +504,7 @@ export function DesignerToolbar({
             }`}
             title="Linienfarbe wählen"
           >
-            <Palette size={12} className={showLinePicker ? 'text-emerald-600' : 'text-slate-700'} />
+            <Palette size={12} className={showLinePicker ? 'text-emerald-700' : 'text-slate-700'} />
           </button>
           {showLinePicker && (
             <div 
@@ -512,7 +512,7 @@ export function DesignerToolbar({
               className="absolute top-full mt-2.5 right-0 bg-white p-3 rounded-2xl shadow-2xl border border-slate-200 z-50 min-w-[170px] animate-in fade-in slide-in-from-top-2 duration-150"
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                <span className="text-xs font-bold text-slate-500">Linienfarbe</span>
+                <span className="text-xs font-bold text-slate-600">Linienfarbe</span>
                 <span className="w-3 h-3 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: lineColor }} />
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -559,14 +559,14 @@ export function DesignerToolbar({
             }`}
             title="Zone / Feld-Form wählen"
           >
-            <Shapes size={12} className={showShapePicker ? 'text-emerald-600' : 'text-slate-700'} />
+            <Shapes size={12} className={showShapePicker ? 'text-emerald-700' : 'text-slate-700'} />
           </button>
           {showShapePicker && (
             <div 
               onClick={(e) => e.stopPropagation()} 
               className="absolute top-full mt-2.5 left-0 bg-white p-2 rounded-2xl shadow-2xl border border-slate-200 flex flex-col gap-1 z-50 min-w-[160px] animate-in fade-in slide-in-from-top-2 duration-150"
             >
-              <span className="text-xs font-bold text-slate-400 px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Feld-Form</span>
+              <span className="text-xs font-bold text-slate-500 px-2 py-0.5 border-b border-slate-100 mb-0.5 block">Feld-Form</span>
               <button 
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setMarkShape('line'); setSelectedTool('mark'); closeAllPickers(); }} 
@@ -575,7 +575,7 @@ export function DesignerToolbar({
                 <div className="flex items-center gap-2">
                   <PenTool size={14} /> <span>Original (Linie)</span>
                 </div>
-                {markShape === 'line' && <Check size={12} className="text-emerald-600" />}
+                {markShape === 'line' && <Check size={12} className="text-emerald-700" />}
               </button>
               <button 
                 type="button"
@@ -585,7 +585,7 @@ export function DesignerToolbar({
                 <div className="flex items-center gap-2">
                   <Square size={14} /> <span>Rechteck</span>
                 </div>
-                {markShape === 'rect' && <Check size={12} className="text-emerald-600" />}
+                {markShape === 'rect' && <Check size={12} className="text-emerald-700" />}
               </button>
               <button 
                 type="button"
@@ -595,7 +595,7 @@ export function DesignerToolbar({
                 <div className="flex items-center gap-2">
                   <Circle size={14} /> <span>Kreis</span>
                 </div>
-                {markShape === 'circle' && <Check size={12} className="text-emerald-600" />}
+                {markShape === 'circle' && <Check size={12} className="text-emerald-700" />}
               </button>
               <button 
                 type="button"
@@ -605,7 +605,7 @@ export function DesignerToolbar({
                 <div className="flex items-center gap-2">
                   <Hexagon size={14} /> <span>6-Eck (Hexagon)</span>
                 </div>
-                {markShape === 'hexagon' && <Check size={12} className="text-emerald-600" />}
+                {markShape === 'hexagon' && <Check size={12} className="text-emerald-700" />}
               </button>
               <button 
                 type="button"
@@ -615,7 +615,7 @@ export function DesignerToolbar({
                 <div className="flex items-center gap-2">
                   <Octagon size={14} /> <span>8-Eck (Octagon)</span>
                 </div>
-                {markShape === 'octagon' && <Check size={12} className="text-emerald-600" />}
+                {markShape === 'octagon' && <Check size={12} className="text-emerald-700" />}
               </button>
             </div>
           )}
