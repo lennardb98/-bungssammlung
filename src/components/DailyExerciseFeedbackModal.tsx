@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "./AuthProvider";
 import { Exercise, TrainingSession, ExerciseRating } from "@/types";
-import { subscribeToSessions, subscribeToExercises, addExerciseRatingAsync } from "@/lib/db";
+import { subscribeToSessions, subscribeToExercises, addExerciseRatingAsync, claimFeedbackPromptAsync } from "@/lib/db";
+import { getTodayIsoDate } from "@/lib/dateUtils";
+import { findFeedbackPrompt } from "../lib/feedbackPrompt";
 import { Star, MessageSquare, CheckCircle2, Dumbbell, X, Send, ArrowRight } from "lucide-react";
 
 const QUICK_TAGS = [
@@ -30,7 +32,6 @@ export function DailyExerciseFeedbackModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [hasInitialized, setHasInitialized] = useState(false);
 
   // Target session and exercise
   const [targetSession, setTargetSession] = useState<TrainingSession | null>(null);
@@ -44,123 +45,81 @@ export function DailyExerciseFeedbackModal() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  // Date key for today: YYYY-MM-DD
-  const todayKey = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+  // Tag und Sichtbarkeit neu prüfen, wenn die App wieder nach vorn kommt.
+  // Viele bleiben angemeldet und öffnen am nächsten Tag nur den offenen Tab.
+  const [todayIso, setTodayIso] = useState(getTodayIsoDate);
+  const [isVisible, setIsVisible] = useState(() => document.visibilityState === "visible");
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      setTodayIso(getTodayIsoDate());
+      setIsVisible(document.visibilityState === "visible");
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  const storageKey = user ? `cc_daily_exercise_rating_prompt_${user.uid}` : null;
+  const uid = user?.uid;
+  const isEligible = !!uid && !!profile && !isStandardAbo && profile.role !== 'neuanmeldung' && user?.email !== 'gast@coachcanvas.de';
+  const storageKey = uid ? `cc_feedback_prompted_until_${uid}` : null;
 
   // 1. Subscribe to sessions and exercises if user is an active trainer
   useEffect(() => {
-    if (!user || !profile) return;
-    if (isStandardAbo || profile.role === 'neuanmeldung' || user.email === 'gast@coachcanvas.de') {
-      return;
-    }
-
-    // Check if already prompted today
-    if (storageKey && localStorage.getItem(storageKey) === todayKey) {
-      return;
-    }
-
-    const unsubSessions = subscribeToSessions((data) => {
-      setSessions(data);
-    });
-
-    const unsubExercises = subscribeToExercises((data) => {
-      setExercises(data);
-    });
-
+    if (!isEligible) return;
+    const unsubSessions = subscribeToSessions(setSessions);
+    const unsubExercises = subscribeToExercises(setExercises);
     return () => {
-      if (unsubSessions) unsubSessions();
-      if (unsubExercises) unsubExercises();
+      unsubSessions();
+      unsubExercises();
     };
-  }, [user, profile, isStandardAbo, storageKey, todayKey]);
+  }, [isEligible, uid]);
 
-  // 2. Identify an unrated exercise from the trainer's team training sessions
+  // 2. Einmal pro Training fragen, frühestens am Tag danach
   useEffect(() => {
-    if (!user || !profile || hasInitialized) return;
-    if (isStandardAbo || profile.role === 'neuanmeldung' || user.email === 'gast@coachcanvas.de') return;
-    if (!storageKey || localStorage.getItem(storageKey) === todayKey) return;
-    if (sessions.length === 0 || exercises.length === 0) return;
+    if (!isEligible || !uid || !profile || !storageKey || isOpen || !isVisible) return;
 
-    // Get user teams
-    const userTeams = new Set([
-      profile.team,
-      ...(profile.assignedTeams || [])
-    ].filter(Boolean).map(t => String(t).trim().toLowerCase()));
-
-    // Filter sessions belonging to this user or their team(s)
-    const eligibleSessions = sessions.filter(s => {
-      const isCreator = s.createdBy === user.uid;
-      const sTeam = (s.team || "").trim().toLowerCase();
-      const matchesTeam = sTeam !== "" && userTeams.has(sTeam);
-      return (isCreator || matchesTeam) && (s.exerciseIds && s.exerciseIds.length > 0);
+    const promptedUntil = [localStorage.getItem(storageKey), profile.feedbackPromptedUntil]
+      .filter((d): d is string => !!d)
+      .sort()
+      .pop() || null;
+    const prompt = findFeedbackPrompt({
+      sessions,
+      exercises,
+      uid,
+      teams: [profile.team, ...(profile.assignedTeams || [])].filter((t): t is string => !!t),
+      todayIso,
+      promptedUntil,
     });
+    if (!prompt) return;
 
-    if (eligibleSessions.length === 0) {
-      // No training sessions with exercises found; mark today as checked so we don't repeatedly compute
-      localStorage.setItem(storageKey, todayKey);
-      setHasInitialized(true);
-      return;
-    }
-
-    // Sort by session date or createdAt descending
-    const sorted = [...eligibleSessions].sort((a, b) => {
-      const timeA = a.date ? new Date(a.date).getTime() : a.createdAt || 0;
-      const timeB = b.date ? new Date(b.date).getTime() : b.createdAt || 0;
-      return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
-    });
-
-    // Find the first session that has at least one unrated exercise
-    for (const session of sorted) {
-      const rawIds: string[] = [];
-      (session.exerciseIds || []).forEach(item => {
-        if (Array.isArray(item)) rawIds.push(...item);
-        else if (typeof item === 'string') rawIds.push(item);
-      });
-
-      const matched: Exercise[] = [];
-      rawIds.forEach(id => {
-        const cleanId = id.split("-split-")[0];
-        const ex = exercises.find(e => e.id === id || e.id === cleanId);
-        if (ex && !matched.some(m => m.id === ex.id)) {
-          matched.push(ex);
-        }
-      });
-
-      // Filter unrated exercises by this user
-      const unrated = matched.filter(ex => !ex.ratings?.some(r => r.userId === user.uid));
-
-      if (unrated.length > 0) {
-        setTargetSession(session);
-        setSessionExercises(matched);
-        setSelectedExerciseId(unrated[0].id);
-        setIsOpen(true);
-        setHasInitialized(true);
-        return;
+    // Kurz warten: Erst kommen Daten aus dem Zwischenspeicher, dann die aktuellen vom Server.
+    const timer = setTimeout(async () => {
+      let isFirst = true;
+      try {
+        isFirst = await claimFeedbackPromptAsync(uid, prompt.date);
+      } catch (err: any) {
+        console.warn("Feedback-Abfrage konnte nicht im Profil gemerkt werden:", err);
+        // Ohne Netz nicht fragen (beim nächsten Öffnen erneut versuchen), sonst nur auf diesem Gerät merken
+        if (err?.code !== 'permission-denied') return;
       }
-    }
-
-    // If all exercises in all sessions have already been rated by this user
-    localStorage.setItem(storageKey, todayKey);
-    setHasInitialized(true);
-  }, [user, profile, sessions, exercises, hasInitialized, storageKey, todayKey, isStandardAbo]);
+      localStorage.setItem(storageKey, prompt.date);
+      // Nicht am Aufräumen des Effekts abbrechen: Das Merken ändert das Profil und löst ihn selbst aus.
+      if (!isFirst) return;
+      setTargetSession(prompt.session);
+      setSessionExercises(prompt.exercises);
+      setSelectedExerciseId(prompt.unratedId);
+      setRating(5);
+      setComment("");
+      setSubmitted(false);
+      setIsOpen(true);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [isEligible, uid, profile, sessions, exercises, storageKey, todayIso, isOpen, isVisible]);
 
   const selectedExercise = useMemo(() => {
     return exercises.find(e => e.id === selectedExerciseId) || sessionExercises[0] || null;
   }, [selectedExerciseId, exercises, sessionExercises]);
 
-  const handleDismissToday = () => {
-    if (storageKey) {
-      localStorage.setItem(storageKey, todayKey);
-    }
-    setIsOpen(false);
-  };
+  const handleDismiss = () => setIsOpen(false);
 
   const handleTagClick = (tag: string) => {
     if (comment.includes(tag)) {
@@ -188,10 +147,6 @@ export function DailyExerciseFeedbackModal() {
 
       await addExerciseRatingAsync(selectedExerciseId, ratingObj);
 
-      if (storageKey) {
-        localStorage.setItem(storageKey, todayKey);
-      }
-
       setSubmitted(true);
       setTimeout(() => {
         setIsOpen(false);
@@ -210,7 +165,7 @@ export function DailyExerciseFeedbackModal() {
     : "Letztes Training";
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismissToday()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismiss()}>
       <DialogContent
         showCloseButton={false}
         className="flex flex-col w-[calc(100vw-1.5rem)] sm:w-full max-w-xl max-h-[90dvh] p-0 sm:p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl bg-white gap-0"
@@ -219,7 +174,7 @@ export function DailyExerciseFeedbackModal() {
         <div className="shrink-0 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4 relative min-w-0">
           <button
             type="button"
-            onClick={handleDismissToday}
+            onClick={handleDismiss}
             className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
             title="Schließen"
             aria-label="Feedback-Fenster schließen"
@@ -229,7 +184,7 @@ export function DailyExerciseFeedbackModal() {
 
           <div className="pr-9 min-w-0">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 font-medium mb-1 tabular-nums">
-              <span className="text-emerald-700 font-semibold">Tägliches Trainer-Feedback</span>
+              <span className="text-emerald-700 font-semibold">Trainer-Feedback</span>
               {targetSession && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -410,11 +365,11 @@ export function DailyExerciseFeedbackModal() {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={handleDismissToday}
+                onClick={handleDismiss}
                 disabled={isSubmitting}
                 className="w-full sm:w-auto text-slate-600 hover:text-slate-800 text-xs font-medium rounded-xl cursor-pointer h-10"
               >
-                Heute nicht / Später
+                Nicht bewerten
               </Button>
               <Button
                 type="submit"

@@ -1,4 +1,4 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch, QuerySnapshot, DocumentData } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, QuerySnapshot, DocumentData } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
@@ -402,9 +402,11 @@ export const addExerciseRatingAsync = async (exerciseId: string, rating: Exercis
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       const currentRatings: ExerciseRating[] = docSnap.data().ratings || [];
+      // Firestore lehnt undefined ab, z. B. bei einer Bewertung ohne Kommentar
+      const cleanRating = Object.fromEntries(Object.entries(rating).filter(([, value]) => value !== undefined)) as unknown as ExerciseRating;
       const updatedRatings = [
         ...currentRatings.filter((r) => r.userId !== rating.userId),
-        rating
+        cleanRating
       ];
       await updateDoc(docRef, { ratings: updatedRatings });
     }
@@ -536,6 +538,19 @@ export const saveUserProfile = async (profile: UserProfile): Promise<void> => {
     }
   }
 };
+
+/**
+ * Merkt im Profil, dass zum Training an diesem Tag gefragt wurde. Liefert false,
+ * wenn das schon passiert ist, z. B. auf einem anderen Gerät.
+ */
+export const claimFeedbackPromptAsync = (uid: string, sessionDate: string): Promise<boolean> =>
+  runTransaction(db, async (tx) => {
+    const ref = doc(db, 'users', uid);
+    const promptedUntil = (await tx.get(ref)).data()?.feedbackPromptedUntil;
+    if (promptedUntil && promptedUntil >= sessionDate) return false;
+    tx.update(ref, { feedbackPromptedUntil: sessionDate });
+    return true;
+  });
 
 /**
  * Liste aller Nutzer. Nur Admins dürfen sie lesen; für alle anderen wird die

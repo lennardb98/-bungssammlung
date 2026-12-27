@@ -146,6 +146,8 @@ export interface UserProfile {
   notes?: string;
   verein?: string;
   lastLogin?: number;
+  /** Tag des letzten Trainings (YYYY-MM-DD), zu dem das Feedback-Fenster schon gezeigt wurde. */
+  feedbackPromptedUntil?: string;
 }
 
 export interface ClubSetting {

@@ -109,6 +109,12 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 ## ✅ Erledigt
 
+- **Feedback-Fenster nur einmal pro Training** (27.12.)
+  - „Wie lief das Training?“ kommt beim ersten Öffnen ab dem Tag nach dem Training und danach nicht mehr, auch wenn man es wegklickt. Zukünftige Trainings, Spiele und ältere Trainings werden nicht abgefragt.
+  - Gilt über alle Geräte: Gemerkt wird es im eigenen Profil (`feedbackPromptedUntil`) und zusätzlich im Browser. Keine neue Firestore-Regel nötig.
+  - Bewertungen ohne Kommentar werden jetzt gespeichert. Vorher schlug das Abschicken ohne Meldung fehl.
+  - Technik: `src/lib/feedbackPrompt.ts`, `src/components/DailyExerciseFeedbackModal.tsx`.
+
 - **Übungskacheln zeigen das ganze Bild** (27.12.)
   - Die Kacheln in der Übungssammlung schneiden das gezoomte Bild nicht mehr ab, alle Spieler sind zu sehen. Der Zoom auf den genutzten Teil des Felds bleibt.
 
