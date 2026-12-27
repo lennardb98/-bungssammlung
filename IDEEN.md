@@ -109,6 +109,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 ## ✅ Erledigt
 
+- **Sperrmodus im Spielzeit-Tracker** (26.12.)
+  - Knopf „Sperren“ oben im Tracker, dann eine PIN mit 4 Ziffern festlegen. Danach kann ein Spieler das Gerät bedienen, ohne in andere Bereiche zu kommen.
+  - Gesperrt gehen nur Anpfiff/Pause, Wechsel und Rückgängig. Menü, Mannschaft, Kader, Auswertung, Archiv, „Neues Spiel“, „Pause nachträglich“ und die Spieleranzahl sind weg.
+  - Die Sperre bleibt bei Zurück-Taste, Neuladen, eingetippter Adresse und in weiteren Tabs. Nach 5 falschen PINs gibt es eine Wartezeit.
+  - PIN vergessen: Wer sich mit Passwort anmeldet, entsperrt mit dem Kontopasswort. Bei Google-Anmeldung endet die Sperre 60 Minuten nach dem Antippen von selbst, weil dort auf dem eigenen Handy oft ein Tipp zum Anmelden reicht.
+  - Grenze: Den Browser selbst kann die App nicht sperren. Dafür „Geführter Zugriff“ (iPhone) oder „App anheften“ (Android) nutzen.
+  - Technik: `src/lib/trackerLock.ts`, `src/components/TrackerLock.tsx`. Die Sperre liegt nur auf dem Gerät, keine neue Firestore-Regel nötig.
+
 - **„Mannschaften rückwirkend umbenennen“ entfernt** (26.12.)
   - Der Kasten oben in der Nutzerverwaltung ist weg. Gespeicherte Daten ändern sich dadurch nicht.
   - Damit gibt es in der App keinen Weg mehr, eine Mannschaft umzubenennen. Einheiten, Pläne und Nutzerrechte hängen am Namen: Wer ihn nur direkt in Firebase unter `teams` ändert, trennt sie von der Mannschaft.

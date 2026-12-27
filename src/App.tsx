@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
 import { LegalOverlay, type LegalType } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
+import { LockedScreen, useTrackerLock } from "./components/TrackerLock";
 import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay, Timer, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -101,6 +102,15 @@ function AppContent() {
   const [pendingTabChange, setPendingTabChange] = useState<string | null>(null);
   const [logoutConfirmSource, setLogoutConfirmSource] = useState<"designer" | "periodization" | null>(null);
   const [savingPeriodizationInTabChange, setSavingPeriodizationInTabChange] = useState(false);
+
+  // Sperrmodus des Spielzeit-Trackers. Tabs mit ungespeicherter Arbeit bleiben offen, damit nichts verloren geht.
+  const { lock: trackerLock, setLock: setTrackerLock } = useTrackerLock();
+  const hasUnsavedWork =
+    (activeTab === "periodization" && periodizationHasUnsaved) || (activeTab === "designer" && designerHasUnsaved);
+  const isTrackerLocked = !!trackerLock && !!user && trackerLock.uid === user.uid && !isStandardAbo && !hasUnsavedWork;
+  const isTrackerLockedRef = useRef(isTrackerLocked);
+  isTrackerLockedRef.current = isTrackerLocked;
+
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -258,6 +268,7 @@ function AppContent() {
 
   useEffect(() => {
     const handleUrlState = () => {
+      if (isTrackerLockedRef.current) return;
       const params = new URLSearchParams(window.location.search);
       setSharedSessionId(params.get("sharedSessionId"));
       setSharedPeriodizationId(params.get("sharedPeriodizationId"));
@@ -347,9 +358,27 @@ function AppContent() {
     urlSyncedRef.current = true;
   }, [activeTab, user, isSharedView]);
 
+  // Gesperrt: Zurück-Taste und eingetippte Bereichsadressen führen immer wieder zum Tracker
+  useEffect(() => {
+    if (!isTrackerLocked) return;
+    const target = `#/${TAB_SLUGS.spielzeit}`;
+    const stay = () => {
+      if (window.location.hash !== target) window.history.pushState(null, "", target);
+    };
+    setActiveTab("spielzeit");
+    stay();
+    window.addEventListener("popstate", stay);
+    window.addEventListener("hashchange", stay);
+    return () => {
+      window.removeEventListener("popstate", stay);
+      window.removeEventListener("hashchange", stay);
+    };
+  }, [isTrackerLocked]);
+
   const handleTabChangeRef = useRef<(val: string) => void>(() => {});
   useEffect(() => {
     const onPop = () => {
+      if (isTrackerLockedRef.current) return;
       const tab = tabFromHash(window.location.hash);
       if (tab) handleTabChangeRef.current(tab);
     };
@@ -390,6 +419,14 @@ function AppContent() {
       }
     }
   };
+
+  if (isTrackerLocked && trackerLock) {
+    return (
+      <LockedScreen lock={trackerLock} setLock={setTrackerLock}>
+        <Suspense fallback={<PageLoader />}><SpielzeitTab locked /></Suspense>
+      </LockedScreen>
+    );
+  }
 
   if (sharedWeeklyPlanData) {
     return <Suspense fallback={<PageLoader />}><SharedWeeklyPlanView planData={sharedWeeklyPlanData} /></Suspense>;
@@ -1035,7 +1072,7 @@ function AppContent() {
             />
           )}
           {!isStandardAbo && activeTab === "changing-teams" && <ChangingTeamsTab />}
-          {!isStandardAbo && activeTab === "spielzeit" && <SpielzeitTab onOpenKader={() => handleTabChange("kader")} />}
+          {!isStandardAbo && activeTab === "spielzeit" && <SpielzeitTab onOpenKader={() => handleTabChange("kader")} onLock={setTrackerLock} />}
           {!isStandardAbo && activeTab === "kader" && <KaderTab />}
           {activeTab === "designer" && (
             <div className="w-full">

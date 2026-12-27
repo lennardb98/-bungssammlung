@@ -6,7 +6,7 @@
  * Ohne Mannschaft („Eigener Kader“): Kader + Archiv im eigenen Konto.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Timer, Trash2, Undo2, X } from 'lucide-react';
+import { Lock, Timer, Trash2, Undo2, X } from 'lucide-react';
 import { PageHeader } from './PageHeader';
 import { useAuth } from './AuthProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -21,6 +21,8 @@ import {
 } from '@/lib/spielzeitStore';
 import { KaderPlayer, deleteTeamGame, saveTeamGame, subscribeTeamGames, subscribeTeamKader } from '@/lib/teamKaderStore';
 import { useMyTeams } from './KaderTab';
+import { StartLockDialog } from './TrackerLock';
+import type { TrackerLock } from '../lib/trackerLock';
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 // --- Typen & Hilfsfunktionen ---
@@ -107,7 +109,15 @@ const byNumber = (a: { n: string; name: string }, b: { n: string; name: string }
   return (isNaN(na) ? 0 : na - nb) || a.name.localeCompare(b.name);
 };
 
-export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {}) {
+interface SpielzeitTabProps {
+  onOpenKader?: () => void;
+  /** Schaltet den Sperrmodus ein. */
+  onLock?: (lock: TrackerLock) => void;
+  /** Sperrmodus: nur Uhr, Wechsel und Rückgängig. */
+  locked?: boolean;
+}
+
+export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitTabProps = {}) {
   const { user } = useAuth();
   const { myTeams, loaded: teamsLoaded } = useMyTeams();
   const [teamId, setTeamId] = useState<string>(() => localStorage.getItem(TEAM_KEY) || '');
@@ -123,6 +133,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
   const [toast, setToast] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ message: string; onYes: () => void; danger?: boolean } | null>(null);
   const [retroOpen, setRetroOpen] = useState(false);
+  const [lockOpen, setLockOpen] = useState(false);
   const [retroValue, setRetroValue] = useState('');
   const [addN, setAddN] = useState('');
   const [addName, setAddName] = useState('');
@@ -188,7 +199,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
 
   // Gewählte Mannschaft prüfen, sobald die Mannschaften geladen sind
   useEffect(() => {
-    if (!teamsLoaded) return;
+    if (!teamsLoaded || locked) return;
     const stored = localStorage.getItem(TEAM_KEY);
     if (teamId && !myTeams.some((t) => t.id === teamId)) switchTeam(myTeams[0]?.id || '');
     else if (stored === null && myTeams.length) switchTeam(myTeams[0].id);
@@ -803,14 +814,27 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
             </select>
     ) : undefined;
 
+  const lockButton = (cls: string) =>
+    onLock ? (
+      <button
+        type="button"
+        onClick={() => setLockOpen(true)}
+        className={`flex items-center justify-center gap-1.5 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer ${cls}`}
+      >
+        <Lock className="h-4 w-4" aria-hidden="true" /> Sperren
+      </button>
+    ) : undefined;
+
   return (
     <div className="space-y-3 sm:space-y-4">
+      {!locked && (
+      <>
       <PageHeader
         className="hidden sm:block"
         title="Spielzeit-Tracker"
         icon={<Timer />}
         description="Startelf eintragen, Uhr starten – die Einsatzminuten jedes Spielers laufen automatisch mit."
-        actions={teamSelect('min-w-[200px]')}
+        actions={<>{teamSelect('min-w-[200px]')}{lockButton('')}</>}
       />
       {/* Handy: kompakter Kopf, damit die Uhr oben bleibt */}
       <div className="sm:hidden flex items-center gap-2">
@@ -818,7 +842,10 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
           <Timer className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Spielzeit
         </h1>
         {teamSelect('flex-1 min-w-0')}
+        {lockButton('ml-auto shrink-0')}
       </div>
+      </>
+      )}
 
       {/* Spieluhr */}
       <section className="rounded-2xl bg-slate-900 text-white px-4 py-3 sm:px-6 sm:py-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
@@ -836,6 +863,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
           >
             {running ? 'Pause' : c ? 'Weiter' : 'Anpfiff'}
           </button>
+          {!locked && (
           <div className="flex w-full gap-2 sm:contents">
             {c > 0 && (
               <button
@@ -853,10 +881,12 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
               Neues Spiel
             </button>
           </div>
+          )}
         </div>
       </section>
 
       {/* Unter-Reiter */}
+      {!locked && (
       <div className="sticky top-0 z-30 -mx-1 px-1 py-1 bg-slate-50/90 backdrop-blur">
         <div role="tablist" className="flex items-center gap-1 rounded-xl bg-white border border-slate-200/80 p-1 shadow-2xs">
           {tabs.map((t) => (
@@ -875,6 +905,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
           <span className="px-2 text-base font-bold tabular-nums text-slate-900">{fmt(c)}</span>
         </div>
       </div>
+      )}
 
       {/* --- Spiel --- */}
       {view === 'spiel' && (
@@ -890,7 +921,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
                 : 'Noch kein Kader. Unter „Kader“ die Spieler eintragen und die Startelf markieren.'
               : countWrong && onField.length
               ? onField.length > S.size
-                ? `Zu viele Spieler auf dem Platz: ${onField.length} statt ${S.size}. Spieler antippen und „Nur raus“ wählen – oder die Anzahl unten ändern.`
+                ? `Zu viele Spieler auf dem Platz: ${onField.length} statt ${S.size}. Spieler antippen und „Nur raus“ wählen${locked ? '' : ' – oder die Anzahl unten ändern'}.`
                 : `Nur ${onField.length} von ${S.size} Spielern auf dem Platz. Bankspieler antippen und „Nur rein“ wählen${started() ? ' (bei Platzverweis einfach so lassen)' : ''}.`
               : started()
               ? 'Wechsel: Spieler auf dem Platz und Spieler auf der Bank antippen – egal in welcher Reihenfolge.'
@@ -901,8 +932,8 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
             <h2 className="mb-2 flex flex-wrap items-center gap-2 text-base font-bold text-slate-900">
               Auf dem Platz
               <span className={`flex items-center gap-1.5 text-sm font-medium ${countWrong ? 'text-rose-600' : 'text-slate-500'}`}>
-                {onField.length} /
-                <select
+                {locked ? `${onField.length} / ${S.size} Spieler` : `${onField.length} /`}
+                {!locked && <select
                   value={S.size}
                   onChange={(e) => {
                     S.size = +e.target.value;
@@ -916,8 +947,8 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
                       {i + 1}
                     </option>
                   ))}
-                </select>
-                Spieler
+                </select>}
+                {!locked && 'Spieler'}
               </span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
@@ -958,7 +989,7 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
 
           {/* Wechsel-Leiste */}
           {(pick.out || pick.in) && (
-            <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:inset-x-auto md:right-6 md:bottom-6 md:w-[min(640px,calc(100vw-20rem))] z-[55] rounded-xl bg-slate-900 text-white px-4 py-3 shadow-xl flex flex-wrap items-center gap-2">
+            <div className={`fixed inset-x-3 ${locked ? 'bottom-[calc(0.75rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'} md:inset-x-auto md:right-6 md:bottom-6 md:w-[min(640px,calc(100vw-20rem))] z-[55] rounded-xl bg-slate-900 text-white px-4 py-3 shadow-xl flex flex-wrap items-center gap-2`}>
               <span className="text-sm">
                 <b>{label(byId(pick.out || pick.in))}</b> {pick.out ? 'raus – Bankspieler antippen' : 'rein – Spieler auf dem Platz antippen'}
               </span>
@@ -1290,6 +1321,8 @@ export function SpielzeitTab({ onOpenKader }: { onOpenKader?: () => void } = {})
           </button>
         </div>
       )}
+
+      {lockOpen && onLock && <StartLockDialog onClose={() => setLockOpen(false)} onLock={onLock} />}
 
       {/* Pause nachträglich */}
       {retroOpen && retro && (
