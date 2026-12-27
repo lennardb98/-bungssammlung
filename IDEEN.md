@@ -13,7 +13,7 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
-  - [ ] **Bearbeitungs-Passwörter der Mannschaften sind lesbar.** Jeder eingeloggte Nutzer kann alle 11 lesen (geprüft). Die Prüfung läuft nur im Browser, das Ersatz-Passwort steht fest im Code. Schutz ist dadurch nur Schein. Besser: Bearbeiten über die Datenbank-Regeln absichern (Ersteller, Trainer der Mannschaft, Admins).
+  - [ ] **Einheiten schützen und alte Passwörter löschen.** Die Passwort-Abfragen sind aus der App entfernt, Übungen bearbeiten nur noch Ersteller, zugeordneter Trainer und Admins. Offen: Die 11 alten Passwörter stehen noch lesbar in der Datenbank, und Einheiten darf laut Regeldatei jeder ändern. Bearbeiten über die Datenbank-Regeln absichern (Ersteller, Trainer der Mannschaft, Admins).
   - [ ] **Sichtbarkeiten wirken nur in der App.** Das Gastkonto (Cheftrainer) bekommt per direkter Abfrage alle 56 Einheiten und 15 Wochenpläne anderer Trainer (geprüft). Die Einstellungen in der Nutzerverwaltung filtern nur die Anzeige.
   - [ ] **Laut Regeldatei im Repository (aktive Regeln noch nicht geprüft):**
     - Neu registrierte Nutzer dürfen ihr eigenes Profil mit der Rolle „superuser“ anlegen.

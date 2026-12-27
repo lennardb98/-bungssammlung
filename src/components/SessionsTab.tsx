@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, FileText, ImageOff, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, AlertTriangle, Lock, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
+import { Plus, Trash2, Calendar, FileText, ImageOff, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, AlertTriangle, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
@@ -490,7 +490,6 @@ export function SessionsTab({
     week: any;
     day: any;
     conflicts: { field: string; label: string; sessionValue: string; periodizationValue: string }[];
-    teamPasswordToSave?: string;
     targetEditIdOverride?: string | null;
   } | null>(null);
   const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
@@ -508,9 +507,8 @@ export function SessionsTab({
   const isSavingRef = useRef(false);
   const submittedDraftKeysRef = useRef<Set<string>>(new Set());
 
-  // New Team Password Modal State
-  const [isNewTeamPasswordModalOpen, setIsNewTeamPasswordModalOpen] = useState(false);
-  const [newTeamPassword, setNewTeamPassword] = useState("");
+  // Rückfrage vor dem Anlegen einer neuen Mannschaft (schützt vor Tippfehlern im Namen)
+  const [isNewTeamModalOpen, setIsNewTeamModalOpen] = useState(false);
 
   // Exercise selection state
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
@@ -536,9 +534,6 @@ export function SessionsTab({
     } catch (e) {}
     return null;
   });
-  const [editPassword, setEditPassword] = useState("");
-  const [editError, setEditError] = useState(false);
-  const [isEditPasswordModalOpen, setIsEditPasswordModalOpen] = useState(false);
   const [tempSessionId, setTempSessionId] = useState(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -607,8 +602,6 @@ export function SessionsTab({
   }, [isCreating, isManualCategoryTimes, selectedExerciseIds, exerciseDurations, exercises, exerciseCategories]);
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [deletePassword, setDeletePassword] = useState("");
-  const [deleteError, setDeleteError] = useState(false);
   const [deleteErrorMsg, setDeleteErrorMsg] = useState("");
 
   // Detail Modal State
@@ -1102,7 +1095,6 @@ export function SessionsTab({
     }
     setIsCreating(true);
     setSelectedSession(null);
-    setIsEditPasswordModalOpen(false);
     setTimeout(() => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }, 50);
@@ -1190,7 +1182,6 @@ export function SessionsTab({
   };
 
   const performSave = async (
-    teamPasswordToSave?: string,
     conflictMode?: 'sync_from_session' | 'sync_from_periodization' | 'skip_sync',
     conflictOverrideState = conflictState,
     targetEditIdOverride?: string | null
@@ -1209,7 +1200,7 @@ export function SessionsTab({
 
     try {
       if (!effectiveEditId && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
-        await saveTeam({ name: team, password: teamPasswordToSave });
+        await saveTeam({ name: team });
       }
 
       // Automatischen Titel aus Mannschaft & Datum bilden
@@ -1381,7 +1372,6 @@ export function SessionsTab({
       forceBypassDuplicateCheck?: boolean;
       bypassNewTeamCheck?: boolean;
       targetEditIdOverride?: string | null;
-      teamPasswordToSave?: string;
     } | React.MouseEvent
   ) => {
     if (isSavingRef.current) return;
@@ -1424,8 +1414,7 @@ export function SessionsTab({
 
     if (!effectiveEditId && !opts.bypassNewTeamCheck && team && !teams.find(t => t.name.trim().toLowerCase() === team.trim().toLowerCase())) {
       setPendingTargetEditId(effectiveEditId);
-      setNewTeamPassword("");
-      setIsNewTeamPasswordModalOpen(true);
+      setIsNewTeamModalOpen(true);
       return;
     }
 
@@ -1453,7 +1442,6 @@ export function SessionsTab({
             week: matched.week,
             day: matched.day,
             conflicts: detectedConflicts,
-            teamPasswordToSave: opts.teamPasswordToSave,
             targetEditIdOverride: effectiveEditId
           });
           setIsConflictModalOpen(true);
@@ -1462,7 +1450,7 @@ export function SessionsTab({
       }
     }
 
-    await performSave(opts.teamPasswordToSave, undefined, undefined, effectiveEditId);
+    await performSave(undefined, undefined, effectiveEditId);
   };
 
   const handleCancel = () => {
@@ -1510,14 +1498,13 @@ export function SessionsTab({
     setIsDuplicateSessionModalOpen(false);
   };
 
-  const confirmNewTeamPassword = async () => {
+  const confirmNewTeam = async () => {
     if (isSavingRef.current) return;
-    setIsNewTeamPasswordModalOpen(false);
+    setIsNewTeamModalOpen(false);
     await handleSave({
       bypassNewTeamCheck: true,
       forceBypassDuplicateCheck: true,
-      targetEditIdOverride: pendingTargetEditId,
-      teamPasswordToSave: newTeamPassword
+      targetEditIdOverride: pendingTargetEditId
     });
   };
 
@@ -1534,8 +1521,6 @@ export function SessionsTab({
     try {
       await deleteSessionWithPlans(session);
       setDeleteId(null);
-      setDeletePassword("");
-      setDeleteError(false);
       setDeleteErrorMsg("");
     } catch (error: any) {
       console.error("Error deleting session:", error);
@@ -1545,27 +1530,6 @@ export function SessionsTab({
 
   const handleEditClick = (session: TrainingSession) => {
     loadSessionIntoEditor(session);
-  };
-
-  const confirmEditPassword = () => {
-    const session = sessions.find(s => s.id === editId);
-    if (!session) return;
-
-    let expectedPassword = "1912";
-    if (session.password) {
-      expectedPassword = session.password;
-    } else if (session.team) {
-      const teamObj = teams.find(t => t.name?.trim().toLowerCase() === session.team?.trim().toLowerCase());
-      if (teamObj && teamObj.password) {
-        expectedPassword = teamObj.password;
-      }
-    }
-
-    if (editPassword.trim() === expectedPassword.trim() || isSuperuser || isAdmin) {
-      loadSessionIntoEditor(session);
-    } else {
-      setEditError(true);
-    }
   };
 
   const filteredExercises = exercises.filter(ex => {
@@ -5637,56 +5601,20 @@ export function SessionsTab({
               if (canDelete) {
                 return (
                   <>
-                    <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Abbrechen</Button>
+                    <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeleteErrorMsg(""); }}>Abbrechen</Button>
                     <HoldToDeleteButton className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer" onHoldComplete={confirmDelete}>Löschen</HoldToDeleteButton>
                   </>
                 );
               }
               return (
-                <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeletePassword(""); setDeleteError(false); setDeleteErrorMsg(""); }}>Schließen</Button>
+                <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => { setDeleteId(null); setDeleteErrorMsg(""); }}>Schließen</Button>
               );
             })()}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isEditPasswordModalOpen} onOpenChange={setIsEditPasswordModalOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
-          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-700 shrink-0">
-                <Lock className="w-4 h-4" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
-                  Passwort erforderlich
-                </DialogTitle>
-                <DialogDescription className="text-xs text-slate-600 mt-0.5">
-                  Mannschaftsschutz zum Bearbeiten der Einheit
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-          <div className="p-6 space-y-3">
-            <p className="text-xs text-slate-600 leading-relaxed">Bitte gib das Passwort ein, um diese Einheit zu bearbeiten.</p>
-            <Input
-              type="password"
-              placeholder="Passwort"
-              value={editPassword}
-              onChange={(e) => setEditPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && confirmEditPassword()}
-              className="rounded-xl h-9 text-sm"
-            />
-            {editError && <p className="text-xs text-rose-600 font-medium">Falsches Passwort.</p>}
-          </div>
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
-            <Button variant="outline" className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => setIsEditPasswordModalOpen(false)}>Abbrechen</Button>
-            <Button className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer" onClick={confirmEditPassword}>Weiter</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isNewTeamPasswordModalOpen} onOpenChange={setIsNewTeamPasswordModalOpen}>
+      <Dialog open={isNewTeamModalOpen} onOpenChange={setIsNewTeamModalOpen}>
         <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
           <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
             <div className="flex items-center gap-3">
@@ -5695,30 +5623,22 @@ export function SessionsTab({
               </div>
               <div>
                 <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
-                  Neue Mannschaft erstellen
+                  Neue Mannschaft anlegen?
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-600 mt-0.5">
-                  {team ? `Mannschaft: ${team}` : "Passwortschutz festlegen"}
+                  Mannschaft: {team}
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <div className="p-6 space-y-3">
-            <p className="text-xs text-slate-600 leading-relaxed">Du erstellst eine neue Mannschaft ({team}). Bitte vergib ein Passwort, um zukünftig die Einheiten dieser Mannschaft zu schützen.</p>
-            <Input
-              type="password"
-              placeholder="Passwort für die Mannschaft"
-              value={newTeamPassword}
-              onChange={(e) => setNewTeamPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && confirmNewTeamPassword()}
-              className="rounded-xl h-9 text-sm"
-            />
+            <p className="text-xs text-slate-600 leading-relaxed">„{team}“ gibt es noch nicht. Beim Speichern der Einheit wird die Mannschaft neu angelegt.</p>
           </div>
           <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
-            <Button variant="outline" disabled={isSaving} className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => setIsNewTeamPasswordModalOpen(false)}>Abbrechen</Button>
-            <Button disabled={isSaving} className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer gap-1.5" onClick={confirmNewTeamPassword}>
+            <Button variant="outline" disabled={isSaving} className="rounded-xl h-9 px-4 text-xs font-semibold border-slate-200 text-slate-700 cursor-pointer" onClick={() => setIsNewTeamModalOpen(false)}>Abbrechen</Button>
+            <Button disabled={isSaving} className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer gap-1.5" onClick={confirmNewTeam}>
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-              Speichern
+              Anlegen und speichern
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -5902,7 +5822,6 @@ export function SessionsTab({
                     setIsConflictModalOpen(false);
                     setConflictState(null);
                     await performSave(
-                      savedConflictState.teamPasswordToSave,
                       'sync_from_session',
                       savedConflictState,
                       savedConflictState.targetEditIdOverride
@@ -5921,7 +5840,6 @@ export function SessionsTab({
                     setIsConflictModalOpen(false);
                     setConflictState(null);
                     await performSave(
-                      savedConflictState.teamPasswordToSave,
                       'sync_from_periodization',
                       savedConflictState,
                       savedConflictState.targetEditIdOverride
@@ -5941,7 +5859,6 @@ export function SessionsTab({
                     setIsConflictModalOpen(false);
                     setConflictState(null);
                     await performSave(
-                      savedConflictState.teamPasswordToSave,
                       'skip_sync',
                       savedConflictState,
                       savedConflictState.targetEditIdOverride
