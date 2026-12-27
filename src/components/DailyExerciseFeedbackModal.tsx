@@ -1,3 +1,5 @@
+import { ExercisePicture } from "./ExercisePicture";
+import { hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -267,9 +269,9 @@ export function DailyExerciseFeedbackModal() {
               {/* Exercise Preview Summary (uncropped 16:10 tactical preview) */}
               <div className="flex items-center gap-3 sm:gap-4 pb-4 border-b border-slate-100 min-w-0">
                 <div className="w-32 sm:w-40 aspect-[16/10] rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0 p-1">
-                  {selectedExercise.image || selectedExercise.imageCropped ? (
-                    <img
-                      src={selectedExercise.imageCropped || selectedExercise.image}
+                  {hasPicture(selectedExercise) ? (
+                    <ExercisePicture
+                      of={selectedExercise}
                       alt={selectedExercise.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain rounded-lg"

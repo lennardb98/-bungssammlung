@@ -1,3 +1,4 @@
+import { pictureSrc } from "../lib/exercisePictures";
 import React, { useState, useMemo, useEffect } from "react";
 import {
   Calendar,
@@ -1031,14 +1032,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
     if (selectedExemplaryExercise) {
       if (selectedExemplaryExercise.frames && selectedExemplaryExercise.frames.length > 0) {
         selectedExemplaryExercise.frames.forEach((f, idx) => {
-          const src = f.imageCropped || f.image;
+          const src = pictureSrc(f);
           if (src && !images.some(img => img.src === src)) {
             images.push({ src, label: `Bild ${idx + 1}` });
           }
         });
       }
       if (images.length === 0) {
-        const src = selectedExemplaryExercise.imageCropped || selectedExemplaryExercise.image;
+        const src = pictureSrc(selectedExemplaryExercise);
         if (src) images.push({ src, label: "Taktikskizze" });
       }
     } else if (currentExemplary.imageUrl) {

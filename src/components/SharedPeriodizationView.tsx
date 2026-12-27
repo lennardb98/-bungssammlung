@@ -1,3 +1,5 @@
+import { ExercisePicture } from "./ExercisePicture";
+import { hasPicture } from "../lib/exercisePictures";
 import React, { useEffect, useState, Component, ErrorInfo } from 'react';
 import { getPeriodizationPlanByIdAsync, getExercisesByIdsAsync, getSessionByIdAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile } from '@/types';
@@ -661,9 +663,9 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                                     className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:border-emerald-500 hover:bg-emerald-50/10 transition-all cursor-pointer shadow-2xs group"
                                   >
                                     <div className="flex items-center gap-3 min-w-0">
-                                      {(matchedEx.imageCropped || matchedEx.image) ? (
-                                        <img 
-                                          src={matchedEx.imageCropped || matchedEx.image} 
+                                      {hasPicture(matchedEx) ? (
+                                        <ExercisePicture 
+                                          of={matchedEx} 
                                           alt={matchedEx.name} 
                                           className="w-10 h-10 object-cover rounded-lg border border-slate-100 shrink-0" 
                                         />
@@ -781,10 +783,10 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
 
               <div className="flex-1 overflow-y-auto p-6 space-y-5 scrollbar-thin">
                 {/* Graphic container if exists */}
-                {(selectedExercise.imageCropped || selectedExercise.image) && (
+                {hasPicture(selectedExercise) && (
                   <div className="w-full bg-slate-50/60 border border-slate-200/80 rounded-xl p-3 flex justify-center">
-                    <img 
-                      src={selectedExercise.imageCropped || selectedExercise.image} 
+                    <ExercisePicture 
+                      of={selectedExercise} 
                       alt={selectedExercise.name} 
                       className="max-h-[220px] object-contain rounded-lg" 
                     />

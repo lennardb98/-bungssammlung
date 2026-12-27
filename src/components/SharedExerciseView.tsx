@@ -1,3 +1,5 @@
+import { ExercisePicture } from "./ExercisePicture";
+import { hasPicture } from "../lib/exercisePictures";
 import React, { useEffect, useState, Component, ErrorInfo } from 'react';
 import { getExerciseByIdAsync, getUserProfilesByIdsAsync } from '@/lib/db';
 import { Exercise, UserProfile } from '@/types';
@@ -215,22 +217,22 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
                       <div key={fIdx} className="w-full flex justify-center relative print:break-inside-avoid">
                         <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 flex flex-col relative print:bg-white print:border-slate-300">
                           <span className="text-2xs font-bold text-slate-500 mb-1 block print:text-slate-600 tabular-nums">Bild {fIdx + 1}</span>
-                          <img src={frame.imageCropped || frame.image} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] mx-auto rounded-lg shared-exercise-img" />
+                          <ExercisePicture of={frame} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] mx-auto rounded-lg shared-exercise-img" />
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
-              ) : exercise.image ? (
+              ) : hasPicture(exercise) ? (
                 <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start shared-exercise-image-container">
                   <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex print:bg-white print:border-slate-300">
-                    <img src={exercise.imageCropped || exercise.image} alt={exercise.name} className="max-w-full max-h-[350px] object-contain print:max-h-[260px] shared-exercise-img" />
+                    <ExercisePicture of={exercise} alt={exercise.name} className="max-w-full max-h-[350px] object-contain print:max-h-[260px] shared-exercise-img" />
                   </div>
                 </div>
               ) : null}
 
               {/* Details Grid */}
-              <div className={((exercise.frames && exercise.frames.length > 0) || exercise.image ? "lg:w-1/2 w-full print:w-full" : "w-full print:col-span-2") + " shared-exercise-details-grid"}>
+              <div className={(hasPicture(exercise) ? "lg:w-1/2 w-full print:w-full" : "w-full print:col-span-2") + " shared-exercise-details-grid"}>
                 <div className="grid grid-cols-2 gap-4 print:gap-3">
                   {exercise.goal && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">

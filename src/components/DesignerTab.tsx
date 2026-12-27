@@ -18,6 +18,7 @@ import { Popup } from "@/components/ui/Popup";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, UserProfile } from "@/types";
 import { generateFrameImages } from "@/lib/canvasUtils";
+import { buildPictureFields, loadDesignerFrames, showsUploadedImage, type DesignerFrame } from "../lib/designerFrames";
 import { checkTextQuality, optimizeExerciseDescription, TranslateCanvasResult } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
@@ -40,12 +41,12 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
   }, [isDirty]);
 
   // Canvas State
-  const [frames, setFrames] = useState<{id: string, elements: any[]}[]>([{ id: 'frame-1', elements: [] }]);
+  const [frames, setFrames] = useState<DesignerFrame[]>([{ id: 'frame-1', elements: [] }]);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
   const elements = frames[currentFrameIndex]?.elements || [];
   
   // History Undo State
-  const [history, setHistory] = useState<{id: string, elements: any[]}[][]>([]);
+  const [history, setHistory] = useState<DesignerFrame[][]>([]);
   const framesRef = useRef(frames);
   useEffect(() => {
     framesRef.current = frames;
@@ -189,36 +190,10 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       setCoaching(editExercise.coaching || "");
       setIsHidden(!!editExercise.isHidden);
       
-      if (editExercise.frames && editExercise.frames.length > 0) {
-        const loadedFrames = editExercise.frames.map((f, i) => {
-          let els = [];
-          try { 
-            const parsed = typeof f.canvasState === 'string' ? JSON.parse(f.canvasState) : f.canvasState;
-            els = parsed.elements || parsed;
-          } catch (e) {
-            console.error("Error parsing frame canvasState", e);
-          }
-          return { id: `frame-${i}`, elements: els };
-        });
-        setFrames(loadedFrames);
-        setCurrentFrameIndex(0);
-        try {
-          const firstState = editExercise.frames[0].canvasState;
-          const firstParsed = typeof firstState === 'string' ? JSON.parse(firstState) : firstState;
-          if (firstParsed && firstParsed.fieldType) setFieldType(firstParsed.fieldType);
-        } catch (e) {}
-      } else if (editExercise.canvasState) {
-        try {
-          const parsed = typeof editExercise.canvasState === 'string' ? JSON.parse(editExercise.canvasState) : editExercise.canvasState;
-          const els = parsed.elements || parsed;
-          setFrames([{ id: 'frame-1', elements: els }]);
-          if (parsed && parsed.fieldType) setFieldType(parsed.fieldType);
-        } catch (e) {
-          console.error("Failed to parse canvas state", e);
-        }
-      } else {
-        setFrames([{ id: 'frame-1', elements: [] }]);
-      }
+      const loaded = loadDesignerFrames(editExercise);
+      setFrames(loaded.frames);
+      setCurrentFrameIndex(0);
+      if (loaded.fieldType) setFieldType(loaded.fieldType);
       setIsDirty(false);
     }
   }, [editExercise]);
@@ -271,16 +246,9 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
     const finalType = type.trim();
     const finalPhase = phase.trim();
 
-    const framesData = frames.map(f => {
-      const { dataUrl, croppedDataUrl } = generateFrameImages(f.elements, fieldType);
-      return {
-        image: dataUrl,
-        imageCropped: croppedDataUrl,
-        canvasState: JSON.stringify({ elements: f.elements, fieldType })
-      };
-    });
+    const pictures = buildPictureFields(frames, fieldType, generateFrameImages, !!(editExercise?.id && editExercise.frames?.length));
 
-    if (framesData.length === 0 || !framesData[0].image) {
+    if (!pictures) {
       setPopupConfig({
         isOpen: true,
         title: "Fehler",
@@ -289,11 +257,6 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       });
       return;
     }
-
-    const firstFrame = framesData[0];
-    const image = firstFrame.image;
-    const imageCropped = firstFrame.imageCropped;
-    const canvasState = firstFrame.canvasState;
 
     try {
       if (editExercise && editExercise.id) {
@@ -312,10 +275,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
           procedure,
           variations,
           coaching,
-          image,
-          imageCropped,
-          canvasState,
-          frames: framesData,
+          ...pictures,
           isHidden
         });
         setIsDirty(false);
@@ -342,10 +302,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
           procedure,
           variations,
           coaching,
-          image,
-          imageCropped,
-          canvasState,
-          frames: framesData,
+          ...pictures,
           createdBy: user?.uid || "",
           isHidden
         });
@@ -613,6 +570,19 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
             undo={undo}
             canUndo={history.length > 0}
           />
+          {showsUploadedImage(frames[currentFrameIndex]) && (
+            <div className="w-full max-w-[800px] mb-2.5 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <img
+                src={frames[currentFrameIndex].uploaded!.imageCropped || frames[currentFrameIndex].uploaded!.image}
+                alt="Hochgeladenes Bild der Übung"
+                className="w-32 h-24 sm:w-48 sm:h-36 shrink-0 object-contain rounded-lg bg-white border border-slate-200"
+              />
+              <p className="text-sm text-slate-700">
+                <strong className="block text-slate-900">Hochgeladenes Bild</strong>
+                Es bleibt beim Speichern erhalten. Sobald du unten etwas einzeichnest, ersetzt deine Zeichnung das Bild.
+              </p>
+            </div>
+          )}
           <DesignerCanvas
             ref={canvasRef}
             elements={elements} setElements={setElements}

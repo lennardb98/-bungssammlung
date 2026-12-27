@@ -1066,12 +1066,12 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
   ctx.restore();
 };
 
-export const generateFrameImages = (elements: any[], fieldType: string) => {
+const renderFrame = (elements: any[], fieldType: string): HTMLCanvasElement | null => {
   const canvas = document.createElement('canvas');
   canvas.width = 800;
   canvas.height = 600;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return { dataUrl: '', croppedDataUrl: '' };
+  if (!ctx) return null;
 
   drawField(ctx, fieldType, false);
   elements.forEach(el => {
@@ -1082,28 +1082,22 @@ export const generateFrameImages = (elements: any[], fieldType: string) => {
     else if (el.type === 'line') drawLine(ctx, el, false);
     else if (el.type === 'text') drawText(ctx, el, false);
   });
+  return canvas;
+};
 
-  const dataUrl = canvas.toDataURL('image/png');
-
-  if (elements.length === 0) {
-    return { dataUrl, croppedDataUrl: dataUrl };
-  }
+/** Zoom auf den Teil des Felds, in dem etwas eingezeichnet ist. */
+const cropFrame = (canvas: HTMLCanvasElement, elements: any[]): HTMLCanvasElement => {
+  if (elements.length === 0) return canvas;
 
   let minX = canvas.width, minY = canvas.height, maxX = 0, maxY = 0;
   elements.forEach(el => {
-    if (el.type === 'line') {
-      el.points.forEach((p: any) => {
-        minX = Math.min(minX, p.x);
-        minY = Math.min(minY, p.y);
-        maxX = Math.max(maxX, p.x);
-        maxY = Math.max(maxY, p.y);
-      });
-    } else {
-      minX = Math.min(minX, el.x);
-      minY = Math.min(minY, el.y);
-      maxX = Math.max(maxX, el.x);
-      maxY = Math.max(maxY, el.y);
-    }
+    const points = el.type === 'line' ? el.points : [el];
+    points.forEach((p: any) => {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    });
   });
 
   const padding = 100;
@@ -1119,15 +1113,25 @@ export const generateFrameImages = (elements: any[], fieldType: string) => {
   tempCanvas.width = width;
   tempCanvas.height = height;
   const tempCtx = tempCanvas.getContext('2d');
-  
-  if (tempCtx) {
-    tempCtx.fillStyle = '#16a34a';
-    tempCtx.fillRect(0, 0, width, height);
-    tempCtx.drawImage(canvas, minX, minY, width, height, 0, 0, width, height);
-    return { dataUrl, croppedDataUrl: tempCanvas.toDataURL('image/png') };
-  }
+  if (!tempCtx) return canvas;
+  tempCtx.fillStyle = '#16a34a';
+  tempCtx.fillRect(0, 0, width, height);
+  tempCtx.drawImage(canvas, minX, minY, width, height, 0, 0, width, height);
+  return tempCanvas;
+};
 
-  return { dataUrl, croppedDataUrl: dataUrl };
+export const generateFrameImages = (elements: any[], fieldType: string) => {
+  const canvas = renderFrame(elements, fieldType);
+  if (!canvas) return { dataUrl: '', croppedDataUrl: '' };
+  const dataUrl = canvas.toDataURL('image/png');
+  const cropped = cropFrame(canvas, elements);
+  return { dataUrl, croppedDataUrl: cropped === canvas ? dataUrl : cropped.toDataURL('image/png') };
+};
+
+/** Nur das gezoomte Bild, wie es die App überall anzeigt. */
+export const generateCroppedImage = (elements: any[], fieldType: string): string => {
+  const canvas = renderFrame(elements, fieldType);
+  return canvas ? cropFrame(canvas, elements).toDataURL('image/png') : '';
 };
 
 export const applyAngleSnapping = (

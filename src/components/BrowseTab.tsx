@@ -1,3 +1,5 @@
+import { ExercisePicture } from "./ExercisePicture";
+import { hasDrawing, hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect } from "react";
 import { subscribeToExercises, deleteExercise, updateExercise, subscribeToUsers } from "@/lib/db";
 import { Exercise, UserProfile } from "@/types";
@@ -607,9 +609,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 <Card className="overflow-hidden flex flex-col relative rounded-xl border border-slate-200/70 bg-white hover:border-slate-300 hover:shadow-xs transition-all h-full group">
                   <DialogTrigger render={<button className="absolute inset-0 z-10 cursor-pointer w-full h-full opacity-0" aria-label={`View details for ${ex.name}`} />} />
                   {/* Ganzes Zoom-Bild zeigen. Rand in Rasengrün nur bei Zeichnungen (nur sie haben imageCropped), nicht bei hochgeladenen Bildern. */}
-                  <div className={`h-44 sm:h-48 relative border-b border-slate-100 overflow-hidden flex items-center justify-center ${ex.imageCropped || ex.frames?.[0]?.imageCropped ? "bg-[#16a34a]" : "bg-slate-50"}`}>
-                    <img 
-                      src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} 
+                  <div className={`h-44 sm:h-48 relative border-b border-slate-100 overflow-hidden flex items-center justify-center ${hasDrawing(ex) ? "bg-[#16a34a]" : "bg-slate-50"}`}>
+                    <ExercisePicture 
+                      of={ex} lazy 
                       alt={ex.name} 
                       className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-200" 
                     />
@@ -735,21 +737,21 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                                 <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
                                   <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
                                     <span className="absolute top-1 left-2 text-2xs font-medium text-slate-500 print:text-slate-600">Bild {fIdx + 1}</span>
-                                    <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
+                                    <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
                                   </div>
                                 </div>
                               ))}
                             </div>
-                          ) : ex.image ? (
+                          ) : hasPicture(ex) ? (
                             <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start">
                               <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex print:bg-white print:border-slate-300">
-                                <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[300px] object-contain print:max-h-[320px]" />
+                                <ExercisePicture of={ex} alt={ex.name} className="max-w-full max-h-[300px] object-contain print:max-h-[320px]" />
                               </div>
                             </div>
                           ) : null}
                           
                           {/* Details Grid */}
-                          <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
+                          <div className={hasPicture(ex) ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
                             <dl className="divide-y divide-slate-100 border-y border-slate-100 print:border-slate-200">
                               {ex.goal && (
                                 <div className="py-2.5 flex flex-col gap-1">

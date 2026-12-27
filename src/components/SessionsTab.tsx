@@ -1,3 +1,5 @@
+import { ExercisePicture } from "./ExercisePicture";
+import { hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { saveSessionWithPlans, deleteSessionWithPlans, subscribeToSessions, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
 import { compareUnitWithDay, fillUnitFromDay, UnitDifference } from "@/src/lib/sharedUnit";
@@ -1919,15 +1921,15 @@ export function SessionsTab({
                         <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
                           <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
                             <span className="absolute top-1 left-2 text-2xs font-bold text-slate-500">Bild {fIdx + 1}</span>
-                            <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[150px] object-contain" referrerPolicy="no-referrer" />
+                            <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[150px] object-contain" referrerPolicy="no-referrer" />
                           </div>
                         </div>
                       ))}
                     </div>
-                  ) : ex.image ? (
+                  ) : hasPicture(ex) ? (
                     <div className="flex justify-center">
                       <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                        <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[150px] object-contain" referrerPolicy="no-referrer" />
+                        <ExercisePicture of={ex} alt={ex.name} className="max-w-full max-h-[150px] object-contain" referrerPolicy="no-referrer" />
                       </div>
                     </div>
                   ) : null}
@@ -2094,21 +2096,21 @@ export function SessionsTab({
                   <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
                     <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex relative">
                       <span className="absolute top-1 left-2 text-2xs font-bold text-slate-500">Bild {fIdx + 1}</span>
-                      <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[180px] object-contain" referrerPolicy="no-referrer" />
+                      <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[180px] object-contain" referrerPolicy="no-referrer" />
                     </div>
                   </div>
                 ))}
               </div>
-            ) : ex.image ? (
+            ) : hasPicture(ex) ? (
               <div className="lg:w-1/2 shrink-0 flex justify-center w-full">
                 <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
-                  <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-[180px] object-contain" referrerPolicy="no-referrer" />
+                  <ExercisePicture of={ex} alt={ex.name} className="max-w-full max-h-[180px] object-contain" referrerPolicy="no-referrer" />
                 </div>
               </div>
             ) : null}
 
             {/* Right Column: Details Grid */}
-            <div className={(ex.frames && ex.frames.length > 0) || ex.image ? "lg:w-1/2 w-full" : "w-full"}>
+            <div className={hasPicture(ex) ? "lg:w-1/2 w-full" : "w-full"}>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 {ex.goal && (
                   <div className="flex flex-col gap-1 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
@@ -3071,9 +3073,6 @@ export function SessionsTab({
                                 const isSelected = splitTarget
                                   ? false
                                   : isExerciseSelected(ex.id);
-                                const imgUrl = (ex.frames && ex.frames.length > 0)
-                                  ? (ex.frames[0].imageCropped || ex.frames[0].image)
-                                  : (ex.imageCropped || ex.image);
 
                                 return (
                                   <div
@@ -3090,8 +3089,9 @@ export function SessionsTab({
                                         onClick={() => setPreviewExerciseForDialog(ex)}
                                         title="Klicken für Vorschau"
                                       >
-                                        <img
-                                          src={imgUrl}
+                                        <ExercisePicture
+                                          of={ex}
+                                          lazy
                                           alt={ex.name}
                                           className="max-w-full max-h-full object-contain p-1 transition-transform group-hover/thumb:scale-105"
                                         />
@@ -3213,9 +3213,6 @@ export function SessionsTab({
                                 const isSelected = splitTarget
                                   ? false
                                   : isExerciseSelected(ex.id);
-                                const imgUrl = (ex.frames && ex.frames.length > 0)
-                                  ? (ex.frames[0].imageCropped || ex.frames[0].image)
-                                  : (ex.imageCropped || ex.image);
 
                                 return (
                                   <div
@@ -3232,8 +3229,9 @@ export function SessionsTab({
                                         onClick={() => setPreviewExerciseForDialog(ex)}
                                         title="Klicken für Vorschau"
                                       >
-                                        <img
-                                          src={imgUrl}
+                                        <ExercisePicture
+                                          of={ex}
+                                          lazy
                                           alt={ex.name}
                                           className="max-w-full max-h-full object-contain p-1 transition-transform group-hover/thumb:scale-105"
                                         />
@@ -3720,7 +3718,7 @@ export function SessionsTab({
                                   {ex ? (
                                     <div className="flex items-start gap-2">
                                       <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                                        <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                                        <ExercisePicture of={ex} lazy alt={ex.name} className="max-w-full max-h-full object-contain" />
                                       </div>
                                       <div className="flex-1">
                                         <h4 className="font-semibold text-xs text-slate-900 line-clamp-1">{ex.name}</h4>
@@ -4358,7 +4356,7 @@ export function SessionsTab({
                               {index + 1}
                             </div>
                             <div className="w-12 h-12 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                              <img src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                              <ExercisePicture of={ex} lazy alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
                               <h4 className="font-semibold text-sm text-slate-900">{ex.name}</h4>
@@ -5531,7 +5529,7 @@ export function SessionsTab({
                         if (ex) {
                           return (
                             <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center" title={ex.name}>
-                              <img src={ex.imageCropped || ex.image} alt={ex.name} className="max-w-full max-h-full object-contain" />
+                              <ExercisePicture of={ex} lazy alt={ex.name} className="max-w-full max-h-full object-contain" />
                             </div>
                           );
                         }

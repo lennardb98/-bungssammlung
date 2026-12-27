@@ -40,9 +40,14 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Früher wurden Tagesinhalte und Wochenziele einer Einheit in mehrere Wochen geschrieben. Diese Texte lassen sich nicht automatisch zurückholen. Beim Durchsehen der Wochen darauf achten.
   - Die korrigierten Daten werden erst gespeichert, wenn ein Plan das nächste Mal gespeichert wird. Ein einmaliges Speichern aller Pläne ist möglich, aber nur nach Absprache.
 
-- [ ] **Bilder aus der Datenbank auslagern**
-  - Übungsskizzen liegen als Bilddaten direkt in Firestore. Das macht das Laden langsam und kostet Lese-Volumen.
-  - Ziel: Bilder in Firebase Storage, in der Datenbank nur noch der Link.
+- [ ] **Übungsbilder selbst zeichnen statt speichern** (Test vom 27.12., ersetzt die Idee „Bilder in Firebase Storage auslagern“)
+  - Warum: Die 175 geprüften Übungen sind rund 40 MB groß, fast alles davon sind Bilder. Die Zeichnungsdaten allein brauchen unter 1 MB. Firebase Storage würde den Tarif „Blaze“ mit Zahlungsdaten brauchen.
+  - [x] Testversion: Die App zeichnet alle Bilder aus den Zeichnungsdaten, auch beim Teilen, Drucken und HTML-Export. Hochgeladene Bilder bleiben gespeichert.
+  - [x] Fehler behoben: Beim Bearbeiten oder Kopieren einer Übung mit hochgeladenem Bild ging das Bild verloren.
+  - Gemessen an einer Kopie der Daten (langsames Handy, 10 Mbit/s): Erstes Öffnen der Übungssammlung rund 9 statt 44 Sekunden, aber erst ohne die alten Bilder.
+  - [ ] Testversion prüfen und live stellen. Das fertige Bild wird bis dahin weiter mitgespeichert, damit die alte Version es anzeigen kann.
+  - [ ] Danach, nur mit Lennards Zustimmung und nach einer Sicherung: alte Bilder aus der Datenbank entfernen und neue nicht mehr mitspeichern. Erst dadurch wird es schneller.
+  - Technik: `src/lib/exercisePictures.ts`, `src/lib/designerFrames.ts`, `src/components/ExercisePicture.tsx`.
 - [ ] **KI-Funktionen auf Netlify zum Laufen bringen**
   - Die Gemini-Endpunkte in `server.ts` brauchen einen eigenen Server und funktionieren auf Netlify deshalb nicht.
   - Lösung: Netlify Functions.

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { hasPicture, pictureSrc } from "./exercisePictures";
 import { Exercise, TrainingSession } from "@/types";
 import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument } from "./sessionUtils";
 
@@ -421,15 +422,15 @@ export function generateExerciseHtml(exercise: Exercise): string {
       imagesHtml += `
         <div class="image-wrapper">
           <span class="image-label">Bild ${fIdx + 1}</span>
-          <img src="${frame.imageCropped || frame.image}" alt="Bild ${fIdx + 1}">
+          <img src="${pictureSrc(frame)}" alt="Bild ${fIdx + 1}">
         </div>`;
     });
     imagesHtml += `</div>`;
-  } else if (exercise.image) {
+  } else if (hasPicture(exercise)) {
     imagesHtml = `
       <div class="image-container">
         <div class="image-wrapper" style="width: 100%;">
-          <img src="${exercise.imageCropped || exercise.image}" alt="Übungsbild">
+          <img src="${pictureSrc(exercise)}" alt="Übungsbild">
         </div>
       </div>`;
   }
@@ -570,9 +571,9 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
                       <div style="font-size: 0.7rem; font-weight: bold; color: #2563eb; margin-bottom: 0.25rem;">✏️ Abgewandelte Skizze (Einheit)</div>
                       <img src="${session.exerciseSketches[splitId]}" style="max-height: 150px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
                     </div>
-                  ` : ex.image || (ex.frames && ex.frames.length > 0) ? `
+                  ` : hasPicture(ex) ? `
                     <div style="text-align: center; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 0.5rem; padding: 0.25rem; margin: 0.5rem 0;">
-                      <img src="${(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)}" style="max-height: 120px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
+                      <img src="${pictureSrc(ex)}" style="max-height: 120px; max-width: 100%; object-fit: contain; border-radius: 0.25rem;">
                     </div>
                   ` : ''}
 
@@ -641,14 +642,14 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
               ex.frames.forEach((f, fIdx) => {
                 exImages += `
                   <div style="flex: 0 0 auto; border: 1px solid #e2e8f0; padding: 0.25rem; background: #f8fafc; border-radius: 0.35rem;">
-                    <img src="${f.imageCropped || f.image}" style="max-height: 140px; max-width: 100%; object-fit: contain;">
+                    <img src="${pictureSrc(f)}" style="max-height: 140px; max-width: 100%; object-fit: contain;">
                   </div>`;
               });
               exImages += `</div>`;
-            } else if (ex.image) {
+            } else if (hasPicture(ex)) {
               exImages = `
                 <div style="margin: 1rem 0;">
-                  <img src="${ex.imageCropped || ex.image}" style="max-height: 180px; max-width: 100%; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 0.35rem; padding: 0.25rem;">
+                  <img src="${pictureSrc(ex)}" style="max-height: 180px; max-width: 100%; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 0.35rem; padding: 0.25rem;">
                 </div>`;
             }
 
