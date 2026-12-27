@@ -629,11 +629,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               <Dialog>
                 <Card className="overflow-hidden flex flex-col relative rounded-xl border border-slate-200/70 bg-white hover:border-slate-300 hover:shadow-xs transition-all h-full group">
                   <DialogTrigger render={<button className="absolute inset-0 z-10 cursor-pointer w-full h-full opacity-0" aria-label={`View details for ${ex.name}`} />} />
-                  <div className="h-44 sm:h-48 bg-slate-50 relative border-b border-slate-100 overflow-hidden flex items-center justify-center">
+                  {/* Ganzes Zoom-Bild zeigen. Rand in Rasengrün nur bei Zeichnungen (nur sie haben imageCropped), nicht bei hochgeladenen Bildern. */}
+                  <div className={`h-44 sm:h-48 relative border-b border-slate-100 overflow-hidden flex items-center justify-center ${ex.imageCropped || ex.frames?.[0]?.imageCropped ? "bg-[#16a34a]" : "bg-slate-50"}`}>
                     <img 
                       src={(ex.frames && ex.frames.length > 0) ? (ex.frames[0].imageCropped || ex.frames[0].image) : (ex.imageCropped || ex.image)} 
                       alt={ex.name} 
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200" 
+                      className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-200" 
                     />
                     <Button 
                       variant="ghost" 
