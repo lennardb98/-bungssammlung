@@ -69,11 +69,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
   const [deleteErrorMsg, setDeleteErrorMsg] = useState("");
 
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editPassword, setEditPassword] = useState("");
-  const [editError, setEditError] = useState(false);
-  const [editData, setEditData] = useState<Partial<Exercise> | null>(null);
-
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -122,27 +117,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     }
   };
 
-  const handleEditClick = (ex: Exercise) => {
-    setEditId(ex.id);
-    setEditData(ex);
-    setEditPassword("");
-    setEditError(false);
-  };
-
-  const confirmEditPassword = () => {
-    if (editPassword === "1912") {
-      setEditError(false);
-      const ex = editData;
-      setEditId(null);
-      setEditData(null);
-      setEditPassword("");
-      if (onEditGraphic && ex) {
-        onEditGraphic(ex as Exercise);
-      }
-    } else {
-      setEditError(true);
-    }
-  };
+  // Wie in den Datenbank-Regeln: Ersteller, zugeordneter Trainer und Admins
+  const canEditExercise = (ex: Exercise) =>
+    isAdmin || (!!user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid));
 
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -948,19 +925,21 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </Button>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
-                  title="Übung bearbeiten"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    handleEditClick(ex);
-                  }}
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </Button>
+                {canEditExercise(ex) && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
+                    title="Übung bearbeiten"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      onEditGraphic?.(ex);
+                    }}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
+                )}
                 {(isSuperuser || (user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid))) && (
                   <HoldToDeleteButton 
                     variant="ghost" 
@@ -985,36 +964,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         message={deleteErrorMsg}
         type="error"
       />
-
-      {/* Edit Password Dialog */}
-      <Dialog open={!!editId} onOpenChange={(open) => !open && setEditId(null)}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
-          <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 text-left">
-            <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
-              Passwort erforderlich
-            </DialogTitle>
-            <p className="text-xs text-slate-600 mt-0.5 text-left">
-              Bearbeitungsschutz für diese Übung
-            </p>
-          </DialogHeader>
-          <div className="p-6 space-y-3">
-            <p className="text-xs text-slate-600">Bitte gib das Passwort ein, um diese Übung zu bearbeiten.</p>
-            <Input 
-              type="password" 
-              placeholder="Passwort" 
-              value={editPassword}
-              onChange={(e) => setEditPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && confirmEditPassword()}
-              className="text-xs h-9"
-            />
-            {editError && <p className="text-xs text-rose-600 font-medium">Falsches Passwort.</p>}
-          </div>
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
-            <Button variant="outline" onClick={() => setEditId(null)} className="rounded-xl h-9 px-4 text-xs font-medium border-slate-200 text-slate-700 cursor-pointer">Abbrechen</Button>
-            <Button onClick={confirmEditPassword} className="rounded-xl h-9 px-4 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Weiter</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
     </div>
   );
