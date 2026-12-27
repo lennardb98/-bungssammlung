@@ -109,6 +109,9 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 ## ✅ Erledigt
 
+- **Übungskacheln zeigen das ganze Bild** (27.12.)
+  - Die Kacheln in der Übungssammlung schneiden das gezoomte Bild nicht mehr ab, alle Spieler sind zu sehen. Der Zoom auf den genutzten Teil des Felds bleibt.
+
 - **Design: Startseite, Lesen-Ansicht, Schrift** (27.12.)
   - Startseite zeigt oben das nächste Training der gewählten Mannschaft: große Zeichnung der längsten Übung, Ablauf mit Minuten, Knopf „Einheit öffnen“ und die Woche von Montag bis Sonntag. Tippen auf einen Tag öffnet die Einheit oder plant eine neue.
   - Vereinsadmins und Superuser schalten darunter zwischen „Woche <Mannschaft>“ und „Alle Mannschaften“ um.
