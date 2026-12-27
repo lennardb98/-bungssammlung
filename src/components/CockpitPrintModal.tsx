@@ -47,7 +47,7 @@ export const COCKPIT_PRINT_MODULES: CockpitPrintModuleItem[] = [
     name: "Kopfbereich & Vereinsmotto",
     category: "allgemein",
     description: "NLZ Emsland Header-Banner, Vereinsmotto, Team- & KW-Kompaktanzeige",
-    icon: <Shield className="w-4 h-4 text-emerald-600" />,
+    icon: <Shield className="w-4 h-4 text-emerald-700" />,
   },
   {
     id: "meta",
@@ -74,7 +74,7 @@ export const COCKPIT_PRINT_MODULES: CockpitPrintModuleItem[] = [
     name: "Modul B: Hauptschwerpunkt & Wochenziel",
     category: "training",
     description: "Wochenziel, Spielphase & Unterphasen, Ausbildungsprinzipien & Begründungen",
-    icon: <Target className="w-4 h-4 text-emerald-600" />,
+    icon: <Target className="w-4 h-4 text-emerald-700" />,
   },
   {
     id: "moduleC",
@@ -222,12 +222,12 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
         {/* HEADER */}
         <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-emerald-600 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-emerald-700 shrink-0">
               <Printer className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
               {(planTeam || weekNumber) && (
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-0.5 tabular-nums">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium mb-0.5 tabular-nums">
                   {planTeam && <span className="text-emerald-700 font-semibold">{planTeam}</span>}
                   {planTeam && weekNumber && <span aria-hidden="true">·</span>}
                   {weekNumber && <span>KW {weekNumber}</span>}
@@ -236,7 +236,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
               <DialogTitle className="text-base font-bold tracking-tight text-slate-900">
                 Wochenplan drucken
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 mt-0.5">
+              <DialogDescription className="text-xs text-slate-600 mt-0.5">
                 Wähle die Module aus, die auf dem Ausdruck oder im PDF-Dokument erscheinen sollen.
               </DialogDescription>
             </div>
@@ -249,7 +249,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
           <div className="bg-white p-4 rounded-xl border border-slate-200/70 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
                 Schnell-Vorlagen
               </span>
               <div className="flex items-center gap-1.5 text-xs">
@@ -263,7 +263,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                 <button
                   type="button"
                   onClick={onDeselectAll}
-                  className="text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                  className="text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                 >
                   Keine
                 </button>
@@ -291,7 +291,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                     <span className="text-sm shrink-0">{preset.icon}</span>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold truncate leading-tight">{preset.label}</div>
-                      <div className={`text-[11px] truncate tabular-nums ${isSelected ? "text-slate-300" : "text-slate-400"}`}>
+                      <div className={`text-2xs truncate tabular-nums ${isSelected ? "text-slate-300" : "text-slate-500"}`}>
                         {preset.moduleIds.length} Module
                       </div>
                     </div>
@@ -307,7 +307,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
               <span className="text-xs font-semibold text-slate-700">
                 Module für den Druckauftrag auswählen
               </span>
-              <span className="text-xs text-slate-500 tabular-nums">
+              <span className="text-xs text-slate-600 tabular-nums">
                 <strong className={selectedCount > 0 ? "text-emerald-700 font-semibold" : "text-rose-600 font-semibold"}>
                   {selectedCount}
                 </strong>{" "}
@@ -333,7 +333,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                     <div
                       className={`w-4.5 h-4.5 rounded-lg flex items-center justify-center mt-0.5 shrink-0 transition-colors border ${
                         isChecked
-                          ? "bg-emerald-600 border-emerald-600 text-white"
+                          ? "bg-emerald-700 border-emerald-600 text-white"
                           : "bg-white border-slate-300 group-hover:border-slate-400"
                       }`}
                     >
@@ -352,7 +352,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                       <div className="text-xs font-semibold text-slate-900 leading-tight truncate">
                         {module.name}
                       </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                      <p className="text-2xs text-slate-600 line-clamp-2 leading-relaxed">
                         {module.description}
                       </p>
                     </div>
@@ -380,7 +380,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                     onClick={() => onOpenInNewTab(true)}
                     className="text-xs font-medium text-slate-700 bg-white border-slate-200 hover:bg-slate-50 rounded-xl h-8.5 px-3 gap-1.5 cursor-pointer"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-600" />
                     <span>In neuem Tab öffnen &amp; drucken</span>
                   </Button>
                 )}
@@ -395,12 +395,12 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
                   >
                     {copiedFeedback ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-emerald-700" />
                         <span className="text-emerald-700 font-semibold">Link kopiert!</span>
                       </>
                     ) : (
                       <>
-                        <Share2 className="w-3.5 h-3.5 text-slate-500" />
+                        <Share2 className="w-3.5 h-3.5 text-slate-600" />
                         <span>Teilen-Link kopieren</span>
                       </>
                     )}
@@ -433,7 +433,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
               className="text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-100 rounded-xl h-9 px-3.5 gap-1.5 cursor-pointer"
               title="Öffnet das Druckfenster – dort als Ziel „Als PDF speichern“ wählen"
             >
-              <FileDown className="w-4 h-4 text-emerald-600" />
+              <FileDown className="w-4 h-4 text-emerald-700" />
               <span>Als PDF speichern</span>
             </Button>
 
@@ -442,7 +442,7 @@ export const CockpitPrintModal: React.FC<CockpitPrintModalProps> = ({
               size="sm"
               disabled={selectedCount === 0}
               onClick={onStartPrint}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl h-9 px-4 gap-2 cursor-pointer tabular-nums"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs rounded-xl h-9 px-4 gap-2 cursor-pointer tabular-nums"
               title="Browser-Druckerdialog für die gewählten Module öffnen"
             >
               <Printer className="w-4 h-4" />

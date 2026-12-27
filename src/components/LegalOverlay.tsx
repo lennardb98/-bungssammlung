@@ -37,12 +37,12 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
               <h2 className="text-base font-bold text-slate-900 tracking-tight">
                 {type === "impressum" ? "Impressum" : type === "nutzung" ? "Nutzungsbedingungen" : "Datenschutzerklärung"}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 {type === "impressum" ? "Rechtliche Informationen der CoachCanvas Web-App" : `Stand: ${LEGAL_STAND}`}
               </p>
             </div>
           </div>
-          <Button aria-label="Schließen" variant="ghost" size="icon" onClick={onClose} className="rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
+          <Button aria-label="Schließen" variant="ghost" size="icon" onClick={onClose} className="rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 cursor-pointer">
             <X size={18} />
           </Button>
         </div>
@@ -74,7 +74,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
 
               <section className="space-y-2">
                 <h3 className="font-bold text-slate-900 text-base">Verbraucher­streit­beilegung/Universal­schlichtungs­stelle</h3>
-                <p className="text-slate-500 text-xs leading-relaxed">
+                <p className="text-slate-600 text-xs leading-relaxed">
                   Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
                 </p>
               </section>
@@ -83,7 +83,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
 
               <section className="space-y-2">
                 <h3 className="font-semibold text-slate-800 text-xs">Haftung für Inhalte</h3>
-                <p className="text-slate-500 text-xs">
+                <p className="text-slate-600 text-xs">
                   Als Diensteanbieter sind wir gemäß § 7 Abs. 1 DDG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 DDG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen. Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt.
                 </p>
               </section>
@@ -141,7 +141,7 @@ export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
                   <li><strong className="text-slate-800">Löschung:</strong> Auf Verlangen des Vereins oder nach Ende der Nutzung werden die Spielerdaten gelöscht.</li>
                   <li><strong className="text-slate-800">Nachweise:</strong> Auf Anfrage stellen wir dem Verein die Informationen zur Verfügung, die er zum Nachweis dieser Pflichten braucht.</li>
                 </ul>
-                <p className="text-slate-500 text-xs">
+                <p className="text-slate-600 text-xs">
                   Wünscht ein Verein einen gesonderten, unterschriebenen Vertrag, schließen wir diesen gern ab.
                 </p>
               </Sec>

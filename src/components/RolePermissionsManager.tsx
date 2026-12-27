@@ -156,7 +156,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
       <CardContent className="p-4 sm:p-6 space-y-6">
         {/* Role Tabs */}
         <div>
-          <label className="text-xs font-bold text-slate-500 block mb-2">
+          <label className="text-xs font-bold text-slate-600 block mb-2">
             Nutzerrolle auswählen:
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -186,7 +186,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       {r.title}
                     </span>
                     <span
-                      className={`text-[11px] px-1.5 py-0.5 rounded-lg font-bold ${
+                      className={`text-2xs px-1.5 py-0.5 rounded-lg font-bold ${
                         isSelected
                           ? "bg-emerald-200 text-emerald-900"
                           : "bg-slate-100 text-slate-600"
@@ -195,7 +195,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       {count}
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-500 line-clamp-1 leading-tight">
+                  <span className="text-2xs text-slate-600 line-clamp-1 leading-tight">
                     {r.subtitle}
                   </span>
                 </button>
@@ -216,7 +216,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                 </span>
                 <Badge
                   variant={activeConfig.canSeeAllExercises ? "default" : "outline"}
-                  className={`text-[11px] ${
+                  className={`text-2xs ${
                     activeConfig.canSeeAllExercises
                       ? "bg-blue-600 text-white"
                       : "text-slate-600 border-slate-300"
@@ -254,7 +254,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
 
               {!activeConfig.canSeeAllExercises && (
                 <div className="space-y-1.5 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-600 block">
+                  <span className="text-2xs font-semibold text-slate-600 block">
                     Sichtbar von bestimmten Erstellern:
                   </span>
                   <MultiSelectDropdown
@@ -266,7 +266,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       setActiveConfig((prev) => ({ ...prev, visibleExerciseCreators: val }))
                     }
                   />
-                  <p className="text-[11px] text-slate-400 italic">
+                  <p className="text-2xs text-slate-500 italic">
                     Eigene Übungen des Nutzers bleiben stets für ihn sichtbar.
                   </p>
                 </div>
@@ -284,7 +284,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                 </span>
                 <Badge
                   variant={activeConfig.canSeeAllSessions ? "default" : "outline"}
-                  className={`text-[11px] ${
+                  className={`text-2xs ${
                     activeConfig.canSeeAllSessions
                       ? "bg-purple-600 text-white"
                       : "text-slate-600 border-slate-300"
@@ -322,7 +322,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
 
               {!activeConfig.canSeeAllSessions && (
                 <div className="space-y-2 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-600 block">
+                  <span className="text-2xs font-semibold text-slate-600 block">
                     Für Mannschaften (Teams):
                   </span>
                   <MultiSelectDropdown
@@ -334,7 +334,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       setActiveConfig((prev) => ({ ...prev, visibleSessionTeams: val }))
                     }
                   />
-                  <p className="text-[11px] text-slate-400 italic">
+                  <p className="text-2xs text-slate-500 italic">
                     Eigene erstellte Einheiten bleiben stets für den Trainer sichtbar & bearbeitbar.
                   </p>
                 </div>
@@ -347,14 +347,14 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
             <div className="space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
                 <span className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                  <Layers className="w-4 h-4 text-emerald-600" />
+                  <Layers className="w-4 h-4 text-emerald-700" />
                   Periodisierungen
                 </span>
                 <Badge
                   variant={activeConfig.canSeeAllPeriodizations ? "default" : "outline"}
-                  className={`text-[11px] ${
+                  className={`text-2xs ${
                     activeConfig.canSeeAllPeriodizations
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-emerald-700 text-white"
                       : "text-slate-600 border-slate-300"
                   }`}
                 >
@@ -394,7 +394,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
 
               {!activeConfig.canSeeAllPeriodizations && (
                 <div className="space-y-2 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-600 block">
+                  <span className="text-2xs font-semibold text-slate-600 block">
                     Für Mannschaften (Teams):
                   </span>
                   <MultiSelectDropdown
@@ -406,7 +406,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
                       setActiveConfig((prev) => ({ ...prev, visiblePeriodizationTeams: val }))
                     }
                   />
-                  <p className="text-[11px] text-slate-400 italic">
+                  <p className="text-2xs text-slate-500 italic">
                     Eigene erstellte Pläne bleiben stets für den Trainer sichtbar & bearbeitbar.
                   </p>
                 </div>
@@ -431,7 +431,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Aktuell sind <strong className="text-slate-800">{countForSelectedRole} Nutzer</strong> mit der Rolle{" "}
             <span className="font-bold uppercase text-slate-700">{selectedRole}</span> hinterlegt.
           </p>
@@ -451,7 +451,7 @@ export function RolePermissionsManager({ users, teams }: RolePermissionsManagerP
               size="sm"
               disabled={isApplying || isSaving || countForSelectedRole === 0}
               onClick={handleApplyToAllUsers}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isApplying ? "animate-spin" : ""}`} />
               {isApplying

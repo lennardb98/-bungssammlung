@@ -5,6 +5,8 @@ import { PeriodizationPlan, TrainingSession, MesoWeek, ClubSetting, Exercise, Te
 import { findCurrentOrClosestWeekId, isWeekCurrent, getCalculatedDateForDay, getISOWeekNumber, formatDateGerman } from "./PeriodizationTab";
 import { getEffectiveWeekKw, getWeekMondayIso, addDaysIso, getTodayISOWeek } from "../lib/dateUtils";
 import { ReadOnlyWeeklyDramaturgyTable } from "./ReadOnlyWeeklyDramaturgyTable";
+import { NextTraining } from "./NextTraining";
+import { findLastSession, isSameTeam } from "../lib/nextTraining";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { VereinsAdminCalendarView } from "./VereinsAdminCalendarView";
 import { Button } from "@/components/ui/button";
@@ -156,7 +158,40 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     return Array.from(set);
   }, [profile?.team, profile?.assignedTeams, profile?.visiblePeriodizationTeams]);
 
-  // Determine active plan (prioritize user team, then fallback to newest unlocked)
+  // Mannschaft der Startseite: zuletzt gewählte, sonst die eigene, sonst die erste mit Einheiten
+  const [chosenTeam, setChosenTeam] = useState<string>(() => {
+    try {
+      return localStorage.getItem("landing_team") || "";
+    } catch {
+      return "";
+    }
+  });
+  const teamOptions = useMemo(() => {
+    const names: string[] = [];
+    const add = (name?: string | null) => {
+      const clean = (name || "").trim();
+      if (clean && !names.some((n) => isSameTeam(n, clean))) names.push(clean);
+    };
+    allowedPeriodizationTeams.forEach(add);
+    if (canSeeAllPeriodizations) {
+      teams.forEach((t) => add(t.name));
+      plans.forEach((p) => add(p.team));
+    }
+    sessions.forEach((s) => add(s.team));
+    const own = (profile?.team || "").trim();
+    return names.sort((a, b) => Number(isSameTeam(b, own)) - Number(isSameTeam(a, own)) || a.localeCompare(b, "de", { numeric: true }));
+  }, [allowedPeriodizationTeams, canSeeAllPeriodizations, teams, plans, sessions, profile?.team]);
+  const activeTeam = teamOptions.find((t) => isSameTeam(t, chosenTeam)) || teamOptions[0] || "";
+
+  const handleChooseTeam = (team: string) => {
+    setChosenTeam(team);
+    setSelectedCockpitWeekId(null);
+    try {
+      localStorage.setItem("landing_team", team);
+    } catch {}
+  };
+
+  // Plan der gewählten Mannschaft
   const activePlan = useMemo(() => {
     if (!plans || plans.length === 0) return null;
     const permittedPlans = canSeeAllPeriodizations
@@ -169,14 +204,10 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
 
     if (permittedPlans.length === 0) return null;
 
-    if (profile?.team) {
-      const teamPlan = permittedPlans.find(
-        (p) => p.team?.toLowerCase().trim() === profile.team?.toLowerCase().trim()
-      );
-      if (teamPlan) return teamPlan;
-    }
+    // Mannschaft bekannt: nur ihr Plan, sonst stünde unter ihrem Namen der Plan einer anderen
+    if (activeTeam) return permittedPlans.find((p) => isSameTeam(p.team, activeTeam)) || null;
     return permittedPlans[0] || null;
-  }, [plans, profile?.team, canSeeAllPeriodizations, allowedPeriodizationTeams]);
+  }, [plans, activeTeam, canSeeAllPeriodizations, allowedPeriodizationTeams]);
 
   // Selected week for cockpit navigation (if coach switches week)
   const [selectedCockpitWeekId, setSelectedCockpitWeekId] = useState<string | null>(null);
@@ -220,27 +251,8 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     return `${y}-${m}-${d}`;
   }, []);
 
-  // Most recent session (either closest past or upcoming)
-  const recentSession = useMemo(() => {
-    if (!sessions || sessions.length === 0) return null;
-    
-    // Sort sessions by date descending
-    const sorted = [...sessions].sort((a, b) => {
-      const dateA = a.date || "";
-      const dateB = b.date || "";
-      return dateB.localeCompare(dateA);
-    });
-
-    // If user has a team, prioritize team sessions
-    if (profile?.team) {
-      const teamSession = sorted.find(
-        (s) => s.team?.toLowerCase().trim() === profile.team?.toLowerCase().trim()
-      );
-      if (teamSession) return teamSession;
-    }
-
-    return sorted[0];
-  }, [sessions, profile?.team]);
+  // Letzte Einheit der Mannschaft für den Rückblick (keine künftigen)
+  const recentSession = useMemo(() => findLastSession(sessions, activeTeam, todayStr), [sessions, activeTeam, todayStr]);
 
   // Preload reflection if session changes
   useEffect(() => {
@@ -352,121 +364,104 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     }
   };
 
+  // Neue Einheit für die gewählte Mannschaft, auf Wunsch mit Datum
+  const handlePlanUnit = (date?: string) => {
+    if (onPlanSessionDirect) onPlanSessionDirect({ team: activeTeam, date: date || todayStr });
+    else onNavigateTab("sessions");
+  };
+
   return (
     <div className="relative space-y-6 md:space-y-8 pb-12 animate-in fade-in duration-300 text-left">
-      {/* ========================================================================= */}
-      {/* 1. HEADER & GREETING BAR */}
-      {/* ========================================================================= */}
-      <div className="relative overflow-hidden rounded-2xl px-4 py-4 sm:px-5 bg-white border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* 1. KOPF: MANNSCHAFT, DATUM, NEUE EINHEIT */}
+      <header className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-4 sm:mb-5">
         {/* Vereinsfoto als dezentes Banner im Kopfbereich (statt Seitenhintergrund) */}
         {activeClubSetting?.backgroundImage && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block overflow-hidden rounded-2xl">
             <div
-              className="absolute inset-y-0 right-0 w-full md:w-2/3 bg-cover bg-center"
+              className="absolute inset-y-0 right-0 w-2/3 bg-cover bg-center"
               style={{ backgroundImage: `url(${activeClubSetting.backgroundImage})` }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/80 md:from-40% md:via-white/85 md:to-white/10" />
+            <div className="absolute inset-0 bg-gradient-to-r from-white from-40% via-white/85 to-white/10" />
           </div>
         )}
-        <div className="relative space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-            <span className={`inline-flex items-center gap-1.5 font-semibold ${
-              canSwitchToCalendar && landingViewMode === "calendar" ? "text-blue-700" : "text-emerald-700"
-            }`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${
-                canSwitchToCalendar && landingViewMode === "calendar" ? "bg-blue-600" : "bg-emerald-600"
-              }`} />
-              {canSwitchToCalendar && landingViewMode === "calendar" ? "Mannschafts-Tabellen" : "Trainer-Cockpit"}
-            </span>
-            {canSwitchToCalendar && (
-              <>
-                <span className="text-slate-300">•</span>
-                <span className="text-amber-800 font-semibold">Vereinsadmin</span>
-              </>
-            )}
-            {profile?.team && (
-              <>
-                <span className="text-slate-300">•</span>
-                <span className="text-slate-700 font-medium">{profile.team}</span>
-              </>
-            )}
-            {(profile?.verein || activeClubSetting?.verein) && (
-              <>
-                <span className="text-slate-300">•</span>
-                <span className="text-slate-500">{profile?.verein || activeClubSetting?.verein}</span>
-              </>
-            )}
-          </div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-            Willkommen zurück, {userName || "Trainer"}!
-          </h1>
-          <p className="text-sm text-slate-500 font-normal max-w-2xl leading-snug">
-            {canSwitchToCalendar && landingViewMode === "calendar"
-              ? "Tagesaktuelle Übersicht der Wochenziele und der 4-Tage-Trainingsdramaturgie für jede Mannschaft."
-              : "Hier ist deine aktuelle Wochen-Übersicht, der jüngste Einheiten-Rückblick und der Ausblick auf den nächsten Matchday."}
+        <div className={`relative min-w-0 ${activeClubSetting?.backgroundImage ? "md:p-4" : ""}`}>
+          <h1 className="sr-only">Übersicht</h1>
+          {teamOptions.length > 1 ? (
+            <select
+              value={activeTeam}
+              onChange={(e) => handleChooseTeam(e.target.value)}
+              aria-label="Mannschaft wählen"
+              className="max-w-full h-11 -ml-2 pl-1 pr-2 text-2xl font-bold tracking-tight text-slate-900 bg-transparent rounded-lg cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-emerald-700"
+            >
+              {teamOptions.map((t) => (
+                <option key={t} value={t} className="text-base font-medium">{t}</option>
+              ))}
+            </select>
+          ) : (
+            <p className="text-2xl font-bold tracking-tight text-slate-900 truncate">{activeTeam || `Hallo ${userName || "Trainer"}`}</p>
+          )}
+          <p className="text-sm text-slate-600">
+            {new Date(`${todayStr}T12:00:00`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}
           </p>
         </div>
 
-        {/* View Mode Toggle & Quick Actions */}
-        <div className="relative flex flex-wrap items-center gap-2 pt-1 md:pt-0 shrink-0">
-          {/* Toggle for Vereinsadmin */}
-          {canSwitchToCalendar && (
-            <div className="flex items-center bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70 mr-1">
-              <button
-                type="button"
-                onClick={() => handleViewModeChange("calendar")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  landingViewMode === "calendar"
-                    ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5 text-blue-600" />
-                <span>Mannschaften</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleViewModeChange("cockpit")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  landingViewMode === "cockpit"
-                    ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Trainer-Cockpit</span>
-              </button>
-            </div>
-          )}
-
+        <div className={`relative flex items-center gap-2 ${activeClubSetting?.backgroundImage ? "md:p-4" : ""}`}>
           <Button
-            size="sm"
-            onClick={() => onNavigateTab("sessions")}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg h-8 px-3 shadow-2xs cursor-pointer gap-1.5"
+            variant="outline"
+            onClick={() => onNavigateTab("designer")}
+            className="hidden sm:inline-flex h-10 px-3 rounded-lg border-slate-200 bg-white text-slate-700 cursor-pointer gap-1.5"
           >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Neue Einheit</span>
+            <PenTool className="w-4 h-4" />
+            Taktiktafel
           </Button>
           <Button
-            size="sm"
             variant="outline"
             onClick={() => onNavigateTab("periodization")}
-            className="border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg h-8 px-3 cursor-pointer gap-1.5"
+            className="hidden sm:inline-flex h-10 px-3 rounded-lg border-slate-200 bg-white text-slate-700 cursor-pointer gap-1.5"
           >
-            <Layers className="w-3.5 h-3.5 text-slate-500" />
-            <span>Wochenplan</span>
+            <Layers className="w-4 h-4" />
+            Wochenplan
           </Button>
           <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onNavigateTab("designer")}
-            className="text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium text-xs rounded-lg h-8 px-2.5 cursor-pointer gap-1.5 hidden sm:flex"
+            onClick={() => handlePlanUnit()}
+            className="h-10 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold cursor-pointer gap-1.5"
           >
-            <PenTool className="w-3.5 h-3.5 text-slate-400" />
-            <span>Taktiktafel</span>
+            <Plus className="w-4 h-4" />
+            Neue Einheit
           </Button>
         </div>
-      </div>
+      </header>
+
+      {/* 2. NÄCHSTES TRAINING */}
+      <NextTraining
+        team={activeTeam}
+        sessions={sessions}
+        exercises={exercises}
+        plan={activePlan}
+        todayIso={todayStr}
+        loading={!sessionsLoaded}
+        onOpen={setSelectedSessionForDetail}
+        onPlan={handlePlanUnit}
+      />
+
+      {/* Umschalter für Vereinsadmins: diese Mannschaft oder alle */}
+      {canSwitchToCalendar && (
+        <div role="group" aria-label="Ansicht" className="flex w-full sm:w-fit bg-slate-100 p-1 rounded-lg border border-slate-200/70">
+          {([["cockpit", activeTeam ? `Woche ${activeTeam}` : "Woche"], ["calendar", "Alle Mannschaften"]] as const).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={landingViewMode === mode}
+              onClick={() => handleViewModeChange(mode)}
+              className={`flex-1 sm:flex-none min-w-0 truncate h-9 px-4 rounded-lg text-sm transition-colors cursor-pointer ${
+                landingViewMode === mode ? "bg-white text-slate-900 font-semibold shadow-2xs" : "text-slate-600 font-medium hover:text-slate-900"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* VEREINSADMIN KALENDER-ANSICHT VS. KLASSISCHES TRAINER-COCKPIT */}
@@ -503,12 +498,12 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   Wochendramaturgie
                 </h2>
                 {currentWeek && (
-                  <span className="bg-slate-100 text-slate-700 tabular-nums font-semibold text-[11px] px-2 py-0.5 rounded-lg border border-slate-200/70">
+                  <span className="bg-slate-100 text-slate-700 tabular-nums font-semibold text-2xs px-2 py-0.5 rounded-lg border border-slate-200/70">
                     KW {currentKW}{currentWeekRange ? ` · ${currentWeekRange}` : ""}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 font-normal mt-0.5">
+              <p className="text-xs text-slate-600 font-normal mt-0.5">
                 {activePlan ? (
                   <>Plan: <strong className="font-semibold text-slate-700">{activePlan.title}</strong> {activePlan.team ? `(${activePlan.team})` : ""} • Verlauf der Trainingstage</>
                 ) : loading ? (
@@ -561,7 +556,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               className="text-xs font-medium text-slate-700 border-slate-200 hover:bg-slate-50 self-start sm:self-auto cursor-pointer gap-1.5 rounded-lg h-8 px-2.5 shrink-0"
             >
               <span>In der Wochenplanung öffnen</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
             </Button>
           </div>
         </div>
@@ -625,7 +620,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   <h3 className="text-sm font-bold text-slate-900">
                     Rückblick & Trainer-Reflexion
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-2xs text-slate-500">
                     Jüngste Trainingseinheit & systematische Ableitungen
                   </p>
                 </div>
@@ -637,7 +632,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 className="text-xs text-slate-600 hover:text-slate-900 font-medium hover:bg-slate-100 h-7 px-2 cursor-pointer gap-1"
               >
                 <span>Zum Kalender</span>
-                <ChevronRight className="w-3 h-3 text-slate-400" />
+                <ChevronRight className="w-3 h-3 text-slate-500" />
               </Button>
             </div>
 
@@ -649,11 +644,11 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     <span className="text-xs font-bold text-slate-900 truncate">
                       {recentSession.title || "Trainingseinheit"}
                     </span>
-                    <span className="text-[11px] tabular-nums font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded-lg border border-slate-200/70">
+                    <span className="text-2xs tabular-nums font-medium text-slate-600 bg-white px-1.5 py-0.5 rounded-lg border border-slate-200/70">
                       {recentSession.date ? recentSession.date.split("-").reverse().join(".") : "Datum unbestimmt"}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-medium">
+                  <div className="flex flex-wrap items-center gap-2 text-2xs text-slate-600 font-medium">
                     {recentSession.team && (
                       <span className="text-emerald-700 font-semibold">
                         Team {recentSession.team}
@@ -678,7 +673,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 <div className="space-y-2.5">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                       1. Was hat in Bezug auf das Hauptlernziel besonders gut funktioniert?
                     </label>
                     <textarea
@@ -728,7 +723,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 title="Noch keine Trainingseinheiten"
                 description="Plane deine erste Einheit, dann erscheint hier der Rückblick darauf."
                 actions={
-                  <Button size="sm" onClick={() => onNavigateTab("sessions")} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 cursor-pointer">
+                  <Button size="sm" onClick={() => onNavigateTab("sessions")} className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg gap-1.5 cursor-pointer">
                     <Calendar className="w-4 h-4" />
                     Erste Einheit planen
                   </Button>
@@ -740,9 +735,9 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           {/* Reflection Save Action */}
           {recentSession && (
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400 font-medium">
+              <span className="text-2xs text-slate-500 font-medium">
                 {reflectionSavedSuccess ? (
-                  <span className="text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" /> Reflexion gespeichert!
                   </span>
                 ) : (
@@ -775,18 +770,18 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   <h3 className="text-sm font-bold text-slate-900">
                     Ausblick auf den nächsten Matchday
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-2xs text-slate-500">
                     Gegner, Matchplan-Fokus & Belastungstransfer
                   </p>
                 </div>
               </div>
               {daysUntilMatch !== null && (
-                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${
+                <span className={`text-2xs font-semibold px-2 py-0.5 rounded-lg border ${
                   daysUntilMatch === 0
                     ? "bg-rose-50 text-rose-700 border-rose-200"
                     : daysUntilMatch > 0
                     ? "bg-slate-100 text-slate-700 border-slate-200"
-                    : "bg-slate-50 text-slate-500 border-slate-200"
+                    : "bg-slate-50 text-slate-600 border-slate-200"
                 }`}>
                   {daysUntilMatch === 0 ? "Heute Spieltag" : daysUntilMatch > 0 ? `In ${daysUntilMatch} Tagen` : "Vergangenes Spiel"}
                 </span>
@@ -801,7 +796,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
                       Matchday • {nextMatchday.dayName}
                     </span>
-                    <span className="text-xs tabular-nums font-medium text-slate-500">
+                    <span className="text-xs tabular-nums font-medium text-slate-600">
                       {nextMatchday.date ? nextMatchday.date.split("-").reverse().join(".") : "Datum laut Wochenplan"}
                     </span>
                   </div>
@@ -814,7 +809,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                       <h4 className="text-sm font-bold text-slate-900 truncate">
                         {nextMatchday.opponent}
                       </h4>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className="text-xs text-slate-600 truncate">
                         {activePlan?.team || "Unsere Mannschaft"} vs. {nextMatchday.opponent}
                       </p>
                     </div>
@@ -824,7 +819,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 {/* Matchplan Focus & Opponent Demands */}
                 <div className="space-y-2">
                   <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
-                    <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                    <div className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
                       <Zap className="w-3.5 h-3.5 text-amber-500" />
                       Taktischer Transfer-Schwerpunkt:
                     </div>
@@ -834,7 +829,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                   </div>
 
                   <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
-                    <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                    <div className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
                       <Shield className="w-3.5 h-3.5 text-blue-500" />
                       Gegner-Anforderungen & Matchplan-Notizen:
                     </div>
@@ -864,7 +859,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
 
           {/* Next Match CTA */}
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] text-slate-400 font-medium">
+            <span className="text-2xs text-slate-500 font-medium">
               Aus Sektion F des NLZ-Wochenplans
             </span>
             <Button
@@ -874,7 +869,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               className="text-xs font-medium text-slate-700 border-slate-200 hover:bg-slate-50 rounded-lg h-7.5 px-3 cursor-pointer gap-1.5"
             >
               <span>Matchplan im Cockpit ansehen</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
             </Button>
           </div>
         </section>

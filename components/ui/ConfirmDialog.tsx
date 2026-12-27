@@ -51,7 +51,7 @@ export function ConfirmDialog({
       ? "bg-rose-600 hover:bg-rose-700 text-white"
       : variant === "warning"
       ? "bg-amber-600 hover:bg-amber-700 text-white"
-      : "bg-emerald-600 hover:bg-emerald-700 text-white";
+      : "bg-emerald-700 hover:bg-emerald-800 text-white";
 
   return (
     <div
@@ -81,7 +81,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             aria-label="Schließen"
           >
             <X className="w-4 h-4" />

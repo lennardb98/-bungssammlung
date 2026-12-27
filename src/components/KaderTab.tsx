@@ -222,9 +222,9 @@ export function KaderTab() {
         <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base font-bold text-slate-900">
-              {team.name} <span className="text-sm font-medium text-slate-500">{players.length} Spieler · {players.filter((p) => p.pos === 'TW').length} TW</span>
+              {team.name} <span className="text-sm font-medium text-slate-600">{players.length} Spieler · {players.filter((p) => p.pos === 'TW').length} TW</span>
             </h2>
-            <span className={`text-xs ${saveState === 'error' || saveState === 'denied' ? 'text-rose-600 font-semibold' : 'text-slate-400'}`} aria-live="polite">
+            <span className={`text-xs ${saveState === 'error' || saveState === 'denied' ? 'text-rose-600 font-semibold' : 'text-slate-500'}`} aria-live="polite">
               {statusText[saveState] ||
                 (meta?.updatedAt
                   ? `zuletzt geändert ${new Date(meta.updatedAt).toLocaleDateString('de-DE')}${meta.updatedByName ? ' von ' + meta.updatedByName : ''}`
@@ -239,13 +239,13 @@ export function KaderTab() {
               <option value="Feld">Feldspieler</option>
               <option value="TW">Torwart</option>
             </select>
-            <button type="submit" className="min-h-[44px] rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer">
+            <button type="submit" className="min-h-[44px] rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 cursor-pointer">
               Hinzufügen
             </button>
           </form>
 
           <div>
-            <button type="button" onClick={() => setShowBulk((v) => !v)} className="text-xs font-semibold text-emerald-700 hover:text-emerald-600 cursor-pointer">
+            <button type="button" onClick={() => setShowBulk((v) => !v)} className="text-xs font-semibold text-emerald-700 hover:text-emerald-700 cursor-pointer">
               {showBulk ? 'Mehrere Spieler einfügen schließen' : '+ Mehrere Spieler auf einmal einfügen'}
             </button>
             {showBulk && (
@@ -266,10 +266,10 @@ export function KaderTab() {
           </div>
 
           {!kaderLoaded ? (
-            <p className="text-sm text-slate-400">Kader wird geladen …</p>
+            <p className="text-sm text-slate-500">Kader wird geladen …</p>
           ) : sorted.length === 0 ? (
             <div className="space-y-2">
-              <p className="text-sm text-slate-400">Noch keine Spieler eingetragen.</p>
+              <p className="text-sm text-slate-500">Noch keine Spieler eingetragen.</p>
               {saveState !== 'denied' && personalSpielzeitPlayers().length > 0 && (
                 <button
                   type="button"
@@ -343,15 +343,15 @@ function TrainingParticipation({ teamId, players }: { teamId: string; players: K
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-3">
       <h2 className="text-base font-bold text-slate-900">
-        Trainingsbeteiligung <span className="text-sm font-medium text-slate-500">{sessions.length} {sessions.length === 1 ? 'Einheit' : 'Einheiten'} erfasst</span>
+        Trainingsbeteiligung <span className="text-sm font-medium text-slate-600">{sessions.length} {sessions.length === 1 ? 'Einheit' : 'Einheiten'} erfasst</span>
       </h2>
       {sessions.length === 0 ? (
-        <p className="text-sm text-slate-500">Noch keine Anwesenheit erfasst. Im Kalender eine Einheit öffnen und unter „Anwesenheit“ die Spieler abhaken.</p>
+        <p className="text-sm text-slate-600">Noch keine Anwesenheit erfasst. Im Kalender eine Einheit öffnen und unter „Anwesenheit“ die Spieler abhaken.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+              <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
                 <th className="py-2 pr-2">Nr.</th>
                 <th className="py-2 pr-2">Name</th>
                 <th className="py-2 pr-2 text-right">Da</th>
@@ -371,11 +371,11 @@ function TrainingParticipation({ teamId, players }: { teamId: string; players: K
                 const quote = total ? Math.round((c.da / total) * 100) : null;
                 return (
                   <tr key={p.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-2 text-slate-500">{p.n}</td>
+                    <td className="py-2 pr-2 text-slate-600">{p.n}</td>
                     <td className="py-2 pr-2 font-medium text-slate-900">{p.name}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{c.da}</td>
-                    <td className="py-2 pr-2 text-right tabular-nums text-slate-500">{c.entschuldigt || '–'}</td>
-                    <td className={`py-2 pr-2 text-right tabular-nums ${c.fehlt ? 'font-semibold text-rose-600' : 'text-slate-500'}`}>{c.fehlt || '–'}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums text-slate-600">{c.entschuldigt || '–'}</td>
+                    <td className={`py-2 pr-2 text-right tabular-nums ${c.fehlt ? 'font-semibold text-rose-600' : 'text-slate-600'}`}>{c.fehlt || '–'}</td>
                     <td className="py-2 text-right tabular-nums font-semibold">{quote == null ? '–' : quote + ' %'}</td>
                   </tr>
                 );
@@ -384,7 +384,7 @@ function TrainingParticipation({ teamId, players }: { teamId: string; players: K
           </table>
         </div>
       )}
-      <p className="text-[11px] text-slate-400">Quote = „Da“ geteilt durch alle erfassten Einheiten des Spielers.</p>
+      <p className="text-2xs text-slate-500">Quote = „Da“ geteilt durch alle erfassten Einheiten des Spielers.</p>
     </section>
   );
 }
@@ -421,11 +421,11 @@ function TrainerAssignment({ team }: { team: Team }) {
     <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-emerald-600" /> Trainer dieser Mannschaft
+          <ShieldCheck className="h-4 w-4 text-emerald-700" /> Trainer dieser Mannschaft
         </h2>
-        <span className="text-xs text-slate-400" aria-live="polite">{msg}</span>
+        <span className="text-xs text-slate-500" aria-live="polite">{msg}</span>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-600">
         Eingetragene Trainer sehen und bearbeiten Kader und Spielzeit-Archiv von {team.name}. Ein Trainer kann mehreren Mannschaften zugeordnet sein. Nur für Admins sichtbar.
       </p>
       {suggestions.length > 0 && (
@@ -453,7 +453,7 @@ function TrainerAssignment({ team }: { team: Team }) {
             />
             <span className="min-w-0 truncate text-sm text-slate-800">
               {u.displayName || u.email}
-              {suggested(u) && !selected.has(u.uid) && <span className="ml-1.5 text-[11px] font-semibold text-emerald-700">Vorschlag</span>}
+              {suggested(u) && !selected.has(u.uid) && <span className="ml-1.5 text-2xs font-semibold text-emerald-700">Vorschlag</span>}
             </span>
           </label>
         ))}

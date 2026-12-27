@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 26.12.2026
+**Stand:** 27.12.2026
 
 ---
 
@@ -85,7 +85,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **UI/UX-Check vom 20.12.** (Details im Chat)
   - [ ] (zurückgestellt) KI-Knöpfe: KI ist nur für den Superuser freigeschaltet, die Knöpfe sind für Trainer aber sichtbar (z. B. „Texte harmonisieren (KI)“).
-  - [ ] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar.
+  - [x] Hellgraue Texte (Platzhalter, Hinweise) sind schwer lesbar. (27.12.)
   - [ ] Videoanalyse: „Exportieren“ ist aktiv, obwohl kein Video geladen ist.
 - **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` ist beschädigt und lässt sich nicht öffnen. Dafür wird die Original-Logodatei gebraucht.
 - **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
@@ -108,6 +108,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Design: Startseite, Lesen-Ansicht, Schrift** (27.12.)
+  - Startseite zeigt oben das nächste Training der gewählten Mannschaft: große Zeichnung der längsten Übung, Ablauf mit Minuten, Knopf „Einheit öffnen“ und die Woche von Montag bis Sonntag. Tippen auf einen Tag öffnet die Einheit oder plant eine neue.
+  - Vereinsadmins und Superuser schalten darunter zwischen „Woche <Mannschaft>“ und „Alle Mannschaften“ um.
+  - „Lesen“ in der Wochenplanung ist reiner Text ohne Eingabefelder. Leere Abschnitte fallen weg, der Stift springt zum passenden Abschnitt in „Bearbeiten“. Ausdruck und geteilte Links sind unverändert.
+  - Kleinste Schrift am Bildschirm 13 statt 8 bis 11 Pixel, graue Texte und grüne Knöpfe dunkler. Im Ausdruck bleiben die alten Größen.
+  - Kleine Fehler: Der Rückblick zeigt das letzte vergangene Training (vorher auch zukünftige), Mannschaftskürzel „15“ statt „U1“, „Einheit öffnen“ statt „Shared View“, falsches Etikett „Vereinsadmin“ entfernt.
+  - Technik: `src/lib/nextTraining.ts`, `src/components/NextTraining.tsx`, `src/components/WeeklyPlanReadView.tsx`, Schriftgrößen in `src/index.css`.
 
 - **Sperrmodus im Spielzeit-Tracker** (26.12.)
   - Knopf „Sperren“ oben im Tracker, dann eine PIN mit 4 Ziffern festlegen. Danach kann ein Spieler das Gerät bedienen, ohne in andere Bereiche zu kommen.

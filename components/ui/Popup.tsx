@@ -14,7 +14,7 @@ export function Popup({ isOpen, onClose, title, message, type = 'info' }: PopupP
 
   const iconStyle =
     type === 'success'
-      ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
       : type === 'error'
       ? 'bg-rose-50 text-rose-600 border-rose-100'
       : 'bg-slate-100 text-slate-700 border-slate-200/80';
@@ -36,7 +36,7 @@ export function Popup({ isOpen, onClose, title, message, type = 'info' }: PopupP
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             aria-label="Schließen"
           >
             <X className="w-4 h-4" />

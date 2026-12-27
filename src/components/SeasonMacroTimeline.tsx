@@ -69,16 +69,16 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
               <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight">
                 Saison-Timeline & Makroebene
               </h3>
-              <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-700 font-extrabold text-[11px] px-2 py-0.5">
+              <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-700 font-extrabold text-2xs px-2 py-0.5">
                 {activePlan.weeks.length} Wochen • {activePlan.phases.length} Phasen
               </Badge>
               {/* Prominent Current Real-World Calendar Week Badge */}
-              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-extrabold text-[11px] px-2.5 py-0.5 flex items-center gap-1 shadow-2xs">
+              <Badge className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-2xs px-2.5 py-0.5 flex items-center gap-1 shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-ping" />
                 Aktuelle KW: KW {todayInfo.kw} ({todayInfo.dateFormatted})
               </Badge>
             </div>
-            <p className="text-[11px] text-slate-500 font-medium">
+            <p className="text-2xs text-slate-600 font-medium">
               Wähle eine Trainingswoche aus, um das vollständige NLZ-Cockpit &amp; die Tagesdramaturgie direkt in der Hauptansicht zu bearbeiten
             </p>
           </div>
@@ -97,7 +97,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
               }`}
               title={`Zu aktueller KW ${todayInfo.kw} springen`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
               <span>Zu aktueller KW {todayInfo.kw}</span>
             </Button>
           )}
@@ -109,7 +109,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
             onClick={onOpenAddPhase}
             className="h-8 text-xs font-extrabold bg-white hover:bg-slate-50 text-slate-700 border-slate-200 rounded-xl px-2.5 gap-1.5 shadow-2xs cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-emerald-600" />
+            <Plus className="w-3.5 h-3.5 text-emerald-700" />
             + Phase
           </Button>
           <Button
@@ -119,7 +119,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
             onClick={onAddWeek}
             className="h-8 text-xs font-black bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border-emerald-200 rounded-xl px-2.5 gap-1.5 shadow-2xs cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-emerald-600" />
+            <Plus className="w-3.5 h-3.5 text-emerald-700" />
             + Woche
           </Button>
         </div>
@@ -127,14 +127,14 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
 
       {/* Makrozyklus Phasen-Balken (Visual Multi-Phase Ribbon) */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] font-black text-slate-500 px-0.5">
+        <div className="flex items-center justify-between text-2xs font-black text-slate-600 px-0.5">
           <span className="uppercase tracking-wider">Makrophasen-Verlauf</span>
-          <span className="text-[11px] text-slate-400 font-medium">Klicke auf eine Phase zum Bearbeiten</span>
+          <span className="text-2xs text-slate-500 font-medium">Klicke auf eine Phase zum Bearbeiten</span>
         </div>
 
         <div className="h-7 w-full rounded-2xl bg-slate-100 border border-slate-200/80 p-0.5 flex relative overflow-hidden ring-1 ring-slate-200/50">
           {activePlan.phases.length === 0 ? (
-            <div className="w-full flex items-center justify-center text-[11px] font-bold text-slate-400">
+            <div className="w-full flex items-center justify-center text-2xs font-bold text-slate-500">
               Keine Makrophasen angelegt – Klicke auf "+ Phase"
             </div>
           ) : (
@@ -158,7 +158,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
               return (
                 <div
                   key={phase.id}
-                  className={`h-full text-[11px] font-black tracking-wider transition-all duration-200 relative group cursor-pointer border-r border-slate-300/60 last:border-r-0 flex items-center justify-center px-1 truncate ${colorTheme}`}
+                  className={`h-full text-2xs font-black tracking-wider transition-all duration-200 relative group cursor-pointer border-r border-slate-300/60 last:border-r-0 flex items-center justify-center px-1 truncate ${colorTheme}`}
                   style={{ width: `${widthPercent}%` }}
                   onClick={() => onEditPhase(phase)}
                   title={`${phase.name} | ${phase.tacticalTheme} (Klicken zum Bearbeiten)`}
@@ -175,13 +175,13 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
 
       {/* Interactive Micro-Week Selector Ribbon */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] font-black text-slate-600 px-0.5">
+        <div className="flex items-center justify-between text-2xs font-black text-slate-600 px-0.5">
           <span className="uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+            <Calendar className="w-3.5 h-3.5 text-emerald-700" />
             Wochen-Navigation (Mesozyklen)
           </span>
           {selectedWeek && (
-            <span className="text-[11px] font-bold text-emerald-700">
+            <span className="text-2xs font-bold text-emerald-700">
               Aktiv: KW {getEffectiveWeekKw(selectedWeek, activePlan.startDate)}
             </span>
           )}
@@ -225,13 +225,13 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                 <div className="flex items-center justify-between gap-1 w-full">
                   <div className="flex items-center gap-1">
                     <span className={`tabular-nums font-black text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 ${
-                      isSelected ? "bg-emerald-500 text-slate-950" : isCurrentTodayWeek ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"
+                      isSelected ? "bg-emerald-700 text-slate-950" : isCurrentTodayWeek ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-800"
                     }`}>
                       KW {isoKw}
                     </span>
                   </div>
                   {isCurrentTodayWeek && (
-                    <span className="text-xs font-semibold bg-emerald-500 text-white px-1.5 py-0.5 rounded-full shadow-2xs">
+                    <span className="text-xs font-semibold bg-emerald-700 text-white px-1.5 py-0.5 rounded-full shadow-2xs">
                       Heute
                     </span>
                   )}
@@ -239,28 +239,28 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
 
                 {/* Date range */}
                 {mondayDate && (
-                  <div className={`text-[11px] tabular-nums font-semibold mt-1 ${
-                    isSelected ? "text-slate-300" : "text-slate-500"
+                  <div className={`text-2xs tabular-nums font-semibold mt-1 ${
+                    isSelected ? "text-slate-300" : "text-slate-600"
                   }`}>
                     {formatShortDate(mondayDate)} - {formatShortDate(sundayDate)}
                   </div>
                 )}
 
                 <div className="mt-1 min-w-0">
-                  <p className={`text-[11px] font-bold truncate leading-tight ${
+                  <p className={`text-2xs font-bold truncate leading-tight ${
                     isSelected ? "text-white" : "text-slate-900"
                   }`}>
                     {w.learningGoal || w.tacticalFocus || "Trainingswoche"}
                   </p>
-                  <p className={`text-[11px] truncate ${
-                    isSelected ? "text-emerald-300 font-medium" : "text-slate-500"
+                  <p className={`text-2xs truncate ${
+                    isSelected ? "text-emerald-300 font-medium" : "text-slate-600"
                   }`}>
                     {w.gamePhase ? w.gamePhase.replace(/^\d+\.\s*/, "") : (matchedPhase?.name || "Keine Phase")}
                   </p>
                 </div>
 
-                <div className="mt-2 pt-1.5 border-t border-slate-200/40 flex items-center justify-between text-[11px] font-bold">
-                  <span className={isSelected ? "text-slate-300" : "text-slate-500"}>
+                <div className="mt-2 pt-1.5 border-t border-slate-200/40 flex items-center justify-between text-2xs font-bold">
+                  <span className={isSelected ? "text-slate-300" : "text-slate-600"}>
                     {daysCount} Tage ({trainingCount}T/{matchCount}S)
                   </span>
                   <span className={`px-1.5 py-0.2 rounded-lg tabular-nums ${
@@ -307,20 +307,20 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                         : "bg-emerald-500"
                     }`}
                   />
-                  <h4 className="text-[11px] font-black text-slate-800 truncate" title={phase.name}>
+                  <h4 className="text-2xs font-black text-slate-800 truncate" title={phase.name}>
                     {phase.name}
                   </h4>
                 </div>
-                <Badge variant="secondary" className="text-[11px] font-extrabold bg-white border border-slate-200 text-slate-700 px-1 py-0 shrink-0">
+                <Badge variant="secondary" className="text-2xs font-extrabold bg-white border border-slate-200 text-slate-700 px-1 py-0 shrink-0">
                   W{phase.startWeek}–{phase.endWeek}
                 </Badge>
               </div>
-              <p className="text-[11px] text-emerald-800 font-bold truncate leading-tight">
+              <p className="text-2xs text-emerald-800 font-bold truncate leading-tight">
                 {phase.tacticalTheme || "Kein Schwerpunkt"}
               </p>
             </div>
 
-            <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 text-[11px]">
+            <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 text-2xs">
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
@@ -329,7 +329,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                     e.stopPropagation();
                     onMovePhase(phase.id, "up");
                   }}
-                  className="p-0.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
+                  className="p-0.5 rounded-lg text-slate-500 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
                   title="Phase nach links verschieben"
                 >
                   <ArrowLeft className="w-3 h-3" />
@@ -341,7 +341,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                     e.stopPropagation();
                     onMovePhase(phase.id, "down");
                   }}
-                  className="p-0.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
+                  className="p-0.5 rounded-lg text-slate-500 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
                   title="Phase nach rechts verschieben"
                 >
                   <ArrowRight className="w-3 h-3" />
@@ -352,7 +352,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                 <button
                   type="button"
                   onClick={() => onEditPhase(phase)}
-                  className="text-slate-500 hover:text-emerald-700 p-0.5 cursor-pointer"
+                  className="text-slate-600 hover:text-emerald-700 p-0.5 cursor-pointer"
                   title="Phase bearbeiten"
                 >
                   <Pencil className="w-3 h-3" />
@@ -360,7 +360,7 @@ export const SeasonMacroTimeline: React.FC<SeasonMacroTimelineProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeletePhase(phase)}
-                  className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                  className="text-slate-500 hover:text-rose-600 p-0.5 cursor-pointer"
                   title="Phase löschen"
                 >
                   <Trash2 className="w-3 h-3" />

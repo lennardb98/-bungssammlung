@@ -18,7 +18,7 @@ import {
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 export const ATTENDANCE_OPTIONS: { id: AttendanceStatus; label: string; short: string; on: string }[] = [
-  { id: 'da', label: 'Da', short: 'Da', on: 'bg-emerald-600 text-white border-emerald-600' },
+  { id: 'da', label: 'Da', short: 'Da', on: 'bg-emerald-700 text-white border-emerald-600' },
   { id: 'entschuldigt', label: 'Entschuldigt', short: 'Entsch.', on: 'bg-amber-400 text-slate-900 border-amber-400' },
   { id: 'fehlt', label: 'Fehlt', short: 'Fehlt', on: 'bg-rose-600 text-white border-rose-600' },
 ];
@@ -136,16 +136,16 @@ export function AttendancePanel({ session }: { session: TrainingSession }) {
         </span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-semibold text-slate-900">Anwesenheit · {team.name}</span>
-          <span className="block text-xs text-slate-500 truncate">{summary}</span>
+          <span className="block text-xs text-slate-600 truncate">{summary}</span>
         </span>
         <span className="text-xs font-semibold text-emerald-700">{open ? 'Schließen' : recorded ? 'Bearbeiten' : 'Erfassen'}</span>
-        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div className="border-t border-slate-100 px-3.5 py-3 space-y-3">
           {players.length === 0 ? (
-            <p className="text-sm text-slate-500">Der Kader von {team.name} ist noch leer. Spieler im Bereich „Kader“ eintragen.</p>
+            <p className="text-sm text-slate-600">Der Kader von {team.name} ist noch leer. Spieler im Bereich „Kader“ eintragen.</p>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -153,11 +153,11 @@ export function AttendancePanel({ session }: { session: TrainingSession }) {
                   Alle übrigen auf „Da“
                 </button>
                 {recorded > 0 && (
-                  <HoldToDeleteButton type="button" onHoldComplete={() => persist({})} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">
+                  <HoldToDeleteButton type="button" onHoldComplete={() => persist({})} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
                     Zurücksetzen
                   </HoldToDeleteButton>
                 )}
-                <span className={`ml-auto text-xs ${saveState === 'error' ? 'font-semibold text-rose-600' : 'text-slate-400'}`} aria-live="polite">
+                <span className={`ml-auto text-xs ${saveState === 'error' ? 'font-semibold text-rose-600' : 'text-slate-500'}`} aria-live="polite">
                   {saveState === 'saving' ? 'wird gespeichert …' : saveState === 'saved' ? '✓ gespeichert' : saveState === 'error' ? 'Speichern fehlgeschlagen' : ''}
                 </span>
               </div>
@@ -165,9 +165,9 @@ export function AttendancePanel({ session }: { session: TrainingSession }) {
                 {players.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
                     <span className="flex min-w-0 flex-1 basis-40 items-center gap-2 text-sm">
-                      <span className="w-7 shrink-0 text-center font-bold text-slate-400">{p.n}</span>
+                      <span className="w-7 shrink-0 text-center font-bold text-slate-500">{p.n}</span>
                       <span className="truncate font-medium text-slate-900">{p.name}</span>
-                      {p.pos === 'TW' && <span className="rounded bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800">TW</span>}
+                      {p.pos === 'TW' && <span className="rounded bg-amber-100 px-1.5 text-2xs font-bold text-amber-800">TW</span>}
                     </span>
                     <span className="flex gap-1" role="group" aria-label={`Anwesenheit ${p.name}`}>
                       {ATTENDANCE_OPTIONS.map((o) => (
@@ -188,7 +188,7 @@ export function AttendancePanel({ session }: { session: TrainingSession }) {
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-slate-400">Sichtbar nur für die Trainer von {team.name} – nicht im geteilten Link.</p>
+              <p className="text-2xs text-slate-500">Sichtbar nur für die Trainer von {team.name} – nicht im geteilten Link.</p>
             </>
           )}
         </div>

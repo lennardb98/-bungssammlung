@@ -742,7 +742,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
     ],
   };
   const syncLine = (
-    <p className="flex items-start gap-2 text-xs text-slate-500">
+    <p className="flex items-start gap-2 text-xs text-slate-600">
       <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${cloudText[cloud][0]}`} />
       {cloudText[cloud][1]}
     </p>
@@ -773,15 +773,15 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
         }`}
       >
         {tag && (
-          <span className="absolute -top-2.5 right-2.5 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-amber-200">{tag}</span>
+          <span className="absolute -top-2.5 right-2.5 rounded-md bg-slate-900 px-2 py-0.5 text-2xs font-semibold text-amber-200">{tag}</span>
         )}
-        <span className={`row-span-2 min-w-[1.4em] text-center text-2xl font-bold leading-none ${isOn ? 'text-emerald-700' : 'text-slate-500'}`}>{p.n}</span>
+        <span className={`row-span-2 min-w-[1.4em] text-center text-2xl font-bold leading-none ${isOn ? 'text-emerald-700' : 'text-slate-600'}`}>{p.n}</span>
         <span className="text-sm font-semibold leading-tight text-slate-900 line-clamp-2 break-words">{p.name}</span>
         <span className="text-xl font-bold tabular-nums leading-tight text-slate-900">{fmt(ms)}</span>
         <span className="col-span-2 mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
           <i className="block h-full bg-emerald-600" style={{ width: (c ? Math.min(100, (ms / c) * 100) : 0) + '%' }} />
         </span>
-        <span className="col-span-2 mt-1 text-[11px] text-slate-500">{sub}</span>
+        <span className="col-span-2 mt-1 text-2xs text-slate-600">{sub}</span>
       </button>
     );
   };
@@ -858,7 +858,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
             type="button"
             onClick={toggleClock}
             className={`min-h-[52px] min-w-[120px] sm:min-w-[130px] rounded-xl px-5 text-lg font-bold cursor-pointer transition-colors ${
-              running ? 'bg-amber-400 text-slate-900 hover:bg-amber-300' : 'bg-emerald-500 text-white hover:bg-emerald-400'
+              running ? 'bg-amber-400 text-slate-900 hover:bg-amber-300' : 'bg-emerald-700 text-white hover:bg-emerald-800'
             }`}
           >
             {running ? 'Pause' : c ? 'Weiter' : 'Anpfiff'}
@@ -931,7 +931,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
           <div>
             <h2 className="mb-2 flex flex-wrap items-center gap-2 text-base font-bold text-slate-900">
               Auf dem Platz
-              <span className={`flex items-center gap-1.5 text-sm font-medium ${countWrong ? 'text-rose-600' : 'text-slate-500'}`}>
+              <span className={`flex items-center gap-1.5 text-sm font-medium ${countWrong ? 'text-rose-600' : 'text-slate-600'}`}>
                 {locked ? `${onField.length} / ${S.size} Spieler` : `${onField.length} /`}
                 {!locked && <select
                   value={S.size}
@@ -952,16 +952,16 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
               </span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-              {onField.length ? onField.map((p) => renderCard(p, true)) : <p className="col-span-full text-sm text-slate-400">Niemand auf dem Platz. Im Kader die Startelf markieren.</p>}
+              {onField.length ? onField.map((p) => renderCard(p, true)) : <p className="col-span-full text-sm text-slate-500">Niemand auf dem Platz. Im Kader die Startelf markieren.</p>}
             </div>
           </div>
 
           <div>
             <h2 className="mb-2 text-base font-bold text-slate-900">
-              Bank <span className="text-sm font-medium text-slate-500">{bench.length} Spieler</span>
+              Bank <span className="text-sm font-medium text-slate-600">{bench.length} Spieler</span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-              {bench.length ? bench.map((p) => renderCard(p, false)) : <p className="col-span-full text-sm text-slate-400">Keine Ersatzspieler.</p>}
+              {bench.length ? bench.map((p) => renderCard(p, false)) : <p className="col-span-full text-sm text-slate-500">Keine Ersatzspieler.</p>}
             </div>
           </div>
 
@@ -982,7 +982,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                     </li>
                   ))
               ) : (
-                <li className="px-4 py-3 text-sm text-slate-400">Noch keine Wechsel.</li>
+                <li className="px-4 py-3 text-sm text-slate-500">Noch keine Wechsel.</li>
               )}
             </ol>
           </div>
@@ -1053,7 +1053,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
               autoComplete="off"
               className="flex-1 min-w-[160px] min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
             />
-            <button type="submit" className="min-h-[44px] rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer">
+            <button type="submit" className="min-h-[44px] rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 cursor-pointer">
               Hinzufügen
             </button>
           </form>
@@ -1061,13 +1061,13 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
           <div className="space-y-2">
             {S.players.map((p) => team ? (
               <div key={p.id} className="flex items-center gap-2">
-                <span className="w-10 shrink-0 text-center text-base font-bold text-slate-500">{p.n}</span>
+                <span className="w-10 shrink-0 text-center text-base font-bold text-slate-600">{p.n}</span>
                 <span className="flex-1 min-w-0 truncate text-sm font-medium text-slate-900">{p.name}</span>
                 <button
                   type="button"
                   onClick={() => toggleStart(p)}
                   aria-pressed={p.start}
-                  className={`min-h-[44px] min-w-[100px] rounded-lg px-3 text-sm font-semibold cursor-pointer ${p.start ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                  className={`min-h-[44px] min-w-[100px] rounded-lg px-3 text-sm font-semibold cursor-pointer ${p.start ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}`}
                 >
                   {p.start ? 'Startelf' : 'Bank'}
                 </button>
@@ -1098,7 +1098,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                   onClick={() => toggleStart(p)}
                   aria-pressed={p.start}
                   className={`min-h-[44px] min-w-[84px] sm:min-w-[100px] rounded-lg px-3 text-sm font-semibold cursor-pointer ${
-                    p.start ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                    p.start ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {p.start ? 'Startelf' : 'Bank'}
@@ -1137,12 +1137,12 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
       {view === 'auswertung' && (
         <section className="rounded-2xl bg-white border border-slate-200/80 p-4 sm:p-5 space-y-4">
           <h2 className="text-base font-bold text-slate-900">
-            Einsatzzeiten <span className="text-sm font-medium text-slate-500">Spielzeit {fmt(c)}</span>
+            Einsatzzeiten <span className="text-sm font-medium text-slate-600">Spielzeit {fmt(c)}</span>
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
                   <th className="py-2 pr-2">Nr.</th>
                   <th className="py-2 pr-2">Name</th>
                   <th className="py-2 pr-2 text-right">Minuten</th>
@@ -1154,7 +1154,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                   const ms = played(p.id);
                   return (
                     <tr key={p.id} className="border-b border-slate-100">
-                      <td className="py-2 pr-2 text-slate-500">{p.n}</td>
+                      <td className="py-2 pr-2 text-slate-600">{p.n}</td>
                       <td className="py-2 pr-2 font-medium text-slate-900">{p.name}</td>
                       <td className="py-2 pr-2 text-right tabular-nums">{fmt(ms)}</td>
                       <td className="py-2 min-w-[80px]">
@@ -1169,14 +1169,14 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
             </table>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => exportGame(record(), 'xlsx')} disabled={!S.players.length} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+            <button type="button" onClick={() => exportGame(record(), 'xlsx')} disabled={!S.players.length} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer">
               Als Excel-Datei speichern
             </button>
             <button type="button" onClick={copyText} className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">
               {msg.copy || 'Als Text kopieren'}
             </button>
           </div>
-          {msg.xlsx && <p className="text-xs text-slate-500">{msg.xlsx}</p>}
+          {msg.xlsx && <p className="text-xs text-slate-600">{msg.xlsx}</p>}
 
           {archiveAvailable && (
             <div className="space-y-2 border-t border-slate-100 pt-4">
@@ -1197,10 +1197,10 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                   {G.savedId ? 'Archiv-Eintrag aktualisieren' : 'Spiel im Archiv speichern'}
                 </button>
               </div>
-              {msg.archive && <p className="text-xs text-slate-500">{msg.archive}</p>}
+              {msg.archive && <p className="text-xs text-slate-600">{msg.archive}</p>}
             </div>
           )}
-          <p className="text-xs text-slate-500">Zeiten laufen nur, solange die Spieluhr läuft. In der Halbzeitpause einfach auf „Pause“ tippen.</p>
+          <p className="text-xs text-slate-600">Zeiten laufen nur, solange die Spieluhr läuft. In der Halbzeitpause einfach auf „Pause“ tippen.</p>
         </section>
       )}
 
@@ -1211,12 +1211,12 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
           {archiveAvailable ? (
             <>
               <h2 className="text-base font-bold text-slate-900">
-                Saison <span className="text-sm font-medium text-slate-500">{games.length} {games.length === 1 ? 'Spiel' : 'Spiele'}</span>
+                Saison <span className="text-sm font-medium text-slate-600">{games.length} {games.length === 1 ? 'Spiel' : 'Spiele'}</span>
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                    <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
                       <th className="py-2 pr-2">Nr.</th>
                       <th className="py-2 pr-2">Name</th>
                       <th className="py-2 pr-2 text-right">Einsätze</th>
@@ -1228,7 +1228,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                     {seasonRows().length ? (
                       seasonRows().map((e, i) => (
                         <tr key={i} className="border-b border-slate-100">
-                          <td className="py-2 pr-2 text-slate-500">{e.n}</td>
+                          <td className="py-2 pr-2 text-slate-600">{e.n}</td>
                           <td className="py-2 pr-2 font-medium text-slate-900">{e.name}</td>
                           <td className="py-2 pr-2 text-right tabular-nums">{e.apps}</td>
                           <td className="py-2 pr-2 text-right tabular-nums">{Math.round(e.ms / 60000)}</td>
@@ -1237,7 +1237,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={5} className="py-3 text-sm text-slate-400">
+                        <td colSpan={5} className="py-3 text-sm text-slate-500">
                           Noch keine Spiele gespeichert. Nach dem Spiel unter „Auswertung“ auf „Spiel im Archiv speichern“ tippen.
                         </td>
                       </tr>
@@ -1247,10 +1247,10 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
               </div>
               {games.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={exportSeason} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer">
+                  <button type="button" onClick={exportSeason} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 cursor-pointer">
                     Saison als Excel-Datei
                   </button>
-                  {msg.season && <span className="text-xs text-slate-500">{msg.season}</span>}
+                  {msg.season && <span className="text-xs text-slate-600">{msg.season}</span>}
                 </div>
               )}
 
@@ -1261,20 +1261,20 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                   return (
                     <details key={g.id} className="group">
                       <summary className="flex cursor-pointer list-none items-baseline gap-3 px-4 py-3 min-h-[48px] [&::-webkit-details-marker]:hidden">
-                        <span className="text-slate-400 group-open:rotate-90 transition-transform">▸</span>
+                        <span className="text-slate-500 group-open:rotate-90 transition-transform">▸</span>
                         <span className="min-w-[6em] font-bold tabular-nums text-slate-900">{deDate(g.date)}</span>
                         <b className="flex-1 font-semibold text-slate-800">{g.opp ? 'gegen ' + g.opp : 'ohne Gegner'}</b>
-                        <span className="tabular-nums text-slate-500">{fmt(g.dur || 0)}</span>
+                        <span className="tabular-nums text-slate-600">{fmt(g.dur || 0)}</span>
                       </summary>
                       <div className="px-4 pb-4 space-y-3">
                         <table className="w-full text-sm">
                           <tbody>
                             {ps.map((p) => (
                               <tr key={p.id} className="border-b border-slate-100">
-                                <td className="py-1.5 pr-2 w-10 text-slate-500">{p.n}</td>
+                                <td className="py-1.5 pr-2 w-10 text-slate-600">{p.n}</td>
                                 <td className="py-1.5 pr-2">
                                   {p.name}
-                                  {!p.start && <span className="text-xs text-slate-400"> (eingew.)</span>}
+                                  {!p.start && <span className="text-xs text-slate-500"> (eingew.)</span>}
                                 </td>
                                 <td className="py-1.5 text-right tabular-nums">{fmt(p.ms)}</td>
                               </tr>
@@ -1292,13 +1292,13 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                           </ol>
                         )}
                         <div className="flex flex-wrap items-center gap-2">
-                          <button type="button" onClick={() => exportGame(g, 'g-' + g.id)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer">
+                          <button type="button" onClick={() => exportGame(g, 'g-' + g.id)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 cursor-pointer">
                             Als Excel-Datei
                           </button>
                           <HoldToDeleteButton type="button" onHoldComplete={() => removeArchived(g)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
                             Löschen
                           </HoldToDeleteButton>
-                          {msg['g-' + g.id] && <span className="text-xs text-slate-500">{msg['g-' + g.id]}</span>}
+                          {msg['g-' + g.id] && <span className="text-xs text-slate-600">{msg['g-' + g.id]}</span>}
                         </div>
                       </div>
                     </details>
@@ -1307,7 +1307,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
               </div>
             </>
           ) : (
-            <p className="text-sm text-slate-500">Das Archiv braucht die Verbindung zur Datenbank.</p>
+            <p className="text-sm text-slate-600">Das Archiv braucht die Verbindung zur Datenbank.</p>
           )}
         </section>
       )}
@@ -1330,7 +1330,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
               <h3 id="retro-title" className="text-lg font-bold text-slate-900">Pause nachträglich</h3>
-              <button type="button" aria-label="Schließen" onClick={() => setRetroOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 cursor-pointer">
+              <button type="button" aria-label="Schließen" onClick={() => setRetroOpen(false)} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1356,12 +1356,12 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                 </button>
               ))}
             </div>
-            <p className={`text-sm ${retro.error ? 'text-rose-600' : 'text-slate-500'}`}>{retro.text}</p>
+            <p className={`text-sm ${retro.error ? 'text-rose-600' : 'text-slate-600'}`}>{retro.text}</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setRetroOpen(false)} className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 cursor-pointer">
                 Abbrechen
               </button>
-              <button type="button" onClick={applyRetroPause} disabled={retro.T == null} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer">
+              <button type="button" onClick={applyRetroPause} disabled={retro.T == null} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer">
                 Anhalten
               </button>
             </div>

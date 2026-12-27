@@ -68,17 +68,17 @@ export const ToolRail: React.FC<ToolRailProps> = ({
               type="button"
               onClick={() => onSelectTool(item.id)}
               title={`${item.label} [${item.shortcut}]`}
-              className={`relative group flex flex-col items-center justify-center w-14 lg:w-full py-2 px-1 rounded-xl border text-[11px] font-medium transition-colors duration-150 cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`relative group flex flex-col items-center justify-center w-14 lg:w-full py-2 px-1 rounded-xl border text-2xs font-medium transition-colors duration-150 cursor-pointer shrink-0 whitespace-nowrap ${
                 isActive
-                  ? 'bg-emerald-600 border-emerald-600 text-white font-semibold shadow-xs'
+                  ? 'bg-emerald-700 border-emerald-600 text-white font-semibold shadow-xs'
                   : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
               }`}
             >
               <IconComp className="w-4 h-4 mb-1" />
               <span className="leading-none tracking-tight">{item.label}</span>
               <span
-                className={`hidden lg:block absolute top-1 right-1.5 text-[11px] font-mono leading-none ${
-                  isActive ? 'text-emerald-100' : 'text-slate-400 group-hover:text-slate-600'
+                className={`hidden lg:block absolute top-1 right-1.5 text-2xs font-mono leading-none ${
+                  isActive ? 'text-emerald-100' : 'text-slate-500 group-hover:text-slate-600'
                 }`}
               >
                 {item.shortcut}
@@ -125,7 +125,7 @@ export const ToolRail: React.FC<ToolRailProps> = ({
           onHoldComplete={onClearAll}
           disabled={!hasDrawings}
           title="Alle Zeichnungen löschen"
-          className={`flex items-center justify-center gap-1 w-10 lg:w-full py-2 px-1 rounded-xl border text-[11px] font-medium transition-colors whitespace-nowrap ${
+          className={`flex items-center justify-center gap-1 w-10 lg:w-full py-2 px-1 rounded-xl border text-2xs font-medium transition-colors whitespace-nowrap ${
             hasDrawings
               ? 'border-rose-200/80 bg-rose-50/70 text-rose-600 hover:bg-rose-100/80 hover:text-rose-700 cursor-pointer'
               : 'border-transparent text-slate-300 cursor-not-allowed'

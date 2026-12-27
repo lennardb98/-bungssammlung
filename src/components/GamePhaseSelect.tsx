@@ -470,7 +470,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         className={`w-full text-left transition-all flex items-center justify-between gap-1.5 cursor-pointer select-none ${
           isTableInline
-            ? "min-h-[32px] h-auto px-2.5 py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-emerald-500"
+            ? "min-h-[32px] h-auto px-2.5 py-1 text-2xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-emerald-500"
             : isCompact
             ? "min-h-[34px] h-auto px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-2xs focus:ring-1 focus:ring-emerald-500"
             : "min-h-[38px] h-auto px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 rounded-xl shadow-2xs focus:ring-2 focus:ring-emerald-500"
@@ -490,7 +490,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                   return (
                     <span
                       key={val}
-                      className={`inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded-lg border max-w-[105px] truncate ${phaseBadge}`}
+                      className={`inline-flex items-center gap-1 text-2xs font-bold px-1.5 py-0.5 rounded-lg border max-w-[105px] truncate ${phaseBadge}`}
                       title={val}
                     >
                       <span className="shrink-0">{phaseIcon}</span>
@@ -498,7 +498,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     </span>
                   );
                 })}
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
                   +{currentValues.length - 2}
                 </span>
               </>
@@ -513,12 +513,12 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                   <span
                     key={val}
                     className={`inline-flex items-center gap-1 ${
-                      isTableInline ? "text-[11px] px-1.5 py-0.5" : "text-[11px] px-2 py-0.5"
+                      isTableInline ? "text-2xs px-1.5 py-0.5" : "text-2xs px-2 py-0.5"
                     } font-bold rounded-lg border max-w-full leading-snug whitespace-normal break-words ${phaseBadge}`}
                   >
-                    <span className="opacity-90 text-[11px] shrink-0">{phaseIcon}</span>
+                    <span className="opacity-90 text-2xs shrink-0">{phaseIcon}</span>
                     {info?.config && (
-                      <span className="opacity-80 font-black text-[11px] shrink-0">
+                      <span className="opacity-80 font-black text-2xs shrink-0">
                         {info.config.shortLabel}:
                       </span>
                     )}
@@ -537,7 +537,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                             handleRemove(val);
                           }
                         }}
-                        className="text-slate-500 hover:text-rose-600 rounded-lg p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5"
+                        className="text-slate-600 hover:text-rose-600 rounded-lg p-0.5 transition-colors cursor-pointer shrink-0 ml-0.5"
                         title={`„${val}“ entfernen`}
                       >
                         <X className="w-3 h-3" />
@@ -552,7 +552,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
           <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1 py-0.5">
             {!multiple && singlePhaseInfo && (
               <span
-                className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${
+                className={`shrink-0 text-2xs px-1.5 py-0.5 rounded-lg font-black border leading-none self-start mt-0.5 sm:mt-0 ${
                   singlePhaseInfo.config.color.badgePill
                 }`}
               >
@@ -561,7 +561,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
             )}
             <span
               className={`whitespace-normal break-words leading-snug text-left ${
-                (multiple ? currentValues.length > 0 : value) ? "text-slate-900 font-bold" : "text-slate-400 font-normal"
+                (multiple ? currentValues.length > 0 : value) ? "text-slate-900 font-bold" : "text-slate-500 font-normal"
               }`}
             >
               {!multiple && value ? value : placeholder}
@@ -575,15 +575,15 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
               role="button"
               tabIndex={0}
               onClick={handleClear}
-              className="text-slate-400 hover:text-rose-500 p-0.5 rounded-lg hover:bg-slate-100 transition-colors"
+              className="text-slate-500 hover:text-rose-500 p-0.5 rounded-lg hover:bg-slate-100 transition-colors"
               title="Auswahl löschen"
             >
               <X className="w-3.5 h-3.5" />
             </span>
           )}
           <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-              isOpen ? "rotate-180 text-emerald-600" : ""
+            className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+              isOpen ? "rotate-180 text-emerald-700" : ""
             }`}
           />
         </div>
@@ -613,7 +613,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     Spielphase & Unterphasen
                   </span>
                   {multiple && currentValues.length > 0 && (
-                    <span className="text-[11px] bg-emerald-500/30 text-emerald-300 font-extrabold px-1.5 py-0.5 rounded-full border border-emerald-400/40">
+                    <span className="text-2xs bg-emerald-500/30 text-emerald-300 font-extrabold px-1.5 py-0.5 rounded-full border border-emerald-400/40">
                       {currentValues.length} gewählt
                     </span>
                   )}
@@ -623,7 +623,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     <button
                       type="button"
                       onClick={handleClear}
-                      className="text-[11px] text-rose-300 hover:text-white underline font-semibold cursor-pointer"
+                      className="text-2xs text-rose-300 hover:text-white underline font-semibold cursor-pointer"
                       title="Alle ausgewählten Phasen abwählen"
                     >
                       Alle abwählen
@@ -640,13 +640,13 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
               </div>
 
               {/* 5 Spielphasen Filter Tabs */}
-              <div className="grid grid-cols-6 gap-1 bg-slate-800/80 p-1 rounded-xl text-[11px] font-bold">
+              <div className="grid grid-cols-6 gap-1 bg-slate-800/80 p-1 rounded-xl text-2xs font-bold">
                 <button
                   type="button"
                   onClick={() => setActiveTab("all")}
                   className={`py-1 px-1 rounded-lg transition-colors text-center truncate ${
                     activeTab === "all"
-                      ? "bg-emerald-600 text-white shadow-2xs font-extrabold"
+                      ? "bg-emerald-700 text-white shadow-2xs font-extrabold"
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
@@ -659,7 +659,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     onClick={() => setActiveTab(phaseName)}
                     className={`py-1 px-1 rounded-lg transition-colors text-center truncate flex items-center justify-center gap-1 ${
                       activeTab === phaseName
-                        ? "bg-emerald-600 text-white shadow-2xs font-extrabold"
+                        ? "bg-emerald-700 text-white shadow-2xs font-extrabold"
                         : "text-slate-300 hover:text-white"
                     }`}
                     title={phaseName}
@@ -672,7 +672,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
 
               {/* Search Bar */}
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -687,7 +687,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
             {/* List Content */}
             <div className="p-2 space-y-3 overflow-y-auto flex-1 scrollbar-thin">
               {filteredPhaseEntries.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400 space-y-2">
+                <div className="p-6 text-center text-xs text-slate-500 space-y-2">
                   <p>Keine Spielphase oder Unterphase gefunden für „{searchQuery}“.</p>
                   {searchQuery.trim() && (
                     <button
@@ -717,12 +717,12 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-sm shrink-0">{cfg.icon}</span>
                           <span className="truncate">{phaseName}</span>
-                          <span className="text-[11px] opacity-75 font-normal ml-1">
+                          <span className="text-2xs opacity-75 font-normal ml-1">
                             ({cfg.subPhases.length} Unterphasen)
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold">
+                        <div className="flex items-center gap-1.5 shrink-0 text-2xs font-bold">
                           <button
                             type="button"
                             onClick={() => handleToggleMainPhase(phaseName)}
@@ -825,7 +825,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                         setShowCustomInput(false);
                       }
                     }}
-                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-2xs transition-colors cursor-pointer shrink-0"
+                    className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-2xs transition-colors cursor-pointer shrink-0"
                   >
                     + Hinzufügen
                   </button>
@@ -835,20 +835,20 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                       setShowCustomInput(false);
                       setCustomInputValue("");
                     }}
-                    className="px-2 py-1 text-slate-400 hover:text-slate-600 text-xs font-semibold cursor-pointer"
+                    className="px-2 py-1 text-slate-500 hover:text-slate-600 text-xs font-semibold cursor-pointer"
                   >
                     Abbrechen
                   </button>
                 </div>
               ) : null}
 
-              <div className="flex items-center justify-between text-xs text-slate-500 gap-2">
+              <div className="flex items-center justify-between text-xs text-slate-600 gap-2">
                 <div className="flex items-center gap-2">
                   {!showCustomInput && (
                     <button
                       type="button"
                       onClick={() => setShowCustomInput(true)}
-                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+                      className="text-2xs font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
                     >
                       + Eigene Unterphase eingeben
                     </button>
@@ -858,7 +858,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                    className="px-3 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                     <span>Fertig ({currentValues.length})</span>

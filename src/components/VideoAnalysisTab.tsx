@@ -1625,7 +1625,7 @@ export function VideoAnalysisTab() {
           </h1>
         </div>
 
-        <div className="hidden md:flex items-center gap-3 text-xs text-slate-500 truncate">
+        <div className="hidden md:flex items-center gap-3 text-xs text-slate-600 truncate">
           {statusMsg ? (
             <span className="text-emerald-700 font-semibold">{statusMsg}</span>
           ) : (
@@ -1649,7 +1649,7 @@ export function VideoAnalysisTab() {
           </button>
 
           <label className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-2xs">
-            <Upload className="w-3.5 h-3.5 text-slate-500" />
+            <Upload className="w-3.5 h-3.5 text-slate-600" />
             <span>Video laden</span>
             <input
               type="file"
@@ -1672,7 +1672,7 @@ export function VideoAnalysisTab() {
             <button
               type="button"
               onClick={handleExport}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Exportieren</span>
@@ -1837,7 +1837,7 @@ export function VideoAnalysisTab() {
                   className="bg-[#090d16] border-2 border-emerald-500 rounded-xl px-3 py-1.5 outline-none font-semibold text-sm min-w-[180px]"
                   style={{ color }}
                 />
-                <span className="text-[11px] text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded-lg tabular-nums self-start">
+                <span className="text-2xs text-slate-300 bg-[#090d16]/90 px-2 py-0.5 rounded-lg tabular-nums self-start">
                   Enter zum Bestätigen · Esc zum Abbrechen
                 </span>
               </div>
@@ -1857,7 +1857,7 @@ export function VideoAnalysisTab() {
                       Ziehe eine Videodatei per Drag &amp; Drop hierher oder wähle eine Datei aus, um taktische Szenen zu analysieren.
                     </p>
                   </div>
-                  <label className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors shadow-xs">
+                  <label className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors shadow-xs">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Video auswählen</span>
                     <input

@@ -241,7 +241,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
       {/* Floating Search Button */}
       {isScrolled && !isSearchOpen && (
         <Button
-          className="fixed bottom-24 md:bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
+          className="fixed bottom-24 md:bottom-6 right-6 rounded-full w-14 h-14 shadow-xl bg-emerald-700 hover:bg-emerald-800 text-white z-50 flex items-center justify-center transition-all hover:scale-105"
           onClick={() => setIsSearchOpen(true)}
         >
           <Search className="w-6 h-6" />
@@ -253,7 +253,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         <div className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm p-4 shadow-md z-50 flex gap-4 items-center animate-in slide-in-from-top-2">
           <div className="relative flex-1 max-w-3xl mx-auto flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
               <Input 
                 placeholder="Suchen nach Name, Ziel, Phase, Trainer..." 
                 value={searchTerm}
@@ -268,7 +268,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               className="shrink-0 rounded-full bg-slate-100 hover:bg-slate-200"
               onClick={() => setIsSearchOpen(false)}
             >
-              <X className="w-5 h-5 text-slate-500" />
+              <X className="w-5 h-5 text-slate-600" />
             </Button>
           </div>
         </div>
@@ -283,7 +283,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Übungssammlung</h1>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <p className="text-sm text-slate-600 mt-0.5">
                 {filteredExercises.length} {filteredExercises.length === 1 ? 'Übung' : 'Übungen'} gefunden
               </p>
             </div>
@@ -291,7 +291,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           
           <div className="flex items-center gap-2 self-start sm:self-auto">
             {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters} className="hidden sm:inline-flex text-slate-500 hover:text-slate-900 hover:bg-slate-100 h-8 px-2.5 rounded-lg text-xs font-medium cursor-pointer">
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="hidden sm:inline-flex text-slate-600 hover:text-slate-900 hover:bg-slate-100 h-8 px-2.5 rounded-lg text-xs font-medium cursor-pointer">
                 <X className="w-3.5 h-3.5 mr-1" />
                 Zurücksetzen
               </Button>
@@ -302,14 +302,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               variant="outline"
               className="border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg gap-1.5 font-medium text-xs h-8 px-3 transition-colors cursor-pointer"
             >
-              <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
+              <UploadCloud className="w-3.5 h-3.5 text-slate-600" />
               <span>Hochladen</span>
             </Button>
             {onNavigateToDesigner && (
               <Button 
                 onClick={onNavigateToDesigner}
                 size="sm"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 font-medium text-xs h-8 px-3 shadow-2xs transition-colors cursor-pointer"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg gap-1.5 font-medium text-xs h-8 px-3 shadow-2xs transition-colors cursor-pointer"
               >
                 <PenTool className="w-3.5 h-3.5" />
                 <span>Neue Übung</span>
@@ -331,7 +331,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {/* Search Input & Quick Filter */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <Input 
               placeholder="Suchen nach Name, Ziel, Phase, Trainer..." 
               value={searchTerm}
@@ -342,7 +342,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               <button 
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-lg cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-0.5 rounded-lg cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -384,7 +384,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             <Star className={`w-3.5 h-3.5 ${filterFavorite ? 'fill-white' : 'text-amber-500'}`} />
             <span className="hidden sm:inline">Favoriten</span>
             {favorites.length > 0 && (
-              <span className={`text-[11px] tabular-nums px-1 rounded-lg ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-2xs tabular-nums px-1 rounded-lg ${filterFavorite ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
                 {favorites.length}
               </span>
             )}
@@ -395,14 +395,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1`}>
           <div className="space-y-1 col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between h-5">
-              <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center gap-1">
+              <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center gap-1">
                 Spielphase
               </label>
               {filterGamePhases.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setFilterGamePhases([])}
-                  className="text-[11px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
+                  className="text-2xs text-slate-500 hover:text-rose-600 font-medium cursor-pointer"
                 >
                   Abwählen ({filterGamePhases.length})
                 </button>
@@ -419,7 +419,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingsphase</label>
+            <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Trainingsphase</label>
             <Select value={filterPhase} onValueChange={setFilterPhase} items={{ all: "Alle Trainingsphasen" }}>
               <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainingsphasen" /></SelectTrigger>
               <SelectContent>
@@ -430,7 +430,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingsziel</label>
+            <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Trainingsziel</label>
             <Select value={filterGoal} onValueChange={setFilterGoal} items={{ all: "Alle Ziele" }}>
               <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Ziele" /></SelectTrigger>
               <SelectContent>
@@ -441,7 +441,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainingstyp</label>
+            <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Trainingstyp</label>
             <Select value={filterType} onValueChange={setFilterType} items={{ all: "Alle Typen" }}>
               <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Typen" /></SelectTrigger>
               <SelectContent>
@@ -452,7 +452,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Spieleranzahl</label>
+            <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Spieleranzahl</label>
             <Select value={filterPlayers} onValueChange={setFilterPlayers} items={{ all: "Alle Spieler" }}>
               <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Spieler" /></SelectTrigger>
               <SelectContent>
@@ -464,14 +464,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
           <div className="space-y-1 col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between h-5">
-              <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center gap-1">
+              <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center gap-1">
                 Taktische Prinzipien
               </label>
               {filterPrinciples.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setFilterPrinciples([])}
-                  className="text-[11px] text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
+                  className="text-2xs text-slate-500 hover:text-rose-600 font-medium cursor-pointer"
                 >
                   Abwählen ({filterPrinciples.length})
                 </button>
@@ -488,7 +488,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500 ml-0.5 h-5 flex items-center">Trainer</label>
+            <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Trainer</label>
             <Select value={filterTrainer} onValueChange={setFilterTrainer} items={{ all: "Alle Trainer" }}>
               <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Trainer" /></SelectTrigger>
               <SelectContent>
@@ -511,7 +511,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {/* Active Game Phase Badges when game phases are selected */}
         {filterGamePhases.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100 text-xs">
-            <span className="text-slate-400 font-medium flex items-center gap-1 text-[11px]">
+            <span className="text-slate-500 font-medium flex items-center gap-1 text-2xs">
               Spielphasen:
             </span>
             {filterGamePhases.map((phaseItem) => {
@@ -522,14 +522,14 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               return (
                 <span
                   key={phaseItem}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-2xs bg-slate-50 text-slate-700"
                 >
-                  <span className="text-[11px]">{icon}</span>
+                  <span className="text-2xs">{icon}</span>
                   <span>{label}</span>
                   <button
                     type="button"
                     onClick={() => setFilterGamePhases((prev) => prev.filter((p) => p !== phaseItem))}
-                    className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                    className="ml-0.5 p-0.5 text-slate-500 hover:text-rose-600 rounded-lg cursor-pointer"
                     title={`„${phaseItem}“ entfernen`}
                   >
                     <X className="w-3 h-3" />
@@ -540,7 +540,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             <button
               type="button"
               onClick={() => setFilterGamePhases([])}
-              className="text-slate-400 hover:text-rose-600 text-[11px] font-medium ml-1 cursor-pointer"
+              className="text-slate-500 hover:text-rose-600 text-2xs font-medium ml-1 cursor-pointer"
             >
               Alle entfernen
             </button>
@@ -550,19 +550,19 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         {/* Active Principle Badges when principles are selected */}
         {filterPrinciples.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100 text-xs">
-            <span className="text-slate-400 font-medium flex items-center gap-1 text-[11px]">
+            <span className="text-slate-500 font-medium flex items-center gap-1 text-2xs">
               Prinzipien:
             </span>
             {filterPrinciples.map((principle) => (
               <span
                 key={principle}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-[11px] bg-slate-50 text-slate-700"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium border border-slate-200/80 text-2xs bg-slate-50 text-slate-700"
               >
                 <span>{principle}</span>
                 <button
                   type="button"
                   onClick={() => setFilterPrinciples((prev) => prev.filter((p) => p !== principle))}
-                  className="ml-0.5 p-0.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                  className="ml-0.5 p-0.5 text-slate-500 hover:text-rose-600 rounded-lg cursor-pointer"
                   title={`„${principle}“ entfernen`}
                 >
                   <X className="w-3 h-3" />
@@ -572,7 +572,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             <button
               type="button"
               onClick={() => setFilterPrinciples([])}
-              className="text-slate-400 hover:text-rose-600 text-[11px] font-medium ml-1 cursor-pointer"
+              className="text-slate-500 hover:text-rose-600 text-2xs font-medium ml-1 cursor-pointer"
             >
               Alle entfernen
             </button>
@@ -593,7 +593,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             actions={
               <>
                 {onNavigateToDesigner && (
-                  <Button onClick={onNavigateToDesigner} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg gap-1.5 cursor-pointer">
+                  <Button onClick={onNavigateToDesigner} size="sm" className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg gap-1.5 cursor-pointer">
                     <PenTool className="w-4 h-4" />
                     Neue Übung zeichnen
                   </Button>
@@ -641,7 +641,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       className={`h-7 w-7 rounded-lg transition-all absolute top-2.5 right-2.5 z-20 shadow-2xs cursor-pointer ${
                         favorites.includes(ex.id!) 
                           ? 'bg-amber-500 text-white hover:bg-amber-600' 
-                          : 'bg-white/90 backdrop-blur-xs text-slate-400 hover:text-amber-500 hover:bg-white'
+                          : 'bg-white/90 backdrop-blur-xs text-slate-500 hover:text-amber-500 hover:bg-white'
                       }`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -664,13 +664,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       )}
                     </div>
                     {ex.trainer && (
-                      <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                      <p className="text-2xs text-slate-500 font-medium flex items-center gap-1">
                         <User className="w-3 h-3 text-slate-300"/> von {getTrainerName(ex)}
                       </p>
                     )}
                   </CardHeader>
                   <CardContent className="p-3.5 pt-1.5 flex-1 flex flex-col justify-end">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-medium">
                       {ex.type && <span>{ex.type}</span>}
                       {ex.players && (
                         <>
@@ -695,7 +695,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 </Card>
                  <DialogContent className="sm:max-w-[90vw] md:max-w-[85vw] lg:max-w-[80vw] w-[95vw] max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-2xl border border-slate-200/80 shadow-xl gap-0 print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white">
                   <DialogHeader className="px-6 py-4 pr-12 shrink-0 bg-white border-b border-slate-100 text-left print:hidden">
-                    <p className="text-[11px] font-medium text-slate-500 text-left">
+                    <p className="text-2xs font-medium text-slate-600 text-left">
                       {[
                         ex.type,
                         ex.players ? `${ex.players} Spieler` : null,
@@ -718,18 +718,18 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                           />
                           <div>
                             <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-                            <p className="text-xs font-semibold text-slate-400">Digitales Trainingsarchiv</p>
+                            <p className="text-xs font-semibold text-slate-500">Digitales Trainingsarchiv</p>
                           </div>
                         </div>
                         <div className="text-right">
                           <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-                          <p className="text-[11px] font-medium text-slate-400">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
+                          <p className="text-2xs font-medium text-slate-500">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
                         </div>
                       </div>
 
                       <div className="hidden print:block pb-4 border-b-2 border-slate-200 mb-4">
                         <h2 className="text-xl font-black text-slate-900">{ex.name}</h2>
-                        {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-500"><User className="w-4 h-4"/> Trainer: {getTrainerName(ex)}</p>}
+                        {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-600"><User className="w-4 h-4"/> Trainer: {getTrainerName(ex)}</p>}
                       </div>
 
                       {isIframe && (
@@ -756,7 +756,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                               {ex.frames.map((frame, fIdx) => (
                                 <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
                                   <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                                    <span className="absolute top-1 left-2 text-[11px] font-medium text-slate-400 print:text-slate-500">Bild {fIdx + 1}</span>
+                                    <span className="absolute top-1 left-2 text-2xs font-medium text-slate-500 print:text-slate-600">Bild {fIdx + 1}</span>
                                     <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
                                   </div>
                                 </div>
@@ -775,7 +775,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                             <dl className="divide-y divide-slate-100 border-y border-slate-100 print:border-slate-200">
                               {ex.goal && (
                                 <div className="py-2.5 flex flex-col gap-1">
-                                  <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><Target className="w-3.5 h-3.5" /> Trainingsziel</dt>
+                                  <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Target className="w-3.5 h-3.5" /> Trainingsziel</dt>
                                   <dd className="text-xs font-semibold text-slate-900">
                                     {(Array.isArray(ex.goal) ? ex.goal : [ex.goal]).join(" · ")}
                                   </dd>
@@ -783,13 +783,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                               )}
                               {ex.type && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
-                                  <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5" /> Trainingstyp</dt>
+                                  <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5" /> Trainingstyp</dt>
                                   <dd className="text-xs font-semibold text-slate-900 text-right">{ex.type}</dd>
                                 </div>
                               )}
                               {ex.players && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
-                                  <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Spieleranzahl</dt>
+                                  <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Spieleranzahl</dt>
                                   <dd className="text-xs font-semibold text-slate-900 tabular-nums text-right">{ex.players}</dd>
                                 </div>
                               )}
@@ -798,7 +798,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                                 const cfg = p.mainPhase ? GAME_PHASES_DATA[p.mainPhase] : undefined;
                                 return (
                                   <div className="py-2.5 flex flex-col gap-1">
-                                    <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                                    <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
                                       <RefreshCcw className="w-3.5 h-3.5" /> Spielphase & Unterphasen
                                     </dt>
                                     <dd className="text-xs font-semibold text-slate-900">
@@ -812,13 +812,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                               })()}
                               {trainingPhaseOf(ex) && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
-                                  <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5" /> Trainingsphase</dt>
+                                  <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><RefreshCcw className="w-3.5 h-3.5" /> Trainingsphase</dt>
                                   <dd className="text-xs font-semibold text-slate-900 text-right">{trainingPhaseOf(ex)}</dd>
                                 </div>
                               )}
                               {ex.principle && (
                                 <div className="py-2.5 flex flex-col gap-1">
-                                  <dt className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"><Lightbulb className="w-3.5 h-3.5" /> Prinzip</dt>
+                                  <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Lightbulb className="w-3.5 h-3.5" /> Prinzip</dt>
                                   <dd className="text-xs font-semibold text-slate-900">
                                     {(Array.isArray(ex.principle) ? ex.principle : [ex.principle]).join(" · ")}
                                   </dd>
@@ -833,7 +833,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                           {ex.procedure && (
                             <div className="py-4 print:border print:border-slate-200 print:p-4 print:rounded-xl print:break-inside-avoid">
                               <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2 print:text-sm">
-                                <ClipboardList className="w-4 h-4 text-emerald-600" />
+                                <ClipboardList className="w-4 h-4 text-emerald-700" />
                                 Ablauf
                               </h3>
                               <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.procedure}</p>
@@ -865,7 +865,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         <ExerciseRatings exercise={ex} />
 
                         {/* Print-Only Brand Footer */}
-                        <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-400 text-[11px]">
+                        <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-500 text-2xs">
                           <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
                           <div>https://coachcanvas.de</div>
                         </div>
@@ -884,7 +884,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl h-9 px-3.5 text-xs cursor-pointer"
                       title="Auf Basis dieser Übung eine neue erstellen"
                     >
-                      <Copy className="w-3.5 h-3.5 text-slate-500" /> Kopieren
+                      <Copy className="w-3.5 h-3.5 text-slate-600" /> Kopieren
                     </Button>
                     <Button 
                       onClick={() => {
@@ -895,9 +895,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl h-9 px-3.5 text-xs cursor-pointer"
                       title="Als eigenständige, offline-fähige HTML-Datei herunterladen"
                     >
-                      <Download className="w-3.5 h-3.5 text-emerald-600" /> HTML exportieren
+                      <Download className="w-3.5 h-3.5 text-emerald-700" /> HTML exportieren
                     </Button>
-                    <Button onClick={() => handleShare(ex)} variant="default" className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer">
+                    <Button onClick={() => handleShare(ex)} variant="default" className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer">
                       {copiedId === ex.id ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
@@ -964,7 +964,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   <HoldToDeleteButton 
                     variant="ghost" 
                     size="icon" 
-                    className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-400 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
+                    className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-500 hover:text-rose-600 hover:bg-white shadow-2xs cursor-pointer"
                     title="Übung löschen"
                     onHoldComplete={() => handleDeleteExercise(ex.id!)}
                   >
@@ -992,7 +992,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             <DialogTitle className="text-base font-bold text-slate-900 tracking-tight text-left">
               Passwort erforderlich
             </DialogTitle>
-            <p className="text-xs text-slate-500 mt-0.5 text-left">
+            <p className="text-xs text-slate-600 mt-0.5 text-left">
               Bearbeitungsschutz für diese Übung
             </p>
           </DialogHeader>
@@ -1010,7 +1010,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           </div>
           <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 gap-2">
             <Button variant="outline" onClick={() => setEditId(null)} className="rounded-xl h-9 px-4 text-xs font-medium border-slate-200 text-slate-700 cursor-pointer">Abbrechen</Button>
-            <Button onClick={confirmEditPassword} className="rounded-xl h-9 px-4 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Weiter</Button>
+            <Button onClick={confirmEditPassword} className="rounded-xl h-9 px-4 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Weiter</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1023,7 +1023,7 @@ function DetailItem({ icon, label, value }: { icon?: React.ReactNode; label: str
   if (!value) return null;
   return (
     <div className="space-y-1.5 p-3 rounded-lg shadow-sm border bg-white border-slate-200">
-      <div className="flex items-center gap-2 text-slate-500">
+      <div className="flex items-center gap-2 text-slate-600">
         {icon}
         <p className="text-xs font-semibold">{label}</p>
       </div>

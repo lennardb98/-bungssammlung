@@ -979,7 +979,7 @@ export const DesignerCanvas = forwardRef(({
         <div className="mb-2 shrink-0 bg-rose-500 text-white px-4 py-1.5 rounded-2xl text-xs sm:text-xs font-bold flex items-center gap-2 z-10 shadow-xl border-2 border-rose-400 animate-in fade-in slide-in-from-top-2 duration-300">
           <AlertCircle size={15} className="animate-pulse" /> 
           <span>Elemente anklicken zum Entfernen</span>
-          <div className="ml-1 px-1.5 py-0.5 bg-white/20 rounded-lg text-[11px]">Lösch-Modus aktiv</div>
+          <div className="ml-1 px-1.5 py-0.5 bg-white/20 rounded-lg text-2xs">Lösch-Modus aktiv</div>
         </div>
       )}
       
@@ -1074,7 +1074,7 @@ export const DesignerCanvas = forwardRef(({
             placeholder={elements[playerLabelInput.index]?.type === 'player' ? "Nr/Name" : "Text..."}
           />
           <button
-            className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
+            className="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-800 transition-colors"
             onClick={() => {
               onSaveHistory?.();
               const newElements = [...elements];
@@ -1119,7 +1119,7 @@ export const DesignerCanvas = forwardRef(({
             placeholder="Text..."
           />
           <button
-            className="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors"
+            className="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-emerald-800 transition-colors"
             onClick={() => {
               if (textInputValue.trim()) {
                 onSaveHistory?.();
@@ -1154,7 +1154,7 @@ export const DesignerCanvas = forwardRef(({
           {/* Scaling Controls */}
           {selectedElementIndices.some(idx => elements[idx] && ['player', 'ball', 'cone', 'goal', 'text'].includes(elements[idx].type)) && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Größe:</span>
+              <span className="text-xs text-slate-600 font-medium">Größe:</span>
               <button 
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1217,7 +1217,7 @@ export const DesignerCanvas = forwardRef(({
                 +
               </button>
               {selectedElementIndices.length === 1 && (
-                <span className="text-xs font-mono text-slate-500 w-10 text-right">
+                <span className="text-xs font-mono text-slate-600 w-10 text-right">
                   {Math.round((elements[selectedElementIndices[0]]?.scale || 1) * 100)}%
                 </span>
               )}

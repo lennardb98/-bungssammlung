@@ -544,13 +544,13 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
         <div className="bg-white px-6 py-4 shrink-0 border-b border-slate-100">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
-              <p className="text-[11px] font-medium text-slate-500">
+              <p className="text-2xs font-medium text-slate-600">
                 CoachCanvas Analytics Cockpit · Team-spezifische Auswertung
               </p>
               <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 mt-0.5">
                 Trainings-DNA & Auswertung
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 mt-0.5">
+              <DialogDescription className="text-xs text-slate-600 mt-0.5">
                 Präzise Analysen von Spielphasen, Belastungsprofilen und Übungsschwerpunkten – strikt getrennt nach Mannschaften.
               </DialogDescription>
             </div>
@@ -569,7 +569,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               </Button>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 title="Schließen"
               >
                 <X size={18} />
@@ -581,11 +581,11 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
         {/* 1. SEPARATED TEAM SELECTOR STRIP */}
         <div className="bg-slate-50/70 px-6 py-3 border-b border-slate-100 shrink-0">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
-              <Shield size={12} className="text-emerald-600" />
+            <span className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
+              <Shield size={12} className="text-emerald-700" />
               Mannschaft auswählen (strikte Datentrennung)
             </span>
-            <span className="text-[11px] text-slate-400 tabular-nums">
+            <span className="text-2xs text-slate-500 tabular-nums">
               {distinctTeams.length} {distinctTeams.length === 1 ? 'Team erfasst' : 'Teams erfasst'}
             </span>
           </div>
@@ -607,10 +607,10 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                       : "bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100/70"
                   }`}
                 >
-                  <Users size={13} className={isSelected ? "text-emerald-400" : "text-slate-400"} />
+                  <Users size={13} className={isSelected ? "text-emerald-400" : "text-slate-500"} />
                   <span>{teamName}</span>
-                  <span className={`text-[11px] tabular-nums ${
-                    isSelected ? "text-slate-300" : "text-slate-400"
+                  <span className={`text-2xs tabular-nums ${
+                    isSelected ? "text-slate-300" : "text-slate-500"
                   }`}>
                     {count}
                   </span>
@@ -623,7 +623,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               onClick={() => setActiveTab('comparison')}
               className={`px-3 py-1.5 rounded-xl font-medium text-xs flex items-center gap-1.5 shrink-0 transition-all border cursor-pointer ${
                 activeTab === 'comparison'
-                  ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-semibold"
+                  ? "bg-emerald-700 text-white border-emerald-600 shadow-2xs font-semibold"
                   : "bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100/70"
               }`}
             >
@@ -645,7 +645,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                     <TrendingUp className="text-blue-600" size={20} />
                     Vereins- & Jahrgangsvergleich (NLZ-Übersicht)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Gegenüberstellung aller Mannschaften zur Sicherung der Vereinsphilosophie und Trainingskontinuität.
                   </p>
                 </div>
@@ -684,11 +684,11 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                           {item.uniqueExercises} Übungen
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-[11px] font-semibold bg-slate-50">
+                          <Badge variant="outline" className="text-2xs font-semibold bg-slate-50">
                             {item.topPhase}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right text-xs text-slate-500">
+                        <TableCell className="text-right text-xs text-slate-600">
                           {item.latestDate}
                         </TableCell>
                         <TableCell className="text-right">
@@ -723,7 +723,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                     <h3 className="text-base font-black text-slate-900 leading-tight">
                       Aktives Team: {selectedTeam}
                     </h3>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-2xs text-slate-600">
                       Alle folgenden Kennzahlen beziehen sich exklusiv auf die {teamMetrics.totalSessions} Einheiten dieses Teams.
                     </p>
                   </div>
@@ -759,53 +759,53 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
               {/* KPI CARDS FOR SELECTED TEAM */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
                 <div className="bg-white p-4 rounded-xl border border-slate-200/80">
-                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                    <span className="text-[11px] font-medium">Einheiten</span>
-                    <Calendar size={15} className="text-emerald-600" />
+                  <div className="flex items-center justify-between text-slate-600 mb-1.5">
+                    <span className="text-2xs font-medium">Einheiten</span>
+                    <Calendar size={15} className="text-emerald-700" />
                   </div>
                   <div className="text-2xl font-bold text-slate-900">
                     {teamMetrics.totalSessions}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-2xs text-slate-600 mt-0.5">
                     im gewählten Zeitraum
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-slate-200/80">
-                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                    <span className="text-[11px] font-medium">Netto-Trainingszeit</span>
+                  <div className="flex items-center justify-between text-slate-600 mb-1.5">
+                    <span className="text-2xs font-medium">Netto-Trainingszeit</span>
                     <Clock size={15} className="text-blue-600" />
                   </div>
                   <div className="text-2xl font-bold text-slate-900">
-                    {teamMetrics.totalHours} <span className="text-sm font-medium text-slate-500">Std.</span>
+                    {teamMetrics.totalHours} <span className="text-sm font-medium text-slate-600">Std.</span>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-2xs text-slate-600 mt-0.5">
                     Ø {teamMetrics.avgDuration} Min. pro Einheit
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-slate-200/80">
-                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                    <span className="text-[11px] font-medium">Übungs-Varianz</span>
+                  <div className="flex items-center justify-between text-slate-600 mb-1.5">
+                    <span className="text-2xs font-medium">Übungs-Varianz</span>
                     <Dumbbell size={15} className="text-purple-600" />
                   </div>
                   <div className="text-2xl font-bold text-slate-900">
                     {teamMetrics.uniqueExercisesCount}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-2xs text-slate-600 mt-0.5">
                     verschiedene Übungen eingesetzt
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-slate-200/80">
-                  <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                    <span className="text-[11px] font-medium">Haupt-Fokus</span>
+                  <div className="flex items-center justify-between text-slate-600 mb-1.5">
+                    <span className="text-2xs font-medium">Haupt-Fokus</span>
                     <Target size={15} className="text-amber-500" />
                   </div>
                   <div className="text-sm font-bold text-slate-900 truncate" title={teamMetrics.topGamePhase}>
                     {teamMetrics.topGamePhase}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={teamMetrics.topPrinciple}>
+                  <div className="text-2xs text-slate-600 mt-0.5 truncate" title={teamMetrics.topPrinciple}>
                     {teamMetrics.topPrinciple !== 'Noch keine Angabe' ? `Prinzip: ${teamMetrics.topPrinciple}` : 'Kein Prinzip zugeordnet'}
                   </div>
                 </div>
@@ -817,7 +817,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                   onClick={() => setActiveTab('tactics')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'tactics'
-                      ? "bg-emerald-600 text-white shadow-xs"
+                      ? "bg-emerald-700 text-white shadow-xs"
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
@@ -829,7 +829,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                   onClick={() => setActiveTab('load')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'load'
-                      ? "bg-emerald-600 text-white shadow-xs"
+                      ? "bg-emerald-700 text-white shadow-xs"
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
@@ -841,7 +841,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                   onClick={() => setActiveTab('exercises')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'exercises'
-                      ? "bg-emerald-600 text-white shadow-xs"
+                      ? "bg-emerald-700 text-white shadow-xs"
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
@@ -858,17 +858,17 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                       <div>
                         <h4 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                          <Target className="text-emerald-600 shrink-0" size={18} />
+                          <Target className="text-emerald-700 shrink-0" size={18} />
                           Spielphasen-Verteilung (Grundlage: {teamMetrics.totalSessions} Einheiten)
                         </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-600 mt-0.5">
                           Jede einzelne Trainingseinheit von {selectedTeam} bildet die Berechnungsgrundlage – 1 Einheit = 1 Zählung (keine Wochen oder Rahmenpläne).
                         </p>
                       </div>
 
                       <div className="flex items-center gap-1.5 self-start sm:self-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
-                          <Calendar size={12} className="text-emerald-600" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-2xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                          <Calendar size={12} className="text-emerald-700" />
                           Einheiten-Basis: {teamMetrics.totalSessions} Trainings
                         </span>
                       </div>
@@ -915,7 +915,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                   {count > 0 && (
                                     <button
                                       onClick={() => setExpandedPhases(prev => ({ ...prev, [phaseKey]: !prev[phaseKey] }))}
-                                      className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition-colors ml-1 cursor-pointer"
+                                      className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-600 hover:text-slate-800 transition-colors ml-1 cursor-pointer"
                                       title={isExpanded ? "Einheiten verbergen" : "Einheiten auflisten"}
                                     >
                                       {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -935,13 +935,13 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                               {/* Sub-phases distribution in these sessions */}
                               {subPhasesEntries.length > 0 && (
                                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                  <span className="text-xs font-bold text-slate-400">
+                                  <span className="text-xs font-bold text-slate-500">
                                     Unterphasen in Einheiten:
                                   </span>
                                   {subPhasesEntries.slice(0, 5).map(([subName, subCount]) => (
                                     <span 
                                       key={subName}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-slate-700 shadow-2xs"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-2xs font-medium text-slate-700 shadow-2xs"
                                     >
                                       <span>{subName}</span>
                                       <span className="font-bold tabular-nums text-emerald-700">{subCount}x</span>
@@ -962,7 +962,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                   className="overflow-hidden border-t border-slate-200/60 bg-white rounded-b-2xl"
                                 >
                                   <div className="p-3 space-y-2">
-                                    <div className="text-xs font-bold text-slate-500 px-1">
+                                    <div className="text-xs font-bold text-slate-600 px-1">
                                       {count} Trainingseinheiten mit Schwerpunkt „{phaseKey}“:
                                     </div>
                                     <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1">
@@ -976,7 +976,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                         return (
                                           <div key={s.id || idx} className="py-2 px-2 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 rounded-lg">
                                             <div className="min-w-0 flex items-center gap-2.5">
-                                              <span className="tabular-nums font-bold text-slate-500 shrink-0 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-lg">
+                                              <span className="tabular-nums font-bold text-slate-600 shrink-0 text-2xs bg-slate-100 px-1.5 py-0.5 rounded-lg">
                                                 {sessionDate}
                                               </span>
                                               <div className="min-w-0">
@@ -984,14 +984,14 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                                   {s.learningGoal || s.weeklyGoal || s.notes || `Trainingseinheit #${idx + 1}`}
                                                 </div>
                                                 {s.principle && (
-                                                  <div className="text-[11px] text-emerald-700 truncate">
+                                                  <div className="text-2xs text-emerald-700 truncate">
                                                     Prinzip: {s.principle}
                                                   </div>
                                                 )}
                                               </div>
                                             </div>
 
-                                            <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-500 tabular-nums">
+                                            <div className="flex items-center gap-2 shrink-0 text-2xs text-slate-600 tabular-nums">
                                               <span>{dur} Min.</span>
                                               <span>•</span>
                                               <span className="text-slate-700 font-semibold">{exerciseCount} Übungen</span>
@@ -1017,12 +1017,12 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                               <span className="font-bold text-slate-800">
                                 Ohne definierte Spielphase: {teamMetrics.sessionsWithoutPhase.length} Einheiten
                               </span>
-                              <span className="text-slate-500 ml-1.5 text-[11px]">
+                              <span className="text-slate-600 ml-1.5 text-2xs">
                                 ({teamMetrics.totalSessions > 0 ? Math.round((teamMetrics.sessionsWithoutPhase.length / teamMetrics.totalSessions) * 100) : 0}% aller Einheiten)
                               </span>
                             </div>
                           </div>
-                          <span className="text-[11px] text-slate-400 font-medium">
+                          <span className="text-2xs text-slate-500 font-medium">
                             Tipp: Im Einheiten-Editor Spielphase hinterlegen
                           </span>
                         </div>
@@ -1038,27 +1038,27 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                         <Award className="text-amber-500" size={16} />
                         Trainierte Spielprinzipien ({principlesAnalysis.trained.length})
                       </h4>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-2xs text-slate-600">
                         Diese Prinzipien wurden in den Einheiten von {selectedTeam} bereits gefördert:
                       </p>
 
                       <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                         {principlesAnalysis.trained.length === 0 ? (
-                          <p className="text-xs text-slate-400 italic py-4 text-center">
+                          <p className="text-xs text-slate-500 italic py-4 text-center">
                             Bisher keine spezifischen Spielprinzipien in den Einheiten hinterlegt.
                           </p>
                         ) : (
                           principlesAnalysis.trained.map((p, idx) => (
                             <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
                               <div className="flex items-center gap-2 min-w-0 pr-2">
-                                <span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[11px] shrink-0">
+                                <span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-2xs shrink-0">
                                   {idx + 1}
                                 </span>
                                 <span className="font-bold text-slate-800 truncate" title={p.name}>
                                   {p.name}
                                 </span>
                               </div>
-                              <Badge className="bg-emerald-600 text-white font-bold text-[11px] shrink-0">
+                              <Badge className="bg-emerald-700 text-white font-bold text-2xs shrink-0">
                                 {p.count}x trainiert
                               </Badge>
                             </div>
@@ -1073,7 +1073,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                         <Sparkles className="text-blue-600" size={16} />
                         Noch ungenutzte Prinzipien ({principlesAnalysis.untrained.length})
                       </h4>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-2xs text-slate-600">
                         Taktische Impulse aus der Vereinsphilosophie für die nächsten Trainingswochen:
                       </p>
 
@@ -1083,7 +1083,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                             <span className="font-semibold text-slate-700 truncate pr-2" title={p.name}>
                               {p.name}
                             </span>
-                            <Badge variant="outline" className="text-[11px] text-slate-400 border-slate-200 shrink-0">
+                            <Badge variant="outline" className="text-2xs text-slate-500 border-slate-200 shrink-0">
                               0x genutzt
                             </Badge>
                           </div>
@@ -1104,7 +1104,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                         <Flame className="text-rose-500" size={16} />
                         Körperliche Belastung (Intensität)
                       </h4>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-600">
                         Wie hoch war die physische Intensität in den Trainingseinheiten von {selectedTeam}?
                       </p>
 
@@ -1140,7 +1140,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                         <Brain className="text-blue-600" size={16} />
                         Kognitive Belastung (Entscheidungsdruck)
                       </h4>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-600">
                         Erfasste kognitive Beanspruchung der Spieler in den Übungsformen:
                       </p>
 
@@ -1176,7 +1176,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                       <Clock className="text-blue-600" size={16} />
                       Netto-Zeiteinteilung nach Trainingskategorien
                     </h4>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-600">
                       Verteilung der Trainingsminuten auf dem Platz für {selectedTeam}:
                     </p>
 
@@ -1194,7 +1194,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                           <div className="text-xl font-black mt-1">
                             {cat.mins} <span className="text-xs font-semibold">Minuten</span>
                           </div>
-                          <div className="text-[11px] opacity-75 mt-0.5">
+                          <div className="text-2xs opacity-75 mt-0.5">
                             {Math.round((cat.mins / 60) * 10) / 10} Gesamtstunden
                           </div>
                         </div>
@@ -1215,7 +1215,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                           <Award className="text-amber-500" size={16} />
                           Meistgenutzte Übungen von {selectedTeam} (Top 10)
                         </h4>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-600">
                           Die absoluten Dauerbrenner auf dem Platz – klicke auf eine Übung für die Detailgrafik.
                         </p>
                       </div>
@@ -1236,7 +1236,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                               <h5 className="font-bold text-slate-900 text-xs truncate group-hover:text-emerald-700">
                                 {item.name}
                               </h5>
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-2xs text-slate-500">
                                 {item.exercise?.type || 'Übung'}
                               </span>
                             </div>
@@ -1246,7 +1246,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                             <Badge className="bg-slate-900 text-white font-bold text-xs">
                               {item.count}x
                             </Badge>
-                            <Eye size={14} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                            <Eye size={14} className="text-slate-500 group-hover:text-emerald-700 transition-colors" />
                           </div>
                         </div>
                       ))}
@@ -1261,14 +1261,14 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                           <Layers className="text-blue-600" size={16} />
                           Übungen nach Trainingsziel ({Object.keys(exercisesByGoal).length} Ziele)
                         </h4>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-600">
                           Strukturierte Aufschlüsselung der Einheiten von {selectedTeam} nach Übungsschwerpunkten.
                         </p>
                       </div>
 
                       {/* Search in Goals / Exercises */}
                       <div className="relative w-full sm:w-64">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <Input
                           placeholder="Übung oder Ziel filtern..."
                           value={exerciseSearch}
@@ -1280,7 +1280,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
 
                     <div className="space-y-2.5">
                       {Object.keys(exercisesByGoal).length === 0 ? (
-                        <p className="text-xs text-slate-400 text-center py-6">
+                        <p className="text-xs text-slate-500 text-center py-6">
                           Keine Übungen für den aktuellen Filter gefunden.
                         </p>
                       ) : (
@@ -1296,9 +1296,9 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                                     {isExpanded ? (
-                                      <ChevronDown className="text-emerald-600 shrink-0" size={16} />
+                                      <ChevronDown className="text-emerald-700 shrink-0" size={16} />
                                     ) : (
-                                      <ChevronRight className="text-slate-400 shrink-0" size={16} />
+                                      <ChevronRight className="text-slate-500 shrink-0" size={16} />
                                     )}
                                     <span className="font-bold text-slate-800 text-xs truncate">
                                       {goal}
@@ -1306,7 +1306,7 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                   </div>
 
                                   <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-xs text-slate-400 font-bold hidden sm:inline">
+                                    <span className="text-xs text-slate-500 font-bold hidden sm:inline">
                                       Häufigkeit:
                                     </span>
                                     <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-bold">
@@ -1328,8 +1328,8 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
                                         <Table>
                                           <TableHeader>
                                             <TableRow className="border-none hover:bg-transparent">
-                                              <TableHead className="h-7 text-xs font-bold text-slate-400">Übungsname</TableHead>
-                                              <TableHead className="h-7 text-xs font-bold text-slate-400 text-right">Einsätze</TableHead>
+                                              <TableHead className="h-7 text-xs font-bold text-slate-500">Übungsname</TableHead>
+                                              <TableHead className="h-7 text-xs font-bold text-slate-500 text-right">Einsätze</TableHead>
                                             </TableRow>
                                           </TableHeader>
                                           <TableBody>

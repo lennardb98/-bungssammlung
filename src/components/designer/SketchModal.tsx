@@ -138,10 +138,10 @@ export function SketchModal({
         <DialogHeader className="shrink-0 flex flex-row items-center justify-between px-5 py-3.5 bg-white border-b border-slate-100 pr-12 rounded-t-2xl gap-3">
           <div className="min-w-0">
             <DialogTitle className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <PenTool className="w-4.5 h-4.5 text-emerald-600 shrink-0" />
+              <PenTool className="w-4.5 h-4.5 text-emerald-700 shrink-0" />
               <span className="truncate">{title}</span>
             </DialogTitle>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Diese Skizze wird ausschließlich mit dieser Einheit gespeichert und erscheint <span className="font-semibold text-slate-700">nicht</span> in der allgemeinen Übungsdatenbank.
             </p>
           </div>
@@ -166,13 +166,13 @@ export function SketchModal({
           {isSuperuser && aiSummaryNotice && (
             <div className="shrink-0 mx-auto w-full max-w-[1150px] flex items-center justify-between gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200/80 rounded-xl px-3.5 py-1.5">
               <span className="flex items-center gap-1.5 min-w-0">
-                <Sparkles size={13} className="text-emerald-600 shrink-0" />
+                <Sparkles size={13} className="text-emerald-700 shrink-0" />
                 <span className="truncate">{aiSummaryNotice}</span>
               </span>
               <button
                 type="button"
                 onClick={() => setAiSummaryNotice(null)}
-                className="text-emerald-600 hover:text-emerald-900 cursor-pointer shrink-0"
+                className="text-emerald-700 hover:text-emerald-900 cursor-pointer shrink-0"
                 aria-label="Hinweis schließen"
               >
                 <X size={13} />
@@ -231,7 +231,7 @@ export function SketchModal({
             <Button variant="outline" size="sm" onClick={onClose} className="rounded-xl text-xs font-medium h-9 cursor-pointer">
               Abbrechen
             </Button>
-            <Button size="sm" onClick={handleSave} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer">
+            <Button size="sm" onClick={handleSave} className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer">
               <Check size={15} /> Skizze übernehmen
             </Button>
           </div>
