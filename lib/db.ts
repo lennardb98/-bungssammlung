@@ -1,13 +1,13 @@
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, deleteField, Query, QueryDocumentSnapshot, DocumentData, DocumentReference, UpdateData } from 'firebase/firestore';
 import type { PictureFields, StoredExercise } from '../src/lib/pictureCleanup';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan, Club, ExerciseSharing } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan, Club, ExerciseSharing, ShareLevel } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { getCanonicalPlanIdForTeam, normalizePlanDates, setPlanClub } from '../src/lib/dateUtils';
 import { AccessScope, SCOPE_PROFILE_FIELDS, getAccessScope, isTeamInScope } from '../src/lib/teamAccess';
-import { HOME_CLUB_ID, StoredData, planClubAssignment, exerciseOwner, scopeFor } from '../src/lib/clubs';
+import { HOME_CLUB_ID, StoredData, planClubAssignment, exerciseOwner, isSharedWith, scopeFor } from '../src/lib/clubs';
 import { UnitIndex, applyUnitsToPlan, buildUnitLink, computeUnitUpdates, fillUnitFromDay, indexUnits, placeUnitInPlan, removeUnitFromPlan, rescuePlanTexts, stripUnitRefs } from '../src/lib/sharedUnit';
 
 const COLLECTION_NAME = 'exercises';
@@ -22,14 +22,14 @@ const CLUBS_COLLECTION = 'clubs';
 
 // --- Verein des angemeldeten Trainers ---
 // Neue Daten bekommen immer den eigenen Verein, Listen fragen nur nach ihm.
-let me: { uid: string; clubId: string | null; shareExercises: boolean; isSuperuser: boolean } | null = null;
+let me: { uid: string; clubId: string | null; shareExercises: ShareLevel; isSuperuser: boolean } | null = null;
 
 /** Bei jeder Änderung am eigenen Profil aufrufen. */
 export const rememberProfile = (uid: string, profile: Partial<UserProfile> | null | undefined) => {
   me = {
     uid,
     clubId: profile?.clubId || null,
-    shareExercises: profile?.shareExercises === true,
+    shareExercises: profile?.shareExercises || 'none',
     isSuperuser: profile?.role === 'superuser' || auth.currentUser?.email === '24lennardb@gmail.com',
   };
   setPlanClub(me.clubId);
@@ -399,7 +399,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
         const isOwn = data.createdBy === uid || data.trainerId === uid;
         const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
 
-        if (canSeeAllExercises || isOwn || isVisibleCreator || data.scope === 'global') {
+        if (canSeeAllExercises || isOwn || isVisibleCreator || isSharedWith(data, profileData?.clubId)) {
           exercises.push({
             id: doc.id,
             ...data,
@@ -416,11 +416,11 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     wholeClub,
   );
 
-/** Teilt dieser Trainer alle eigenen Übungen? Profile anderer Trainer darf nur die Verwaltung lesen, sonst gilt „nein“. */
-const sharesAll = async (uid: string): Promise<boolean> => {
+/** Mit wem teilt dieser Trainer? Profile anderer Trainer darf nur die Verwaltung lesen, sonst gilt „nicht teilen“. */
+const shareLevelOf = async (uid: string): Promise<ShareLevel> => {
   const who = await loadMe();
-  if (!uid || uid === who?.uid) return who?.shareExercises === true;
-  return getDoc(doc(db, 'users', uid)).then((d) => d.data()?.shareExercises === true, () => false);
+  if (!uid || uid === who?.uid) return who?.shareExercises || 'none';
+  return getDoc(doc(db, 'users', uid)).then((d) => d.data()?.shareExercises || 'none', () => 'none');
 };
 
 export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>): Promise<string> => {
@@ -430,7 +430,7 @@ export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>)
     const docRef = await addDoc(collection(db, COLLECTION_NAME), {
       ...exercise,
       ...club,
-      ...(club.clubId ? { scope: scopeFor(exercise.sharing, await sharesAll(exerciseOwner(exercise))) } : {}),
+      ...(club.clubId ? { scope: scopeFor(exercise.sharing, await shareLevelOf(exerciseOwner(exercise))) } : {}),
       createdBy: exercise.createdBy || auth.currentUser?.uid,
       createdAt: Date.now(),
     });
@@ -459,7 +459,7 @@ export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise
       // Neuer Trainer eingetragen: Dann gilt dessen Einstellung, nicht die bisherige
       const before = (await getDoc(ref)).data() as Exercise | undefined;
       if (before && exerciseOwner(before) !== exercise.trainerId) {
-        sharing = { sharing: 'default', scope: scopeFor('default', await sharesAll(exercise.trainerId)) };
+        sharing = { sharing: 'default', scope: scopeFor('default', await shareLevelOf(exercise.trainerId)) };
       }
     }
     await updateDoc(ref, { ...exercise, ...sharing });
@@ -468,26 +468,26 @@ export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise
   }
 };
 
-/** Ausnahme für eine einzelne Übung: teilen, nicht teilen oder wie im Profil eingestellt. */
+/** Ausnahme für eine einzelne Übung, oder „default“: wie im Profil eingestellt. */
 export const setExerciseSharing = async (id: string, sharing: ExerciseSharing): Promise<void> => {
   checkGuestRestricted();
-  const shareAll = (await loadMe())?.shareExercises;
-  await updateDoc(doc(db, COLLECTION_NAME, id), { sharing, scope: scopeFor(sharing, shareAll) });
+  const level = (await loadMe())?.shareExercises;
+  await updateDoc(doc(db, COLLECTION_NAME, id), { sharing, scope: scopeFor(sharing, level) });
 };
 
 /** Einstellung im Profil: gilt für alle eigenen Übungen ohne eigene Ausnahme. */
-export const setShareAllExercises = async (shareAll: boolean): Promise<void> => {
+export const setShareExercises = async (level: ShareLevel): Promise<void> => {
   checkGuestRestricted();
   const uid = auth.currentUser?.uid;
   if (!uid) return;
-  // Zuerst die Übungen: Bricht es ab, steht der Haken noch auf dem alten Stand und lässt sich erneut setzen
+  // Zuerst die Übungen: Bricht es ab, steht im Profil noch der alte Stand und es lässt sich wiederholen
   const found = await Promise.all(['createdBy', 'trainerId'].map((field) => getDocs(query(collection(db, COLLECTION_NAME), where(field, '==', uid)))));
   const own = new Map(found.flatMap((s) => s.docs).filter((d) => exerciseOwner(d.data()) === uid).map((d) => [d.id, d]));
   await updateInBatches(Array.from(own.values())
-    .map((d) => ({ ref: d.ref, now: d.data().scope, scope: scopeFor(d.data().sharing, shareAll) }))
+    .map((d) => ({ ref: d.ref, now: d.data().scope, scope: scopeFor(d.data().sharing, level) }))
     .filter((c) => c.now !== c.scope)
     .map((c) => ({ ref: c.ref, data: { scope: c.scope } })));
-  await updateDoc(doc(db, 'users', uid), { shareExercises: shareAll });
+  await updateDoc(doc(db, 'users', uid), { shareExercises: level });
 };
 
 /** Firestore erlaubt 500 Änderungen auf einmal. */

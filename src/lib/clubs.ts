@@ -4,7 +4,7 @@
  *
  * Solange `clubId` überall fehlt, ist noch nichts zugeordnet und die App verhält sich wie vor der Trennung.
  */
-import type { Exercise, ExerciseSharing, UserProfile } from "../../types";
+import type { Exercise, ExerciseSharing, ShareLevel, UserProfile } from "../../types";
 
 /** Verein, dem die Daten aus der Zeit vor der Trennung gehören. Seine Wochenpläne behalten ihre alten Dokument-Namen. */
 export const HOME_CLUB_ID = "stammverein";
@@ -15,11 +15,21 @@ export const clubIdFromName = (name: string) =>
 
 // --- Übungen teilen ---
 
-export const isShared = (ex: Pick<Exercise, "scope">) => ex.scope === "global";
+export const SHARE_LABELS: Record<ShareLevel, string> = {
+  none: "Nicht teilen",
+  club: "Nur mit Trainern in meinem Verein",
+  all: "Mit allen Trainern, auch in anderen Vereinen",
+};
+
+/** Hat der Trainer die Übung für jemanden aus diesem Verein geteilt? */
+export const isSharedWith = (ex: Pick<Exercise, "scope" | "clubId">, clubId: string | null | undefined) =>
+  ex.scope === "global" || (ex.scope === "club" && !!clubId && ex.clubId === clubId);
 
 /** `scope` ist das, was die Datenbank prüft: Ausnahme an der Übung, sonst Einstellung im Profil. */
-export const scopeFor = (sharing: ExerciseSharing | undefined, shareAll: boolean | undefined): "global" | "club" =>
-  sharing === "yes" || (sharing !== "no" && shareAll === true) ? "global" : "club";
+export const scopeFor = (sharing: ExerciseSharing | undefined, profile: ShareLevel | undefined): NonNullable<Exercise["scope"]> => {
+  const level = sharing && sharing !== "default" ? sharing : profile;
+  return level === "all" ? "global" : level === "club" ? "club" : "private";
+};
 
 /** Wem gehört die Übung? Dem eingetragenen Trainer, sonst dem Ersteller. Nur diese Person entscheidet über das Teilen. */
 export const exerciseOwner = (ex: Pick<Exercise, "trainerId" | "createdBy">) => ex.trainerId || ex.createdBy || "";

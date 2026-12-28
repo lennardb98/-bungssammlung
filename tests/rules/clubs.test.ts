@@ -9,7 +9,7 @@ import {
 import { auth, db } from "../../lib/firebase";
 import {
   assignClubs, createInvitation, loadClubData, rememberProfile, removeClubs, saveExercise, saveMatchdayPlan, savePeriodizationPlan, saveSessionWithPlans, saveTeam,
-  setExerciseSharing, setShareAllExercises, subscribeToExercises, subscribeToMatchdayPlans, subscribeToPeriodizationPlans, subscribeToSessions,
+  setExerciseSharing, setShareExercises, subscribeToExercises, subscribeToMatchdayPlans, subscribeToPeriodizationPlans, subscribeToSessions,
   subscribeToTeams, subscribeToUsers, updateExercise,
 } from "../../lib/db";
 import { loadTeamKader } from "../../lib/teamKaderStore";
@@ -146,14 +146,14 @@ test("Neues bekommt den eigenen Verein, der Wochenplan überschreibt nicht den g
   const mine = (await getDocs(query(collection(owner, "matchday_plans"), where("clubId", "==", "b")))).size;
   assert.equal(mine, 2);
   const e = await saveExercise({ name: "Neu", trainerId: uids.ben } as any);
-  assert.deepEqual([(await stored(`exercises/${e}`)).clubId, (await stored(`exercises/${e}`)).scope], ["b", "club"]);
+  assert.deepEqual([(await stored(`exercises/${e}`)).clubId, (await stored(`exercises/${e}`)).scope], ["b", "private"]);
 });
 
 test("Alle teilen, eine Ausnahme, wieder zurück", async () => {
   await as("anna");
-  await setExerciseSharing("ea2", "no");
-  await setShareAllExercises(true);
-  assert.equal((await stored(`users/${uids.anna}`)).shareExercises, true);
+  await setExerciseSharing("ea2", "none");
+  await setShareExercises("all");
+  assert.equal((await stored(`users/${uids.anna}`)).shareExercises, "all");
   await as("ben");
   await shows(subscribeToExercises, ["ea1", "ea3", "eb1"]);
   await updateDoc(doc(db, "exercises/ea1"), { ratings: [{ rating: 5 }] });
@@ -163,28 +163,57 @@ test("Alle teilen, eine Ausnahme, wieder zurück", async () => {
   await as("anna");
   const e = await saveExercise({ name: "Neu", trainerId: uids.anna } as any);
   assert.equal((await stored(`exercises/${e}`)).scope, "global");
-  await setShareAllExercises(false);
-  await setExerciseSharing("ea1", "yes");
+  await setShareExercises("none");
+  await setExerciseSharing("ea1", "all");
   await as("ben");
   await shows(subscribeToExercises, ["ea1", "eb1"]);
+});
+
+test("Nur im eigenen Verein teilen: Kollegen ohne Freigabe sehen die Übungen, andere Vereine nicht", async () => {
+  await updateDoc(doc(owner, "users", uids.headB), { canSeeAllExercises: false });
+  await as("headB");
+  await until<any[]>(subscribeToExercises as any, (l) => l.length === 0);
+  await as("ben");
+  await setShareExercises("club");
+  assert.equal((await stored("exercises/eb1")).scope, "club");
+  await as("headB");
+  await shows(subscribeToExercises, ["eb1"]);
+  await as("anna");
+  await shows(subscribeToExercises, ["ea1", "ea2", "ea3"]);
+  await denied(getDocs(query(collection(db, "exercises"), where("scope", "==", "club"))));
+  // Ausnahmen in beide Richtungen
+  await as("ben");
+  await setExerciseSharing("eb1", "all");
+  await as("anna");
+  await shows(subscribeToExercises, ["ea1", "ea2", "ea3", "eb1"]);
+  await as("ben");
+  await setExerciseSharing("eb1", "none");
+  await as("headB");
+  await until<any[]>(subscribeToExercises as any, (l) => l.length === 0);
+  // Wer nur im Verein teilt, wird auch von Admins nicht für alle freigegeben
+  await as("adminB");
+  const add = (scope: string) => addDoc(collection(db, "exercises"), { name: "x", createdBy: uids.adminB, trainerId: uids.ben, clubId: "b", scope });
+  await denied(add("global"));
+  await add("club");
 });
 
 test("Nur der Trainer selbst entscheidet über das Teilen", async () => {
   await as("adminA");
   await denied(updateDoc(doc(db, "exercises/ea1"), { scope: "global" }));
+  await denied(updateDoc(doc(db, "exercises/ea1"), { scope: "club" }));
   await updateExercise("ea1", { name: "bearbeitet", trainerId: uids.anna });
   // Bei der Übung für einen anderen Trainer gilt dessen Einstellung
   await denied(addDoc(collection(db, "exercises"), { name: "x", createdBy: uids.adminA, trainerId: uids.anna, clubId: HOME, scope: "global" }));
   await as("anna");
-  await setShareAllExercises(true);
-  await setExerciseSharing("ea2", "yes");
+  await setShareExercises("all");
+  await setExerciseSharing("ea2", "all");
   await as("adminA");
   await updateExercise("ea2", { name: "bearbeitet", trainerId: uids.anna });
   assert.equal((await stored("exercises/ea2")).scope, "global");
   const e = await saveExercise({ name: "für Anna", trainerId: uids.anna } as any);
   assert.equal((await stored(`exercises/${e}`)).scope, "global");
   await updateExercise("ea1", { trainerId: uids.adminA });
-  assert.deepEqual([(await stored("exercises/ea1")).scope, (await stored("exercises/ea1")).sharing], ["club", "default"]);
+  assert.deepEqual([(await stored("exercises/ea1")).scope, (await stored("exercises/ea1")).sharing], ["private", "default"]);
 });
 
 test("Nutzerliste: Admins sehen ihren Verein, der Superuser alle, Trainer niemanden", async () => {

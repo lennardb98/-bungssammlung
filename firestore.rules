@@ -244,13 +244,14 @@ service cloud.firestore {
     }
 
     // Über das Teilen entscheidet nur, wem die Übung gehört: der eingetragene Trainer, sonst der Ersteller.
-    // Andere dürfen eine Übung nur teilen, wenn diese Person im Profil „alle teilen“ eingestellt hat.
+    // Andere dürfen eine Übung höchstens so weit teilen, wie es diese Person im Profil eingestellt hat.
     function exerciseOwner(data) {
       return data.get('trainerId', '') != '' ? data.trainerId : data.get('createdBy', '');
     }
     function mayShare(data) {
-      return data.get('scope', '') != 'global' || exerciseOwner(data) == request.auth.uid ||
-        get(/databases/$(database)/documents/users/$(exerciseOwner(data))).data.get('shareExercises', false) == true;
+      return !(data.get('scope', '') in ['club', 'global']) || exerciseOwner(data) == request.auth.uid ||
+        get(/databases/$(database)/documents/users/$(exerciseOwner(data))).data.get('shareExercises', 'none')
+          in (data.scope == 'global' ? ['all'] : ['club', 'all']);
     }
 
     match /exercises/{exerciseId} {

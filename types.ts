@@ -32,11 +32,13 @@ export interface Exercise {
   clubId?: string;
   /** Ausnahme von der Einstellung im Profil. Fehlt sie, gilt das Profil. */
   sharing?: ExerciseSharing;
-  /** „global“: für alle Trainer sichtbar, auch in anderen Vereinen */
-  scope?: 'global' | 'club';
+  /** Wer die geteilte Übung sieht: „club“ alle im eigenen Verein, „global“ auch andere Vereine. Fehlt es, wird nicht geteilt. */
+  scope?: 'private' | 'club' | 'global';
 }
 
-export type ExerciseSharing = 'default' | 'yes' | 'no';
+/** Mit wem ein Trainer Übungen teilt: mit niemandem, im eigenen Verein, mit allen Trainern */
+export type ShareLevel = 'none' | 'club' | 'all';
+export type ExerciseSharing = 'default' | ShareLevel;
 
 export interface ExerciseRating {
   id: string;
@@ -159,8 +161,8 @@ export interface UserProfile {
   feedbackPromptedUntil?: string;
   /** Verein, festgelegt in der Nutzerverwaltung. `verein` ist nur der selbst eingetragene Text. */
   clubId?: string;
-  /** Eigene Übungen mit allen Trainern teilen, auch mit anderen Vereinen */
-  shareExercises?: boolean;
+  /** Mit wem die eigenen Übungen geteilt werden. Fehlt es, mit niemandem. */
+  shareExercises?: ShareLevel;
 }
 
 export interface Club {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HOME_CLUB_ID, clubIdFromName, exerciseOwner, planClubAssignment, scopeFor, suggestTeamClub, type StoredData } from "../src/lib/clubs";
+import { HOME_CLUB_ID, clubIdFromName, exerciseOwner, isSharedWith, planClubAssignment, scopeFor, suggestTeamClub, type StoredData } from "../src/lib/clubs";
 import { getCanonicalPlanIdForTeam, setPlanClub } from "../src/lib/dateUtils";
 import { getAccessScope } from "../src/lib/teamAccess";
 
@@ -27,8 +27,10 @@ test("Vereins-Kürzel aus dem Namen", () => {
 });
 
 test("Teilen: Ausnahme an der Übung geht vor Profil", () => {
-  assert.deepEqual([undefined, "default", "yes", "no"].map((s) => [scopeFor(s as any, true), scopeFor(s as any, false)]),
-    [["global", "club"], ["global", "club"], ["global", "global"], ["club", "club"]]);
+  assert.deepEqual(([undefined, "default", "none", "club", "all"] as const).map((s) => ([undefined, "none", "club", "all"] as const).map((p) => scopeFor(s, p))),
+    [["private", "private", "club", "global"], ["private", "private", "club", "global"], Array(4).fill("private"), Array(4).fill("club"), Array(4).fill("global")]);
+  const seen = (scope: any, clubId?: string) => isSharedWith({ scope, clubId: "a" }, clubId);
+  assert.deepEqual([seen("global", "b"), seen("club", "a"), seen("club", "b"), seen("club"), seen("private", "a"), seen(undefined, "a")], [true, true, false, false, false, false]);
   assert.equal(exerciseOwner({ trainerId: "a", createdBy: "b" }), "a");
   assert.equal(exerciseOwner({ trainerId: "", createdBy: "b" }), "b");
 });

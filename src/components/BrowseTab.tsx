@@ -3,7 +3,7 @@ import { hasDrawing, hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect } from "react";
 import { subscribeToExercises, deleteExercise, updateExercise, setExerciseSharing, subscribeToClubs, subscribeToUsers } from "@/lib/db";
 import { Club, Exercise, ExerciseSharing, UserProfile } from "@/types";
-import { exerciseOwner, inSameClub, isShared } from "../lib/clubs";
+import { SHARE_LABELS, exerciseOwner, inSameClub, isSharedWith } from "../lib/clubs";
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -174,7 +174,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer' || profile?.role === 'standard_abo')
     );
     
-    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isShared(ex);
+    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isSharedWith(ex, myClub);
     
     if (!canSee) return false;
 
@@ -678,9 +678,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                           Versteckt
                         </span>
                       )}
-                      {!!myClub && isShared(ex) && !isFromOtherClub(ex) && (
+                      {!!myClub && isSharedWith(ex, myClub) && !isFromOtherClub(ex) && (
                         <span className="shrink-0 text-2xs font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded-lg border border-emerald-200/80">
-                          Geteilt
+                          {ex.scope === "global" ? "Für alle geteilt" : "Im Verein geteilt"}
                         </span>
                       )}
                     </div>
@@ -886,16 +886,15 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
                         {myClub && !isGuest && user?.uid === exerciseOwner(ex) && (
                           <div className="space-y-1.5 rounded-xl border border-slate-200 p-3 print:hidden">
-                            <Label htmlFor={`sharing-${ex.id}`} className="text-xs font-bold text-slate-900">Mit allen Trainern teilen, auch in anderen Vereinen</Label>
+                            <Label htmlFor={`sharing-${ex.id}`} className="text-xs font-bold text-slate-900">Diese Übung teilen</Label>
                             <select
                               id={`sharing-${ex.id}`}
-                              className="h-9 w-full max-w-xs rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800"
+                              className="h-9 w-full max-w-md rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800"
                               value={ex.sharing || "default"}
                               onChange={(e) => changeSharing(ex, e.target.value as ExerciseSharing)}
                             >
-                              <option value="default">Wie in meinem Profil ({profile?.shareExercises ? "teilen" : "nicht teilen"})</option>
-                              <option value="yes">Diese Übung teilen</option>
-                              <option value="no">Diese Übung nicht teilen</option>
+                              <option value="default">Wie in meinem Profil: {SHARE_LABELS[profile?.shareExercises || "none"]}</option>
+                              {Object.entries(SHARE_LABELS).map(([level, label]) => <option key={level} value={level}>{label}</option>)}
                             </select>
                             {sharingError === ex.id && <p role="alert" className="text-xs font-medium text-rose-700">Speichern hat nicht geklappt. Bitte noch einmal versuchen.</p>}
                           </div>

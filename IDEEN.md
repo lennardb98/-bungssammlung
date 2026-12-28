@@ -125,7 +125,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Noch offen: Verkauf an einzelne Trainer oder an Vereine. Deshalb so bauen, dass beides geht.
   - Vereine und Teilen, entschieden (Lennard, 28.12.):
     - Alle heutigen Trainer gehören zu „SV Meppen / NLZ Emsland“, nur Christian Ransmann zu „FSV Ochtrup“. Der Verein steht fest in der Nutzerverwaltung.
-    - Jeder Trainer stellt im Profil ein, ob alle eigenen Übungen mit allen Trainern geteilt werden, auch in anderen Vereinen. Ausnahmen stehen an der einzelnen Übung. Voreingestellt: nicht teilen.
+    - Jeder Trainer stellt im Profil ein, mit wem die eigenen Übungen geteilt werden: nicht teilen, nur im eigenen Verein oder mit allen Trainern. Ausnahmen stehen an der einzelnen Übung, mit denselben Stufen. Voreingestellt: nicht teilen.
+    - Freigaben aus der Nutzerverwaltung („Alle Übungen“ oder einzelne Ersteller) gelten weiter, auch bei „nicht teilen“. Das Teilen kommt nur dazu.
     - Über das Teilen entscheidet nur der an der Übung eingetragene Trainer, kein Admin.
     - Auch der Superuser sieht in Übungen, Kalender und Plänen nur den eigenen Verein und Geteiltes. Die Nutzerverwaltung zeigt alle.
     - Grenze: Nimmt ein Trainer eine Übung zurück, fehlt sie auch in fremden Einheiten, die sie verwenden. Wer sie behalten will, kopiert sie. Einzelne Übungen und Einheiten bleiben per Link lesbar.

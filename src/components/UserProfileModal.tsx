@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
-import { saveUserProfile, setShareAllExercises, subscribeToClubs, subscribeToTeams } from "@/lib/db";
-import { Club, Team, UserProfile } from "@/types";
+import { saveUserProfile, setShareExercises, subscribeToClubs, subscribeToTeams } from "@/lib/db";
+import { Club, ShareLevel, Team, UserProfile } from "@/types";
+import { SHARE_LABELS } from "../lib/clubs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,10 +41,10 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
   const clubId = profile?.clubId;
   useEffect(() => (isOpen && clubId ? subscribeToClubs(setClubs) : undefined), [isOpen, clubId]);
 
-  const changeSharing = async (shareAll: boolean) => {
+  const changeSharing = async (level: ShareLevel) => {
     setSharingState('saving');
     try {
-      await setShareAllExercises(shareAll);
+      await setShareExercises(level);
       setSharingState('saved');
     } catch (err) {
       console.error("Fehler beim Speichern der Freigabe:", err);
@@ -78,7 +79,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 sm:p-0 overflow-hidden shadow-xl border border-slate-200/80 gap-0">
+      <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 sm:p-0 overflow-x-hidden shadow-xl border border-slate-200/80 gap-0">
         <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100">
           <DialogTitle className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <User className="w-4.5 h-4.5 text-emerald-700" />
@@ -184,26 +185,29 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             </div>
 
             {clubId && !isGuest && (
-              <div className="rounded-xl border border-slate-200 p-3">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
-                    checked={profile?.shareExercises === true}
-                    disabled={sharingState === 'saving'}
-                    onChange={(e) => changeSharing(e.target.checked)}
-                  />
-                  <span className="space-y-1">
-                    <span className="block text-sm font-semibold text-slate-800">Meine Übungen mit allen Trainern teilen</span>
-                    <span className="block text-xs text-slate-600">
-                      Auch Trainer anderer Vereine sehen dann deine Übungen mit deinem Namen. Ausnahmen stellst du direkt an der Übung ein.
-                    </span>
-                  </span>
-                </label>
+              <fieldset className="rounded-xl border border-slate-200 p-3" disabled={sharingState === 'saving'}>
+                <legend className="px-1 text-sm font-semibold text-slate-800">Meine Übungen teilen</legend>
+                <div className="space-y-1">
+                  {(Object.keys(SHARE_LABELS) as ShareLevel[]).map((level) => (
+                    <label key={level} className="flex min-h-9 items-center gap-3 text-sm text-slate-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="share-exercises"
+                        className="h-4 w-4 shrink-0 accent-emerald-600"
+                        checked={(profile?.shareExercises || 'none') === level}
+                        onChange={() => changeSharing(level)}
+                      />
+                      {SHARE_LABELS[level]}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Geteilte Übungen erscheinen mit deinem Namen. Ausnahmen stellst du direkt an der Übung ein. Wen ein Admin für deine Übungen freigegeben hat, der sieht sie immer.
+                </p>
                 <p role="status" className={`text-xs font-medium ${sharingState ? "mt-2" : ""} ${sharingState === 'error' ? "text-rose-700" : "text-emerald-800"}`}>
                   {{ '': '', saving: 'Wird gespeichert …', saved: 'Gespeichert.', error: 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.' }[sharingState]}
                 </p>
-              </div>
+              </fieldset>
             )}
 
             {successMessage && (
@@ -234,7 +238,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             </div>
           </div>
 
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex justify-end gap-2">
+          <DialogFooter className="mx-0 mb-0 sm:mx-0 sm:mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"
