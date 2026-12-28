@@ -13,26 +13,17 @@ export const CLUB_CONTACT_EMAIL: string = "";
 
 export const OFFER_NAMES: Record<TrainerOffer, string> = { basis: "Basis", plus: "Plus" };
 
-export const TRAINER_OFFERS: { id: TrainerOffer; text: string; features: string[] }[] = [
-  {
-    id: "basis",
-    text: "Einheiten planen und passende Übungen finden.",
-    features: ["Trainingseinheiten im Kalender planen", "Eigene Übungen zeichnen", "Übungssammlung mit den Basis-Übungen"],
-  },
-  {
-    id: "plus",
-    text: "Mehr Auswahl für dein Training.",
-    features: ["Alles aus Basis", "Dazu die Plus-Übungen aus der Übungssammlung"],
-  },
-];
-
-export const CLUB_FEATURES = [
-  "Alles aus Plus, für eure Trainer",
-  "Wochenplanung für jede Mannschaft",
-  "Kader und Anwesenheit",
-  "Spielzeit-Tracker",
-  "Turnier und Videoanalyse",
-  "Eigener Bereich, getrennt von anderen Vereinen",
+/** Zeilen der Tabelle: Ab welchem Angebot ist es dabei? */
+export const OFFER_ROWS: [name: string, from: TrainerOffer | "verein"][] = [
+  ["Einheiten im Kalender planen", "basis"],
+  ["Eigene Übungen zeichnen", "basis"],
+  ["Basis-Übungen", "basis"],
+  ["Plus-Übungen", "plus"],
+  ["Wochenplanung", "verein"],
+  ["Kader und Anwesenheit", "verein"],
+  ["Spielzeit-Tracker", "verein"],
+  ["Changing-Teams-Turnier", "verein"],
+  ["Videoanalyse", "verein"],
 ];
 
 /** Fertig vorbereitete Mail, damit in der Anfrage alles Nötige steht */

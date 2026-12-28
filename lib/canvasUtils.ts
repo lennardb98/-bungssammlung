@@ -421,9 +421,10 @@ export const getSnappedPosition = (
   return { x: snappedX, y: snappedY };
 };
 
-export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useGrid: boolean) => {
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
+/** `size` nur angeben, wenn das Feld skaliert gezeichnet wird und die Leinwand mehr Bildpunkte hat. */
+export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useGrid: boolean, size: { width: number; height: number } = ctx.canvas) => {
+  const w = size.width;
+  const h = size.height;
   const cx = w / 2;
   const cy = h / 2;
 

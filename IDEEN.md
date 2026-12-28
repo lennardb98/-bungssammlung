@@ -151,6 +151,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
 - **Abos auf der Startseite bewerben** (Lennard, 28.12.) – Entwurf gebaut, noch nicht in der Hauptversion
   - Lennards Idee: Besucher ohne Anmeldung sehen „Basis“ und „Plus“ für Einzeltrainer und können als Verein bei Lennard anfragen.
+  - Gestaltung (Lennard, 28.12.): Der erste Entwurf sah zu sehr nach KI aus. Gewählt ist „Trainingsplan“: eine Beispiel-Einheit mit gezeichneten Übungen, darunter eine schlichte Tabelle. Die Beispiel-Übungen stehen in `src/lib/welcomeSession.ts` und lassen sich gegen eigene tauschen.
+  - Bewegung nach dem Vorbild von loopsii.com (Lennard, 28.12.: „vom Design und was UI-mäßig passiert“), eigenständig umgesetzt: Übungen zeichnen sich beim Scrollen selbst, die Trainingsuhr läuft mit, die Linien im Vereinsbereich ziehen sich, Fragen klappen auf. Wer am Gerät „Bewegung reduzieren“ einschaltet, sieht alles sofort und ohne Bewegung. Technik: `src/components/WelcomePage.tsx`, `WelcomeSession.tsx`, `DrawnExercise.tsx`.
   - Zuordnung im Entwurf: „Basis“ = Abo „Planung“ mit Basis-Übungen, „Plus“ = „Planung“ mit Basis und Plus, „Verein“ = Abo „Komplett“ für alle Trainer. Einzeltrainer können „Komplett“ weiter unter „Mein Abo“ anfragen.
   - Ablauf: Angebot wählen, registrieren, der Wunsch steht dann in der Nutzerverwaltung beim Nutzer („Angefragt: …“). Eine Mail an Lennard geht dabei nicht raus. Keine neuen Firebase-Regeln nötig.
   - Vor dem Einschalten:

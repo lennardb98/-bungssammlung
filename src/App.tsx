@@ -21,7 +21,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
 import { subscribeToClubSettings } from "@/lib/db";
-import { OffersSection } from "./components/OffersSection";
+import { WelcomePage } from "./components/WelcomePage";
 import { OFFER_NAMES, type TrainerOffer } from "./lib/offers";
 
 // Große Bereiche werden erst geladen, wenn sie gebraucht werden. So muss der
@@ -477,113 +477,81 @@ function AppContent() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-emerald-50/30 px-4 py-8 sm:px-6 lg:py-16">
-        <main className="mx-auto max-w-5xl space-y-14 lg:space-y-20">
-        <div className="grid items-center gap-8 lg:grid-cols-[1fr_28rem] lg:gap-14">
-        <div className="mx-auto max-w-md space-y-4 text-center lg:mx-0 lg:max-w-none lg:text-left">
-          <h1 className="text-3xl font-bold tracking-tight text-balance text-slate-900 lg:text-5xl lg:leading-[1.1]">Plane dein Fußballtraining an einem Ort</h1>
-          <p className="hidden text-lg text-slate-600 lg:block">Zeichne Übungen, stelle daraus Einheiten zusammen und behalte im Kalender den Überblick. Für einzelne Trainer und für ganze Vereine.</p>
-          <a href="#angebote" onClick={(e) => { e.preventDefault(); document.getElementById("angebote")?.scrollIntoView({ block: "start" }); }} className="inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950">
-            Angebote ansehen
-          </a>
-        </div>
-        <Card id="konto" className="mx-auto max-w-md w-full scroll-mt-4 p-6 sm:p-8 space-y-6 rounded-2xl shadow-xl border-none">
-          <div className="text-center space-y-4">
-            <div className="flex justify-center">
-              <img 
-                src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-                alt="CoachCanvas Logo" 
-                className="h-20 w-auto object-contain rounded-2xl"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div>
-              <p className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></p>
-              <p className="text-slate-600 font-medium mt-1">
-                {authMode === 'login' ? 'Willkommen zurück!' : 'Erstelle dein Konto'}
-              </p>
-            </div>
-          </div>
-
+      <>
+        <WelcomePage onChoose={chooseOffer} onOpenLegal={setShowLegalModal}>
+          <h2 className="text-lg font-bold">{authMode === 'login' ? 'Anmelden' : 'Konto anlegen'}</h2>
           <form onSubmit={handleEmailAuth} className="space-y-4">
             {authMode === 'signup' && (
               <>
                 {wantedOffer && (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-950">
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm text-emerald-950">
                     <span role="status">Dein Wunsch: <strong>{OFFER_NAMES[wantedOffer]}</strong></span>
                     <button type="button" onClick={() => setWantedOffer(null)} className="min-h-9 cursor-pointer font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950">Entfernen</button>
                   </div>
                 )}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600 ml-1">Name</label>
+                  <label htmlFor="konto-name" className="text-sm font-medium text-slate-900">Name</label>
                   <Input 
                     ref={nameInputRef}
-                    aria-label="Name"
-                    placeholder="Dein Name" 
+                    id="konto-name"
+                placeholder="Dein Name" 
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    className="h-12 rounded-xl"
+                    className="h-11 rounded-lg border-slate-300 bg-white"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600 ml-1">Verein</label>
+                  <label htmlFor="konto-verein" className="text-sm font-medium text-slate-900">Verein</label>
                   <Input 
-                    placeholder="Dein Verein / Klub" 
+                    id="konto-verein"
+                placeholder="Dein Verein / Klub" 
                     value={verein}
                     onChange={e => setVerein(e.target.value)}
-                    className="h-12 rounded-xl"
+                    className="h-11 rounded-lg border-slate-300 bg-white"
                   />
                 </div>
               </>
             )}
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-600 ml-1">E-Mail</label>
+              <label htmlFor="konto-e-mail" className="text-sm font-medium text-slate-900">E-Mail</label>
               <Input 
                 type="email"
+                id="konto-e-mail"
+                autoComplete="email"
                 placeholder="trainer@beispiel.de" 
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="h-12 rounded-xl"
+                className="h-11 rounded-lg border-slate-300 bg-white"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-600 ml-1">Passwort</label>
+              <label htmlFor="konto-passwort" className="text-sm font-medium text-slate-900">Passwort</label>
               <Input 
                 type="password"
+                id="konto-passwort"
+                autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
                 placeholder="••••••••" 
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                className="h-12 rounded-xl"
+                className="h-11 rounded-lg border-slate-300 bg-white"
               />
             </div>
 
-            {authError && <p className="text-xs text-rose-500 font-medium px-1">{authError}</p>}
+            {authError && <p className="text-sm text-rose-700 font-medium" role="alert">{authError}</p>}
 
-            <Button type="submit" className="w-full h-12 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold shadow-md transition-all">
+            <Button type="submit" className="w-full h-11 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-semibold">
               {authMode === 'login' ? 'Anmelden' : 'Registrieren'}
             </Button>
           </form>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-200" /></div>
-            <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-500 font-bold">Oder</span></div>
-          </div>
-
           <div className="space-y-3">
-            <Button onClick={signIn} variant="outline" className="w-full h-12 rounded-xl font-bold gap-3 border-slate-200 hover:bg-slate-50 transition-all">
+            <Button onClick={signIn} variant="outline" className="w-full h-11 rounded-lg font-semibold gap-3 border-slate-300 bg-white hover:bg-slate-50">
               <svg aria-hidden="true" viewBox="0 0 48 48" className="w-5 h-5"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
               {authMode === 'login' ? 'Mit Google anmelden' : 'Mit Google registrieren'}
             </Button>
           </div>
 
-          <p className="text-center text-xs text-slate-600 leading-relaxed">
-            Mit der {authMode === 'login' ? 'Anmeldung' : 'Registrierung'} akzeptierst du die{" "}
-            <button type="button" onClick={() => setShowLegalModal('nutzung')} className="font-semibold text-slate-700 underline underline-offset-2 hover:text-emerald-700 cursor-pointer">Nutzungsbedingungen</button>{" "}
-            und bestätigst, Spielerdaten nur im Auftrag deines Vereins einzugeben. Infos zum Datenschutz findest du in der{" "}
-            <button type="button" onClick={() => setShowLegalModal('datenschutz')} className="font-semibold text-slate-700 underline underline-offset-2 hover:text-emerald-700 cursor-pointer">Datenschutzerklärung</button>.
-          </p>
-
-          <p className="text-center text-sm text-slate-600">
+          <p className="text-sm text-slate-600">
             {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits ein Konto?'}
             <button 
               onClick={() => {
@@ -591,26 +559,21 @@ function AppContent() {
                 setWantedOffer(null);
                 setAuthError("");
               }}
-              className="ml-1 text-emerald-700 font-bold hover:underline"
+              className="ml-1 cursor-pointer font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
             >
               {authMode === 'login' ? 'Jetzt registrieren' : 'Hier anmelden'}
             </button>
           </p>
-        </Card>
-        </div>
-        <OffersSection onChoose={chooseOffer} />
-        </main>
 
-        {/* Footer legal links on Login screen */}
-        <div className="flex items-center justify-center flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500 font-bold mt-12">
-          <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-700 transition-colors cursor-pointer">Impressum</button>
-          <span>•</span>
-          <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-700 transition-colors cursor-pointer">Datenschutz</button>
-          <span>•</span>
-          <button onClick={() => setShowLegalModal('nutzung')} className="hover:text-emerald-700 transition-colors cursor-pointer">Nutzungsbedingungen</button>
-        </div>
+          <p className="text-xs text-slate-600">
+            Mit der {authMode === 'login' ? 'Anmeldung' : 'Registrierung'} akzeptierst du die{" "}
+            <button type="button" onClick={() => setShowLegalModal('nutzung')} className="font-semibold text-slate-700 underline underline-offset-2 hover:text-emerald-700 cursor-pointer">Nutzungsbedingungen</button>{" "}
+            und bestätigst, Spielerdaten nur im Auftrag deines Vereins einzugeben. Infos zum Datenschutz findest du in der{" "}
+            <button type="button" onClick={() => setShowLegalModal('datenschutz')} className="font-semibold text-slate-700 underline underline-offset-2 hover:text-emerald-700 cursor-pointer">Datenschutzerklärung</button>.
+          </p>
+        </WelcomePage>
         <LegalOverlay type={showLegalModal} onClose={() => setShowLegalModal(null)} />
-      </div>
+      </>
     );
   }
 
@@ -639,7 +602,7 @@ function AppContent() {
               </p>
               {(profile.planRequest === 'basis' || profile.planRequest === 'plus') && (
                 <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
-                  Dein Wunsch <strong>{OFFER_NAMES[profile.planRequest]}</strong> ist angekommen. Wir melden uns bei dir.
+                  Dein Wunsch <strong>{OFFER_NAMES[profile.planRequest]}</strong> ist angekommen. Ich melde mich bei dir.
                 </p>
               )}
               <p className="text-xs text-slate-500 mt-4 leading-relaxed">
