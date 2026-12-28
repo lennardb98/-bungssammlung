@@ -1,3 +1,5 @@
+import { ExercisePicture } from "./ExercisePicture";
+import { hasPicture } from "../lib/exercisePictures";
 import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
 import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
@@ -1167,15 +1169,15 @@ function SharedSessionContent({
                                       return (
                                         <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-200/70 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                           <span className="text-2xs font-bold text-slate-500 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
-                                          <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={`${splitImgClass} mx-auto rounded-lg`} />
+                                          <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className={`${splitImgClass} mx-auto rounded-lg`} />
                                         </div>
                                       );
                                     })}
                                   </div>
                                 </div>
-                              ) : (ex.imageCropped || ex.image) ? (
+                              ) : hasPicture(ex) ? (
                                 <div className="mb-4 flex justify-center bg-white border border-slate-200/70 rounded-lg p-2 print:mb-2 print:p-1 print:border-slate-200">
-                                  <img src={ex.imageCropped || ex.image} alt={ex.name} className={splitImgClass} />
+                                  <ExercisePicture of={ex} alt={ex.name} className={splitImgClass} />
                                 </div>
                               ) : null}
                               {(() => {
@@ -1399,15 +1401,15 @@ function SharedSessionContent({
                               return (
                                 <div key={fIdx} className="w-full flex flex-col justify-center bg-white border border-slate-200/70 rounded-lg p-2 relative print:p-1 print:border-slate-200">
                                   <span className="text-2xs font-bold text-slate-500 mb-1 block print:text-[8px]">Bild {fIdx + 1}</span>
-                                  <img src={frame.imageCropped || frame.image} alt={`${ex.name} - Bild ${fIdx + 1}`} className={sizeClasses.frameImg} />
+                                  <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className={sizeClasses.frameImg} />
                                 </div>
                               );
                             })}
                           </div>
                         </div>
-                      ) : (ex.imageCropped || ex.image) ? (
+                      ) : hasPicture(ex) ? (
                         <div className={sizeClasses.sketchWrapper}>
-                          <img src={ex.imageCropped || ex.image} alt={ex.name} className={sizeClasses.standardImg} />
+                          <ExercisePicture of={ex} alt={ex.name} className={sizeClasses.standardImg} />
                         </div>
                       ) : null}
 

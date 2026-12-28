@@ -1,3 +1,4 @@
+import { pictureSrc } from "./exercisePictures";
 import type { Exercise, PeriodizationPlan, TrainingSession } from "../../types";
 import { addDaysIso, getMondayIso, getWeekMondayIso, weekdayOffset } from "./dateUtils";
 import { isPdfDocument, parseFreetextExercise } from "./sessionUtils";
@@ -44,8 +45,7 @@ export function getSessionParts(session: TrainingSession, exercises: Exercise[])
     const freetext = parseFreetextExercise(id);
     const ex = byId.get(id) || byId.get(id.split("-split-")[0]);
     const own = session.exerciseSketches?.[id];
-    const stored = ex?.frames?.[0]?.imageCropped || ex?.frames?.[0]?.image || ex?.imageCropped || ex?.image;
-    const image = [own, stored].find((src) => src && !isPdfDocument(src));
+    const image = own && !isPdfDocument(own) ? own : pictureSrc(ex);
     const category = session.exerciseCategories?.[id] as ContentCategory | undefined;
     return {
       id,
