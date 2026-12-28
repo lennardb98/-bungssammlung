@@ -1,12 +1,13 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, Query, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, deleteField, Query, QueryDocumentSnapshot, DocumentData, DocumentReference, UpdateData } from 'firebase/firestore';
 import type { PictureFields, StoredExercise } from '../src/lib/pictureCleanup';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan, Club, ExerciseSharing, ShareLevel } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
-import { getCanonicalPlanIdForTeam, normalizePlanDates } from '../src/lib/dateUtils';
+import { getCanonicalPlanIdForTeam, normalizePlanDates, setPlanClub } from '../src/lib/dateUtils';
 import { AccessScope, SCOPE_PROFILE_FIELDS, getAccessScope, isTeamInScope } from '../src/lib/teamAccess';
+import { HOME_CLUB_ID, StoredData, planClubAssignment, exerciseOwner, isSharedWith, scopeFor } from '../src/lib/clubs';
 import { UnitIndex, applyUnitsToPlan, buildUnitLink, computeUnitUpdates, fillUnitFromDay, indexUnits, placeUnitInPlan, removeUnitFromPlan, rescuePlanTexts, stripUnitRefs } from '../src/lib/sharedUnit';
 
 const COLLECTION_NAME = 'exercises';
@@ -16,6 +17,35 @@ const PLANS_COLLECTION = 'periodization_plans';
 const CLUB_SETTINGS_COLLECTION = 'club_settings';
 const ROLE_PERMISSIONS_COLLECTION = 'role_permissions';
 const MATCHDAY_PLANS_COLLECTION = 'matchday_plans';
+
+const CLUBS_COLLECTION = 'clubs';
+
+// --- Verein des angemeldeten Trainers ---
+// Neue Daten bekommen immer den eigenen Verein, Listen fragen nur nach ihm.
+let me: { uid: string; clubId: string | null; shareExercises: ShareLevel; isSuperuser: boolean } | null = null;
+
+/** Bei jeder Änderung am eigenen Profil aufrufen. */
+export const rememberProfile = (uid: string, profile: Partial<UserProfile> | null | undefined) => {
+  me = {
+    uid,
+    clubId: profile?.clubId || null,
+    shareExercises: profile?.shareExercises || 'none',
+    isSuperuser: profile?.role === 'superuser' || auth.currentUser?.email === '24lennardb@gmail.com',
+  };
+  setPlanClub(me.clubId);
+};
+
+const loadMe = async () => {
+  const uid = auth.currentUser?.uid;
+  if (uid && me?.uid !== uid) rememberProfile(uid, (await getDoc(doc(db, 'users', uid))).data());
+  return uid ? me : null;
+};
+
+/** Feld für neue Dokumente. Leer, solange noch keine Vereine zugeordnet sind. */
+const clubField = async (): Promise<{ clubId?: string }> => {
+  const clubId = (await loadMe())?.clubId;
+  return clubId ? { clubId } : {};
+};
 
 const checkGuestRestricted = () => {
   // Guest write operations are now allowed
@@ -162,50 +192,29 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
-export const subscribeToTeams = (callback: (teams: Team[]) => void) => {
-  try {
-    const q = query(collection(db, TEAMS_COLLECTION), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, (snapshot) => {
-      const rawTeams: Team[] = [];
-      const seenNames = new Map<string, Team>();
-      const duplicateDocIdsToDelete: string[] = [];
-
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data() as Partial<Team>;
-        const cleanName = (data.name || '').trim();
-        if (!cleanName) return;
-        const lowerKey = cleanName.toLowerCase();
-        const teamObj: Team = {
-          id: docSnap.id,
-          ...data,
-          name: cleanName
-        } as Team;
-
-        if (seenNames.has(lowerKey)) {
-          // Found duplicate team document in Firestore (e.g. redundant U19)
-          duplicateDocIdsToDelete.push(docSnap.id);
-        } else {
-          seenNames.set(lowerKey, teamObj);
-          rawTeams.push(teamObj);
-        }
-      });
-
-      // Safely cleanup duplicate team docs from Firestore in background
-      if (duplicateDocIdsToDelete.length > 0) {
-        duplicateDocIdsToDelete.forEach(dupId => {
-          deleteDoc(doc(db, TEAMS_COLLECTION, dupId)).catch(() => {});
-        });
-      }
-
-      callback(rawTeams);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, TEAMS_COLLECTION);
+const buildTeams = (docs: Docs): Team[] => {
+  const seen = new Set<string>();
+  return docs
+    .map((d) => ({ ...d.data(), id: d.id, name: (d.data().name || '').trim() }) as Team)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .filter((t) => {
+      // Doppelt angelegte Mannschaften eines Vereins nur einmal zeigen
+      const key = `${t.clubId || ''}/${t.name.toLowerCase()}`;
+      if (!t.name || seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
-  } catch (error) {
-    console.error("Firebase error in subscribeToTeams:", error);
-    return () => {};
-  }
 };
+
+/** Mannschaften des eigenen Vereins */
+export const subscribeToTeams = (callback: (teams: Team[]) => void) =>
+  subscribeFilteredByProfile<Team>(TEAMS_COLLECTION, ['role', 'clubId'], buildTeams, callback, 'teams', wholeClub);
+
+/** Mannschaften aller Vereine, nur für den Superuser (Nutzerverwaltung) */
+export const subscribeToAllTeams = (callback: (teams: Team[]) => void) =>
+  onSnapshot(collection(db, TEAMS_COLLECTION), (snapshot) => callback(buildTeams(snapshot.docs)), (error) => {
+    console.error('Mannschaften nicht lesbar:', error);
+  });
 
 export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<string> => {
   checkGuestRestricted();
@@ -213,7 +222,8 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
   if (!cleanName) return '';
   try {
     // Check if team already exists before creating a duplicate
-    const q = query(collection(db, TEAMS_COLLECTION));
+    const club = await clubField();
+    const q = club.clubId ? query(collection(db, TEAMS_COLLECTION), where('clubId', '==', club.clubId)) : query(collection(db, TEAMS_COLLECTION));
     const snap = await getDocs(q);
     let existingId: string | null = null;
     snap.forEach((d) => {
@@ -229,6 +239,7 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
 
     const docRef = await addDoc(collection(db, TEAMS_COLLECTION), {
       ...team,
+      ...club,
       name: cleanName,
       createdAt: Date.now(),
     });
@@ -245,11 +256,23 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
 
 const EVERYTHING: AccessScope = { all: true, teams: [] };
 
+/** Alles im eigenen Verein, z. B. Mannschaften */
+const wholeClub = (profileData: any): AccessScope => ({ ...EVERYTHING, ...(profileData?.clubId ? { clubId: profileData.clubId } : {}) });
+
 const scopeOf = (profileData: any): AccessScope =>
-  auth.currentUser?.email === '24lennardb@gmail.com' ? EVERYTHING : getAccessScope(profileData);
+  auth.currentUser?.email === '24lennardb@gmail.com' ? wholeClub(profileData) : getAccessScope(profileData);
 
 const scopedQueries = (collectionName: string, scope: AccessScope, uid: string): Query[] => {
   const all = collection(db, collectionName);
+  if (scope.clubId) {
+    // Ohne orderBy: Verein plus Sortierung bräuchte einen eigenen Index in Firebase. Sortiert wird in der App.
+    const club = where('clubId', '==', scope.clubId);
+    if (collectionName === COLLECTION_NAME) {
+      return [query(all, club), query(all, where('scope', '==', 'global')), query(all, where('createdBy', '==', uid))];
+    }
+    if (scope.all) return [query(all, club)];
+    return [query(all, club, where('createdBy', '==', uid)), ...scope.teams.map((team) => query(all, club, where('team', '==', team)))];
+  }
   if (scope.all) return [query(all, orderBy('createdAt', 'desc'))];
   return [query(all, where('createdBy', '==', uid)), ...scope.teams.map((team) => query(all, where('team', '==', team)))];
 };
@@ -319,6 +342,7 @@ const subscribeFilteredByProfile = <T>(
 
   const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
     const data = docSnap.data();
+    rememberProfile(currentUser.uid, data);
     const key = JSON.stringify(relevantProfileFields.map((f) => data?.[f] ?? null));
     if (key === profileKey) return; // z. B. nur lastLogin geändert
     profileKey = key;
@@ -358,7 +382,7 @@ const subscribeFilteredByProfile = <T>(
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) =>
   subscribeFilteredByProfile<Exercise>(
     COLLECTION_NAME,
-    ['role', 'canSeeAllExercises', 'visibleExerciseCreators', 'visibleTrainers'],
+    ['role', 'canSeeAllExercises', 'visibleExerciseCreators', 'visibleTrainers', 'clubId'],
     (snapshot, profileData, uid) => {
       const role = profileData?.role;
       const canSeeAllExercises = role === 'superuser' || (
@@ -375,7 +399,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
         const isOwn = data.createdBy === uid || data.trainerId === uid;
         const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
 
-        if (canSeeAllExercises || isOwn || isVisibleCreator) {
+        if (canSeeAllExercises || isOwn || isVisibleCreator || isSharedWith(data, profileData?.clubId)) {
           exercises.push({
             id: doc.id,
             ...data,
@@ -389,35 +413,24 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     },
     callback,
     'exercises',
-    () => EVERYTHING,
+    wholeClub,
   );
 
-export const getExercisesAsync = async (): Promise<Exercise[]> => {
-  try {
-    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
-    const snapshot = await getDocs(q);
-    const exercises: Exercise[] = [];
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      exercises.push({ 
-        id: doc.id, 
-        ...data,
-        goal: Array.isArray(data.goal) ? data.goal : (data.goal ? [data.goal] : []),
-        principle: Array.isArray(data.principle) ? data.principle : (data.principle ? [data.principle] : []),
-      } as Exercise);
-    });
-    return exercises;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
-    return [];
-  }
+/** Mit wem teilt dieser Trainer? Profile anderer Trainer darf nur die Verwaltung lesen, sonst gilt „nicht teilen“. */
+const shareLevelOf = async (uid: string): Promise<ShareLevel> => {
+  const who = await loadMe();
+  if (!uid || uid === who?.uid) return who?.shareExercises || 'none';
+  return getDoc(doc(db, 'users', uid)).then((d) => d.data()?.shareExercises || 'none', () => 'none');
 };
 
 export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>): Promise<string> => {
   checkGuestRestricted();
   try {
+    const club = await clubField();
     const docRef = await addDoc(collection(db, COLLECTION_NAME), {
       ...exercise,
+      ...club,
+      ...(club.clubId ? { scope: scopeFor(exercise.sharing, await shareLevelOf(exerciseOwner(exercise))) } : {}),
       createdBy: exercise.createdBy || auth.currentUser?.uid,
       createdAt: Date.now(),
     });
@@ -440,9 +453,50 @@ export const deleteExercise = async (id: string): Promise<void> => {
 export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise, 'id' | 'createdAt'>>): Promise<void> => {
   checkGuestRestricted();
   try {
-    await updateDoc(doc(db, COLLECTION_NAME, id), exercise);
+    const ref = doc(db, COLLECTION_NAME, id);
+    let sharing: Partial<Exercise> = {};
+    if (exercise.trainerId && (await clubField()).clubId) {
+      // Neuer Trainer eingetragen: Dann gilt dessen Einstellung, nicht die bisherige
+      const before = (await getDoc(ref)).data() as Exercise | undefined;
+      if (before && exerciseOwner(before) !== exercise.trainerId) {
+        sharing = { sharing: 'default', scope: scopeFor('default', await shareLevelOf(exercise.trainerId)) };
+      }
+    }
+    await updateDoc(ref, { ...exercise, ...sharing });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `${COLLECTION_NAME}/${id}`);
+  }
+};
+
+/** Ausnahme für eine einzelne Übung, oder „default“: wie im Profil eingestellt. */
+export const setExerciseSharing = async (id: string, sharing: ExerciseSharing): Promise<void> => {
+  checkGuestRestricted();
+  const level = (await loadMe())?.shareExercises;
+  await updateDoc(doc(db, COLLECTION_NAME, id), { sharing, scope: scopeFor(sharing, level) });
+};
+
+/** Einstellung im Profil: gilt für alle eigenen Übungen ohne eigene Ausnahme. */
+export const setShareExercises = async (level: ShareLevel): Promise<void> => {
+  checkGuestRestricted();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  // Zuerst die Übungen: Bricht es ab, steht im Profil noch der alte Stand und es lässt sich wiederholen
+  const found = await Promise.all(['createdBy', 'trainerId'].map((field) => getDocs(query(collection(db, COLLECTION_NAME), where(field, '==', uid)))));
+  const own = new Map(found.flatMap((s) => s.docs).filter((d) => exerciseOwner(d.data()) === uid).map((d) => [d.id, d]));
+  await updateInBatches(Array.from(own.values())
+    .map((d) => ({ ref: d.ref, now: d.data().scope, scope: scopeFor(d.data().sharing, level) }))
+    .filter((c) => c.now !== c.scope)
+    .map((c) => ({ ref: c.ref, data: { scope: c.scope } })));
+  await updateDoc(doc(db, 'users', uid), { shareExercises: level });
+};
+
+/** Firestore erlaubt 500 Änderungen auf einmal. */
+const updateInBatches = async (changes: { ref: DocumentReference; data: UpdateData<DocumentData> }[], onProgress?: (done: number) => void) => {
+  for (let i = 0; i < changes.length; i += 400) {
+    const batch = writeBatch(db);
+    changes.slice(i, i + 400).forEach((c) => batch.update(c.ref, c.data));
+    await batch.commit();
+    onProgress?.(Math.min(i + 400, changes.length));
   }
 };
 
@@ -607,16 +661,23 @@ export const claimFeedbackPromptAsync = (uid: string, sessionDate: string): Prom
  * Ablehnung still abgefangen (Trainernamen kommen dann aus den gespeicherten Daten).
  */
 export const subscribeToUsers = (callback: (users: UserProfile[]) => void, onError?: (error: unknown) => void) => {
-  return onSnapshot(collection(db, 'users'), (snapshot) => {
-    const users: UserProfile[] = [];
-    snapshot.forEach((doc) => {
-      users.push({ uid: doc.id, ...doc.data() } as UserProfile);
-    });
-    callback(users);
-  }, (error) => {
+  let closed = false;
+  let unsub = () => {};
+  const fail = (error: any) => {
     if (onError) onError(error);
-    else console.warn('Nutzerliste nicht lesbar:', error.code || error.message);
-  });
+    else console.warn('Nutzerliste nicht lesbar:', error?.code || error?.message);
+  };
+  // Admins sehen die Trainer ihres Vereins, der Superuser alle
+  loadMe().then((who) => {
+    if (closed) return;
+    const all = collection(db, 'users');
+    const q = who?.clubId && !who.isSuperuser ? query(all, where('clubId', '==', who.clubId)) : all;
+    unsub = onSnapshot(q, (snapshot) => callback(snapshot.docs.map((d) => ({ uid: d.id, ...d.data() }) as UserProfile)), fail);
+  }).catch(fail);
+  return () => {
+    closed = true;
+    unsub();
+  };
 };
 
 export const createInvitation = async (invitation: Omit<Invitation, 'id' | 'createdAt' | 'status'>): Promise<string> => {
@@ -677,7 +738,8 @@ export const createUserWithAuthAndProfile = async (
   role: UserRole,
   displayName: string,
   team?: string,
-  verein?: string
+  verein?: string,
+  clubId?: string
 ): Promise<string> => {
   const tempApp = initializeTempApp(firebaseConfig, "TempRegApp_" + Date.now());
   const tempAuth = getTempAuth(tempApp);
@@ -693,6 +755,11 @@ export const createUserWithAuthAndProfile = async (
       const rolePermDoc = await getDoc(doc(db, ROLE_PERMISSIONS_COLLECTION, role));
       if (rolePermDoc.exists()) {
         roleDefaults = rolePermDoc.data() as Partial<RoleDefaultPermissions>;
+        // Mannschaften und Ersteller in den Rollen-Vorgaben gehören zum eigenen Verein
+        if (clubId && clubId !== (await loadMe())?.clubId) {
+          const { canSeeAllExercises, canSeeAllSessions, canSeeAllPeriodizations } = roleDefaults;
+          roleDefaults = { canSeeAllExercises, canSeeAllSessions, canSeeAllPeriodizations };
+        }
       }
     } catch (e) {
       // ignore
@@ -720,7 +787,8 @@ export const createUserWithAuthAndProfile = async (
         visibleSessionTeams: Array.from(new Set([...(roleDefaults?.visibleSessionTeams || []), team])), 
         visiblePeriodizationTeams: Array.from(new Set([...(roleDefaults?.visiblePeriodizationTeams || []), team])) 
       } : {}),
-      ...(verein ? { verein } : {})
+      ...(verein ? { verein } : {}),
+      ...(clubId ? { clubId } : {})
     };
     await setDoc(userDocRef, profile);
     
@@ -916,6 +984,7 @@ const buildPlanDoc = (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Pe
   // Sanitize document ID so it contains no forward slashes or invalid Firestore path characters
   const planId = rawPlanId.replace(/[^a-zA-Z0-9_-]/g, '_');
   const planData = normalizePlanDates(stripPlanTemplates({
+    ...(me?.uid === auth.currentUser?.uid && me?.clubId ? { clubId: me.clubId } : {}),
     ...plan,
     id: planId,
     createdBy: plan.createdBy || auth.currentUser?.uid || 'anonymous',
@@ -931,6 +1000,7 @@ const buildPlanDoc = (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Pe
 export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Promise<string> => {
   checkGuestRestricted();
   try {
+    await loadMe();
     const planDoc = buildPlanDoc(plan);
     await setDoc(doc(db, PLANS_COLLECTION, planDoc.id), planDoc);
     return planDoc.id;
@@ -949,6 +1019,7 @@ export const savePeriodizationPlanWithUnits = async (
   base: PeriodizationPlan | null
 ): Promise<string> => {
   checkGuestRestricted();
+  await loadMe();
   const planDoc = buildPlanDoc(plan);
   const updates = computeUnitUpdates(base, planDoc, knownUnits, (id) => isUnitMarkedInStoredPlan(planDoc.id, id));
   const batch = writeBatch(db);
@@ -983,22 +1054,6 @@ export const deletePeriodizationPlan = async (id: string): Promise<void> => {
   }
 };
 
-export const deleteAllPeriodizationPlansAsync = async (): Promise<void> => {
-  checkGuestRestricted();
-  try {
-    const q = query(collection(db, PLANS_COLLECTION));
-    const snapshot = await getDocs(q);
-    const batch = writeBatch(db);
-    snapshot.forEach((d) => {
-      batch.delete(d.ref);
-    });
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, PLANS_COLLECTION);
-    throw error;
-  }
-};
-
 export const getPeriodizationPlanDocByIdAsync = async (id: string): Promise<PeriodizationPlan | null> => {
   try {
     const docSnap = await getDoc(doc(db, PLANS_COLLECTION, id));
@@ -1014,7 +1069,9 @@ export const getPeriodizationPlanDocByIdAsync = async (id: string): Promise<Peri
 
 const loadStoredPlans = async (): Promise<PeriodizationPlan[]> => {
   const uid = auth.currentUser?.uid || '';
-  const scope = scopeOf((await getDoc(doc(db, 'users', uid))).data());
+  const profile = (await getDoc(doc(db, 'users', uid))).data();
+  rememberProfile(uid, profile);
+  const scope = scopeOf(profile);
   const snapshots = await Promise.all(scopedQueries(PLANS_COLLECTION, scope, uid).map((q) => getDocs(q)));
   return mergeDocs(snapshots.map((s) => s.docs)).map((d) => normalizePlanDates({ ...d.data(), id: d.id } as PeriodizationPlan));
 };
@@ -1074,7 +1131,7 @@ export const saveSessionWithPlans = async (
     ...(data.exerciseIds
       ? { exerciseIds: typeof data.exerciseIds === 'string' ? data.exerciseIds : JSON.stringify(data.exerciseIds) }
       : {}),
-    ...(options.id ? {} : { createdBy: session.createdBy || auth.currentUser?.uid, createdAt: Date.now() }),
+    ...(options.id ? {} : { ...(await clubField()), createdBy: session.createdBy || auth.currentUser?.uid, createdAt: Date.now() }),
   }));
 
   const commit = async (plans: PeriodizationPlan[]) => {
@@ -1294,7 +1351,8 @@ export const applyRolePermissionsToUsersOfRole = async (
 
     const batch = writeBatch(db);
     let count = 0;
-    usersSnapshot.forEach((userDoc) => {
+    const ownClub = (await loadMe())?.clubId ?? null;
+    usersSnapshot.docs.filter((d) => (d.data().clubId ?? null) === ownClub).forEach((userDoc) => {
       batch.update(userDoc.ref, {
         canSeeAllExercises: permissions.canSeeAllExercises,
         canSeeAllSessions: permissions.canSeeAllSessions,
@@ -1316,22 +1374,15 @@ export const applyRolePermissionsToUsersOfRole = async (
   }
 };
 
-export const subscribeToMatchdayPlans = (callback: (plans: MatchdayMeetingPlan[]) => void) => {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    return () => {};
-  }
-  const q = query(collection(db, MATCHDAY_PLANS_COLLECTION), orderBy('createdAt', 'desc'));
-  return onSnapshot(q, (snapshot) => {
-    const plans: MatchdayMeetingPlan[] = [];
-    snapshot.forEach((doc) => {
-      plans.push({ id: doc.id, ...doc.data() } as MatchdayMeetingPlan);
-    });
-    callback(plans);
-  }, (error) => {
-    handleFirestoreError(error, OperationType.LIST, MATCHDAY_PLANS_COLLECTION);
-  });
-};
+export const subscribeToMatchdayPlans = (callback: (plans: MatchdayMeetingPlan[]) => void) =>
+  subscribeFilteredByProfile<MatchdayMeetingPlan>(
+    MATCHDAY_PLANS_COLLECTION,
+    ['role', 'clubId'],
+    (docs) => docs.map((d) => ({ ...d.data(), id: d.id }) as MatchdayMeetingPlan).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+    callback,
+    'matchday plans',
+    wholeClub,
+  );
 
 export const saveMatchdayPlan = async (plan: Omit<MatchdayMeetingPlan, 'id'> & { id?: string }): Promise<string> => {
   try {
@@ -1339,6 +1390,7 @@ export const saveMatchdayPlan = async (plan: Omit<MatchdayMeetingPlan, 'id'> & {
     const rawId = plan.id || `matchday-${Date.now()}`;
     const planId = rawId.replace(/[^a-zA-Z0-9_-]/g, '_');
     const dataToSave: MatchdayMeetingPlan = {
+      ...(await clubField()),
       ...plan,
       id: planId,
       createdBy: creator,
@@ -1397,4 +1449,41 @@ export const changeExercisePictures = (
     tx.update(ref, changes);
     return true;
   });
+};
+
+// --- Vereine ---
+
+export const subscribeToClubs = (callback: (clubs: Club[]) => void) =>
+  onSnapshot(collection(db, CLUBS_COLLECTION), (snapshot) => {
+    callback(snapshot.docs.map((d) => ({ id: d.id, name: d.data().name || d.id }))
+      .sort((a, b) => Number(b.id === HOME_CLUB_ID) - Number(a.id === HOME_CLUB_ID) || a.name.localeCompare(b.name, 'de')));
+  }, (error) => console.error('Vereine nicht lesbar:', error));
+
+export const saveClub = (club: Club): Promise<void> => setDoc(doc(db, CLUBS_COLLECTION, club.id), { name: club.name.trim() }, { merge: true });
+
+const CLUB_DATA = ['teams', 'exercises', 'sessions', 'periodization_plans', 'matchday_plans', 'users'] as const;
+
+/** Alle Daten vom Server, die zu einem Verein gehören. Nur für den Superuser. */
+export const loadClubData = async (): Promise<StoredData> => {
+  const lists = await Promise.all(CLUB_DATA.map(async (name) =>
+    [name, (await getDocsFromServer(collection(db, name))).docs.map((d) => ({ ...d.data(), id: d.id }))]));
+  return Object.fromEntries(lists) as StoredData;
+};
+
+/**
+ * Trägt den Verein ein, sonst ändert sich an den Daten nichts. Die Nutzer kommen zuletzt: Erst dann fragt
+ * ihre App nur noch nach dem eigenen Verein, und bis dahin müssen alle Daten zugeordnet sein.
+ */
+export const assignClubs = async (plan: ReturnType<typeof planClubAssignment>, onProgress?: (done: number, total: number) => void) => {
+  const changes = CLUB_DATA.flatMap((name) => plan[name].map((c) => ({ ref: doc(db, name, c.id), data: { clubId: c.clubId } })));
+  await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
+  return changes.length;
+};
+
+/** Macht die Zuordnung rückgängig, in umgekehrter Reihenfolge. */
+export const removeClubs = async (data: StoredData, onProgress?: (done: number, total: number) => void) => {
+  const changes = [...CLUB_DATA].reverse().flatMap((name) =>
+    data[name].filter((r) => r.clubId).map((r) => ({ ref: doc(db, name, r.id), data: { clubId: deleteField() } })));
+  await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
+  return changes.length;
 };

@@ -1,3 +1,4 @@
+import { inSameClub } from "../lib/clubs";
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -243,7 +244,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
   const handleSaveToDatabase = async (skipOnComplete = false) => {
     const finalName = name.trim() || "Übung ohne Titel";
     const finalTrainer = trainer.trim() || profile?.displayName || user?.displayName || user?.email || "Trainer";
-    const finalTrainerId = trainerId || user?.uid || "";
+    const finalTrainerId = trainerId || editExercise?.createdBy || user?.uid || "";
     const finalType = type.trim();
     const finalPhase = phase.trim();
 
@@ -715,7 +716,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                         <SelectValue placeholder="Trainer wählen" />
                       </SelectTrigger>
                       <SelectContent>
-                        {allUsers.map(u => (
+                        {allUsers.filter(u => inSameClub(u, profile)).map(u => (
                           <SelectItem key={u.uid} value={u.uid}>
                             {u.displayName ? `${u.displayName} (${u.email})` : u.email}
                           </SelectItem>

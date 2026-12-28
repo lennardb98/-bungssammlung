@@ -1,8 +1,9 @@
 import { ExercisePicture } from "./ExercisePicture";
 import { hasDrawing, hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect } from "react";
-import { subscribeToExercises, deleteExercise, updateExercise, subscribeToUsers } from "@/lib/db";
-import { Exercise, UserProfile } from "@/types";
+import { subscribeToExercises, deleteExercise, updateExercise, setExerciseSharing, subscribeToClubs, subscribeToUsers } from "@/lib/db";
+import { Club, Exercise, ExerciseSharing, UserProfile } from "@/types";
+import { SHARE_LABELS, exerciseOwner, inSameClub, isSharedWith } from "../lib/clubs";
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ interface BrowseTabProps {
 }
 
 export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }: BrowseTabProps = {}) {
-  const { user, profile, isSuperuser, isAdmin, isCheftrainer } = useAuth();
+  const { user, profile, isSuperuser, isAdmin, isCheftrainer, isGuest } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [exercisesLoaded, setExercisesLoaded] = useState(false);
@@ -46,6 +47,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   const [filterPrinciples, setFilterPrinciples] = useState<string[]>([]);
   const [filterTrainer, setFilterTrainer] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
+  const [filterClub, setFilterClub] = useState("all");
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [sharingError, setSharingError] = useState("");
 
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -102,6 +106,21 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     };
   }, []);
 
+  const myClub = profile?.clubId;
+  useEffect(() => (myClub ? subscribeToClubs(setClubs) : undefined), [myClub]);
+  const isFromOtherClub = (ex: Exercise) => !!myClub && !!ex.clubId && ex.clubId !== myClub;
+  const clubName = (ex: Exercise) => clubs.find((c) => c.id === ex.clubId)?.name || "Anderer Verein";
+
+  const changeSharing = async (ex: Exercise, sharing: ExerciseSharing) => {
+    setSharingError("");
+    try {
+      await setExerciseSharing(ex.id!, sharing);
+    } catch (error) {
+      console.error("Freigabe nicht gespeichert:", error);
+      setSharingError(ex.id!);
+    }
+  };
+
   const handleDeleteExercise = async (exerciseId: string) => {
     const ex = exercises.find(e => e.id === exerciseId);
     const canDelete = isSuperuser || (user?.uid && (ex?.createdBy === user.uid || ex?.trainerId === user.uid));
@@ -119,9 +138,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     }
   };
 
-  // Wie in den Datenbank-Regeln: Ersteller, zugeordneter Trainer und Admins
+  // Wie in den Datenbank-Regeln: Ersteller, zugeordneter Trainer und Admins des Vereins
   const canEditExercise = (ex: Exercise) =>
-    isAdmin || (!!user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid));
+    (isAdmin && inSameClub(profile, ex)) || (!!user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid));
 
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -155,7 +174,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer' || profile?.role === 'standard_abo')
     );
     
-    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions;
+    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isSharedWith(ex, myClub);
     
     if (!canSee) return false;
 
@@ -175,6 +194,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   const uniqueTypes = Array.from(new Set(visibleExercises.map(e => e.type?.trim()).filter(Boolean)));
   const uniquePlayers = Array.from(new Set(visibleExercises.map(e => e.players?.trim()).filter(Boolean)));
   const uniquePrinciples = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).map(p => p?.trim()).filter(Boolean)));
+  const hasOtherClubs = visibleExercises.some(isFromOtherClub);
   const uniqueTrainers = Array.from(new Set(visibleExercises.map(ex => getTrainerName(ex)).filter(Boolean)));
 
   const filteredExercises = visibleExercises.filter(ex => {
@@ -198,10 +218,12 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     const matchesTrainer = filterTrainer === "all" || getTrainerName(ex) === filterTrainer;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
 
-    return matchesSearch && matchesGamePhase && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
+    const matchesClub = filterClub === "all" || isFromOtherClub(ex) === (filterClub === "other");
+
+    return matchesClub && matchesSearch && matchesGamePhase && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
   });
 
-  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciples.length > 0 || filterTrainer !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -212,6 +234,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
     setFilterPlayers("all");
     setFilterPrinciples([]);
     setFilterTrainer("all");
+    setFilterClub("all");
     setFilterFavorite(false);
   };
 
@@ -331,7 +354,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
           {(() => {
             const activeCount = [
               filterGamePhases.length > 0, filterPhase !== "all", filterGoal !== "all", filterType !== "all",
-              filterPlayers !== "all", filterPrinciples.length > 0, filterTrainer !== "all"
+              filterPlayers !== "all", filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
             ].filter(Boolean).length;
             return (
               <Button
@@ -476,6 +499,19 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
               </SelectContent>
             </Select>
           </div>
+          {(hasOtherClubs || filterClub !== "all") && (
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Verein</label>
+              <Select value={filterClub} onValueChange={setFilterClub} items={{ all: "Alle Vereine", own: "Mein Verein", other: "Andere Vereine" }}>
+                <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Alle Vereine</SelectItem>
+                  <SelectItem value="own">Mein Verein</SelectItem>
+                  <SelectItem value="other">Andere Vereine</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {hasActiveFilters && (
             <button
               type="button"
@@ -642,12 +678,18 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                           Versteckt
                         </span>
                       )}
+                      {!!myClub && isSharedWith(ex, myClub) && !isFromOtherClub(ex) && (
+                        <span className="shrink-0 text-2xs font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded-lg border border-emerald-200/80">
+                          {ex.scope === "global" ? "Für alle geteilt" : "Im Verein geteilt"}
+                        </span>
+                      )}
                     </div>
                     {ex.trainer && (
                       <p className="text-2xs text-slate-500 font-medium flex items-center gap-1">
                         <User className="w-3 h-3 text-slate-300"/> von {getTrainerName(ex)}
                       </p>
                     )}
+                    {isFromOtherClub(ex) && <p className="text-2xs font-semibold text-emerald-800">Geteilt von {clubName(ex)}</p>}
                   </CardHeader>
                   <CardContent className="p-3.5 pt-1.5 flex-1 flex flex-col justify-end">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-medium">
@@ -679,7 +721,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       {[
                         ex.type,
                         ex.players ? `${ex.players} Spieler` : null,
-                        ex.trainer ? `Trainer: ${getTrainerName(ex)}` : null
+                        ex.trainer ? `Trainer: ${getTrainerName(ex)}` : null,
+                        isFromOtherClub(ex) ? `Verein: ${clubName(ex)}` : null
                       ].filter(Boolean).join(" · ")}
                     </p>
                     <DialogTitle className="text-lg font-bold text-slate-900 tracking-tight text-left mt-0.5">{ex.name}</DialogTitle>
@@ -841,6 +884,22 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                           )}
                         </div>
 
+                        {myClub && !isGuest && user?.uid === exerciseOwner(ex) && (
+                          <div className="space-y-1.5 rounded-xl border border-slate-200 p-3 print:hidden">
+                            <Label htmlFor={`sharing-${ex.id}`} className="text-xs font-bold text-slate-900">Diese Übung teilen</Label>
+                            <select
+                              id={`sharing-${ex.id}`}
+                              className="h-9 w-full max-w-md rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800"
+                              value={ex.sharing || "default"}
+                              onChange={(e) => changeSharing(ex, e.target.value as ExerciseSharing)}
+                            >
+                              <option value="default">Wie in meinem Profil: {SHARE_LABELS[profile?.shareExercises || "none"]}</option>
+                              {Object.entries(SHARE_LABELS).map(([level, label]) => <option key={level} value={level}>{label}</option>)}
+                            </select>
+                            {sharingError === ex.id && <p role="alert" className="text-xs font-medium text-rose-700">Speichern hat nicht geklappt. Bitte noch einmal versuchen.</p>}
+                          </div>
+                        )}
+
                         {/* Ratings and comments section */}
                         <ExerciseRatings exercise={ex} />
 
@@ -886,7 +945,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       ) : (
                         <>
                           <Share2 className="w-3.5 h-3.5" />
-                          Übung teilen
+                          Link teilen
                         </>
                       )}
                     </Button>

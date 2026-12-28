@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { HOME_CLUB_ID } from "./lib/clubs";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
@@ -211,10 +212,12 @@ function AppContent() {
       );
       if (match) return match;
     }
+    // Andere Vereine bekommen nicht das Foto des Stammvereins
+    if (profile?.clubId && profile.clubId !== HOME_CLUB_ID) return null;
     const meppen = clubSettings.find(s => s.verein.toLowerCase().includes("meppen") && s.backgroundImage);
     if (meppen) return meppen;
     return clubSettings.find((s) => Boolean(s.backgroundImage)) || null;
-  }, [clubSettings, profile?.verein]);
+  }, [clubSettings, profile?.verein, profile?.clubId]);
 
   const [targetPeriodizationPlanId, setTargetPeriodizationPlanId] = useState<string | null>(null);
   const [targetPeriodizationWeekId, setTargetPeriodizationWeekId] = useState<string | null>(null);

@@ -13,12 +13,14 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
-  - [ ] **Neue Datenbank-Regeln in Firebase einfügen.** `firestore.rules` ist seit 28.12. die aktive Fassung aus Firebase plus der Schutz pro Mannschaft. Die neue App-Version ist live, die Regeln können also eingefügt werden. Danach gilt:
-    - Einheiten und Wochenpläne laden und ändern nur noch Trainer, die für die Mannschaft freigegeben sind.
-    - Auch Trainer mit „Alle Einheiten“ oder „Alle Pläne“ können speichern (bisher nur bei eigener Mannschaft).
-    - Die eigene Mannschaft und „alles sehen“ kann sich niemand selbst geben.
+  - [x] **Schutz pro Mannschaft in Firebase** (28.12.): Regeln sind eingefügt und aktiv. Einheiten und Wochenpläne laden und ändern nur noch Trainer, die für die Mannschaft freigegeben sind.
+  - [ ] **Vereine trennen: Reihenfolge beim Einschalten** (Code fertig und getestet)
+    - [ ] 1. Neue App-Version auf Netlify veröffentlichen.
+    - [ ] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen.
+    - [ ] 3. Nutzerverwaltung, Kasten „Vereine“: Trainer und Mannschaften prüfen, dann „Vereine zuordnen“. Lässt sich dort zurücknehmen.
+    - [ ] 4. Alle Trainer laden die App einmal neu.
   - [ ] **Gastkonto prüfen:** Es sieht und ändert weiter alles, was die Nutzerverwaltung ihm erlaubt.
-  - [ ] **Spieltagsvorbereitung** kann weiter jeder freigeschaltete Nutzer lesen, geteilte Pläne auch ändern.
+  - [ ] **Spieltagsvorbereitung** kann weiter jeder freigeschaltete Nutzer lesen (nach der Vereinstrennung nur noch im eigenen Verein), geteilte Pläne auch ändern.
   - Die 11 alten Passwörter bleiben auf Lennards Wunsch in der Datenbank stehen, sie haben keine Funktion mehr.
   - [ ] **KI-Endpunkte** (`server.ts`) prüfen keinen Login. Beim Umzug auf Netlify Functions absichern, sonst kann jeder das Gemini-Kontingent verbrauchen.
   - [ ] **Superuser-Konto** wird über die E-Mail erkannt: Zwei-Faktor-Anmeldung für dieses Google-Konto einschalten.
@@ -108,6 +110,27 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Konten ganz löschen (heute verschwindet nur das Profil, siehe „Rechtliches – Rest“).
     - [ ] Mails von eigener Adresse und mit eigenen Texten, z. B. „Du wurdest für die U14 freigegeben“.
     - Nötig dafür: ein geheimer Firebase-Schlüssel, den Lennard selbst bei Netlify hinterlegt, und ein Versanddienst, am besten mit eigener Internetadresse.
+- **Abos für die App** (Lennard, 28.12.) – Konzept mit Beispielbildern, Vereinstrennung gebaut, Abos selbst noch nicht
+  - Konzept: https://claude.ai/artifact/HXTNzgCNKHYT6sDU9DRzXP
+  - Lennards Idee: ein Abo mit allen Funktionen und eins nur mit Einheitenplanung und Übungssammlung, eventuell mit abgestuft freigegebenen Übungen.
+  - Vorschlag (noch nicht abgestimmt): Abos „Planung“ und „Komplett“. Jede Übung ist „Nur intern“, „Basis“ oder „Plus“. Abo, Paket und Laufzeit stehen in der Nutzerverwaltung, getrennt von der Rolle.
+  - Stand heute: Die Rolle „Standard-Abo“ zeigt Übungssammlung, Wochenplanung und Grafik erstellen, aber keinen Kalender.
+  - Reihenfolge:
+    - [x] Vereine in der Datenbank trennen (28.12. gebaut, Einschalten siehe oben unter „Wichtig“).
+    - [ ] Abo und Laufzeit in der Nutzerverwaltung, Menü und Datenbank-Regeln passend dazu.
+    - [ ] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
+    - [ ] Seite „Mein Abo“ für Kunden.
+    - [ ] Online-Bezahlung, vorerst von Hand freischalten.
+  - Entschieden (Lennard, 28.12.): Wochenplanung nur im Komplett-Abo. Am Anfang von Hand freischalten und selbst Rechnungen schreiben. Vereine trennen: grundsätzlich ja.
+  - Noch offen: Verkauf an einzelne Trainer oder an Vereine. Deshalb so bauen, dass beides geht.
+  - Vereine und Teilen, entschieden (Lennard, 28.12.):
+    - Alle heutigen Trainer gehören zu „SV Meppen / NLZ Emsland“, nur Christian Ransmann zu „FSV Ochtrup“. Der Verein steht fest in der Nutzerverwaltung.
+    - Jeder Trainer stellt im Profil ein, mit wem die eigenen Übungen geteilt werden: nicht teilen, nur im eigenen Verein oder mit allen Trainern. Ausnahmen stehen an der einzelnen Übung, mit denselben Stufen. Voreingestellt: nicht teilen.
+    - Freigaben aus der Nutzerverwaltung („Alle Übungen“ oder einzelne Ersteller) gelten weiter, auch bei „nicht teilen“. Das Teilen kommt nur dazu.
+    - Über das Teilen entscheidet nur der an der Übung eingetragene Trainer, kein Admin.
+    - Auch der Superuser sieht in Übungen, Kalender und Plänen nur den eigenen Verein und Geteiltes. Die Nutzerverwaltung zeigt alle.
+    - Grenze: Nimmt ein Trainer eine Übung zurück, fehlt sie auch in fremden Einheiten, die sie verwenden. Wer sie behalten will, kopiert sie. Einzelne Übungen und Einheiten bleiben per Link lesbar.
+  - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
-import { saveUserProfile, subscribeToTeams } from "@/lib/db";
-import { Team, UserProfile } from "@/types";
+import { saveUserProfile, setShareExercises, subscribeToClubs, subscribeToTeams } from "@/lib/db";
+import { Club, ShareLevel, Team, UserProfile } from "@/types";
+import { SHARE_LABELS } from "../lib/clubs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,11 +15,13 @@ interface UserProfileModalProps {
 }
 
 export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, isGuest } = useAuth();
   const [displayName, setDisplayName] = useState(profile?.displayName || "");
   const [verein, setVerein] = useState(profile?.verein || "");
   const [team, setTeam] = useState(profile?.team || "");
   const [availableTeams, setAvailableTeams] = useState<Team[]>([]);
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [sharingState, setSharingState] = useState<'' | 'saving' | 'saved' | 'error'>('');
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -35,6 +38,20 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
     return () => unsub();
   }, []);
 
+  const clubId = profile?.clubId;
+  useEffect(() => (isOpen && clubId ? subscribeToClubs(setClubs) : undefined), [isOpen, clubId]);
+
+  const changeSharing = async (level: ShareLevel) => {
+    setSharingState('saving');
+    try {
+      await setShareExercises(level);
+      setSharingState('saved');
+    } catch (err) {
+      console.error("Fehler beim Speichern der Freigabe:", err);
+      setSharingState('error');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile || !user) return;
@@ -44,7 +61,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
       await saveUserProfile({
         uid: profile.uid,
         displayName: displayName.trim(),
-        verein: verein.trim(),
+        ...(clubId ? {} : { verein: verein.trim() }),
         // Die Mannschaft gibt Zugriff auf Einheiten und Pläne, deshalb legen nur Admins sie fest
         ...(isAdmin ? { team: team.trim() } : {}),
       } as UserProfile);
@@ -62,7 +79,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 overflow-hidden shadow-xl border border-slate-200/80 gap-0">
+      <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 sm:p-0 overflow-x-hidden shadow-xl border border-slate-200/80 gap-0">
         <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100">
           <DialogTitle className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <User className="w-4.5 h-4.5 text-emerald-700" />
@@ -121,7 +138,8 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
               </Label>
               <Input
                 placeholder="z.B. FC Bayern, Borussia Dortmund"
-                value={verein}
+                value={clubId ? clubs.find((c) => c.id === clubId)?.name || verein : verein}
+                disabled={!!clubId}
                 onChange={(e) => setVerein(e.target.value)}
                 className="text-sm rounded-xl border-slate-200 focus:border-emerald-500"
               />
@@ -166,6 +184,32 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
               </p>
             </div>
 
+            {clubId && !isGuest && (
+              <fieldset className="rounded-xl border border-slate-200 p-3" disabled={sharingState === 'saving'}>
+                <legend className="px-1 text-sm font-semibold text-slate-800">Meine Übungen teilen</legend>
+                <div className="space-y-1">
+                  {(Object.keys(SHARE_LABELS) as ShareLevel[]).map((level) => (
+                    <label key={level} className="flex min-h-9 items-center gap-3 text-sm text-slate-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="share-exercises"
+                        className="h-4 w-4 shrink-0 accent-emerald-600"
+                        checked={(profile?.shareExercises || 'none') === level}
+                        onChange={() => changeSharing(level)}
+                      />
+                      {SHARE_LABELS[level]}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Geteilte Übungen erscheinen mit deinem Namen. Ausnahmen stellst du direkt an der Übung ein. Wen ein Admin für deine Übungen freigegeben hat, der sieht sie immer.
+                </p>
+                <p role="status" className={`text-xs font-medium ${sharingState ? "mt-2" : ""} ${sharingState === 'error' ? "text-rose-700" : "text-emerald-800"}`}>
+                  {{ '': '', saving: 'Wird gespeichert …', saved: 'Gespeichert.', error: 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.' }[sharingState]}
+                </p>
+              </fieldset>
+            )}
+
             {successMessage && (
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-xl flex items-center gap-2 animate-in fade-in">
                 <Check className="w-4 h-4 text-emerald-700" />
@@ -194,7 +238,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             </div>
           </div>
 
-          <DialogFooter className="mx-0 mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex justify-end gap-2">
+          <DialogFooter className="mx-0 mb-0 sm:mx-0 sm:mb-0 px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"

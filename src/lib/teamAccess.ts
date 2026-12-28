@@ -12,10 +12,12 @@ export interface AccessScope {
   all: boolean;
   /** Mannschaftsnamen in den Schreibweisen, die abgefragt werden dürfen (mit und ohne Leerzeichen am Ende) */
   teams: string[];
+  /** Nur Daten dieses Vereins. Fehlt, solange noch keine Vereine zugeordnet sind. */
+  clubId?: string;
 }
 
 export const SCOPE_PROFILE_FIELDS = [
-  "role", "team", "assignedTeams", "visibleSessionTeams", "visiblePeriodizationTeams", "canSeeAllSessions", "canSeeAllPeriodizations",
+  "role", "team", "assignedTeams", "visibleSessionTeams", "visiblePeriodizationTeams", "canSeeAllSessions", "canSeeAllPeriodizations", "clubId",
 ];
 
 const normTeam = (team?: string | null) => (team || "").trim().toLowerCase();
@@ -30,7 +32,7 @@ export function getAccessScope(profile: Partial<UserProfile> | null | undefined)
   const names = [
     profile.team, ...(profile.assignedTeams || []), ...(profile.visibleSessionTeams || []), ...(profile.visiblePeriodizationTeams || []),
   ].map((t) => (t || "").trim()).filter(Boolean);
-  return { all, teams: Array.from(new Set(names)).flatMap((t) => [t, `${t} `]) };
+  return { all, teams: Array.from(new Set(names)).flatMap((t) => [t, `${t} `]), ...(profile.clubId ? { clubId: profile.clubId } : {}) };
 }
 
 export const isTeamInScope = (scope: AccessScope, team?: string | null) =>
