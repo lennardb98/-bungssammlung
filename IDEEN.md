@@ -119,7 +119,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
     - [ ] Seite „Mein Abo“ für Kunden.
     - [ ] Online-Bezahlung, vorerst von Hand freischalten.
-  - Offen: Wochenplanung im Planungs-Abo? Verkauf an Trainer oder Vereine? Zustimmung der Trainer, deren Übungen verkauft werden.
+  - Offen (Lennard gefragt am 28.12.): Wochenplanung nur im Komplett-Abo? Zuerst Verkauf an Trainer oder Vereine? Reicht am Anfang Freischalten von Hand mit eigener Rechnung?
+  - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.
