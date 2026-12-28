@@ -97,6 +97,23 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
 - **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
 - **Spielerübersicht** – Pro Spieler Einsatzminuten (Spielzeit-Archiv) und Trainingsbeteiligung (gibt es schon im Kader) zusammenführen.
+- **Nutzerverwaltung mit E-Mails** (28.12.) – zurückgestellt: Lennard möchte es erstmal so lassen, noch nichts gebaut
+  - Empfehlung: mit Schritt 1 anfangen.
+  - **Schritt 1 – ohne neue Dienste, voraussichtlich kostenlos**
+    - [ ] „Passwort vergessen?“ auf der Anmeldeseite.
+    - [ ] Neue Nutzer anlegen, ohne ein Passwort zu vergeben: Sie bekommen eine Mail und legen es selbst fest.
+    - [ ] E-Mail-Adresse bei der Registrierung bestätigen. Bestehende Nutzer mit unbestätigter Adresse werden nicht ausgesperrt.
+    - Die Mails verschickt Firebase selbst, auf Deutsch und mit Absendername „CoachCanvas“. Die Absenderadresse ist eine technische von Firebase, Mails können im Spam landen. Antworten können an Lennards Adresse gehen.
+  - **Schritt 2 – braucht mehr Einrichtung**
+    - [ ] Konten ganz löschen (heute verschwindet nur das Profil, siehe „Rechtliches – Rest“).
+    - [ ] Mails von eigener Adresse und mit eigenen Texten, z. B. „Du wurdest für die U14 freigegeben“.
+    - Nötig dafür: ein geheimer Firebase-Schlüssel, den Lennard selbst bei Netlify hinterlegt, und ein Versanddienst, am besten mit eigener Internetadresse.
+- **Übungskacheln: Ablauf schneller sehen** (Lennard, 28.12.) – entschieden am 28.12.: bleibt, wie es ist, nichts gebaut
+  - Lennards Idee: Kacheln als Carousel, am Handy durch Wischen Infos zum Ablauf zeigen.
+  - Einschätzung: eher nicht. Wischen wird leicht übersehen, in der Kachel ist wenig Platz für den Ablauf, beim Scrollen wischt man aus Versehen, und Übungen lassen sich schlechter vergleichen.
+  - Schon vorhanden: Ein Tipp auf die Kachel öffnet ein Fenster mit Bild, Ablauf und Coachingpunkten. Am Handy steht der Ablauf dort erst unter Bild und Eckdaten.
+  - Gegenvorschlag: Knopf „Ablauf“ auf der Kachel, der unten ein Fenster mit Bild, Ablauf und Coachingpunkten öffnet.
+  - Kleinere Alternative: kein neuer Knopf, sondern im vorhandenen Fenster den Ablauf direkt unter das Bild setzen.
 
 ---
 
