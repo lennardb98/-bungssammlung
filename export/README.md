@@ -63,7 +63,7 @@ Eine Übung kann 1 bis N Zeichnungen (Frames) in fester Reihenfolge enthalten.
 | `coordinateSystem` | `object \| null` | Bezugssystem der Zeichenfläche (`width: 800`, `height: 600`, `unit: "px"`, `origin: "top-left"`, `backgroundColor: "#16a34a"`). Bei `uploaded_image` `null`. |
 | `background` | `object \| null` | Hintergrund-Spielfeld (siehe Abschnitt 3). Bei `uploaded_image` `null`. |
 | `elements` | `Element[]` | Geordnete Liste aller Zeichenelemente in Zeichenreihenfolge (von hinten nach vorne). Bei `uploaded_image` `[]`. |
-| `fallbackImage` | `object` | Gerendertes PNG-Bild als Rückfalllösung: `{ file, mimeType, widthPx, heightPx }`, wobei `file` der relative Pfad zur PNG-Datei neben dieser JSON-Datei ist (z. B. `"images/<id>_frame_1.png"`). |
+| `fallbackImage` | `object` | Gerendertes PNG-Bild als Rückfalllösung: `{ file, mimeType, widthPx, heightPx }`, wobei `file` der relative Pfad zur PNG-Datei neben dieser JSON-Datei ist (z. B. `"images/<id>_frame_1.png"`). `file` ist `null`, wenn in der Datenbank nur Zeichnungsdaten und kein fertiges Bild liegen. |
 
 ---
 

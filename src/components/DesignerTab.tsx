@@ -19,6 +19,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, UserProfile } from "@/types";
 import { generateFrameImages } from "@/lib/canvasUtils";
 import { buildPictureFields, loadDesignerFrames, showsUploadedImage, type DesignerFrame } from "../lib/designerFrames";
+import { isPreviewSite } from "../lib/pictureCleanup";
 import { checkTextQuality, optimizeExerciseDescription, TranslateCanvasResult } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
@@ -246,7 +247,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
     const finalType = type.trim();
     const finalPhase = phase.trim();
 
-    const pictures = buildPictureFields(frames, fieldType, generateFrameImages, !!(editExercise?.id && editExercise.frames?.length));
+    const pictures = buildPictureFields(frames, fieldType, isPreviewSite() ? generateFrameImages : null, !!(editExercise?.id && editExercise.frames?.length));
 
     if (!pictures) {
       setPopupConfig({

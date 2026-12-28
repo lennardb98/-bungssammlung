@@ -12,6 +12,7 @@ import { UserPlus, Users, Mail, Shield, CheckCircle, Clock, Trash2, ChevronDown,
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
+import { PictureCleanupCard } from "./PictureCleanupCard";
 import { RolePermissionsManager } from "./RolePermissionsManager";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
@@ -722,6 +723,8 @@ export function UserManagement() {
       {(isSuperuser || isAdmin) && (
         <ClubBrandingManager users={users} teams={teams} />
       )}
+
+      {isSuperuser && <PictureCleanupCard />}
 
       {isSuperuser && (
         <Card>

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Exercise } from "../types";
 import { hasDrawing, hasPicture, parseDrawing, pictureSrc } from "../src/lib/exercisePictures";
+import { createBackup, parseBackup, restorePictures, samePictures, stripPictures } from "../src/lib/pictureCleanup";
 import { buildPictureFields, loadDesignerFrames, showsUploadedImage } from "../src/lib/designerFrames";
 
 const ball = { type: "ball", x: 10, y: 20 };
@@ -42,4 +43,34 @@ test("Alle Bilder einer Übung behalten ihre Zeichnungsdaten", () => {
   assert.equal(fieldType, "half");
   const saved = buildPictureFields(frames, fieldType!, draw, true);
   assert.deepEqual(saved?.frames?.map((f) => f.canvasState), source.frames!.map((f) => f.canvasState));
+});
+
+test("Neue Zeichnungen werden ohne fertiges Bild gespeichert", () => {
+  const saved = buildPictureFields([{ id: "f", elements: [ball] }], "full", null, false);
+  const canvasState = JSON.stringify({ elements: [ball], fieldType: "full" });
+  assert.deepEqual(saved, { image: "", imageCropped: "", canvasState, frames: [{ canvasState }] });
+  const upload = loadDesignerFrames(ex({ image: "foto" })).frames;
+  assert.equal(buildPictureFields(upload, "full", null, false)?.image, "foto");
+});
+
+test("Alte Bilder entfernen: nur wo es eine lesbare Zeichnung gibt", () => {
+  const drawn = ex({ image: "a", imageCropped: "b", canvasState: state, frames: [{ image: "a", imageCropped: "b", canvasState: state }, { image: "foto" }] });
+  assert.deepEqual(stripPictures(drawn), { image: "", imageCropped: "", frames: [{ canvasState: state }, { image: "foto" }] });
+  assert.equal(stripPictures({ ...drawn, ...stripPictures(drawn) }), null);
+  assert.equal(stripPictures(ex({ image: "foto" })), null);
+  assert.equal(stripPictures(ex({ image: "foto", canvasState: "{kaputt" })), null);
+  assert.equal(stripPictures(ex({ image: "foto", frames: [{ image: "foto" }] })), null);
+});
+
+test("Sicherung: lesen, vergleichen und wiederherstellen", () => {
+  const before = ex({ image: "a", imageCropped: "b", canvasState: state, frames: [{ image: "a", imageCropped: "b", canvasState: state }] });
+  const [saved] = parseBackup(JSON.stringify(createBackup([before]))).exercises;
+  assert.equal(samePictures(before, saved), true);
+  const stripped = { ...before, ...stripPictures(before) };
+  assert.deepEqual({ ...stripped, ...restorePictures(stripped, saved) }, before);
+  const edited = { ...stripped, canvasState: "neu" };
+  assert.equal(samePictures(edited, saved), false);
+  assert.equal(restorePictures(edited, saved), null);
+  assert.throws(() => parseBackup("{abgeschnitten"));
+  assert.throws(() => parseBackup("{}"));
 });
