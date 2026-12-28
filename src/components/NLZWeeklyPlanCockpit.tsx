@@ -258,6 +258,8 @@ const DEFAULT_SPECIALISTS: Array<{ role: string; weeklyGoal: string; teamGoalRef
   }
 ];
 
+const DEFAULT_MOTTO = "WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER.";
+
 interface NLZWeeklyPlanCockpitProps {
   week: MesoWeek;
   planTitle: string;
@@ -1200,7 +1202,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
     onUpdateWeek(week.id, {
       clubName: "NLZ EMSLAND / SV MEPPEN",
-      motto: "WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER.",
+      motto: DEFAULT_MOTTO,
       headCoach: "Trainerteam NLZ Emsland",
       learningGoal: "Pressingauslöser frühzeitig erkennen & geschlossen anlaufen",
       tacticalFocus: "Hohes Angriffspressing & Kompaktes Kettenverschieben",
@@ -1668,13 +1670,23 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-slate-900 leading-tight">
                   Trainingswochenplan
                 </h1>
-                <input
-                  type="text"
-                  value={week.motto || "WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER."}
-                  onChange={(e) => onUpdateWeek(week.id, { motto: e.target.value })}
-                  placeholder="WIR ENTWICKELN PERSÖNLICHKEITEN UND SPIELER."
-                  className="md:min-w-[26rem] text-xs font-medium text-slate-600 bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-emerald-400 rounded-lg w-full"
-                />
+                {/* Unsichtbarer Text gibt Breite und Höhe vor, damit das Motto umbricht statt abgeschnitten zu werden (auch im Druck) */}
+                <div className="grid text-xs font-medium text-slate-600">
+                  <span aria-hidden="true" className="invisible col-start-1 row-start-1 min-w-0 whitespace-pre-wrap wrap-anywhere">
+                    {week.motto || DEFAULT_MOTTO}
+                  </span>
+                  <textarea
+                    rows={1}
+                    aria-label="Motto"
+                    value={week.motto || DEFAULT_MOTTO}
+                    onChange={(e) => onUpdateWeek(week.id, { motto: e.target.value.replace(/\n/g, " ") })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.preventDefault();
+                    }}
+                    placeholder={DEFAULT_MOTTO}
+                    className="col-start-1 row-start-1 block w-full h-full min-w-0 resize-none overflow-hidden wrap-anywhere bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-emerald-400 rounded-lg"
+                  />
+                </div>
               </div>
             </div>
 
