@@ -149,6 +149,13 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - Auch der Superuser sieht in Übungen, Kalender und Plänen nur den eigenen Verein und Geteiltes. Die Nutzerverwaltung zeigt alle.
     - Grenze: Nimmt ein Trainer eine Übung zurück, fehlt sie auch in fremden Einheiten, die sie verwenden. Wer sie behalten will, kopiert sie. Einzelne Übungen und Einheiten bleiben per Link lesbar.
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
+- **Zeitleiste in der Einheit** (Lennard, 28.12.) – gebaut, wartet auf Lennards Blick, noch nicht in der Hauptversion
+  - Beim Lesen einer Einheit steht oben ein Balken mit allen Übungen, so breit wie die Minuten, in den Farben für Aufwärmen, Üben, Spielen und Athletik. Er bleibt beim Scrollen stehen, ein Tipp springt ohne Animation zur Übung. Gilt auch für geteilte Links. Der Ausdruck enthält die Zeitleiste nicht.
+  - Neues Feld „Beginn“ beim Bearbeiten der Einheit. Ohne Beginn steht statt der Uhrzeit „Minute 15 bis 40“. Nach einer Übung ohne Dauer steht keine Zeit mehr.
+  - Technik: `src/components/SessionTimeline.tsx`, `src/lib/sessionTimeline.ts`. Namen und Farben der Trainingsinhalte stehen in `src/lib/trainingContent.ts`.
+  - [ ] Mögliche Ergänzung: „Beginn“ aus der letzten Einheit der Mannschaft vorschlagen.
+- **Übung abspielen** (28.12.) – nur Idee, nichts gebaut
+  - Auf Knopfdruck zeichnet sich eine Übung Schritt für Schritt, zum Erklären vor der Mannschaft.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.

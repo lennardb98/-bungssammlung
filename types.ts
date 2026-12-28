@@ -104,6 +104,8 @@ export interface TrainingSession {
   goalkeeper?: string;
   playerCount?: string | number;
   pitch?: string;
+  /** Beginn als „18:00“, für die Uhrzeiten in der Zeitleiste */
+  startTime?: string;
   durationMinutes?: number | string;
   periodizationLink?: {
     planId: string;

@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
+import { SessionTimelineBar, SessionTimelineEntry } from './SessionTimeline';
+import { buildTimeline } from '../lib/sessionTimeline';
 import { useAuth } from './AuthProvider';
 import { getISOWeekNumber, getGermanWeekdayName } from '../lib/dateUtils';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
@@ -456,6 +458,8 @@ function SharedSessionContent({
     return sum + Number(session.exerciseDurations?.[item || ''] || 0);
   }, 0);
 
+  const timeline = buildTimeline(session, exercises);
+
   return (
     <div className="min-h-full w-full bg-slate-50/60 p-4 md:p-6 lg:p-8 print:p-0 print:bg-white">
       <div className="max-w-5xl mx-auto space-y-6 print:space-y-4">
@@ -653,6 +657,8 @@ function SharedSessionContent({
             </Button>
           </div>
         </div>
+
+        <SessionTimelineBar units={timeline} startTime={session.startTime} />
 
         <Card className="border border-slate-200/80 shadow-2xs rounded-xl bg-white overflow-hidden print:shadow-none print:border-none print:bg-white">
           <CardHeader className="bg-white border-b border-slate-100 p-5 sm:p-6 print:pb-4 print:bg-white print:border-b-2 print:border-slate-300">
@@ -1003,6 +1009,7 @@ function SharedSessionContent({
               </div>
               
               {(session.exerciseIds || []).map((item, index) => {
+                const card = (() => {
                 if (!item) return null;
                 if (Array.isArray(item)) {
                   return (
@@ -1098,7 +1105,7 @@ function SharedSessionContent({
                           return (
                             <div key={splitIdx} className="md:w-1/2 p-5 sm:p-6 flex flex-col print:w-1/2 print:p-4">
                               <div className="text-xs font-bold text-emerald-700 mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
-                              <div className="flex justify-between items-start mb-4 print:mb-2">
+                              <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2 mb-4 print:mb-2">
                                 <div>
                                   <h5 className="text-sm sm:text-base font-bold text-slate-900 print:text-sm">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
                                   <p className="text-xs text-slate-600 print:text-[10px] mt-0.5">
@@ -1249,7 +1256,7 @@ function SharedSessionContent({
                   return (
                     <Card key={`custom-${index}`} className="overflow-hidden border border-slate-200/80 rounded-xl shadow-2xs bg-white print:break-inside-avoid print:bg-white print:border-slate-200">
                       <div className="p-5 sm:p-6 flex flex-col print:p-4">
-                        <div className="flex justify-between items-start mb-4 print:mb-2">
+                        <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2 mb-4 print:mb-2">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center print:w-8 print:h-8 shrink-0">
                               <FileText className="w-5 h-5 print:w-4 print:h-4" />
@@ -1415,7 +1422,7 @@ function SharedSessionContent({
 
                       <div className={sizeClasses.textWrapper}>
                         {effectiveSize !== 'fullwidth' && (
-                          <div className="flex justify-between items-start mb-4 print:mb-2">
+                          <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2 mb-4 print:mb-2">
                             <div>
                               <h4 className="text-base sm:text-lg font-bold text-slate-900 print:text-sm">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
                               <p className="text-xs text-slate-600 print:text-xs mt-0.5">
@@ -1558,6 +1565,13 @@ function SharedSessionContent({
                     </div>
                   </Card>
                 );
+                })();
+                const unit = timeline.find((u) => u.index === index);
+                return unit ? (
+                  <SessionTimelineEntry key={index} unit={unit} startTime={session.startTime}>
+                    {card}
+                  </SessionTimelineEntry>
+                ) : null;
               })}
             </div>
           </CardContent>

@@ -364,6 +364,15 @@ export function SessionsTab({
     } catch (e) {}
     return 90;
   });
+  const [startTime, setStartTime] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).startTime || "";
+      }
+    } catch (e) {}
+    return "";
+  });
   const [notes, setNotes] = useState(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -576,6 +585,7 @@ export function SessionsTab({
         playerCount,
         pitch,
         durationMinutes,
+        startTime,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -601,7 +611,7 @@ export function SessionsTab({
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
+  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, startTime, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -994,6 +1004,7 @@ export function SessionsTab({
       setPlayerCount(initialPrefill.playerCount || "");
       setPitch(initialPrefill.pitch || "");
       setDurationMinutes(initialPrefill.durationMinutes || 90);
+      setStartTime("");
       setNotes(initialPrefill.notes || "");
       setAthleticNotes(initialPrefill.athleticNotes || initialPrefill.athletics || "");
       setGoalkeeperNotes(initialPrefill.goalkeeperNotes || initialPrefill.goalkeeper || "");
@@ -1055,6 +1066,7 @@ export function SessionsTab({
     setPlayerCount(session.playerCount || "");
     setPitch(session.pitch || "");
     setDurationMinutes(session.durationMinutes || 90);
+    setStartTime(session.startTime || "");
     setNotes(session.notes || "");
     setAthleticNotes(session.athleticNotes || session.athletics || "");
     setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
@@ -1243,6 +1255,7 @@ export function SessionsTab({
         playerCount,
         pitch,
         durationMinutes: typeof durationMinutes === "string" ? parseInt(durationMinutes) || 90 : durationMinutes,
+        startTime,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -1336,6 +1349,7 @@ export function SessionsTab({
       setPlayerCount("");
       setPitch("");
       setDurationMinutes(90);
+      setStartTime("");
       setNotes("");
       setAthleticNotes("");
       setGoalkeeperNotes("");
@@ -1483,6 +1497,7 @@ export function SessionsTab({
     setPlayerCount("");
     setPitch("");
     setDurationMinutes(90);
+    setStartTime("");
     setNotes("");
     setAthleticNotes("");
     setGoalkeeperNotes("");
@@ -4679,6 +4694,17 @@ export function SessionsTab({
                     <span className="text-2xs font-semibold text-emerald-800">
                       Gesamt: {(Number(categoryDurations.aufwaermen || 0) + Number(categoryDurations.athletik || 0) + Number(categoryDurations.spielen || 0) + Number(categoryDurations.ueben || 0))} Min.
                     </span>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="session-start-time" className="text-2xs font-medium text-slate-600">Beginn (für die Uhrzeiten in der Zeitleiste)</Label>
+                    <Input
+                      id="session-start-time"
+                      type="time"
+                      value={startTime}
+                      onChange={e => setStartTime(e.target.value)}
+                      className="h-8 mt-1 text-xs font-semibold"
+                    />
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
