@@ -104,6 +104,10 @@ export function OldAccountCard({ users }: { users: UserProfile[] }) {
               {account("Altes Konto", old)}
             </ul>
 
+            {(old.createdAt || 0) > (profile.createdAt || 0) && (
+              <p role="alert" className="font-medium text-rose-700">Achtung: Das andere Konto wurde später angelegt. Bist du gerade mit dem richtigen Konto angemeldet? Übernimm und lösche hier nur, wenn du künftig das Konto „Aktuelles Konto“ nutzen willst.</p>
+            )}
+
             {!data && <Button onClick={load} disabled={!!busy}>Prüfen, was am alten Konto hängt</Button>}
 
             {open.length > 0 && (
