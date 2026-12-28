@@ -3,7 +3,7 @@ import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { savePlan } from "@/lib/db";
 import type { UserProfile } from "@/types";
-import { PACKAGE_LABELS, PLAN_LABELS, planEndFromDate, planEndToDate, planStatus, type PlanStatus } from "../lib/plans";
+import { PACKAGE_LABELS, PLAN_LABELS, planEndFromDate, planEndToDate, planStatus, soloSetup, type PlanStatus } from "../lib/plans";
 
 const field = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900";
 const STATUS: Record<PlanStatus, [label: string, className: string]> = {
@@ -35,7 +35,7 @@ export function PlansCard({ users, clubName, onEdit, onMove }: PlansCardProps) {
     }
   };
   const setPlan = (u: UserProfile, value: string) => save(u, value
-    ? { plan: value as UserProfile["plan"], exercisePackage: value === "planung" ? u.exercisePackage || "basis" : null }
+    ? { plan: value as UserProfile["plan"], exercisePackage: value === "planung" ? u.exercisePackage || "basis" : null, ...(value === "komplett" ? soloSetup(u, users) : null) }
     : { plan: null, exercisePackage: null, planEndsAt: null });
 
   return (
@@ -52,6 +52,7 @@ export function PlansCard({ users, clubName, onEdit, onMove }: PlansCardProps) {
               const name = u.displayName || u.email;
               const newcomer = u.role === "neuanmeldung";
               const [label, badge] = STATUS[planStatus(u)];
+              const missing = u.plan === "komplett" ? soloSetup(u, users) : null;
               return (
                 <tr key={u.uid} className="border-b border-slate-100 align-top last:border-0">
                   <td className="min-w-[180px] px-4 py-3.5">
@@ -72,6 +73,12 @@ export function PlansCard({ users, clubName, onEdit, onMove }: PlansCardProps) {
                           <option value="planung">{PLAN_LABELS.planung}</option>
                           <option value="komplett">{PLAN_LABELS.komplett}</option>
                         </select>
+                        {missing && (
+                          <div className="mt-1.5 w-[165px] text-xs text-slate-700">
+                            Kader oder Wochenplanung sind noch gesperrt.
+                            <button type="button" aria-label={`Kader und Wochenplanung für ${name} freischalten`} onClick={() => save(u, missing)} className="block cursor-pointer py-1 font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950">Freischalten</button>
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         {u.plan === "planung" ? (
@@ -109,7 +116,7 @@ export function PlansCard({ users, clubName, onEdit, onMove }: PlansCardProps) {
         </table>
       </div>
       <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
-        Nach dem Ablauf bleibt alles gespeichert. Eigene Einheiten und Übungen lassen sich weiter lesen, aber nicht ändern. Von den übrigen Übungen bleiben nur die Teaser sichtbar. Wer allein bucht, bekommt am besten einen eigenen Verein und die Rolle „Vereinsadmin“, dann lassen sich Mannschaften und Kader dort selbst verwalten.
+        Nach dem Ablauf bleibt alles gespeichert. Eigene Einheiten und Übungen lassen sich weiter lesen, aber nicht ändern. Von den übrigen Übungen bleiben nur die Teaser sichtbar. Einzeltrainer bekommen zuerst über „Verein wechseln“ einen eigenen Verein. „Komplett“ macht sie dort automatisch zum Vereinsadmin und schaltet Kader und Wochenplanung frei.
       </p>
     </div>
   );

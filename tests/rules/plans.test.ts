@@ -6,11 +6,12 @@ import { connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAnd
 import { addDoc, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, setDoc, terminate, updateDoc, where } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import {
-  loadClubData, moveToClub, rememberProfile, saveExercise, savePeriodizationPlan, savePlan, saveSessionWithPlans, setExerciseLevels, setTeasers,
+  loadClubData, moveToClub, rememberProfile, saveExercise, savePeriodizationPlan, savePlan, saveSessionWithPlans, saveTeam, setExerciseLevels, setTeasers,
   subscribeToExercises, subscribeToPeriodizationPlans, subscribeToSessions, subscribeToTeams, updateExercise,
 } from "../../lib/db";
-import { loadTeamKader } from "../../lib/teamKaderStore";
+import { loadTeamKader, saveTeamKader } from "../../lib/teamKaderStore";
 import { HOME_CLUB_ID as HOME, planClubMove } from "../../src/lib/clubs";
+import { soloSetup } from "../../src/lib/plans";
 
 const PROJECT = "bungssammlung";
 connectFirestoreEmulator(db, "127.0.0.1", 8080);
@@ -27,6 +28,7 @@ const USERS: Record<string, any> = {
   basis: { role: "vereinsadmin", clubId: "k", plan: "planung", exercisePackage: "basis" },
   plus: { role: "trainer", clubId: "k", plan: "planung", exercisePackage: "plus", planEndsAt: Date.now() + 1e9 },
   komplett: { role: "vereinsadmin", clubId: "k", plan: "komplett" },
+  solo: { role: "trainer", clubId: "solo" },
   ended: { role: "vereinsadmin", clubId: "k", plan: "komplett", planEndsAt: PAST },
 };
 const uids: Record<string, string> = {};
@@ -144,6 +146,23 @@ test("„Komplett“: alles im eigenen Verein", async () => {
   await setDoc(doc(db, "team_kader/tk"), { teamName: "U9", players: [] });
   await setDoc(doc(db, "spielzeit", uids.komplett), { x: 1 });
   await savePeriodizationPlan({ ...newPlan("U9", "plan-u9--k"), clubId: "k" });
+});
+
+test("„Komplett“ für Einzeltrainer: Kader und Wochenplan gehen sofort, ohne neue Regeln", async () => {
+  const users = Object.entries(USERS).map(([n, u]) => ({ ...u, uid: uids[n] })) as any[];
+  const solo = users.find((u) => u.uid === uids.solo);
+  await as("solo");
+  await denied(savePlan(uids.solo, soloSetup(solo, users)!));
+  await as("boss");
+  await savePlan(uids.solo, { plan: "komplett", ...soloSetup(solo, users) });
+  await as("solo");
+  const team = await saveTeam({ name: "U10" });
+  await shows(subscribeToTeams, [team]);
+  await saveTeamKader(team, { teamName: "U10", players: [] } as any);
+  assert.ok(await loadTeamKader(team));
+  const id = await savePeriodizationPlan(newPlan("U10", "plan-u10--solo"));
+  await shows(subscribeToPeriodizationPlans, [id]);
+  await denied(loadTeamKader("tk"));
 });
 
 test("Abgelaufen: alles lesbar, nichts speicherbar, auch an der App vorbei", async () => {

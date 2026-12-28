@@ -134,11 +134,13 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
       );
       if (match) return match;
     }
+    // Kunden mit Abo sehen kein Bild eines fremden Vereins
+    if (profile?.plan) return null;
     // Fallback to SV Meppen or any club setting that has a background image
     const meppen = clubSettings.find(s => s.verein.toLowerCase().includes("meppen") && s.backgroundImage);
     if (meppen) return meppen;
     return clubSettings.find((s) => Boolean(s.backgroundImage)) || null;
-  }, [clubSettings, profile?.verein]);
+  }, [clubSettings, profile?.verein, profile?.plan]);
 
   // Periodization visibility permissions for LandingPage
   // Superusers always see all plans. Admins, Vereinsadmins and Coaches only see their assigned/unlocked teams unless canSeeAllPeriodizations is explicitly granted.
