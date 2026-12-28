@@ -12,7 +12,7 @@ const STATUS: Record<PlanStatus, [label: string, className: string]> = {
   ending: ["Endet bald", "text-amber-800 bg-amber-50 border-amber-200"],
   expired: ["Abgelaufen", "text-rose-800 bg-rose-50 border-rose-200"],
 };
-const REQUESTS = { komplett: "Komplett-Abo", plus: "Plus-Übungen", verlaengern: "Verlängerung" };
+const REQUESTS = { basis: "Basis-Übungen", komplett: "Komplett-Abo", plus: "Plus-Übungen", verlaengern: "Verlängerung" };
 
 interface PlansCardProps {
   users: UserProfile[];

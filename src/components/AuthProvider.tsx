@@ -3,6 +3,7 @@ import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, getDocFromServer, updateDoc } from 'firebase/firestore';
 import { checkInvitation, rememberProfile, updateInvitationStatus, handleFirestoreError, OperationType } from '@/lib/db';
+import type { TrainerOffer } from '../lib/offers';
 import { UserProfile, Invitation, UserRole } from '@/types';
 
 interface AuthContextType {
@@ -11,8 +12,8 @@ interface AuthContextType {
   loading: boolean;
   signIn: () => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
-  signUpWithEmail: (email: string, pass: string, name: string, verein: string) => Promise<void>;
-  registerUserProfile: (name: string, verein: string) => Promise<void>;
+  signUpWithEmail: (email: string, pass: string, name: string, verein: string, wantedOffer?: TrainerOffer | null) => Promise<void>;
+  registerUserProfile: (name: string, verein: string, wantedOffer?: TrainerOffer | null) => Promise<void>;
   logout: () => Promise<void>;
   isSuperuser: boolean;
   isAdmin: boolean;
@@ -135,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const signUpWithEmail = async (email: string, pass: string, name: string, verein: string) => {
+  const signUpWithEmail = async (email: string, pass: string, name: string, verein: string, wantedOffer?: TrainerOffer | null) => {
     const { user: newUser } = await createUserWithEmailAndPassword(auth, email, pass);
     await updateProfile(newUser, { displayName: name });
 
@@ -162,6 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canSeeAllSessions: isGuestEmail ? true : false,
       verein: verein,
       ...(invitation?.clubId ? { clubId: invitation.clubId } : {}),
+      ...(wantedOffer ? { planRequest: wantedOffer } : {}),
     };
 
     try {
@@ -176,7 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const registerUserProfile = async (name: string, verein: string, team?: string) => {
+  const registerUserProfile = async (name: string, verein: string, wantedOffer?: TrainerOffer | null) => {
     if (!auth.currentUser) throw new Error("Kein angemeldeter Benutzer gefunden.");
     const isSuperuserEmail = auth.currentUser.email === '24lennardb@gmail.com';
     const isGuestEmail = auth.currentUser.email === 'gast@coachcanvas.de';
@@ -201,7 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canSeeAllSessions: isGuestEmail ? true : false,
       verein: verein,
       ...(invitation?.clubId ? { clubId: invitation.clubId } : {}),
-      ...(team ? { team, visibleSessionTeams: [team], visiblePeriodizationTeams: [team] } : {}),
+      ...(wantedOffer ? { planRequest: wantedOffer } : {}),
     };
 
     try {

@@ -151,6 +151,18 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - Auch der Superuser sieht in Übungen, Kalender und Plänen nur den eigenen Verein und Geteiltes. Die Nutzerverwaltung zeigt alle.
     - Grenze: Nimmt ein Trainer eine Übung zurück, fehlt sie auch in fremden Einheiten, die sie verwenden. Wer sie behalten will, kopiert sie. Einzelne Übungen und Einheiten bleiben per Link lesbar.
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
+- **Abos auf der Startseite bewerben** (Lennard, 28.12.) – Entwurf gebaut, noch nicht in der Hauptversion
+  - Lennards Idee: Besucher ohne Anmeldung sehen „Basis“ und „Plus“ für Einzeltrainer und können als Verein bei Lennard anfragen.
+  - Gestaltung (Lennard, 28.12.): Der erste Entwurf sah zu sehr nach KI aus. Gewählt ist „Trainingsplan“: eine Beispiel-Einheit mit gezeichneten Übungen, darunter eine schlichte Tabelle. Die Beispiel-Übungen stehen in `src/lib/welcomeSession.ts` und lassen sich gegen eigene tauschen.
+  - Bewegung nach dem Vorbild von loopsii.com (Lennard, 28.12.: „vom Design und was UI-mäßig passiert“), eigenständig umgesetzt: Übungen zeichnen sich beim Scrollen selbst, die Trainingsuhr läuft mit, die Linien im Vereinsbereich ziehen sich, Fragen klappen auf. Wer am Gerät „Bewegung reduzieren“ einschaltet, sieht alles sofort und ohne Bewegung. Technik: `src/components/WelcomePage.tsx`, `WelcomeSession.tsx`, `DrawnExercise.tsx`.
+  - Angebote (Lennard, 28.12.): „Basis“, „Plus“ und „Komplett“ gibt es für Einzeltrainer. „Basis“ und „Plus“ sind das Abo „Planung“ mit dem jeweiligen Übungspaket, die Wochenplanung ist nur in „Komplett“. Vereine bekommen „Komplett“ für alle Trainer und fragen per Mail an.
+  - Ablauf: Angebot wählen, registrieren, der Wunsch steht dann in der Nutzerverwaltung beim Nutzer („Angefragt: …“). Eine Mail an Lennard geht dabei nicht raus. Keine neuen Firebase-Regeln nötig.
+  - Farben (Lennard, 28.12.): Aufwärmen, Üben und Spielen in drei Grünstufen, wie bald in der App.
+  - Vor dem Einschalten:
+    - [ ] Farben aus `TRAINING_CONTENT` (`src/lib/trainingContent.ts`) nehmen, sobald sie dort in der Hauptversion stehen.
+    - [ ] Preise und Mailadresse für Vereinsanfragen festlegen (beides Platzhalter, stehen in `src/lib/offers.ts`).
+    - [ ] Nutzungsbedingungen anpassen: Dort steht noch „Die Nutzung ist kostenlos“ (Punkt 2) und die Haftung ist damit begründet (Punkt 7). Laufzeit, Kündigung und Widerruf fehlen.
+    - [ ] Übungen auf Basis und Plus stellen, sonst sind die Pakete leer.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.

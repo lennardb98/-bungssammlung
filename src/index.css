@@ -542,3 +542,40 @@
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+
+/*
+ * Startseite für Besucher: Bewegung nur, wenn sie nicht abgeschaltet ist.
+ * Ohne diese Regeln ist alles sofort sichtbar.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .word-rise > span {
+        display: inline-block;
+        animation: word-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .offer-table[data-seen="false"] .offer-tick {
+        clip-path: inset(0 100% 0 0);
+    }
+
+    .offer-table[data-seen="true"] .offer-tick {
+        clip-path: inset(0);
+        transition: clip-path 0.25s ease-out;
+        transition-delay: calc(var(--row) * 60ms);
+    }
+
+    .pitch-lines path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition: stroke-dashoffset 1.6s ease-in-out;
+    }
+
+    .pitch-lines[data-seen="true"] path {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes word-rise {
+    from {
+        transform: translateY(110%);
+    }
+}

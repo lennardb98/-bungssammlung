@@ -175,8 +175,8 @@ export interface UserProfile {
   exercisePackage?: ExerciseLevel;
   /** Ende des Abos in Millisekunden. Fehlt es, läuft das Abo unbegrenzt. */
   planEndsAt?: number;
-  /** Wunsch des Kunden von der Seite „Mein Abo“ */
-  planRequest?: 'komplett' | 'plus' | 'verlaengern' | '';
+  /** Wunsch des Kunden von der Startseite (bei der Registrierung) oder von „Mein Abo“ */
+  planRequest?: 'basis' | 'komplett' | 'plus' | 'verlaengern' | '';
 }
 
 export interface Club {
