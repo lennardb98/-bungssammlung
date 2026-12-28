@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 27.12.2026
+**Stand:** 28.12.2026
 
 ---
 
@@ -45,9 +45,11 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - [x] Testversion: Die App zeichnet alle Bilder aus den Zeichnungsdaten, auch beim Teilen, Drucken und HTML-Export. Hochgeladene Bilder bleiben gespeichert.
   - [x] Fehler behoben: Beim Bearbeiten oder Kopieren einer Übung mit hochgeladenem Bild ging das Bild verloren.
   - Gemessen an einer Kopie der Daten (langsames Handy, 10 Mbit/s): Erstes Öffnen der Übungssammlung rund 9 statt 44 Sekunden, aber erst ohne die alten Bilder.
-  - [ ] Testversion prüfen und live stellen. Das fertige Bild wird bis dahin weiter mitgespeichert, damit die alte Version es anzeigen kann.
-  - [ ] Danach, nur mit Lennards Zustimmung und nach einer Sicherung: alte Bilder aus der Datenbank entfernen und neue nicht mehr mitspeichern. Erst dadurch wird es schneller.
-  - Technik: `src/lib/exercisePictures.ts`, `src/lib/designerFrames.ts`, `src/components/ExercisePicture.tsx`.
+  - [x] Neue und geänderte Zeichnungen werden ohne fertiges Bild gespeichert (28.12.). Nur auf Netlify-Testseiten wird es noch mitgespeichert, weil die Live-Seite älter sein kann.
+  - [x] Knopf für Superuser in der Nutzerverwaltung, Kasten „Übungen schneller laden“: Sicherung herunterladen, Datei prüfen, alte Bilder entfernen, bei Bedarf wiederherstellen.
+  - [ ] Neue Version auf Netlify veröffentlichen, danach drückt Lennard den Knopf. Erst dadurch wird es schneller.
+  - [ ] Der Kasten zeigt auch die Größe von Einheiten und Wochenplänen. Sind die groß, dort als Nächstes nach Bildern und Anhängen schauen.
+  - Technik: `src/lib/exercisePictures.ts`, `src/lib/designerFrames.ts`, `src/components/ExercisePicture.tsx`, `src/lib/pictureCleanup.ts`, `src/components/PictureCleanupCard.tsx`.
 - [ ] **KI-Funktionen auf Netlify zum Laufen bringen**
   - Die Gemini-Endpunkte in `server.ts` brauchen einen eigenen Server und funktionieren auf Netlify deshalb nicht.
   - Lösung: Netlify Functions.

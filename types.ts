@@ -1,7 +1,8 @@
 export interface ExerciseFrame {
-  image: string;
+  /** Nur bei hochgeladenen Bildern. Zeichnungen entstehen aus canvasState. */
+  image?: string;
   imageCropped?: string;
-  canvasState: string;
+  canvasState?: string;
 }
 
 export interface Exercise {

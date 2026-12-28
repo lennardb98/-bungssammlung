@@ -549,7 +549,7 @@ async function runExport() {
           background: parsedCanvas ? pitchMeta : null,
           elements: rawElements.map((el: any, elIdx: number) => normalizeElement(el, elIdx)),
           fallbackImage: {
-            file: imageRelativePath,
+            file: frame.image ? imageRelativePath : null,
             mimeType: imageMeta.mimeType,
             widthPx: imageMeta.width,
             heightPx: imageMeta.height,
@@ -596,7 +596,7 @@ async function runExport() {
         background: parsedCanvas ? pitchMeta : null,
         elements: rawElements.map((el: any, elIdx: number) => normalizeElement(el, elIdx)),
         fallbackImage: {
-          file: imageRelativePath,
+          file: d.image ? imageRelativePath : null,
           mimeType: imageMeta.mimeType,
           widthPx: imageMeta.width,
           heightPx: imageMeta.height,

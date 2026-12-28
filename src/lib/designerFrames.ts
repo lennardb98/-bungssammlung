@@ -34,26 +34,29 @@ export function showsUploadedImage(frame: DesignerFrame | undefined): boolean {
 }
 
 /**
- * Bildfelder zum Speichern. Neben den Zeichnungsdaten wird das fertige Bild
- * weiter mitgespeichert, weil ältere App-Versionen nur dieses anzeigen können.
+ * Bildfelder zum Speichern. Bei Zeichnungen genügen die Zeichnungsdaten, das Bild
+ * entsteht beim Anzeigen. `draw` speichert das fertige Bild zusätzlich mit, für
+ * die Testseite: Die Live-Seite kann noch eine ältere Version sein, die es braucht.
  */
 export function buildPictureFields(
   frames: DesignerFrame[],
   fieldType: string,
-  draw: DrawImages,
+  draw: DrawImages | null,
   hadFrames: boolean,
 ): Pick<Exercise, "image" | "imageCropped" | "canvasState" | "frames"> | null {
-  const saved = frames.map((f) => {
-    if (showsUploadedImage(f)) return { ...f.uploaded! } as ExerciseFrame;
+  const saved = frames.map((f): ExerciseFrame => {
+    if (showsUploadedImage(f)) return { ...f.uploaded! };
+    const canvasState = JSON.stringify({ elements: f.elements, fieldType });
+    if (!draw) return { canvasState };
     const { dataUrl, croppedDataUrl } = draw(f.elements, fieldType);
-    return { image: dataUrl, imageCropped: croppedDataUrl, canvasState: JSON.stringify({ elements: f.elements, fieldType }) };
+    return { image: dataUrl, imageCropped: croppedDataUrl, canvasState };
   });
   const first = saved[0];
-  if (!first?.image) return null;
+  if (!first || (draw && !first.image)) return null;
   // Ein einzelnes hochgeladenes Bild nicht doppelt ablegen (Dokumente dürfen höchstens 1 MB groß sein)
   const singleUpload = saved.length === 1 && showsUploadedImage(frames[0]) && !hadFrames;
   return {
-    image: first.image,
+    image: first.image || "",
     imageCropped: first.imageCropped || "",
     canvasState: first.canvasState || "",
     ...(singleUpload ? {} : { frames: saved }),

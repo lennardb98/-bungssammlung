@@ -1,4 +1,5 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, QuerySnapshot, DocumentData } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, QuerySnapshot, DocumentData } from 'firebase/firestore';
+import type { PictureFields, StoredExercise } from '../src/lib/pictureCleanup';
 import { db, auth } from './firebase';
 import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
@@ -1262,3 +1263,35 @@ export const deleteMatchdayPlan = async (id: string): Promise<void> => {
 
 
 
+
+/** Alle Übungen unverändert vom Server, für die Sicherung. */
+export const getRawExercisesFromServer = async (): Promise<StoredExercise[]> =>
+  (await getDocsFromServer(collection(db, COLLECTION_NAME))).docs.map((d) => ({ ...d.data(), id: d.id }));
+
+/** Einheiten und Wochenpläne, nur um ihre Größe anzuzeigen. */
+export const getSessionsAndPlansFromServer = async (): Promise<{ sessions: unknown[]; plans: unknown[] }> => {
+  const [sessions, plans] = await Promise.all(
+    [SESSIONS_COLLECTION, PLANS_COLLECTION].map(async (name) => (await getDocsFromServer(collection(db, name))).docs.map((d) => d.data())),
+  );
+  return { sessions, plans };
+};
+
+/**
+ * Ändert die Bildfelder einer Übung anhand ihres aktuellen Stands. `change`
+ * liefert null, wenn die Übung unverändert bleiben soll.
+ */
+export const changeExercisePictures = (
+  id: string,
+  change: (current: StoredExercise) => Partial<PictureFields> | null,
+): Promise<boolean> => {
+  checkGuestRestricted();
+  return runTransaction(db, async (tx) => {
+    const ref = doc(db, COLLECTION_NAME, id);
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return false;
+    const changes = change({ ...snap.data(), id });
+    if (!changes) return false;
+    tx.update(ref, changes);
+    return true;
+  });
+};
