@@ -27,6 +27,7 @@ import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../lib/gamePhases";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
+import { CategoryDot, CategoryMinutes } from "./CategoryMinutes";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { PdfViewerEmbed } from "./PdfViewerEmbed";
@@ -2252,24 +2253,7 @@ export function SessionsTab({
             Gesamt: {totalCd} Min.
           </span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-amber-900">Aufwärmen</span>
-            <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">{cd.aufwaermen || 0} Min.</span>
-          </div>
-          <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-teal-900">Athletik</span>
-            <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">{cd.athletik || 0} Min.</span>
-          </div>
-          <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-purple-900">Spielen</span>
-            <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
-          </div>
-          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-blue-900">Üben</span>
-            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.ueben || 0} Min.</span>
-          </div>
-        </div>
+        <CategoryMinutes durations={cd} />
       </div>
     );
   };
@@ -4740,7 +4724,8 @@ export function SessionsTab({
 
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-amber-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="aufwaermen" />
                         Aufwärmen
                       </Label>
                       <div className="relative">
@@ -4760,7 +4745,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-teal-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="athletik" />
                         Athletik
                       </Label>
                       <div className="relative">
@@ -4780,7 +4766,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-purple-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="spielen" />
                         Spielen
                       </Label>
                       <div className="relative">
@@ -4800,7 +4787,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-blue-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="ueben" />
                         Üben
                       </Label>
                       <div className="relative">

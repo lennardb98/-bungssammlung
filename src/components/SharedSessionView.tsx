@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
+import { CategoryMinutes } from './CategoryMinutes';
 import { SessionTimelineBar, SessionTimelineEntry } from './SessionTimeline';
 import { buildTimeline } from '../lib/sessionTimeline';
 import { useAuth } from './AuthProvider';
@@ -952,24 +953,7 @@ function SharedSessionContent({
                       Gesamt: {totalCd} Min.
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div className="bg-amber-50/60 border border-amber-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-amber-900">Aufwärmen</span>
-                      <span className="font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.aufwaermen || 0} Min.</span>
-                    </div>
-                    <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-teal-900">Athletik</span>
-                      <span className="font-bold text-teal-800 bg-teal-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.athletik || 0} Min.</span>
-                    </div>
-                    <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-purple-900">Spielen</span>
-                      <span className="font-bold text-purple-800 bg-purple-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.spielen || 0} Min.</span>
-                    </div>
-                    <div className="bg-blue-50/60 border border-blue-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-blue-900">Üben</span>
-                      <span className="font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.ueben || 0} Min.</span>
-                    </div>
-                  </div>
+                  <CategoryMinutes durations={cd} />
                 </div>
               );
             })()}

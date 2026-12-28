@@ -151,6 +151,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
 - **Zeitleiste in der Einheit** (Lennard, 28.12.) – gebaut, wartet auf Lennards Blick, noch nicht in der Hauptversion
   - Beim Lesen einer Einheit steht oben ein Balken mit allen Übungen, so breit wie die Minuten, in den Farben für Aufwärmen, Üben, Spielen und Athletik. Er bleibt beim Scrollen stehen, ein Tipp springt ohne Animation zur Übung. Gilt auch für geteilte Links. Der Ausdruck enthält die Zeitleiste nicht.
+  - Farben (Lennard, 28.12.): Grün in drei Stufen, Aufwärmen hell, Üben mittel, Spielen dunkel, Athletik gelb. Gilt überall, wo Trainingsinhalte farbig sind.
   - Neues Feld „Beginn“ beim Bearbeiten der Einheit. Ohne Beginn steht statt der Uhrzeit „Minute 15 bis 40“. Nach einer Übung ohne Dauer steht keine Zeit mehr.
   - Technik: `src/components/SessionTimeline.tsx`, `src/lib/sessionTimeline.ts`. Namen und Farben der Trainingsinhalte stehen in `src/lib/trainingContent.ts`.
   - [ ] Mögliche Ergänzung: „Beginn“ aus der letzten Einheit der Mannschaft vorschlagen.
