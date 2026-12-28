@@ -8,6 +8,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { getCanonicalPlanIdForTeam, normalizePlanDates, setPlanClub } from '../src/lib/dateUtils';
 import { AccessScope, SCOPE_PROFILE_FIELDS, getAccessScope, isTeamInScope } from '../src/lib/teamAccess';
 import { HOME_CLUB_ID, StoredData, planClubAssignment, exerciseOwner, isSharedWith, scopeFor } from '../src/lib/clubs';
+import { ACCOUNT_DATA, AccountData, FieldChange, TransferEntry, mergeLog } from '../src/lib/oldAccount';
 import { UnitIndex, applyUnitsToPlan, buildUnitLink, computeUnitUpdates, fillUnitFromDay, indexUnits, placeUnitInPlan, removeUnitFromPlan, rescuePlanTexts, stripUnitRefs } from '../src/lib/sharedUnit';
 
 const COLLECTION_NAME = 'exercises';
@@ -1486,4 +1487,25 @@ export const removeClubs = async (data: StoredData, onProgress?: (done: number, 
     data[name].filter((r) => r.clubId).map((r) => ({ ref: doc(db, name, r.id), data: { clubId: deleteField() } })));
   await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
   return changes.length;
+};
+
+/** Alle Daten, in denen Konten vorkommen, frisch vom Server. Nur für den Superuser. */
+export const loadAccountData = async (): Promise<AccountData> =>
+  Object.fromEntries(await Promise.all(ACCOUNT_DATA.map(async (name) =>
+    [name, (await getDocsFromServer(collection(db, name))).docs.map((d) => ({ ...d.data(), id: d.id }))]))) as unknown as AccountData;
+
+const fieldChanges = (changes: FieldChange[]) => changes.map((c) => ({
+  ref: doc(db, c.name, c.id),
+  data: Object.fromEntries(Object.entries(c.data).map(([field, value]) => [field, value === null ? deleteField() : value])),
+}));
+
+/** Das Protokoll wird zuerst gespeichert. Auch nach einem Abbruch lässt sich so alles zurücknehmen oder fortsetzen. */
+export const transferAccount = async (from: string, entries: TransferEntry[], log: TransferEntry[]): Promise<void> => {
+  await updateDoc(doc(db, 'users', from), { transferLog: mergeLog(log, entries) });
+  await updateInBatches(fieldChanges(entries.map((e) => ({ name: e.name, id: e.id, data: e.after }))));
+};
+
+export const undoTransfer = async (from: string, changes: FieldChange[]): Promise<void> => {
+  await updateInBatches(fieldChanges(changes));
+  await updateDoc(doc(db, 'users', from), { transferLog: deleteField() });
 };
