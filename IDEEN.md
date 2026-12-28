@@ -108,6 +108,18 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Konten ganz löschen (heute verschwindet nur das Profil, siehe „Rechtliches – Rest“).
     - [ ] Mails von eigener Adresse und mit eigenen Texten, z. B. „Du wurdest für die U14 freigegeben“.
     - Nötig dafür: ein geheimer Firebase-Schlüssel, den Lennard selbst bei Netlify hinterlegt, und ein Versanddienst, am besten mit eigener Internetadresse.
+- **Abos für die App** (Lennard, 28.12.) – Konzept mit Beispielbildern, noch nichts gebaut
+  - Konzept: https://claude.ai/artifact/HXTNzgCNKHYT6sDU9DRzXP
+  - Lennards Idee: ein Abo mit allen Funktionen und eins nur mit Einheitenplanung und Übungssammlung, eventuell mit abgestuft freigegebenen Übungen.
+  - Vorschlag (noch nicht abgestimmt): Abos „Planung“ und „Komplett“. Jede Übung ist „Nur intern“, „Basis“ oder „Plus“. Abo, Paket und Laufzeit stehen in der Nutzerverwaltung, getrennt von der Rolle.
+  - Stand heute: Die Rolle „Standard-Abo“ zeigt Übungssammlung, Wochenplanung und Grafik erstellen, aber keinen Kalender.
+  - Reihenfolge:
+    - [ ] Vereine in der Datenbank trennen. Pflicht vor dem ersten fremden Verein: Heute zählt nur der Mannschaftsname, zwei Vereine mit „U13“ sehen gegenseitig ihre Einheiten.
+    - [ ] Abo und Laufzeit in der Nutzerverwaltung, Menü und Datenbank-Regeln passend dazu.
+    - [ ] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
+    - [ ] Seite „Mein Abo“ für Kunden.
+    - [ ] Online-Bezahlung, vorerst von Hand freischalten.
+  - Offen: Wochenplanung im Planungs-Abo? Verkauf an Trainer oder Vereine? Zustimmung der Trainer, deren Übungen verkauft werden.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.
