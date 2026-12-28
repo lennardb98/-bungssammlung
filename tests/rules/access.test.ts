@@ -12,7 +12,7 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import {
-  createInvitation, deleteSessionWithPlans, savePeriodizationPlan, savePeriodizationPlanWithUnits,
+  checkInvitation, claimFeedbackPromptAsync, createInvitation, deleteSessionWithPlans, subscribeToExercises, subscribeToTeams, savePeriodizationPlan, savePeriodizationPlanWithUnits,
   saveSessionWithPlans, subscribeToPeriodizationPlans, subscribeToSessions, updateSession,
 } from "../../lib/db";
 import { setTrainerKaderTeams, loadTeamKader, saveTeamKader } from "../../lib/teamKaderStore";
@@ -206,18 +206,28 @@ test("Niemand gibt sich selbst Rechte", async () => {
     { visiblePeriodizationTeams: ["U15"] }, { canSeeAllSessions: true }, { canSeeAllPeriodizations: true }]) await denied(updateDoc(me, change));
   await updateDoc(me, { displayName: "Neu", verein: "V", lastLogin: 5, feedbackPromptedUntil: "2026-12-01" });
   await denied(updateDoc(doc(db, "teams/t15"), { trainerUids: [uids.foreign] }));
+  assert.equal(await claimFeedbackPromptAsync(uids.foreign, "2026-12-05"), true);
+  await denied(getDocs(collection(db, "users")));
+  await as("head");
+  await denied(updateDoc(doc(db, "teams/t15"), { trainerUids: [uids.head] }));
+  await as("admin");
+  await updateDoc(doc(db, "users", uids.admin), { team: "U15" });
+  await denied(updateDoc(doc(db, "users", uids.admin), { role: "superuser" }));
 });
 
 test("Registrierung: nur als Neuanmeldung oder mit der eingeladenen Rolle", async () => {
   await as("boss");
   await createInvitation({ email: "Eingeladen@example.test", role: "trainer", invitedBy: uids.boss });
   const cred = await createUserWithEmailAndPassword(auth, "eingeladen@example.test", "geheim123");
+  assert.equal((await checkInvitation(cred.user.email!))?.role, "trainer");
   const mine = (extra: object) => setDoc(doc(db, "users", cred.user.uid), { uid: cred.user.uid, email: cred.user.email, displayName: "E", createdAt: 1, visibleTrainers: [], canSeeAllSessions: false, ...extra });
   await denied(mine({ role: "superuser" }));
   await denied(mine({ role: "cheftrainer" }));
   await denied(mine({ role: "trainer", canSeeAllSessions: true }));
   await denied(mine({ role: "trainer", visibleSessionTeams: ["U15"] }));
   await mine({ role: "trainer" });
+  await as("pending");
+  assert.equal(await checkInvitation(mail("pending")), null);
   const other = await createUserWithEmailAndPassword(auth, "fremd@example.test", "geheim123");
   const theirs = (role: string) => setDoc(doc(db, "users", other.user.uid), { uid: other.user.uid, email: other.user.email, displayName: "F", createdAt: 1, role });
   await denied(theirs("trainer"));
@@ -237,4 +247,19 @@ test("Kader: Freigabe in der Nutzerverwaltung gibt Lesen und Schreiben, Einheite
   assert.deepEqual((await stored("teams/t15")).trainerUids, [uids.creator]);
   await as("colleague");
   await denied(loadTeamKader("t15"));
+});
+
+test("Übungen und Mannschaften laden wie bisher", async () => {
+  await setDoc(doc(owner, "exercises/e1"), { name: "E", createdBy: uids.colleague, createdAt: 1 });
+  await as("colleague");
+  await until<any[]>(subscribeToExercises as any, (l) => l.length === 1);
+  await until<any[]>(subscribeToTeams as any, (l) => l.length === 2);
+});
+
+test("Einheiten eines anderen Vereins bleiben auch für Admins gesperrt", async () => {
+  await setDoc(doc(owner, "sessions/fremd"), { ...unit("U15"), clubId: "anderer" });
+  await as("admin");
+  await denied(updateDoc(doc(db, "sessions/fremd"), { notes: "x" }));
+  await as("colleague");
+  await denied(updateDoc(doc(db, "sessions/fremd"), { notes: "x" }));
 });

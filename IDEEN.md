@@ -13,17 +13,16 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
-  - [ ] **Neue Datenbank-Regeln in Firebase einfügen** (Regeln fertig und getestet, 28.12.). Erst die neue App-Version live stellen, dann einfügen. Vorher in der Nutzerverwaltung „Mannschaftsnamen prüfen“ drücken. Danach sind diese Punkte erledigt:
-    - Einheiten und Wochenpläne laden und ändern nur noch Trainer, die für die Mannschaft freigegeben sind (vorher jeder Angemeldete).
-    - Niemand kann sich selbst eine Rolle, Mannschaft oder „alles sehen“ geben.
+  - [ ] **Neue Datenbank-Regeln in Firebase einfügen.** `firestore.rules` ist seit 28.12. die aktive Fassung aus Firebase plus der Schutz pro Mannschaft. Die neue App-Version ist live, die Regeln können also eingefügt werden. Danach gilt:
+    - Einheiten und Wochenpläne laden und ändern nur noch Trainer, die für die Mannschaft freigegeben sind.
+    - Auch Trainer mit „Alle Einheiten“ oder „Alle Pläne“ können speichern (bisher nur bei eigener Mannschaft).
+    - Die eigene Mannschaft und „alles sehen“ kann sich niemand selbst geben.
   - [ ] **Gastkonto prüfen:** Es sieht und ändert weiter alles, was die Nutzerverwaltung ihm erlaubt.
-  - [ ] **Spieltagsvorbereitung und geteilte Pläne** darf weiter jeder Angemeldete ändern. Dieselbe Regel pro Mannschaft wäre der nächste Schritt.
+  - [ ] **Spieltagsvorbereitung** kann weiter jeder freigeschaltete Nutzer lesen, geteilte Pläne auch ändern.
   - Die 11 alten Passwörter bleiben auf Lennards Wunsch in der Datenbank stehen, sie haben keine Funktion mehr.
   - [ ] **KI-Endpunkte** (`server.ts`) prüfen keinen Login. Beim Umzug auf Netlify Functions absichern, sonst kann jeder das Gemini-Kontingent verbrauchen.
   - [ ] **Superuser-Konto** wird über die E-Mail erkannt: Zwei-Faktor-Anmeldung für dieses Google-Konto einschalten.
-- [ ] **Firestore-Regeln abgleichen**
-  - Die in Firebase aktiven Regeln weichen von `firestore.rules` im Repository ab.
-  - Erst klären, welche Version gilt. Dann die richtige Version ins Repository übernehmen und nur noch von dort aus veröffentlichen.
+- [x] **Firestore-Regeln abgeglichen** (28.12.): Aktive Regeln ins Repository übernommen. Künftig zuerst `firestore.rules` ändern und testen, dann in Firebase einfügen.
 - [ ] **Gastkonto-Rolle zurücksetzen**
   - Nach Tests die Rolle wieder auf „Neuanmeldung“ stellen, solange das Gastkonto nicht abgesichert ist.
 - [ ] **Plan „Vollgas-Pressing & Gegenpressing-Fokus (Klopp-Style)“ prüfen**
@@ -115,6 +114,9 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Selbst registrieren repariert** (28.12.)
+  - Die App las beim Registrieren alle Einladungen, das erlauben die Regeln nur dem Superuser. Jetzt liest sie nur die eigene Einladung.
 
 - **Zugriff pro Mannschaft an einer Stelle** (28.12.)
   - Nutzerverwaltung: Bei jedem Trainer stehen Übungen, Einheiten, Periodisierungspläne und jetzt auch der Kader zusammen unter „Freigaben“. Der Kader wird extra freigegeben, bestehende Zuordnungen bleiben und stehen weiter auch im Bereich „Kader“.

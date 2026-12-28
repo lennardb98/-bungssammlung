@@ -642,16 +642,13 @@ export const subscribeToInvitations = (callback: (invitations: Invitation[]) => 
   });
 };
 
+/** Offene Einladung zur eigenen E-Mail. Die Liste aller Einladungen darf nur der Superuser lesen. */
 export const checkInvitation = async (email: string): Promise<Invitation | null> => {
-  const snapshot = await getDocs(collection(db, 'invitations'));
-  let found: Invitation | null = null;
-  snapshot.forEach((doc) => {
-    const data = doc.data();
-    if (data.email.toLowerCase() === email.toLowerCase() && data.status === 'pending') {
-      found = { id: doc.id, ...data } as Invitation;
-    }
-  });
-  return found;
+  const id = email.trim().toLowerCase();
+  if (!id) return null;
+  const snap = await getDoc(doc(db, 'invitations', id));
+  const data = snap.data();
+  return data?.status === 'pending' ? ({ id: snap.id, ...data } as Invitation) : null;
 };
 
 export const updateInvitationStatus = async (id: string, status: 'pending' | 'accepted'): Promise<void> => {
