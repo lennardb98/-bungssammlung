@@ -7,10 +7,12 @@ import { HOME_CLUB_ID } from "./lib/clubs";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthProvider, useAuth } from "./components/AuthProvider";
+import { PlanBanner } from "./components/PlanBanner";
+import { PLAN_LABELS, canOpenTab, homeTab } from "./lib/plans";
 import { LegalOverlay, type LegalType } from "./components/LegalOverlay";
 import { CookieBanner } from "./components/CookieBanner";
 import { LockedScreen, useTrackerLock } from "./components/TrackerLock";
-import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay, Timer, UsersRound } from "lucide-react";
+import { Search, Folder, PenTool, UploadCloud, Calendar, Menu, X, Users, LogOut, LogIn, ChevronLeft, ChevronRight, Layers, UserCheck, Shuffle, Sparkles, User, Settings, AlertTriangle, Save, Loader2, MessageSquareHeart, ExternalLink, ClipboardList, MonitorPlay, Timer, UsersRound, BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +46,7 @@ const SharedWeeklyPlanView = lazyNamed(() => import("./components/SharedWeeklyPl
 const HiddenStatsTable = lazyNamed(() => import("./components/HiddenStatsTable"), "HiddenStatsTable");
 const TutorialOverlay = lazyNamed(() => import("./components/TutorialOverlay"), "TutorialOverlay");
 const UserManagement = lazyNamed(() => import("./components/UserManagement"), "UserManagement");
+const PlanTab = lazyNamed(() => import("./components/PlanTab"), "PlanTab");
 const MatchdayPrepTab = lazyNamed(() => import("./components/MatchdayPrepTab"), "MatchdayPrepTab");
 const VideoAnalysisTab = lazyNamed(() => import("./components/VideoAnalysisTab"), "VideoAnalysisTab");
 const UserProfileModal = lazyNamed(() => import("./components/UserProfileModal"), "UserProfileModal");
@@ -85,7 +88,7 @@ function AppContent() {
       const fromHash = tabFromHash(window.location.hash);
       if (fromHash) return fromHash;
     }
-    return profile?.role === 'standard_abo' ? 'browse' : 'overview';
+    return homeTab(profile);
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -108,7 +111,7 @@ function AppContent() {
   const { lock: trackerLock, setLock: setTrackerLock } = useTrackerLock();
   const hasUnsavedWork =
     (activeTab === "periodization" && periodizationHasUnsaved) || (activeTab === "designer" && designerHasUnsaved);
-  const isTrackerLocked = !!trackerLock && !!user && trackerLock.uid === user.uid && !isStandardAbo && !hasUnsavedWork;
+  const isTrackerLocked = !!trackerLock && !!user && trackerLock.uid === user.uid && canOpenTab(profile, 'spielzeit') && !hasUnsavedWork;
   const isTrackerLockedRef = useRef(isTrackerLocked);
   isTrackerLockedRef.current = isTrackerLocked;
 
@@ -315,16 +318,14 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (isStandardAbo && activeTab !== 'browse' && activeTab !== 'designer' && activeTab !== 'periodization') {
-      setActiveTab('browse');
-    }
-  }, [isStandardAbo, activeTab]);
+    if (profile && !canOpenTab(profile, activeTab)) setActiveTab(homeTab(profile));
+  }, [profile, activeTab]);
 
   useEffect(() => {
     if ((activeTab === 'users' || activeTab === 'matchday-prep') && !isSuperuser && !loading) {
-      setActiveTab('overview');
+      setActiveTab(homeTab(profile));
     }
-  }, [activeTab, isSuperuser, loading]);
+  }, [activeTab, isSuperuser, loading, profile]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -632,8 +633,8 @@ function AppContent() {
   };
 
   const executeTabChange = (val: string) => {
-    if (isStandardAbo && val !== 'browse' && val !== 'designer' && val !== 'periodization') {
-      setActiveTab('browse');
+    if (!canOpenTab(profile, val)) {
+      setActiveTab(homeTab(profile));
       setIsMobileMenuOpen(false);
       setEditExercise(null);
       return;
@@ -650,7 +651,7 @@ function AppContent() {
       setIsMobileMenuOpen(false);
       return;
     }
-    if (isStandardAbo && val !== 'browse' && val !== 'designer' && val !== 'periodization') {
+    if (!canOpenTab(profile, val)) {
       return;
     }
     if (activeTab === "periodization" && periodizationHasUnsaved && val !== "periodization") {
@@ -752,15 +753,16 @@ function AppContent() {
 
   const visibleNavItems = isStandardAbo
     ? STANDARD_ABO_ITEMS
-    : NAV_ITEMS.filter((item) => !item.superuserOnly || isSuperuser);
+    : NAV_ITEMS.filter((item) => (!item.superuserOnly || isSuperuser) && canOpenTab(profile, item.id));
   const navGroups = groupNavItems(visibleNavItems);
   // „Grafik erstellen“ gehört zur Übungssammlung (außer im Standard-Abo, dort eigener Punkt)
   const isNavActive = (id: string) =>
     activeTab === id || (!isStandardAbo && id === "browse" && activeTab === "designer");
-  const mobilePrimaryIds = isStandardAbo ? MOBILE_PRIMARY_STANDARD : MOBILE_PRIMARY;
+  const mobilePrimaryIds = isStandardAbo ? MOBILE_PRIMARY_STANDARD : profile?.plan === 'planung' ? MOBILE_PRIMARY_PLANUNG : MOBILE_PRIMARY;
   const mobilePrimaryItems = mobilePrimaryIds
     .map((id) => visibleNavItems.find((item) => item.id === id))
     .filter(Boolean) as NavItem[];
+  const canOpen = (tab: string) => canOpenTab(profile, tab);
   const isInMoreMenu = !mobilePrimaryIds.some((id) => isNavActive(id));
 
   return (
@@ -863,7 +865,7 @@ function AppContent() {
                   <Settings size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                 </div>
                 <div className="flex items-center gap-1.5 truncate text-2xs text-slate-600 font-medium">
-                  <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
+                  <span className="text-emerald-700 font-semibold">{profile?.plan ? `Abo ${PLAN_LABELS[profile.plan]}` : formatUserRole(profile?.role)}</span>
                   {profile?.team && (
                     <>
                       <span>•</span>
@@ -964,7 +966,7 @@ function AppContent() {
                 <div className="flex flex-col">
                   <span className="font-semibold text-slate-900 text-sm">{profile?.displayName || user.displayName}</span>
                   <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-                    <span className="text-emerald-700 font-semibold">{formatUserRole(profile?.role)}</span>
+                    <span className="text-emerald-700 font-semibold">{profile?.plan ? `Abo ${PLAN_LABELS[profile.plan]}` : formatUserRole(profile?.role)}</span>
                     {profile?.team && (
                       <>
                         <span>•</span>
@@ -1031,7 +1033,8 @@ function AppContent() {
             : "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
         }`}>
           <Suspense fallback={<PageLoader />}>
-          {!isStandardAbo && activeTab === "overview" && (
+          <PlanBanner profile={profile} onOpenPlan={() => handleTabChange("abo")} />
+          {canOpen("overview") && activeTab === "overview" && (
             <LandingPageTab 
               onNavigateTab={handleTabChange}
               userName={profile?.displayName || user.displayName}
@@ -1044,19 +1047,20 @@ function AppContent() {
             <BrowseTab 
               onEditGraphic={handleEditGraphic} 
               onCopyGraphic={handleCopyGraphic} 
-              onNavigateToDesigner={() => handleTabChange("designer")}
+              onNavigateToDesigner={canOpen("designer") ? () => handleTabChange("designer") : undefined}
+              onOpenPlan={() => handleTabChange("abo")}
             />
           )}
-          {!isStandardAbo && activeTab === "sessions" && (
+          {canOpen("sessions") && activeTab === "sessions" && (
             <SessionsTab 
               initialPrefill={sessionPrefill} 
               onClearPrefill={() => setSessionPrefill(null)} 
               sessionToEditId={sessionToEditId}
               onClearEditSessionId={() => setSessionToEditId(null)}
-              onNavigateToPeriodization={handleBackToPeriodization}
+              onNavigateToPeriodization={canOpen("periodization") ? handleBackToPeriodization : undefined}
             />
           )}
-          {activeTab === "periodization" && (
+          {canOpen("periodization") && activeTab === "periodization" && (
             <PeriodizationTab 
               onPlanSessionDirect={handlePlanSessionDirect} 
               onEditSessionDirect={handleEditSessionDirect}
@@ -1074,10 +1078,10 @@ function AppContent() {
               }}
             />
           )}
-          {!isStandardAbo && activeTab === "changing-teams" && <ChangingTeamsTab />}
-          {!isStandardAbo && activeTab === "spielzeit" && <SpielzeitTab onOpenKader={() => handleTabChange("kader")} onLock={setTrackerLock} />}
-          {!isStandardAbo && activeTab === "kader" && <KaderTab />}
-          {activeTab === "designer" && (
+          {canOpen("changing-teams") && activeTab === "changing-teams" && <ChangingTeamsTab />}
+          {canOpen("spielzeit") && activeTab === "spielzeit" && <SpielzeitTab onOpenKader={() => handleTabChange("kader")} onLock={setTrackerLock} />}
+          {canOpen("kader") && activeTab === "kader" && <KaderTab />}
+          {canOpen("designer") && activeTab === "designer" && (
             <div className="w-full">
               <DesignerTab 
                 editExercise={editExercise} 
@@ -1095,9 +1099,10 @@ function AppContent() {
               />
             </div>
           )}
-          {!isStandardAbo && activeTab === "video-analysis" && <VideoAnalysisTab />}
-          {!isStandardAbo && activeTab === "matchday-prep" && <MatchdayPrepTab />}
-          {!isStandardAbo && activeTab === "users" && isSuperuser && <UserManagement />}
+          {canOpen("video-analysis") && activeTab === "video-analysis" && <VideoAnalysisTab />}
+          {canOpen("matchday-prep") && activeTab === "matchday-prep" && <MatchdayPrepTab />}
+          {canOpen("users") && activeTab === "users" && isSuperuser && <UserManagement />}
+          {canOpen("abo") && activeTab === "abo" && <PlanTab />}
           </Suspense>
         </div>
       </main>
@@ -1223,6 +1228,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "spielzeit", label: "Spielzeit-Tracker", short: "Spielzeit", icon: Timer, group: "Toolbox" },
   { id: "kader", label: "Kader", short: "Kader", icon: UsersRound, group: "Verwaltung" },
   { id: "users", label: "Nutzerverwaltung", short: "Nutzer", icon: Users, group: "Verwaltung", superuserOnly: true },
+  { id: "abo", label: "Mein Abo", short: "Abo", icon: BadgeCheck, group: "Verwaltung" },
 ];
 
 const STANDARD_ABO_ITEMS: NavItem[] = [
@@ -1233,6 +1239,7 @@ const STANDARD_ABO_ITEMS: NavItem[] = [
 
 // Unten auf dem Handy direkt erreichbar (Rest unter „Mehr“)
 const MOBILE_PRIMARY = ["overview", "sessions", "browse", "spielzeit"];
+const MOBILE_PRIMARY_PLANUNG = ["sessions", "browse", "abo"];
 const MOBILE_PRIMARY_STANDARD = ["browse", "periodization", "designer"];
 
 // Adresse je Bereich, z. B. …/#/kalender
@@ -1248,6 +1255,7 @@ const TAB_SLUGS: Record<string, string> = {
   "changing-teams": "turnier",
   spielzeit: "spielzeit",
   users: "nutzer",
+  abo: "abo",
 };
 
 function tabFromHash(hash: string): string | null {

@@ -1585,7 +1585,7 @@ export function PeriodizationTab({
     };
 
     try {
-      await savePeriodizationPlan(newPlan);
+      newPlan.id = await savePeriodizationPlan(newPlan);
       setActivePlan(newPlan);
       setIsDirty(false);
       setIsCreateModalOpen(false);
@@ -1663,7 +1663,7 @@ export function PeriodizationTab({
     };
 
     try {
-      await savePeriodizationPlan(newPlan);
+      newPlan.id = await savePeriodizationPlan(newPlan);
       setActivePlan(newPlan);
       setCockpitWeekId(initialWeek.id);
       setIsDirty(false);

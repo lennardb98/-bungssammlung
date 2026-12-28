@@ -3,6 +3,8 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TrainingSession, Exercise, PeriodizationPlan } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
 import { AttendancePanel } from "./AttendancePanel";
+import { useAuth } from "./AuthProvider";
+import { canOpenTab } from "../lib/plans";
 
 export interface SessionDetailModalProps {
   session: TrainingSession | null;
@@ -23,6 +25,7 @@ export function SessionDetailModal({
   exercises: propExercises,
   plans: _propPlans,
 }: SessionDetailModalProps) {
+  const { profile } = useAuth();
   const showModal = isOpen !== undefined ? isOpen : Boolean(session);
 
   // Pre-filter session exercises if passed via props for instant rendering
@@ -59,7 +62,7 @@ export function SessionDetailModal({
             onEditSession={onEditSession}
             onDeleteSession={onDeleteSession}
             isModal={true}
-            extraPanel={<AttendancePanel session={session} />}
+            extraPanel={canOpenTab(profile, "kader") ? <AttendancePanel session={session} /> : undefined}
           />
         </div>
       </DialogContent>

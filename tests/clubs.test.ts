@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HOME_CLUB_ID, clubIdFromName, exerciseOwner, isSharedWith, planClubAssignment, scopeFor, suggestTeamClub, type StoredData } from "../src/lib/clubs";
+import { HOME_CLUB_ID, clubIdFromName, exerciseOwner, isSharedWith, planClubAssignment, planClubMove, scopeFor, suggestTeamClub, teamsOfTrainer, type StoredData } from "../src/lib/clubs";
 import { getCanonicalPlanIdForTeam, setPlanClub } from "../src/lib/dateUtils";
 import { getAccessScope } from "../src/lib/teamAccess";
 
@@ -64,4 +64,36 @@ test("Wochenpläne gleichnamiger Mannschaften überschreiben sich nicht", () => 
 test("Zugriff enthält den Verein nur nach der Zuordnung", () => {
   assert.equal("clubId" in getAccessScope({ role: "trainer", team: "U13" }), false);
   assert.equal(getAccessScope({ role: "trainer", team: "U13", clubId: "b" }).clubId, "b");
+});
+
+const moveData = (): StoredData => ({
+  users: [
+    { id: "anna", clubId: "a", team: "U15", visibleSessionTeams: ["U15", "U13"], displayName: "Anna" },
+    { id: "ben", clubId: "a", team: "U13", displayName: "Ben" },
+    { id: "cem", clubId: "b", team: "U15" },
+  ],
+  teams: [{ id: "t15", name: "U15", clubId: "a", trainerUids: ["anna"] }, { id: "t13", name: "U13", clubId: "a", trainerUids: ["anna", "ben"] }, { id: "tb", name: "U15", clubId: "b" }],
+  exercises: [{ id: "e1", createdBy: "anna", clubId: "a" }, { id: "e2", createdBy: "anna", trainerId: "ben", clubId: "a" }, { id: "e3", createdBy: "x", trainerId: "anna", clubId: "a" }],
+  sessions: [
+    { id: "s1", team: "u15 ", createdBy: "ben", clubId: "a" }, { id: "s2", team: "U13", createdBy: "anna", clubId: "a" },
+    { id: "s3", team: "", createdBy: "anna", clubId: "a" }, { id: "s4", team: "U15", createdBy: "cem", clubId: "b" },
+  ],
+  periodization_plans: [{ id: "p1", team: "U15", clubId: "a" }, { id: "p2", team: "U15", clubId: "b" }],
+  matchday_plans: [{ id: "m1", team: "U13", clubId: "a", createdBy: "anna" }],
+});
+
+test("Vereinswechsel: Mannschaften des Trainers und wer sonst noch dort ist", () => {
+  assert.deepEqual(teamsOfTrainer(moveData(), "anna").map((t) => [t.team.id, t.others]), [["t15", []], ["t13", ["Ben"]]]);
+  assert.deepEqual(teamsOfTrainer(moveData(), "cem").map((t) => t.team.id), ["tb"]);
+});
+
+test("Vereinswechsel: nur Gewähltes geht mit, der Rest bleibt", () => {
+  const idsOf = (m: any) => ["teams", "exercises", "sessions", "periodization_plans", "matchday_plans"].map((k) => m[k].map((x: any) => x.id));
+  const move = planClubMove(moveData(), "anna", "neu", { exercises: true, teamIds: ["t15"] });
+  assert.deepEqual(idsOf(move), [["t15"], ["e1", "e3"], ["s1", "s3"], ["p1"], []]);
+  assert.deepEqual(move.leaves, ["t13"]);
+  assert.deepEqual([move.profile.clubId, move.profile.team, move.profile.visibleSessionTeams], ["neu", "U15", ["U15"]]);
+  const alone = planClubMove(moveData(), "anna", "neu", { exercises: false, teamIds: [] });
+  assert.deepEqual(idsOf(alone), [[], [], ["s3"], [], []]);
+  assert.deepEqual([alone.profile.team, alone.leaves], ["", ["t15", "t13"]]);
 });

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
-import { subscribeToUsers, subscribeToInvitations, createInvitation, saveUserProfile, deleteUserProfile, deleteInvitation, createUserWithAuthAndProfile, subscribeToAllTeams, subscribeToClubs } from "@/lib/db";
+import { subscribeToUsers, subscribeToInvitations, createInvitation, saveUserProfile, deleteUserProfile, deleteInvitation, createUserWithAuthAndProfile, subscribeToAllTeams, subscribeToClubs, saveClub, savePlan } from "@/lib/db";
 import { UserProfile, Invitation, UserRole, Team, Club } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
 import { ClubsCard } from "./ClubsCard";
+import { ClubMoveDialog } from "./ClubMoveDialog";
+import { ClubSelect, NEW_CLUB, newClubFrom } from "./ClubSelect";
+import { ExerciseReleaseCard } from "./ExerciseReleaseCard";
+import { PageHeader } from "./PageHeader";
+import { PlansCard } from "./PlansCard";
 import { inSameClub } from "../lib/clubs";
 import { OldAccountCard } from "./OldAccountCard";
 import { PictureCleanupCard } from "./PictureCleanupCard";
@@ -31,7 +36,12 @@ const ROLE_LABELS: Record<string, string> = {
   neuanmeldung: "Neuanmeldung"
 };
 
+const VIEWS = { users: "Nutzer und Abos", exercises: "Übungen freigeben", rights: "Vereinsrechte" } as const;
+
 export function UserManagement() {
+  const [view, setView] = useState<keyof typeof VIEWS>("users");
+  const [showCreate, setShowCreate] = useState(false);
+  const [movingUser, setMovingUser] = useState<UserProfile | null>(null);
   const { isSuperuser, isAdmin, user: currentUser, profile } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -51,7 +61,19 @@ export function UserManagement() {
   const [inviteTeam, setInviteTeam] = useState("");
   const [inviteVerein, setInviteVerein] = useState("");
   const [inviteClubChoice, setInviteClubChoice] = useState("");
+  const [inviteNewClub, setInviteNewClub] = useState("");
+  const [invitePlan, setInvitePlan] = useState<"" | "planung" | "komplett">("");
   const inviteClub = clubsAssigned ? inviteClubChoice || profile?.clubId || "" : "";
+  /** Gewählter Verein mit Name. Ein neuer Verein wird dabei angelegt. */
+  const resolveInviteClub = async (): Promise<Club | null> => {
+    if (inviteClub !== NEW_CLUB) return inviteClub ? { id: inviteClub, name: clubName(inviteClub) } : null;
+    const { club, error } = newClubFrom(inviteNewClub, clubs);
+    if (!club) throw new Error(error || "Bitte gib den Namen des neuen Vereins ein.");
+    await saveClub(club);
+    setInviteClubChoice(club.id);
+    setInviteNewClub("");
+    return club;
+  };
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -98,10 +120,8 @@ export function UserManagement() {
     if (!editingUser) return;
     try {
       const trimmedTeam = editTeam.trim();
-      // Bei einem Vereinswechsel gelten die Freigaben für Mannschaften des alten Vereins nicht weiter
-      const movesClub = !!editingUser.clubId && !!editClub && editClub !== editingUser.clubId;
-      const currentSessionTeams = movesClub ? [] : editingUser.visibleSessionTeams || [];
-      const currentPeriodTeams = movesClub ? [] : editingUser.visiblePeriodizationTeams || [];
+      const currentSessionTeams = editingUser.visibleSessionTeams || [];
+      const currentPeriodTeams = editingUser.visiblePeriodizationTeams || [];
       
       const newSessionTeams = trimmedTeam && !currentSessionTeams.includes(trimmedTeam)
         ? [...currentSessionTeams, trimmedTeam]
@@ -118,7 +138,6 @@ export function UserManagement() {
         team: trimmedTeam,
         verein: editClub ? clubName(editClub) : editVerein.trim(),
         ...(editClub ? { clubId: editClub } : {}),
-        ...(movesClub ? { assignedTeams: [], visibleTrainers: [], visibleExerciseCreators: [] } : {}),
         visibleSessionTeams: newSessionTeams,
         visiblePeriodizationTeams: newPeriodTeams,
         license: editLicense.trim(),
@@ -163,15 +182,17 @@ export function UserManagement() {
         if (!invitePassword || invitePassword.length < 6) {
           throw new Error("Das Passwort muss mindestens 6 Zeichen lang sein.");
         }
-        await createUserWithAuthAndProfile(
+        const club = await resolveInviteClub();
+        const newUid = await createUserWithAuthAndProfile(
           inviteEmail.trim(),
           invitePassword,
           inviteRole,
           inviteName.trim(),
           inviteTeam.trim() || undefined,
-          (inviteClub ? clubName(inviteClub) : inviteVerein.trim()) || undefined,
-          inviteClub || undefined
+          club?.name || inviteVerein.trim() || undefined,
+          club?.id
         );
+        if (invitePlan) await savePlan(newUid, { plan: invitePlan, exercisePackage: invitePlan === "planung" ? "basis" : null });
         setStatusMessage({
           type: "success",
           text: `Nutzer ${inviteEmail} wurde erfolgreich angelegt! Passwort: ${invitePassword}`
@@ -183,11 +204,12 @@ export function UserManagement() {
         setInviteVerein("");
         setInvitePassword("Start2026!");
       } else {
+        const club = await resolveInviteClub();
         await createInvitation({
           email: inviteEmail.trim(),
           role: inviteRole,
           invitedBy: currentUser.uid,
-          ...(inviteClub ? { clubId: inviteClub } : {})
+          ...(club ? { clubId: club.id } : {})
         });
         setStatusMessage({
           type: "success",
@@ -330,17 +352,26 @@ export function UserManagement() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Role Default Permissions & Bulk Assignment */}
-      <RolePermissionsManager users={users.filter((u) => inSameClub(u, profile))} teams={teams.filter((t) => inSameClub(profile, t))} />
+    <div className="space-y-5 animate-in fade-in duration-500">
+      <PageHeader
+        icon={<Users />}
+        title="Nutzerverwaltung"
+        description={`${users.length} Nutzer: ${users.filter((u) => !u.plan).length} ohne Abo, ${users.filter((u) => u.plan === "planung").length} Planung, ${users.filter((u) => u.plan === "komplett").length} Komplett`}
+        actions={view === "users" && <Button className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => setShowCreate((v) => !v)} aria-expanded={showCreate}><UserPlus className="h-4 w-4" /> Nutzer anlegen</Button>}
+      >
+        <div className="mt-4 flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+          {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold ${view === v ? "bg-white text-slate-900 shadow" : "text-slate-600 hover:text-slate-900"}`}>{VIEWS[v]}</button>
+          ))}
+        </div>
+      </PageHeader>
 
-      <div className={`grid grid-cols-1 ${isSuperuser ? "md:grid-cols-3 xl:grid-cols-4" : ""} gap-6`}>
-        {isSuperuser && (
-          <Card className="md:col-span-1 border-slate-200 shadow-sm">
+      {view === "users" && showCreate && (
+          <Card className="max-w-xl border-slate-200 shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-slate-900 font-bold">
                 <UserPlus className="w-5 h-5 text-emerald-700" />
-                Nutzer verwalten
+                Nutzer anlegen
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -424,12 +455,18 @@ export function UserManagement() {
               {clubsAssigned && (
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-600">Verein</label>
-                  <Select value={inviteClub} onValueChange={(v: string) => setInviteClubChoice(v)} items={clubLabels}>
-                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {clubs.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <ClubSelect label="Verein" clubs={clubs} value={inviteClub} onChange={setInviteClubChoice} name={inviteNewClub} onName={setInviteNewClub} />
+                </div>
+              )}
+
+              {createDirectly && (
+                <div className="space-y-2">
+                  <label htmlFor="invite-plan" className="text-xs font-bold text-slate-600">Abo</label>
+                  <select id="invite-plan" className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900" value={invitePlan} onChange={(e) => setInvitePlan(e.target.value as typeof invitePlan)}>
+                    <option value="">Verein (kein Abo)</option>
+                    <option value="planung">Planung (Basis-Übungen)</option>
+                    <option value="komplett">Komplett</option>
+                  </select>
                 </div>
               )}
 
@@ -480,7 +517,17 @@ export function UserManagement() {
           </Card>
         )}
 
-        <Card className={isSuperuser ? "md:col-span-2 xl:col-span-3" : "md:col-span-3"}>
+      {view === "users" && <PlansCard users={users} clubName={clubName} onEdit={setEditingUser} onMove={setMovingUser} />}
+
+      {view === "users" && <OldAccountCard users={users} />}
+
+      {view === "exercises" && <ExerciseReleaseCard users={users} />}
+
+      {/* Role Default Permissions & Bulk Assignment */}
+      {view === "rights" && <RolePermissionsManager users={users.filter((u) => inSameClub(u, profile))} teams={teams.filter((t) => inSameClub(profile, t))} />}
+
+      {view === "rights" && (
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="w-5 h-5 text-emerald-500" />
@@ -801,22 +848,20 @@ export function UserManagement() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      )}
 
-      {isSuperuser && <ClubsCard users={users} clubs={clubs} />}
+      {view === "rights" && <ClubsCard users={users} clubs={clubs} />}
 
       {/* Vereins-Branding & Hintergrundbild für Landingpage */}
-      {(isSuperuser || isAdmin) && (
+      {view === "rights" && (
         <ClubBrandingManager users={users} teams={teams} />
       )}
 
-      {isSuperuser && <TeamNameCheckCard users={users} teams={teams} />}
+      {view === "rights" && <TeamNameCheckCard users={users} teams={teams} />}
 
-      {isSuperuser && <OldAccountCard users={users} />}
+      {view === "rights" && <PictureCleanupCard />}
 
-      {isSuperuser && <PictureCleanupCard />}
-
-      {isSuperuser && (
+      {view === "users" && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -964,18 +1009,18 @@ export function UserManagement() {
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-slate-600">Verein</label>
-                    {clubsAssigned ? (
-                      <>
+                    {editingUser.clubId ? (
+                      <div className="flex min-h-9 flex-wrap items-center gap-2 text-sm text-slate-900">
+                        {clubName(editingUser.clubId)}
+                        <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => { setMovingUser(editingUser); setEditingUser(null); }}>Verein wechseln</Button>
+                      </div>
+                    ) : clubsAssigned ? (
                         <Select value={editClub} onValueChange={(v: string) => setEditClub(v)} items={clubLabels}>
                           <SelectTrigger className="h-9 w-full text-xs"><SelectValue placeholder="Verein wählen" /></SelectTrigger>
                           <SelectContent>
                             {clubs.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                        {editingUser.clubId && editClub !== editingUser.clubId && (
-                          <p className="text-2xs text-amber-800">Mannschaft bitte neu eintragen. Freigaben des alten Vereins werden entfernt, bisherige Übungen und Einheiten bleiben dort.</p>
-                        )}
-                      </>
                     ) : (
                       <Input
                         type="text"
@@ -1057,6 +1102,8 @@ export function UserManagement() {
           </div>
         </div>
       )}
+
+      {movingUser && <ClubMoveDialog trainer={movingUser} clubs={clubs} onClose={() => setMovingUser(null)} />}
 
       {/* DELETE USER PROMPT */}
       <Dialog open={isDeleteUserModalOpen} onOpenChange={setIsDeleteUserModalOpen}>

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { subscribeToExercises, deleteExercise, updateExercise, setExerciseSharing, subscribeToClubs, subscribeToUsers } from "@/lib/db";
 import { Club, Exercise, ExerciseSharing, UserProfile } from "@/types";
 import { SHARE_LABELS, exerciseOwner, inSameClub, isSharedWith } from "../lib/clubs";
+import { isInPackage, planStatus } from "../lib/plans";
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from "../lib/shareUtils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,9 +30,10 @@ interface BrowseTabProps {
   onEditGraphic?: (exercise: Exercise) => void;
   onCopyGraphic?: (exercise: Exercise) => void;
   onNavigateToDesigner?: () => void;
+  onOpenPlan?: () => void;
 }
 
-export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }: BrowseTabProps = {}) {
+export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, onOpenPlan }: BrowseTabProps = {}) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer, isGuest } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -107,6 +109,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
   }, []);
 
   const myClub = profile?.clubId;
+  const readOnly = planStatus(profile) === "expired";
   useEffect(() => (myClub ? subscribeToClubs(setClubs) : undefined), [myClub]);
   const isFromOtherClub = (ex: Exercise) => !!myClub && !!ex.clubId && ex.clubId !== myClub;
   const clubName = (ex: Exercise) => clubs.find((c) => c.id === ex.clubId)?.name || "Anderer Verein";
@@ -140,7 +143,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
 
   // Wie in den Datenbank-Regeln: Ersteller, zugeordneter Trainer und Admins des Vereins
   const canEditExercise = (ex: Exercise) =>
-    (isAdmin && inSameClub(profile, ex)) || (!!user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid));
+    !readOnly && ((isAdmin && inSameClub(profile, ex)) || (!!user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid)));
 
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -174,7 +177,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer' || profile?.role === 'standard_abo')
     );
     
-    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isSharedWith(ex, myClub);
+    const canSee = readOnly || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isSharedWith(ex, myClub) || isInPackage(ex, profile);
     
     if (!canSee) return false;
 
@@ -298,7 +301,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                 Zurücksetzen
               </Button>
             )}
-            <Button
+            {!readOnly && <Button
               onClick={() => setIsUploadModalOpen(true)}
               size="sm"
               variant="outline"
@@ -306,7 +309,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
             >
               <UploadCloud className="w-3.5 h-3.5 text-slate-600" />
               <span>Hochladen</span>
-            </Button>
+            </Button>}
             {onNavigateToDesigner && (
               <Button 
                 onClick={onNavigateToDesigner}
@@ -595,6 +598,13 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
         )}
       </div>
 
+      {profile?.plan === "planung" && profile.exercisePackage !== "plus" && !readOnly && onOpenPlan && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 print:hidden">
+          <p className="min-w-[200px] flex-1 text-sm text-slate-700">Du siehst das <b>Basis-Paket</b>. Im Plus-Paket gibt es weitere Übungen.</p>
+          <Button size="sm" variant="outline" className="shrink-0" onClick={onOpenPlan}>Ansehen</Button>
+        </div>
+      )}
+
       {!exercisesLoaded ? (
         <div className="bg-white rounded-2xl border border-slate-200 border-dashed">
           <LoadingState label="Übungen werden geladen …" />
@@ -613,10 +623,10 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                     Neue Übung zeichnen
                   </Button>
                 )}
-                <Button onClick={() => setIsUploadModalOpen(true)} size="sm" variant="outline" className="rounded-lg gap-1.5 cursor-pointer">
+                {!readOnly && <Button onClick={() => setIsUploadModalOpen(true)} size="sm" variant="outline" className="rounded-lg gap-1.5 cursor-pointer">
                   <UploadCloud className="w-4 h-4" />
                   Skizze hochladen
-                </Button>
+                </Button>}
               </>
             }
           />
@@ -689,7 +699,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                         <User className="w-3 h-3 text-slate-300"/> von {getTrainerName(ex)}
                       </p>
                     )}
-                    {isFromOtherClub(ex) && <p className="text-2xs font-semibold text-emerald-800">Geteilt von {clubName(ex)}</p>}
+                    {isFromOtherClub(ex) && <p className="text-2xs font-semibold text-emerald-800">{readOnly ? "Probe-Übung" : isInPackage(ex, profile) ? "Aus deinem Übungspaket" : `Geteilt von ${clubName(ex)}`}</p>}
                   </CardHeader>
                   <CardContent className="p-3.5 pt-1.5 flex-1 flex flex-col justify-end">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-medium">
@@ -915,7 +925,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                     <DialogClose render={<Button variant="outline" className="border-slate-200 text-slate-700 font-medium rounded-xl h-9 px-4 text-xs cursor-pointer" />}>
                       Schließen
                     </DialogClose>
-                    <Button 
+                    {!readOnly && <Button 
                       onClick={() => {
                         if (onCopyGraphic) onCopyGraphic(ex);
                       }} 
@@ -924,7 +934,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                       title="Auf Basis dieser Übung eine neue erstellen"
                     >
                       <Copy className="w-3.5 h-3.5 text-slate-600" /> Kopieren
-                    </Button>
+                    </Button>}
                     <Button 
                       onClick={() => {
                         const html = generateExerciseHtml(ex);
@@ -973,7 +983,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                     {ex.isHidden ? <Eye size={13} /> : <EyeOff size={13} />}
                   </Button>
                 )}
-                <Button 
+                {!readOnly && <Button 
                   variant="ghost" 
                   size="icon" 
                   className="h-7 w-7 rounded-lg bg-white/90 backdrop-blur-xs text-slate-600 hover:text-slate-900 hover:bg-white shadow-2xs cursor-pointer"
@@ -985,7 +995,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                   }}
                 >
                   <Copy className="w-3.5 h-3.5" />
-                </Button>
+                </Button>}
                 {canEditExercise(ex) && (
                   <Button 
                     variant="ghost" 
@@ -1001,7 +1011,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner }
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
                 )}
-                {(isSuperuser || (user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid))) && (
+                {!readOnly && (isSuperuser || (user?.uid && (ex.createdBy === user.uid || ex.trainerId === user.uid))) && (
                   <HoldToDeleteButton 
                     variant="ghost" 
                     size="icon" 

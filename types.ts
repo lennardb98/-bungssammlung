@@ -34,7 +34,13 @@ export interface Exercise {
   sharing?: ExerciseSharing;
   /** Wer die geteilte Übung sieht: „club“ alle im eigenen Verein, „global“ auch andere Vereine. Fehlt es, wird nicht geteilt. */
   scope?: 'private' | 'club' | 'global';
+  /** Übungspaket für Abo-Kunden, vom Superuser vergeben. Fehlt es, ist die Übung nur intern. */
+  level?: ExerciseLevel;
+  /** Probe-Übung: sehen Kunden auch nach dem Ende ihres Abos, vom Superuser vergeben */
+  teaser?: boolean;
 }
+
+export type ExerciseLevel = 'basis' | 'plus';
 
 /** Mit wem ein Trainer Übungen teilt: mit niemandem, im eigenen Verein, mit allen Trainern */
 export type ShareLevel = 'none' | 'club' | 'all';
@@ -163,6 +169,14 @@ export interface UserProfile {
   clubId?: string;
   /** Mit wem die eigenen Übungen geteilt werden. Fehlt es, mit niemandem. */
   shareExercises?: ShareLevel;
+  /** Gebuchtes Abo, vergeben in der Nutzerverwaltung. Fehlt es: Verein ohne Abo, alles wie bisher. */
+  plan?: 'planung' | 'komplett';
+  /** Übungspaket im Abo „Planung“. „Komplett“ enthält immer beide. */
+  exercisePackage?: ExerciseLevel;
+  /** Ende des Abos in Millisekunden. Fehlt es, läuft das Abo unbegrenzt. */
+  planEndsAt?: number;
+  /** Wunsch des Kunden von der Seite „Mein Abo“ */
+  planRequest?: 'komplett' | 'plus' | 'verlaengern' | '';
 }
 
 export interface Club {
