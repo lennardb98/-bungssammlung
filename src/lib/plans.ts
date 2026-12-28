@@ -3,6 +3,7 @@
  * Ohne Abo bleibt alles wie im Verein üblich. Dieselben Grenzen stehen in `firestore.rules`, Tests: npm run test:rules
  */
 import type { Exercise, ExerciseLevel, UserProfile } from "../../types";
+import { HOME_CLUB_ID } from "./clubs";
 
 type PlanProfile = Pick<UserProfile, "role" | "plan" | "exercisePackage" | "planEndsAt">;
 
@@ -66,6 +67,26 @@ export function canOpenTab(profile: Partial<PlanProfile> | null | undefined, tab
   if (!profile.plan && profile.role === "standard_abo") return ["browse", "periodization", "designer"].includes(tab);
   return tab !== "abo" || !!profile.plan;
 }
+
+type SoloProfile = Pick<UserProfile, "uid" | "role" | "clubId" | "canSeeAllPeriodizations">;
+
+/**
+ * „Komplett“ für Einzeltrainer: Wer allein in einem eigenen Verein ist, verwaltet ihn selbst. Sonst bleiben
+ * Kader und Wochenplanung gesperrt. Liefert, was am Profil noch fehlt. In Vereinen mit mehreren Trainern nie etwas.
+ */
+export function soloSetup(user: SoloProfile, users: SoloProfile[]): Partial<Pick<UserProfile, "role" | "canSeeAllPeriodizations">> | null {
+  if (!user.clubId || user.clubId === HOME_CLUB_ID || user.role === "superuser" || user.role === "neuanmeldung") return null;
+  if (users.some((u) => u.uid !== user.uid && u.clubId === user.clubId)) return null;
+  const missing = {
+    ...(user.role === "admin" || user.role === "vereinsadmin" ? {} : { role: "vereinsadmin" as const }),
+    ...(user.canSeeAllPeriodizations === true ? {} : { canSeeAllPeriodizations: true }),
+  };
+  return Object.keys(missing).length ? missing : null;
+}
+
+/** Darf die erste Mannschaft direkt im Kader und in der Wochenplanung anlegen */
+export const mayAddFirstTeam = (profile: Partial<PlanProfile> | null | undefined, now = Date.now()) =>
+  profile?.plan === "komplett" && planStatus(profile, now) !== "expired" && (profile.role === "admin" || profile.role === "vereinsadmin");
 
 /** Erster Bereich nach dem Anmelden */
 export const homeTab = (profile: Partial<PlanProfile> | null | undefined): string =>

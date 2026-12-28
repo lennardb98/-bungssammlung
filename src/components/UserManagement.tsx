@@ -18,6 +18,7 @@ import { ClubSelect, NEW_CLUB, newClubFrom } from "./ClubSelect";
 import { ExerciseReleaseCard } from "./ExerciseReleaseCard";
 import { PageHeader } from "./PageHeader";
 import { PlansCard } from "./PlansCard";
+import { soloSetup } from "../lib/plans";
 import { inSameClub } from "../lib/clubs";
 import { OldAccountCard } from "./OldAccountCard";
 import { PictureCleanupCard } from "./PictureCleanupCard";
@@ -192,7 +193,11 @@ export function UserManagement() {
           club?.name || inviteVerein.trim() || undefined,
           club?.id
         );
-        if (invitePlan) await savePlan(newUid, { plan: invitePlan, exercisePackage: invitePlan === "planung" ? "basis" : null });
+        if (invitePlan) await savePlan(newUid, {
+          plan: invitePlan,
+          exercisePackage: invitePlan === "planung" ? "basis" : null,
+          ...(invitePlan === "komplett" ? soloSetup({ uid: newUid, role: inviteRole, clubId: club?.id }, users) : null),
+        });
         setStatusMessage({
           type: "success",
           text: `Nutzer ${inviteEmail} wurde erfolgreich angelegt! Passwort: ${invitePassword}`

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canOpenTab, homeTab, isInPackage, planEndFromDate, planEndToDate, planLevels, planStatus } from "../src/lib/plans";
+import { canOpenTab, homeTab, isInPackage, mayAddFirstTeam, planEndFromDate, planEndToDate, planLevels, planStatus, soloSetup } from "../src/lib/plans";
 
 const DAY = 86_400_000;
 const now = new Date(2026, 11, 28, 12).getTime();
@@ -45,4 +45,22 @@ test("Abgelaufen: lesen ja, zeichnen und Pakete nein", () => {
   assert.equal(tabs({ ...planung, plan: "komplett" }).includes("designer"), false);
   assert.deepEqual(planLevels(planung, now), []);
   assert.deepEqual([isInPackage({ teaser: true }, planung), isInPackage({ level: "basis" }, planung), isInPackage({ teaser: true }, trainer)], [true, false, false]);
+});
+
+test("„Komplett“ für Einzeltrainer: Rechte nur, wenn jemand allein im eigenen Verein ist", () => {
+  const solo = { uid: "a", role: "trainer" as const, clubId: "neu" };
+  const other = { uid: "b", role: "trainer" as const, clubId: "stammverein" };
+  assert.deepEqual(soloSetup(solo, [solo, other]), { role: "vereinsadmin", canSeeAllPeriodizations: true });
+  assert.deepEqual(soloSetup({ ...solo, role: "vereinsadmin", canSeeAllPeriodizations: false }, [solo]), { canSeeAllPeriodizations: true });
+  assert.equal(soloSetup({ ...solo, role: "admin", canSeeAllPeriodizations: true }, [solo]), null);
+  assert.equal(soloSetup(solo, [solo, { ...other, clubId: "neu" }]), null);
+  assert.equal(soloSetup({ ...solo, clubId: "stammverein" }, [solo]), null);
+  assert.equal(soloSetup({ ...solo, clubId: undefined }, [solo]), null);
+  assert.equal(soloSetup({ ...solo, role: "neuanmeldung" }, [solo]), null);
+});
+
+test("Erste Mannschaft anlegen: nur mit laufendem „Komplett“", () => {
+  const admin = { role: "vereinsadmin" as const };
+  assert.equal(mayAddFirstTeam({ ...admin, plan: "komplett" }, now), true);
+  assert.deepEqual([admin, { ...admin, plan: "planung" as const }, { ...admin, plan: "komplett" as const, planEndsAt: now - 1 }, { ...trainer, plan: "komplett" as const }].map((p) => mayAddFirstTeam(p, now)), [false, false, false, false]);
 });
