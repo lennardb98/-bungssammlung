@@ -224,7 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isVereinsadmin = profile?.role === 'vereinsadmin';
   const isAdmin = isSuperuser || profile?.role === 'admin' || isVereinsadmin;
   const isCheftrainer = profile?.role === 'cheftrainer';
-  const isStandardAbo = profile?.role === 'standard_abo';
+  const isStandardAbo = profile?.role === 'standard_abo' && !profile.plan;
   const isGuest = user?.email === 'gast@coachcanvas.de';
 
   return (

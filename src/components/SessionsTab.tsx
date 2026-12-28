@@ -1,6 +1,7 @@
 import { ExercisePicture } from "./ExercisePicture";
 import { hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { planStatus } from "../lib/plans";
 import { saveSessionWithPlans, deleteSessionWithPlans, subscribeToSessions, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
 import { compareUnitWithDay, fillUnitFromDay, UnitDifference } from "@/src/lib/sharedUnit";
 import { getISOWeekNumber, getGermanWeekdayName, getTodayIsoDate } from "../lib/dateUtils";
@@ -196,6 +197,13 @@ export function SessionsTab({
     } catch (e) {}
     return false;
   });
+  // Abo abgelaufen: gar nicht erst schreiben lassen, was sich nicht speichern lässt
+  const planExpired = planStatus(profile) === "expired";
+  useEffect(() => {
+    if (!planExpired || !isCreating) return;
+    setIsCreating(false);
+    setPopupConfig({ isOpen: true, title: "Abo abgelaufen", message: "Neue Einheiten und Änderungen gehen wieder nach der Verlängerung. Unter „Mein Abo“ kannst du sie anfragen.", type: 'error' });
+  }, [planExpired, isCreating]);
   // Handy (wie die untere Leiste: unter 768 px) startet mit der Terminliste, Computer mit dem Monat
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   useEffect(() => {
@@ -2484,7 +2492,7 @@ export function SessionsTab({
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 self-end sm:self-center">
-              {(periodizationLink || openedFromPeriodization) && (
+              {onNavigateToPeriodization && (periodizationLink || openedFromPeriodization) && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -2540,7 +2548,7 @@ export function SessionsTab({
           </div>
 
           <CardContent className="p-4 sm:p-6 space-y-6">
-            {periodizationLink && (
+            {onNavigateToPeriodization && periodizationLink && (
               <div className="bg-emerald-50/60 border border-emerald-200/80 text-emerald-950 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-medium">
                 <div className="flex items-center gap-2.5">
                   <Calendar className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -4941,7 +4949,7 @@ export function SessionsTab({
             {/* BOTTOM ACTION BAR */}
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div>
-                {(periodizationLink || openedFromPeriodization) && (
+                {onNavigateToPeriodization && (periodizationLink || openedFromPeriodization) && (
                   <Button
                     type="button"
                     variant="ghost"

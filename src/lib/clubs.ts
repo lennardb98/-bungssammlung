@@ -87,4 +87,51 @@ export function planClubAssignment(data: StoredData, choice: ClubChoice) {
   };
 }
 
+// --- Trainer in einen anderen Verein umstellen ---
+
+const sameRowClub = (a: Row, b: Row) => (a.clubId || null) === (b.clubId || null);
+
+/** Mannschaften des alten Vereins, mit denen der Trainer zu tun hat, und wer dort sonst noch eingetragen ist */
+export function teamsOfTrainer(data: StoredData, uid: string) {
+  const user = data.users.find((u) => u.id === uid);
+  const names = (u: Row) => [u.team, ...(u.assignedTeams || []), ...(u.visibleSessionTeams || []), ...(u.visiblePeriodizationTeams || [])].map(norm);
+  const uses = (u: Row, team: Row) => sameRowClub(u, team) && (names(u).includes(norm(team.name)) || !!team.trainerUids?.includes(u.id));
+  return !user ? [] : data.teams.filter((t) => uses(user, t))
+    .map((team) => ({ team, others: data.users.filter((u) => u.id !== uid && uses(u, team)).map((u) => String(u.displayName || u.email || "")) }));
+}
+
+/**
+ * Was wechselt mit dem Trainer den Verein? Eigene Übungen auf Wunsch, Mannschaften nur mit allem, was zu ihnen gehört.
+ * Einheiten anderer Mannschaften bleiben im alten Verein, auch wenn der Trainer sie angelegt hat.
+ */
+export function planClubMove(data: StoredData, uid: string, target: string, take: { exercises: boolean; teamIds: string[] }) {
+  const user = data.users.find((u) => u.id === uid)!;
+  const mine = (rows: Row[]) => rows.filter((r) => sameRowClub(r, user));
+  const oldTeams = new Set(mine(data.teams).map((t) => norm(t.name)));
+  const taken = data.teams.filter((t) => take.teamIds.includes(t.id));
+  const takenNames = new Set(taken.map((t) => norm(t.name)));
+  // Mannschaft gibt es im alten Verein nicht: Das Dokument gehört nur dem Trainer und geht mit
+  const withTeam = (r: Row) => takenNames.has(norm(r.team)) || (r.createdBy === uid && !oldTeams.has(norm(r.team)));
+  const ids = (rows: Row[]) => rows.map((r) => ({ id: r.id, clubId: target }));
+  const keep = (list?: string[]) => (list || []).filter((name) => takenNames.has(norm(name)));
+  return {
+    teams: ids(taken),
+    /** Kader, die im alten Verein bleiben und die der Trainer nicht mehr sieht */
+    leaves: mine(data.teams).filter((t) => !take.teamIds.includes(t.id) && t.trainerUids?.includes(uid)).map((t) => t.id),
+    exercises: take.exercises ? ids(mine(data.exercises).filter((e) => (e.trainerId || e.createdBy) === uid)) : [],
+    sessions: ids(mine(data.sessions).filter(withTeam)),
+    periodization_plans: ids(mine(data.periodization_plans).filter(withTeam)),
+    matchday_plans: ids(mine(data.matchday_plans).filter(withTeam)),
+    /** Freigaben gelten nur im alten Verein, außer für mitgenommene Mannschaften */
+    profile: {
+      clubId: target,
+      team: takenNames.has(norm(user.team)) ? user.team : "",
+      assignedTeams: keep(user.assignedTeams),
+      visibleSessionTeams: keep(user.visibleSessionTeams),
+      visiblePeriodizationTeams: keep(user.visiblePeriodizationTeams),
+      visibleTrainers: [], visibleExerciseCreators: [], visibleSessionCreators: [], visiblePeriodizationCreators: [],
+    },
+  };
+}
+
 export const inSameClub = (a?: Pick<UserProfile, "clubId"> | null, b?: { clubId?: string } | null) => (a?.clubId || null) === (b?.clubId || null);

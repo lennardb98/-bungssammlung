@@ -1,13 +1,14 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, deleteField, Query, QueryDocumentSnapshot, DocumentData, DocumentReference, UpdateData } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, deleteField, arrayRemove, Query, QueryDocumentSnapshot, DocumentData, DocumentReference, UpdateData } from 'firebase/firestore';
 import type { PictureFields, StoredExercise } from '../src/lib/pictureCleanup';
 import { db, auth } from './firebase';
-import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan, Club, ExerciseSharing, ShareLevel } from '../types';
+import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan, Club, ExerciseSharing, ShareLevel, ExerciseLevel } from '../types';
 import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from 'firebase/app';
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { getCanonicalPlanIdForTeam, normalizePlanDates, setPlanClub } from '../src/lib/dateUtils';
 import { AccessScope, SCOPE_PROFILE_FIELDS, getAccessScope, isTeamInScope } from '../src/lib/teamAccess';
-import { HOME_CLUB_ID, StoredData, planClubAssignment, exerciseOwner, isSharedWith, scopeFor } from '../src/lib/clubs';
+import { HOME_CLUB_ID, StoredData, planClubAssignment, planClubMove, exerciseOwner, isSharedWith, scopeFor } from '../src/lib/clubs';
+import { isInPackage, planLevels, planStatus } from '../src/lib/plans';
 import { UnitIndex, applyUnitsToPlan, buildUnitLink, computeUnitUpdates, fillUnitFromDay, indexUnits, placeUnitInPlan, removeUnitFromPlan, rescuePlanTexts, stripUnitRefs } from '../src/lib/sharedUnit';
 
 const COLLECTION_NAME = 'exercises';
@@ -22,7 +23,7 @@ const CLUBS_COLLECTION = 'clubs';
 
 // --- Verein des angemeldeten Trainers ---
 // Neue Daten bekommen immer den eigenen Verein, Listen fragen nur nach ihm.
-let me: { uid: string; clubId: string | null; shareExercises: ShareLevel; isSuperuser: boolean } | null = null;
+let me: { uid: string; clubId: string | null; shareExercises: ShareLevel; isSuperuser: boolean; planEnded: boolean; noPlans: boolean } | null = null;
 
 /** Bei jeder Änderung am eigenen Profil aufrufen. */
 export const rememberProfile = (uid: string, profile: Partial<UserProfile> | null | undefined) => {
@@ -31,6 +32,8 @@ export const rememberProfile = (uid: string, profile: Partial<UserProfile> | nul
     clubId: profile?.clubId || null,
     shareExercises: profile?.shareExercises || 'none',
     isSuperuser: profile?.role === 'superuser' || auth.currentUser?.email === '24lennardb@gmail.com',
+    planEnded: planStatus(profile) === 'expired',
+    noPlans: profile?.plan === 'planung' && profile.role !== 'superuser',
   };
   setPlanClub(me.clubId);
 };
@@ -47,8 +50,10 @@ const clubField = async (): Promise<{ clubId?: string }> => {
   return clubId ? { clubId } : {};
 };
 
-const checkGuestRestricted = () => {
-  // Guest write operations are now allowed
+const checkMayWrite = () => {
+  if (me?.uid === auth.currentUser?.uid && me?.planEnded) {
+    throw new Error('Dein Abo ist abgelaufen. Du kannst alles lesen, aber erst nach der Verlängerung wieder speichern.');
+  }
 };
 
 export enum OperationType {
@@ -217,7 +222,7 @@ export const subscribeToAllTeams = (callback: (teams: Team[]) => void) =>
   });
 
 export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<string> => {
-  checkGuestRestricted();
+  checkMayWrite();
   const cleanName = (team.name || '').trim();
   if (!cleanName) return '';
   try {
@@ -259,6 +264,9 @@ const EVERYTHING: AccessScope = { all: true, teams: [] };
 /** Alles im eigenen Verein, z. B. Mannschaften */
 const wholeClub = (profileData: any): AccessScope => ({ ...EVERYTHING, ...(profileData?.clubId ? { clubId: profileData.clubId } : {}) });
 
+/** Übungen: eigener Verein, dazu das Übungspaket aus dem Abo */
+const exerciseScope = (profileData: any): AccessScope => ({ ...wholeClub(profileData), levels: planLevels(profileData) });
+
 const scopeOf = (profileData: any): AccessScope =>
   auth.currentUser?.email === '24lennardb@gmail.com' ? wholeClub(profileData) : getAccessScope(profileData);
 
@@ -268,7 +276,10 @@ const scopedQueries = (collectionName: string, scope: AccessScope, uid: string):
     // Ohne orderBy: Verein plus Sortierung bräuchte einen eigenen Index in Firebase. Sortiert wird in der App.
     const club = where('clubId', '==', scope.clubId);
     if (collectionName === COLLECTION_NAME) {
-      return [query(all, club), query(all, where('scope', '==', 'global')), query(all, where('createdBy', '==', uid))];
+      return [
+        query(all, club), query(all, where('scope', '==', 'global')), query(all, where('createdBy', '==', uid)),
+        ...(scope.levels || []).map((level) => query(all, where('level', '==', level))),
+      ];
     }
     if (scope.all) return [query(all, club)];
     return [query(all, club, where('createdBy', '==', uid)), ...scope.teams.map((team) => query(all, club, where('team', '==', team)))];
@@ -348,7 +359,7 @@ const subscribeFilteredByProfile = <T>(
     profileKey = key;
     profileData = data;
 
-    if (data?.role === 'neuanmeldung') {
+    if (data?.role === 'neuanmeldung' || (collectionName === PLANS_COLLECTION && me?.noPlans)) {
       unsubCollection?.();
       unsubCollection = null;
       latest = null;
@@ -382,7 +393,7 @@ const subscribeFilteredByProfile = <T>(
 export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) =>
   subscribeFilteredByProfile<Exercise>(
     COLLECTION_NAME,
-    ['role', 'canSeeAllExercises', 'visibleExerciseCreators', 'visibleTrainers', 'clubId'],
+    ['role', 'canSeeAllExercises', 'visibleExerciseCreators', 'visibleTrainers', 'clubId', 'plan', 'exercisePackage', 'planEndsAt'],
     (snapshot, profileData, uid) => {
       const role = profileData?.role;
       const canSeeAllExercises = role === 'superuser' || (
@@ -399,7 +410,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
         const isOwn = data.createdBy === uid || data.trainerId === uid;
         const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
 
-        if (canSeeAllExercises || isOwn || isVisibleCreator || isSharedWith(data, profileData?.clubId)) {
+        if (canSeeAllExercises || isOwn || isVisibleCreator || isSharedWith(data, profileData?.clubId) || isInPackage(data, profileData)) {
           exercises.push({
             id: doc.id,
             ...data,
@@ -413,7 +424,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     },
     callback,
     'exercises',
-    wholeClub,
+    exerciseScope,
   );
 
 /** Mit wem teilt dieser Trainer? Profile anderer Trainer darf nur die Verwaltung lesen, sonst gilt „nicht teilen“. */
@@ -424,11 +435,13 @@ const shareLevelOf = async (uid: string): Promise<ShareLevel> => {
 };
 
 export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>): Promise<string> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     const club = await clubField();
+    // Eine Kopie gehört nicht zum Übungspaket, das legt nur der Superuser fest
+    const { level: _level, ...copy } = exercise;
     const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-      ...exercise,
+      ...copy,
       ...club,
       ...(club.clubId ? { scope: scopeFor(exercise.sharing, await shareLevelOf(exerciseOwner(exercise))) } : {}),
       createdBy: exercise.createdBy || auth.currentUser?.uid,
@@ -442,7 +455,7 @@ export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>)
 };
 
 export const deleteExercise = async (id: string): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     await deleteDoc(doc(db, COLLECTION_NAME, id));
   } catch (error) {
@@ -451,7 +464,7 @@ export const deleteExercise = async (id: string): Promise<void> => {
 };
 
 export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise, 'id' | 'createdAt'>>): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     const ref = doc(db, COLLECTION_NAME, id);
     let sharing: Partial<Exercise> = {};
@@ -470,14 +483,14 @@ export const updateExercise = async (id: string, exercise: Partial<Omit<Exercise
 
 /** Ausnahme für eine einzelne Übung, oder „default“: wie im Profil eingestellt. */
 export const setExerciseSharing = async (id: string, sharing: ExerciseSharing): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   const level = (await loadMe())?.shareExercises;
   await updateDoc(doc(db, COLLECTION_NAME, id), { sharing, scope: scopeFor(sharing, level) });
 };
 
 /** Einstellung im Profil: gilt für alle eigenen Übungen ohne eigene Ausnahme. */
 export const setShareExercises = async (level: ShareLevel): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   const uid = auth.currentUser?.uid;
   if (!uid) return;
   // Zuerst die Übungen: Bricht es ab, steht im Profil noch der alte Stand und es lässt sich wiederholen
@@ -601,7 +614,7 @@ export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => v
   );
 
 export const updateSession = async (id: string, session: Partial<Omit<TrainingSession, 'id' | 'createdAt'>>): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     const dataToUpdate: any = { ...session };
     if (session.exerciseIds) {
@@ -945,7 +958,7 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
   // Wer für eine Mannschaft freigegeben ist, darf ihren Plan sehen, bearbeiten und speichern
   const unsubPlans = subscribeFilteredByProfile<PeriodizationPlan>(
     PLANS_COLLECTION,
-    SCOPE_PROFILE_FIELDS,
+    [...SCOPE_PROFILE_FIELDS, 'plan'],
     (docs) =>
       docs
         // Wochen-Daten immer passend zur echten Kalenderwoche ausliefern
@@ -997,13 +1010,37 @@ const buildPlanDoc = (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Pe
   return JSON.parse(JSON.stringify(planData));
 };
 
+/**
+ * Speichert unter der Plan-ID der Mannschaft. Gehört sie schon einem anderen Verein, z. B. weil die gleichnamige Mannschaft
+ * mit ihrem Trainer gewechselt ist, bekommt der neue Plan eine eigene ID und überschreibt den fremden nicht.
+ */
+const withFreePlanId = async (planDoc: any, write: (planDoc: any) => Promise<void>): Promise<string> => {
+  const own = me?.clubId;
+  const next = () => { planDoc = { ...planDoc, id: `${planDoc.id}--${own}` }; };
+  const known = (storedPlans.get(planDoc.id) as { clubId?: string } | undefined)?.clubId === own;
+  if (own && !known && me?.isSuperuser) {
+    for (;;) {
+      const found = await getDoc(doc(db, PLANS_COLLECTION, planDoc.id));
+      if (!found.exists() || found.data().clubId === planDoc.clubId) break;
+      next();
+    }
+  }
+  try {
+    await write(planDoc);
+  } catch (error) {
+    // Alle außer dem Superuser dürfen einen fremden Plan weder lesen noch ändern
+    if (!own || known || me?.isSuperuser || !isPermissionDenied(error)) throw error;
+    next();
+    await write(planDoc);
+  }
+  return planDoc.id;
+};
+
 export const savePeriodizationPlan = async (plan: Omit<PeriodizationPlan, 'id'> & { id?: string }): Promise<string> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     await loadMe();
-    const planDoc = buildPlanDoc(plan);
-    await setDoc(doc(db, PLANS_COLLECTION, planDoc.id), planDoc);
-    return planDoc.id;
+    return await withFreePlanId(buildPlanDoc(plan), (planDoc) => setDoc(doc(db, PLANS_COLLECTION, planDoc.id), planDoc));
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, PLANS_COLLECTION);
     throw error;
@@ -1018,26 +1055,25 @@ export const savePeriodizationPlanWithUnits = async (
   plan: PeriodizationPlan,
   base: PeriodizationPlan | null
 ): Promise<string> => {
-  checkGuestRestricted();
+  checkMayWrite();
   await loadMe();
   const planDoc = buildPlanDoc(plan);
   const updates = computeUnitUpdates(base, planDoc, knownUnits, (id) => isUnitMarkedInStoredPlan(planDoc.id, id));
-  const batch = writeBatch(db);
-  batch.set(doc(db, PLANS_COLLECTION, planDoc.id), planDoc);
   const editor = {
     lastEditedBy: auth.currentUser?.uid || 'anonymous',
     lastEditedByName: auth.currentUser?.displayName || auth.currentUser?.email || 'Trainer',
     updatedAt: Date.now(),
   };
-  updates.forEach((changes, id) => {
-    const cleaned = JSON.parse(JSON.stringify({ ...changes, ...editor }));
-    batch.update(doc(db, SESSIONS_COLLECTION, id), cleaned);
-    // Sofort merken: Die nächste Änderung kann kommen, bevor die Datenbank sich zurückmeldet
-    knownUnits.set(id, { ...knownUnits.get(id)!, ...cleaned });
-  });
+  const units = Array.from(updates, ([id, changes]) => ({ id, data: JSON.parse(JSON.stringify({ ...changes, ...editor })) }));
+  // Sofort merken: Die nächste Änderung kann kommen, bevor die Datenbank sich zurückmeldet
+  units.forEach((u) => knownUnits.set(u.id, { ...knownUnits.get(u.id)!, ...u.data }));
   try {
-    await batch.commit();
-    return planDoc.id;
+    return await withFreePlanId(planDoc, (target) => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, PLANS_COLLECTION, target.id), target);
+      units.forEach((u) => batch.update(doc(db, SESSIONS_COLLECTION, u.id), u.data));
+      return batch.commit();
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, PLANS_COLLECTION);
     throw error;
@@ -1045,7 +1081,7 @@ export const savePeriodizationPlanWithUnits = async (
 };
 
 export const deletePeriodizationPlan = async (id: string): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     const cleanId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
     await deleteDoc(doc(db, PLANS_COLLECTION, cleanId));
@@ -1071,6 +1107,7 @@ const loadStoredPlans = async (): Promise<PeriodizationPlan[]> => {
   const uid = auth.currentUser?.uid || '';
   const profile = (await getDoc(doc(db, 'users', uid))).data();
   rememberProfile(uid, profile);
+  if (me?.noPlans) return [];
   const scope = scopeOf(profile);
   const snapshots = await Promise.all(scopedQueries(PLANS_COLLECTION, scope, uid).map((q) => getDocs(q)));
   return mergeDocs(snapshots.map((s) => s.docs)).map((d) => normalizePlanDates({ ...d.data(), id: d.id } as PeriodizationPlan));
@@ -1093,7 +1130,7 @@ export const saveSessionWithPlans = async (
     keepFilled?: boolean;
   } = {}
 ): Promise<string> => {
-  checkGuestRestricted();
+  checkMayWrite();
   const { updateContent = true, keepFilled = false } = options;
   const previous = options.previous || (options.id ? knownUnits.get(options.id) : null);
   const ref = options.id ? doc(db, SESSIONS_COLLECTION, options.id) : doc(collection(db, SESSIONS_COLLECTION));
@@ -1159,7 +1196,7 @@ export const saveSessionWithPlans = async (
 
 /** Löscht eine Einheit überall: im Kalender und in den Wochenplänen. */
 export const deleteSessionWithPlans = async (session: TrainingSession): Promise<void> => {
-  checkGuestRestricted();
+  checkMayWrite();
   try {
     const plans = await loadStoredPlans();
     const batch = writeBatch(db);
@@ -1439,7 +1476,7 @@ export const changeExercisePictures = (
   id: string,
   change: (current: StoredExercise) => Partial<PictureFields> | null,
 ): Promise<boolean> => {
-  checkGuestRestricted();
+  checkMayWrite();
   return runTransaction(db, async (tx) => {
     const ref = doc(db, COLLECTION_NAME, id);
     const snap = await tx.get(ref);
@@ -1487,3 +1524,25 @@ export const removeClubs = async (data: StoredData, onProgress?: (done: number, 
   await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
   return changes.length;
 };
+
+/** Stellt einen Trainer auf einen anderen Verein um, samt der gewählten Daten. Der Trainer selbst kommt zuletzt. */
+export const moveToClub = async (uid: string, move: ReturnType<typeof planClubMove>, clubName: string, onProgress?: (done: number, total: number) => void) => {
+  const { profile, leaves, ...rows } = move;
+  const changes: { ref: DocumentReference; data: UpdateData<DocumentData> }[] = CLUB_DATA.flatMap((name) =>
+    name === 'users' ? [] : rows[name].map((c) => ({
+      ref: doc(db, name, c.id),
+      // Den Kader der Mannschaft sieht danach nur noch dieser Trainer
+      data: name === 'teams' ? { clubId: c.clubId, trainerUids: [uid] } : { clubId: c.clubId },
+    })));
+  leaves.forEach((id) => changes.push({ ref: doc(db, 'teams', id), data: { trainerUids: arrayRemove(uid) } }));
+  changes.push({ ref: doc(db, 'users', uid), data: { ...profile, verein: clubName } });
+  await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
+};
+
+/** Abo, Übungspaket und Laufzeit. `null` entfernt den Eintrag. */
+export const savePlan = (uid: string, plan: { [K in 'plan' | 'exercisePackage' | 'planEndsAt' | 'planRequest']?: UserProfile[K] | null }): Promise<void> =>
+  updateDoc(doc(db, 'users', uid), Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v === null ? deleteField() : v])));
+
+/** Übungen einem Paket für Abo-Kunden zuordnen, `null` heißt nur intern. */
+export const setExerciseLevels = (ids: string[], level: ExerciseLevel | null): Promise<void> =>
+  updateInBatches(ids.map((id) => ({ ref: doc(db, COLLECTION_NAME, id), data: { level: level ?? deleteField() } })));

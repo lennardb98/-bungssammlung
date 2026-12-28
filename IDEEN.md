@@ -14,11 +14,16 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
   - [x] **Schutz pro Mannschaft in Firebase** (28.12.): Regeln sind eingefügt und aktiv. Einheiten und Wochenpläne laden und ändern nur noch Trainer, die für die Mannschaft freigegeben sind.
-  - [ ] **Vereine trennen: Reihenfolge beim Einschalten** (Code fertig und getestet)
+  - [x] **Vereine trennen: Reihenfolge beim Einschalten** (28.12. erledigt, live und aktiv)
+    - [x] 1. Neue App-Version auf Netlify veröffentlichen.
+    - [x] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen.
+    - [x] 3. Nutzerverwaltung, Kasten „Vereine“: Trainer und Mannschaften prüfen, dann „Vereine zuordnen“. Lässt sich dort zurücknehmen.
+    - [x] 4. Alle Trainer laden die App einmal neu.
+  - [ ] **Abos: Reihenfolge beim Einschalten** (gebaut und getestet)
     - [ ] 1. Neue App-Version auf Netlify veröffentlichen.
-    - [ ] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen.
-    - [ ] 3. Nutzerverwaltung, Kasten „Vereine“: Trainer und Mannschaften prüfen, dann „Vereine zuordnen“. Lässt sich dort zurücknehmen.
-    - [ ] 4. Alle Trainer laden die App einmal neu.
+    - [ ] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen. Erst danach das erste Abo vergeben.
+    - [ ] 3. Nutzerverwaltung, „Übungen freigeben“: Übungen auf Basis oder Plus stellen.
+  - [ ] Testkonto `neu@beispiel.de` in Firebase unter Authentication löschen (28.12. beim Testen versehentlich angelegt, ohne Zugriff auf Daten).
   - [ ] **Gastkonto prüfen:** Es sieht und ändert weiter alles, was die Nutzerverwaltung ihm erlaubt.
   - [ ] **Spieltagsvorbereitung** kann weiter jeder freigeschaltete Nutzer lesen (nach der Vereinstrennung nur noch im eigenen Verein), geteilte Pläne auch ändern.
   - Die 11 alten Passwörter bleiben auf Lennards Wunsch in der Datenbank stehen, sie haben keine Funktion mehr.
@@ -110,16 +115,20 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Konten ganz löschen (heute verschwindet nur das Profil, siehe „Rechtliches – Rest“).
     - [ ] Mails von eigener Adresse und mit eigenen Texten, z. B. „Du wurdest für die U14 freigegeben“.
     - Nötig dafür: ein geheimer Firebase-Schlüssel, den Lennard selbst bei Netlify hinterlegt, und ein Versanddienst, am besten mit eigener Internetadresse.
-- **Abos für die App** (Lennard, 28.12.) – Konzept mit Beispielbildern, Vereinstrennung gebaut, Abos selbst noch nicht
+- **Abos für die App** (Lennard, 28.12.) – gebaut am 28.12., Einschalten siehe oben unter „Wichtig“
   - Konzept: https://claude.ai/artifact/HXTNzgCNKHYT6sDU9DRzXP
   - Lennards Idee: ein Abo mit allen Funktionen und eins nur mit Einheitenplanung und Übungssammlung, eventuell mit abgestuft freigegebenen Übungen.
-  - Vorschlag (noch nicht abgestimmt): Abos „Planung“ und „Komplett“. Jede Übung ist „Nur intern“, „Basis“ oder „Plus“. Abo, Paket und Laufzeit stehen in der Nutzerverwaltung, getrennt von der Rolle.
-  - Stand heute: Die Rolle „Standard-Abo“ zeigt Übungssammlung, Wochenplanung und Grafik erstellen, aber keinen Kalender.
+  - Umgesetzt: Abos „Planung“ und „Komplett“. Jede Übung ist „Nur intern“, „Basis“ oder „Plus“. Abo, Paket und Laufzeit stehen in der Nutzerverwaltung, getrennt von der Rolle.
+  - „Planung“ enthält Kalender, Übungssammlung, Zeichnen und „Mein Abo“. „Komplett“ enthält alles und beide Übungspakete.
+  - Ohne Abo („Verein“) bleibt alles wie bisher, auch die alte Rolle „Standard-Abo“.
+  - Nach dem Ablauf bleibt alles lesbar. Neu anlegen und ändern geht erst nach der Verlängerung.
+  - Mit allen Trainern geteilte Übungen sieht jeder Kunde, egal in welchem Paket.
+  - Vereinswechsel (Lennard, 28.12.): In der Nutzerverwaltung kommt ein Trainer jederzeit in einen anderen oder neuen Verein. Dabei wird gewählt, ob eigene Übungen und welche Mannschaften (mit Einheiten, Wochenplan, Kader) mitgehen. Mannschaften mit weiteren Trainern sind nicht vorausgewählt.
   - Reihenfolge:
-    - [x] Vereine in der Datenbank trennen (28.12. gebaut, Einschalten siehe oben unter „Wichtig“).
-    - [ ] Abo und Laufzeit in der Nutzerverwaltung, Menü und Datenbank-Regeln passend dazu.
-    - [ ] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
-    - [ ] Seite „Mein Abo“ für Kunden.
+    - [x] Vereine in der Datenbank trennen (28.12. eingeschaltet).
+    - [x] Abo und Laufzeit in der Nutzerverwaltung, Menü und Datenbank-Regeln passend dazu.
+    - [x] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
+    - [x] Seite „Mein Abo“ für Kunden.
     - [ ] Online-Bezahlung, vorerst von Hand freischalten.
   - Entschieden (Lennard, 28.12.): Wochenplanung nur im Komplett-Abo. Am Anfang von Hand freischalten und selbst Rechnungen schreiben. Vereine trennen: grundsätzlich ja.
   - Noch offen: Verkauf an einzelne Trainer oder an Vereine. Deshalb so bauen, dass beides geht.
@@ -155,7 +164,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Jeder Pull Request bekommt bei Netlify eine eigene Vorschau-Adresse (`deploy-preview-<Nummer>--….netlify.app`).
   - Damit die Google-Anmeldung dort funktioniert, muss die Adresse in Firebase unter **Authentication → Einstellungen → Autorisierte Domains** eingetragen sein.
   - Vorschauen baut Netlify nur für Pull Requests, die auf `main` zeigen. Die Vorschau speichert in die **echte** Datenbank.
-- **Testen ohne echte Daten:** Die Firebase-Emulatoren (Anmeldung und Firestore) laufen lokal. So lassen sich Anlegen, Verschieben und Löschen gefahrlos durchspielen.
+- **Testen ohne echte Daten:** Die Firebase-Emulatoren (Anmeldung und Firestore) laufen lokal. So lassen sich Anlegen, Verschieben und Löschen gefahrlos durchspielen. Ausnahme: „Nutzer direkt erstellen“ legt das Anmeldekonto auch beim Testen im echten Firebase an.
 - **Design-Regeln für Ecken und Farben** stehen als Kommentar oben in `src/index.css`.
 - **Seitenköpfe** nutzen den Baustein `src/components/PageHeader.tsx`.
 - **Leere Bereiche und Ladeanzeigen** nutzen `src/components/EmptyState.tsx` (`EmptyState`, `LoadingState`).

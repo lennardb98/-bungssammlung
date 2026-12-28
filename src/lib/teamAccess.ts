@@ -5,7 +5,7 @@
  * Wer für eine Mannschaft freigegeben ist (egal ob Einheiten oder Pläne), liest und schreibt beides.
  * Dieselbe Regel steht in `firestore.rules` – Änderungen immer an beiden Stellen, siehe tests/rules/access.test.ts.
  */
-import type { UserProfile } from "../../types";
+import type { ExerciseLevel, UserProfile } from "../../types";
 
 export interface AccessScope {
   /** Zugriff auf alle Mannschaften */
@@ -14,6 +14,8 @@ export interface AccessScope {
   teams: string[];
   /** Nur Daten dieses Vereins. Fehlt, solange noch keine Vereine zugeordnet sind. */
   clubId?: string;
+  /** Nur Übungen: Pakete aus dem Abo */
+  levels?: ExerciseLevel[];
 }
 
 export const SCOPE_PROFILE_FIELDS = [

@@ -9,6 +9,7 @@ import { Exercise, TrainingSession, ExerciseRating } from "@/types";
 import { subscribeToSessions, subscribeToExercises, addExerciseRatingAsync, claimFeedbackPromptAsync } from "@/lib/db";
 import { getTodayIsoDate } from "@/lib/dateUtils";
 import { findFeedbackPrompt } from "../lib/feedbackPrompt";
+import { planStatus } from "../lib/plans";
 import { Star, MessageSquare, CheckCircle2, Dumbbell, X, Send, ArrowRight } from "lucide-react";
 
 const QUICK_TAGS = [
@@ -61,7 +62,7 @@ export function DailyExerciseFeedbackModal() {
   }, []);
 
   const uid = user?.uid;
-  const isEligible = !!uid && !!profile && !isStandardAbo && profile.role !== 'neuanmeldung' && user?.email !== 'gast@coachcanvas.de';
+  const isEligible = !!uid && !!profile && !isStandardAbo && planStatus(profile) !== 'expired' && profile.role !== 'neuanmeldung' && user?.email !== 'gast@coachcanvas.de';
   const storageKey = uid ? `cc_feedback_prompted_until_${uid}` : null;
 
   // 1. Subscribe to sessions and exercises if user is an active trainer
