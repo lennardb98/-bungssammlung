@@ -3,16 +3,9 @@ import { Calendar, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Exercise, PeriodizationPlan, TrainingSession } from "@/types";
 import { addDaysIso, formatDateGerman, getGermanWeekdayName } from "../lib/dateUtils";
-import { buildWeekStrip, findNextSession, getSessionParts, pickHeroPart, type ContentCategory } from "../lib/nextTraining";
+import { buildWeekStrip, findNextSession, getSessionParts, pickHeroPart } from "../lib/nextTraining";
+import { TRAINING_CONTENT } from "../lib/trainingContent";
 import { EmptyState, LoadingState } from "./EmptyState";
-
-// Farben der Trainingsinhalte wie überall in der App (siehe src/index.css)
-const CATEGORY: Record<ContentCategory, { label: string; color: string }> = {
-  aufwaermen: { label: "Aufwärmen", color: "bg-amber-500" },
-  ueben: { label: "Üben", color: "bg-blue-600" },
-  spielen: { label: "Spielen", color: "bg-purple-600" },
-  athletik: { label: "Athletik", color: "bg-teal-600" },
-};
 
 const WEEKDAYS_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
@@ -83,7 +76,7 @@ export function NextTraining({ team, sessions, exercises, plan, todayIso, loadin
                 {exerciseMinutes > 0 && (
                   <div aria-hidden="true" className="flex gap-1 h-2 mb-2">
                     {parts.filter((p) => p.minutes > 0).map((p) => (
-                      <i key={p.id} style={{ flexGrow: p.minutes }} className={`basis-0 rounded-full ${p.category ? CATEGORY[p.category].color : "bg-slate-400"}`} />
+                      <i key={p.id} style={{ flexGrow: p.minutes }} className={`basis-0 rounded-full ${p.category ? TRAINING_CONTENT[p.category].color : "bg-slate-400"}`} />
                     ))}
                   </div>
                 )}
@@ -99,8 +92,8 @@ export function NextTraining({ team, sessions, exercises, plan, todayIso, loadin
                         <p className="text-sm font-semibold text-slate-900 line-clamp-2">{p.title}</p>
                         {(p.category || p.minutes > 0) && (
                           <p className="flex items-center gap-1.5 text-2xs text-slate-600">
-                            {p.category && <i aria-hidden="true" className={`w-2 h-2 rounded-full ${CATEGORY[p.category].color}`} />}
-                            {[p.category && CATEGORY[p.category].label, p.minutes > 0 && `${p.minutes} Min.`].filter(Boolean).join(", ")}
+                            {p.category && <i aria-hidden="true" className={`w-2 h-2 rounded-full ${TRAINING_CONTENT[p.category].color}`} />}
+                            {[p.category && TRAINING_CONTENT[p.category].label, p.minutes > 0 && `${p.minutes} Min.`].filter(Boolean).join(", ")}
                           </p>
                         )}
                       </div>

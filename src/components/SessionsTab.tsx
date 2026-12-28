@@ -27,6 +27,7 @@ import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../lib/gamePhases";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
+import { CategoryDot, CategoryMinutes } from "./CategoryMinutes";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { PdfViewerEmbed } from "./PdfViewerEmbed";
@@ -364,6 +365,15 @@ export function SessionsTab({
     } catch (e) {}
     return 90;
   });
+  const [startTime, setStartTime] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).startTime || "";
+      }
+    } catch (e) {}
+    return "";
+  });
   const [notes, setNotes] = useState(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -576,6 +586,7 @@ export function SessionsTab({
         playerCount,
         pitch,
         durationMinutes,
+        startTime,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -601,7 +612,7 @@ export function SessionsTab({
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
+  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, startTime, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -994,6 +1005,7 @@ export function SessionsTab({
       setPlayerCount(initialPrefill.playerCount || "");
       setPitch(initialPrefill.pitch || "");
       setDurationMinutes(initialPrefill.durationMinutes || 90);
+      setStartTime("");
       setNotes(initialPrefill.notes || "");
       setAthleticNotes(initialPrefill.athleticNotes || initialPrefill.athletics || "");
       setGoalkeeperNotes(initialPrefill.goalkeeperNotes || initialPrefill.goalkeeper || "");
@@ -1055,6 +1067,7 @@ export function SessionsTab({
     setPlayerCount(session.playerCount || "");
     setPitch(session.pitch || "");
     setDurationMinutes(session.durationMinutes || 90);
+    setStartTime(session.startTime || "");
     setNotes(session.notes || "");
     setAthleticNotes(session.athleticNotes || session.athletics || "");
     setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
@@ -1243,6 +1256,7 @@ export function SessionsTab({
         playerCount,
         pitch,
         durationMinutes: typeof durationMinutes === "string" ? parseInt(durationMinutes) || 90 : durationMinutes,
+        startTime,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -1336,6 +1350,7 @@ export function SessionsTab({
       setPlayerCount("");
       setPitch("");
       setDurationMinutes(90);
+      setStartTime("");
       setNotes("");
       setAthleticNotes("");
       setGoalkeeperNotes("");
@@ -1483,6 +1498,7 @@ export function SessionsTab({
     setPlayerCount("");
     setPitch("");
     setDurationMinutes(90);
+    setStartTime("");
     setNotes("");
     setAthleticNotes("");
     setGoalkeeperNotes("");
@@ -2237,24 +2253,7 @@ export function SessionsTab({
             Gesamt: {totalCd} Min.
           </span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-amber-900">Aufwärmen</span>
-            <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">{cd.aufwaermen || 0} Min.</span>
-          </div>
-          <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-teal-900">Athletik</span>
-            <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">{cd.athletik || 0} Min.</span>
-          </div>
-          <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-purple-900">Spielen</span>
-            <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
-          </div>
-          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-blue-900">Üben</span>
-            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.ueben || 0} Min.</span>
-          </div>
-        </div>
+        <CategoryMinutes durations={cd} />
       </div>
     );
   };
@@ -4681,6 +4680,17 @@ export function SessionsTab({
                     </span>
                   </div>
 
+                  <div>
+                    <Label htmlFor="session-start-time" className="text-2xs font-medium text-slate-600">Beginn (für die Uhrzeiten in der Zeitleiste)</Label>
+                    <Input
+                      id="session-start-time"
+                      type="time"
+                      value={startTime}
+                      onChange={e => setStartTime(e.target.value)}
+                      className="h-8 mt-1 text-xs font-semibold"
+                    />
+                  </div>
+
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <Label className="text-2xs font-medium text-slate-600">Geplante Gesamtdauer</Label>
@@ -4714,7 +4724,8 @@ export function SessionsTab({
 
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-amber-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="aufwaermen" />
                         Aufwärmen
                       </Label>
                       <div className="relative">
@@ -4734,7 +4745,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-teal-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="athletik" />
                         Athletik
                       </Label>
                       <div className="relative">
@@ -4754,7 +4766,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-purple-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="spielen" />
                         Spielen
                       </Label>
                       <div className="relative">
@@ -4774,7 +4787,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-blue-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="ueben" />
                         Üben
                       </Label>
                       <div className="relative">

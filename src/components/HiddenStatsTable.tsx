@@ -1,3 +1,4 @@
+import { CategoryDot } from "./CategoryMinutes";
 import React, { useEffect, useState, useMemo } from 'react';
 import { subscribeToExercises, subscribeToSessions, subscribeToTeams } from '@/lib/db';
 import { Exercise, TrainingSession, Team } from '@/types';
@@ -1182,13 +1183,14 @@ export function HiddenStatsTable({ isOpen, onClose }: { isOpen: boolean; onClose
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {[
-                        { label: "Aufwärmen", mins: teamMetrics.categoryTotals.aufwaermen, color: "text-amber-600 bg-amber-50 border-amber-200" },
-                        { label: "Üben (Hauptteil I)", mins: teamMetrics.categoryTotals.ueben, color: "text-blue-600 bg-blue-50 border-blue-200" },
-                        { label: "Spielen (Hauptteil II)", mins: teamMetrics.categoryTotals.spielen, color: "text-purple-600 bg-purple-50 border-purple-200" },
-                        { label: "Athletik", mins: teamMetrics.categoryTotals.athletik, color: "text-teal-600 bg-teal-50 border-teal-200" }
+                        { label: "Aufwärmen", mins: teamMetrics.categoryTotals.aufwaermen, category: "aufwaermen" as const },
+                        { label: "Üben (Hauptteil I)", mins: teamMetrics.categoryTotals.ueben, category: "ueben" as const },
+                        { label: "Spielen (Hauptteil II)", mins: teamMetrics.categoryTotals.spielen, category: "spielen" as const },
+                        { label: "Athletik", mins: teamMetrics.categoryTotals.athletik, category: "athletik" as const }
                       ].map(cat => (
-                        <div key={cat.label} className={`p-4 rounded-xl border ${cat.color}`}>
-                          <div className="text-xs font-bold opacity-80">
+                        <div key={cat.label} className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+                          <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <CategoryDot category={cat.category} />
                             {cat.label}
                           </div>
                           <div className="text-xl font-black mt-1">
