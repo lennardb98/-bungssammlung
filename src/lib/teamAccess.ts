@@ -16,6 +16,8 @@ export interface AccessScope {
   clubId?: string;
   /** Nur Übungen: Pakete aus dem Abo */
   levels?: ExerciseLevel[];
+  /** Nur Übungen, nach dem Ende des Abos: eigene und Probe-Übungen, sonst nichts */
+  onlyTeasers?: boolean;
 }
 
 export const SCOPE_PROFILE_FIELDS = [

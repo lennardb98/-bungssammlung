@@ -6,7 +6,7 @@ import { connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAnd
 import { addDoc, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, setDoc, terminate, updateDoc, where } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import {
-  loadClubData, moveToClub, rememberProfile, saveExercise, savePeriodizationPlan, savePlan, saveSessionWithPlans, setExerciseLevels,
+  loadClubData, moveToClub, rememberProfile, saveExercise, savePeriodizationPlan, savePlan, saveSessionWithPlans, setExerciseLevels, setTeasers,
   subscribeToExercises, subscribeToPeriodizationPlans, subscribeToSessions, subscribeToTeams, updateExercise,
 } from "../../lib/db";
 import { loadTeamKader } from "../../lib/teamKaderStore";
@@ -69,6 +69,9 @@ beforeEach(async () => {
     put("exercises/intern", { name: "I", createdBy: uids.anna, createdAt: 1, clubId: HOME }),
     put("exercises/basis", { name: "B", createdBy: uids.anna, createdAt: 2, clubId: HOME, level: "basis" }),
     put("exercises/plus", { name: "P", createdBy: uids.ben, createdAt: 3, clubId: HOME, level: "plus" }),
+    put("exercises/probe", { name: "T", createdBy: uids.anna, createdAt: 5, clubId: HOME, teaser: true }),
+    put("exercises/eigen", { name: "E", createdBy: uids.ended, createdAt: 6, clubId: "k2" }),
+    put("exercises/zugeteilt", { name: "Z", createdBy: uids.boss, trainerId: uids.ended, createdAt: 7, clubId: "k2" }),
     put("exercises/alle", { name: "G", createdBy: uids.ben, createdAt: 4, clubId: HOME, scope: "global" }),
   ]);
 });
@@ -81,7 +84,7 @@ test("Vereinswechsel: Mannschaft, Plan, Kader und Übungen gehen mit, der Rest b
   await shows(subscribeToSessions, ["s13"]);
   await shows(subscribeToPeriodizationPlans, ["plan-u13"]);
   await shows(subscribeToTeams, ["t13"]);
-  await shows(subscribeToExercises, ["intern", "basis", "alle"]);
+  await shows(subscribeToExercises, ["intern", "basis", "alle", "probe"]);
   assert.ok(await loadTeamKader("t13"));
   await denied(loadTeamKader("t15"));
   assert.deepEqual((await stored("teams/t15")).trainerUids, [uids.ben]);
@@ -103,12 +106,14 @@ test("Neuer Plan überschreibt nie den Plan einer gewechselten Mannschaft", asyn
   }
 });
 
-for (const [who, ids] of [["basis", ["basis", "alle"]], ["plus", ["basis", "plus", "alle"]], ["komplett", ["basis", "plus", "alle"]], ["ended", ["alle"]]] as const) {
+for (const [who, ids] of [["basis", ["basis", "alle"]], ["plus", ["basis", "plus", "alle"]], ["komplett", ["basis", "plus", "alle"]], ["ended", ["probe", "eigen", "zugeteilt"]]] as const) {
   test(`Übungen im Abo: ${who}`, async () => {
     await as(who);
     await shows(subscribeToExercises, [...ids]);
     if (who === "basis") await denied(getDocs(query(collection(db, "exercises"), where("level", "==", "plus"))));
-    if (who === "ended") await denied(getDocs(query(collection(db, "exercises"), where("level", "==", "basis"))));
+    if (who === "ended") {
+      for (const [field, value] of [["level", "basis"], ["scope", "global"], ["clubId", "k"]]) await denied(getDocs(query(collection(db, "exercises"), where(field, "==", value))));
+    }
   });
 }
 
@@ -168,6 +173,7 @@ test("Abo und Pakete vergibt nur der Superuser", async () => {
   await as("anna");
   await denied(setExerciseLevels(["intern"], "basis"));
   await denied(setExerciseLevels(["basis"], null));
+  await denied(setTeasers(["intern"], true));
   await denied(addDoc(collection(db, "exercises"), { name: "X", createdBy: uids.anna, clubId: HOME, level: "basis" }));
   await updateExercise("basis", { name: "Umbenannt" });
   const copy = await saveExercise({ name: "Kopie", goal: [], principle: [], level: "basis" } as any);

@@ -56,7 +56,7 @@ service cloud.firestore {
       return plan() != '' && userDoc().get('planEndsAt', 0) > 0 && request.time.toMillis() > userDoc().planEndsAt;
     }
 
-    // Nach dem Ablauf bleibt alles lesbar, nur Speichern und Löschen gehen nicht mehr
+    // Nach dem Ablauf bleibt Eigenes lesbar (Übungen siehe unten), nur Speichern und Löschen gehen nicht mehr
     function mayWrite() {
       return isApprovedUser() && !planEnded();
     }
@@ -291,19 +291,23 @@ service cloud.firestore {
         isApprovedUser() && (
           resource.data.createdBy == request.auth.uid ||
           resource.data.get('trainerId', '') == request.auth.uid ||
-          resource.data.get('scope', '') == 'global' ||
-          resource.data.get('level', '') in packages() ||
-          sameClub(resource.data)
+          // Nach dem Ende des Abos bleiben nur eigene und Probe-Übungen
+          (planEnded() && resource.data.get('teaser', false) == true) ||
+          (!planEnded() && (
+            resource.data.get('scope', '') == 'global' ||
+            resource.data.get('level', '') in packages() ||
+            sameClub(resource.data)
+          ))
         )
       );
       allow create: if isSuperuser() || (
-        mayWrite() && !('level' in request.resource.data) &&
+        mayWrite() && !request.resource.data.keys().hasAny(['level', 'teaser']) &&
         request.resource.data.createdBy == request.auth.uid &&
         sameClub(request.resource.data) &&
         mayShare(request.resource.data)
       );
       allow update: if isSuperuser() || (
-        mayWrite() && !changes(['clubId', 'createdBy', 'level']) && (
+        mayWrite() && !changes(['clubId', 'createdBy', 'level', 'teaser']) && (
           (((!changes(['scope', 'sharing']) && exerciseOwner(request.resource.data) == exerciseOwner(resource.data)) || mayShare(request.resource.data)) && (
             resource.data.get('createdBy', '') == request.auth.uid ||
             resource.data.get('trainerId', '') == request.auth.uid ||

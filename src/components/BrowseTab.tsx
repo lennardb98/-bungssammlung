@@ -177,7 +177,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
         : (profile?.role === 'admin' || profile?.role === 'vereinsadmin' || profile?.role === 'cheftrainer' || profile?.role === 'standard_abo')
     );
     
-    const canSee = canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isSharedWith(ex, myClub) || isInPackage(ex, profile);
+    const canSee = readOnly || canSeeAll || isCreator || isAssignedTrainer || isVisibleViaPermissions || isSharedWith(ex, myClub) || isInPackage(ex, profile);
     
     if (!canSee) return false;
 
@@ -699,7 +699,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                         <User className="w-3 h-3 text-slate-300"/> von {getTrainerName(ex)}
                       </p>
                     )}
-                    {isFromOtherClub(ex) && <p className="text-2xs font-semibold text-emerald-800">{isInPackage(ex, profile) ? "Aus deinem Übungspaket" : `Geteilt von ${clubName(ex)}`}</p>}
+                    {isFromOtherClub(ex) && <p className="text-2xs font-semibold text-emerald-800">{readOnly ? "Probe-Übung" : isInPackage(ex, profile) ? "Aus deinem Übungspaket" : `Geteilt von ${clubName(ex)}`}</p>}
                   </CardHeader>
                   <CardContent className="p-3.5 pt-1.5 flex-1 flex flex-col justify-end">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-medium">

@@ -44,4 +44,5 @@ test("Abgelaufen: lesen ja, zeichnen und Pakete nein", () => {
   assert.deepEqual(tabs(planung), ["sessions", "browse", "abo"]);
   assert.equal(tabs({ ...planung, plan: "komplett" }).includes("designer"), false);
   assert.deepEqual(planLevels(planung, now), []);
+  assert.deepEqual([isInPackage({ teaser: true }, planung), isInPackage({ level: "basis" }, planung), isInPackage({ teaser: true }, trainer)], [true, false, false]);
 });

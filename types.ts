@@ -36,6 +36,8 @@ export interface Exercise {
   scope?: 'private' | 'club' | 'global';
   /** Übungspaket für Abo-Kunden, vom Superuser vergeben. Fehlt es, ist die Übung nur intern. */
   level?: ExerciseLevel;
+  /** Probe-Übung: sehen Kunden auch nach dem Ende ihres Abos, vom Superuser vergeben */
+  teaser?: boolean;
 }
 
 export type ExerciseLevel = 'basis' | 'plus';

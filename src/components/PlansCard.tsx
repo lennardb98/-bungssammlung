@@ -109,7 +109,7 @@ export function PlansCard({ users, clubName, onEdit, onMove }: PlansCardProps) {
         </table>
       </div>
       <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
-        Nach dem Ablauf bleibt alles gespeichert. Eigene Einheiten lassen sich weiter lesen, aber nichts Neues anlegen. Wer allein bucht, bekommt am besten einen eigenen Verein und die Rolle „Vereinsadmin“, dann lassen sich Mannschaften und Kader dort selbst verwalten.
+        Nach dem Ablauf bleibt alles gespeichert. Eigene Einheiten und Übungen lassen sich weiter lesen, aber nicht ändern. Von den übrigen Übungen bleiben nur die Teaser sichtbar. Wer allein bucht, bekommt am besten einen eigenen Verein und die Rolle „Vereinsadmin“, dann lassen sich Mannschaften und Kader dort selbst verwalten.
       </p>
     </div>
   );

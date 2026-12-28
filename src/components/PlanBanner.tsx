@@ -11,7 +11,7 @@ export function PlanBanner({ profile, onOpenPlan }: { profile: UserProfile | nul
     <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 print:hidden">
       <Lock className="h-4 w-4 shrink-0 text-amber-800" />
       <p className="min-w-[200px] flex-1 text-sm text-amber-950">
-        Dein Abo ist abgelaufen. Alles bleibt gespeichert und lesbar, neu anlegen und ändern geht erst nach der Verlängerung.
+        Dein Abo ist abgelaufen. Deine eigenen Einheiten und Übungen kannst du weiter lesen, aus der Übungssammlung siehst du noch einige Probe-Übungen. Mit der Verlängerung ist alles wieder da.
       </p>
       <Button size="sm" variant="outline" className="shrink-0 bg-white" onClick={onOpenPlan}>Mein Abo</Button>
     </div>

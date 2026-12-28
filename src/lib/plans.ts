@@ -39,8 +39,23 @@ export function planLevels(profile: Partial<PlanProfile> | null | undefined, now
   return profile!.plan === "komplett" || profile!.exercisePackage === "plus" ? ["basis", "plus"] : ["basis"];
 }
 
-export const isInPackage = (ex: Pick<Exercise, "level">, profile: Partial<PlanProfile> | null | undefined) =>
-  !!ex.level && planLevels(profile).includes(ex.level);
+/** Gehört die Übung zum Paket des Kunden? Nach dem Ablauf zählen nur noch die Probe-Übungen. */
+export const isInPackage = (ex: Pick<Exercise, "level" | "teaser">, profile: Partial<PlanProfile> | null | undefined) =>
+  planStatus(profile) === "expired" ? !!ex.teaser : !!ex.level && planLevels(profile).includes(ex.level);
+
+/** Vorschlag für die Probe-Übungen, übernommen wird er unter „Übungen freigeben“ */
+export const SUGGESTED_TEASERS = [
+  "9NcU0Lef8QCPXyA1tg38", // 1vs1, 2vs2, 3vs3 mit schnellem Wechsel
+  "SAgcqnGzT18ZRAllvY9r", // 1vs1 nach Freilaufen im Rücken
+  "BGIkr5ykAz6FbcmAn3cn", // Aus dem 3vs2 zur Flanke
+  "qlEgL0qcXeOqCap0BPll", // 3vs2 nach Steil-Klatsch
+  "akc7KMYrEMu2nDguzbKl", // Intensity-Game
+  "zOyiQINuRsO0qyXIEDSF", // 3+3 vs 3+3 zum Ausbruch nach Ballgewinn ins 1vs1
+  "uYzYFcGLVMqISt4JF7WF", // 4vs2 in 2 Feldern
+  "JI7B8LI3KnHhAAoc80xo", // 4vs4 +5N auf 4 Tore
+  "NuAHQktLuCKaKN0nx4AQ", // Dribbling Torschuss
+  "yFCckpsJQy5951QB8kT4", // Blitzfußball
+];
 
 /** Welche Bereiche der App gehören zum Abo? Welche Rolle was sieht, regelt die App daneben wie bisher. */
 export function canOpenTab(profile: Partial<PlanProfile> | null | undefined, tab: string, now = Date.now()): boolean {

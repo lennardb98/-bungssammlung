@@ -22,8 +22,7 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - [ ] **Abos: Reihenfolge beim Einschalten** (gebaut und getestet)
     - [ ] 1. Neue App-Version auf Netlify veröffentlichen.
     - [ ] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen. Erst danach das erste Abo vergeben.
-    - [ ] 3. Nutzerverwaltung, „Übungen freigeben“: Übungen auf Basis oder Plus stellen.
-  - [ ] Testkonto `neu@beispiel.de` in Firebase unter Authentication löschen (28.12. beim Testen versehentlich angelegt, ohne Zugriff auf Daten).
+    - [ ] 3. Nutzerverwaltung, „Übungen freigeben“: Teaser-Vorschläge übernehmen, Übungen auf Basis oder Plus stellen.
   - [ ] **Gastkonto prüfen:** Es sieht und ändert weiter alles, was die Nutzerverwaltung ihm erlaubt.
   - [ ] **Spieltagsvorbereitung** kann weiter jeder freigeschaltete Nutzer lesen (nach der Vereinstrennung nur noch im eigenen Verein), geteilte Pläne auch ändern.
   - Die 11 alten Passwörter bleiben auf Lennards Wunsch in der Datenbank stehen, sie haben keine Funktion mehr.
@@ -121,8 +120,10 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Umgesetzt: Abos „Planung“ und „Komplett“. Jede Übung ist „Nur intern“, „Basis“ oder „Plus“. Abo, Paket und Laufzeit stehen in der Nutzerverwaltung, getrennt von der Rolle.
   - „Planung“ enthält Kalender, Übungssammlung, Zeichnen und „Mein Abo“. „Komplett“ enthält alles und beide Übungspakete.
   - Ohne Abo („Verein“) bleibt alles wie bisher, auch die alte Rolle „Standard-Abo“.
-  - Nach dem Ablauf bleibt alles lesbar. Neu anlegen und ändern geht erst nach der Verlängerung.
-  - Mit allen Trainern geteilte Übungen sieht jeder Kunde, egal in welchem Paket.
+  - Nach dem Ablauf (Lennard, 28.12.): Eigene Einheiten, Pläne und Übungen bleiben lesbar, ändern geht erst nach der Verlängerung. Aus der Übungssammlung sind nur noch die Teaser sichtbar, auch keine mit allen geteilten Übungen. Das gilt auch in den Datenbank-Regeln.
+  - Teaser: 10 Vorschläge (alle von Lennard) stehen in `src/lib/plans.ts`. Übernommen und getauscht werden sie unter „Übungen freigeben“.
+  - Grenze: Übungen, die in eigenen Einheiten stecken, bleiben dort sichtbar.
+  - Mit allen Trainern geteilte Übungen sieht jeder Kunde mit laufendem Abo, egal in welchem Paket.
   - Vereinswechsel (Lennard, 28.12.): In der Nutzerverwaltung kommt ein Trainer jederzeit in einen anderen oder neuen Verein. Dabei wird gewählt, ob eigene Übungen und welche Mannschaften (mit Einheiten, Wochenplan, Kader) mitgehen. Mannschaften mit weiteren Trainern sind nicht vorausgewählt.
   - Reihenfolge:
     - [x] Vereine in der Datenbank trennen (28.12. eingeschaltet).

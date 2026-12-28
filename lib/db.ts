@@ -265,13 +265,16 @@ const EVERYTHING: AccessScope = { all: true, teams: [] };
 const wholeClub = (profileData: any): AccessScope => ({ ...EVERYTHING, ...(profileData?.clubId ? { clubId: profileData.clubId } : {}) });
 
 /** Übungen: eigener Verein, dazu das Übungspaket aus dem Abo */
-const exerciseScope = (profileData: any): AccessScope => ({ ...wholeClub(profileData), levels: planLevels(profileData) });
+const exerciseScope = (profileData: any): AccessScope => ({ ...wholeClub(profileData), levels: planLevels(profileData), onlyTeasers: planStatus(profileData) === 'expired' });
 
 const scopeOf = (profileData: any): AccessScope =>
   auth.currentUser?.email === '24lennardb@gmail.com' ? wholeClub(profileData) : getAccessScope(profileData);
 
 const scopedQueries = (collectionName: string, scope: AccessScope, uid: string): Query[] => {
   const all = collection(db, collectionName);
+  if (scope.onlyTeasers) {
+    return [query(all, where('createdBy', '==', uid)), query(all, where('trainerId', '==', uid)), query(all, where('teaser', '==', true))];
+  }
   if (scope.clubId) {
     // Ohne orderBy: Verein plus Sortierung bräuchte einen eigenen Index in Firebase. Sortiert wird in der App.
     const club = where('clubId', '==', scope.clubId);
@@ -396,6 +399,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     ['role', 'canSeeAllExercises', 'visibleExerciseCreators', 'visibleTrainers', 'clubId', 'plan', 'exercisePackage', 'planEndsAt'],
     (snapshot, profileData, uid) => {
       const role = profileData?.role;
+      const ended = planStatus(profileData) === 'expired';
       const canSeeAllExercises = role === 'superuser' || (
         profileData?.canSeeAllExercises !== undefined
           ? profileData.canSeeAllExercises
@@ -410,7 +414,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
         const isOwn = data.createdBy === uid || data.trainerId === uid;
         const isVisibleCreator = (data.createdBy && allowedCreatorsSet.has(data.createdBy)) || (data.trainerId && allowedCreatorsSet.has(data.trainerId));
 
-        if (canSeeAllExercises || isOwn || isVisibleCreator || isSharedWith(data, profileData?.clubId) || isInPackage(data, profileData)) {
+        if (isOwn || isInPackage(data, profileData) || (!ended && (canSeeAllExercises || isVisibleCreator || isSharedWith(data, profileData?.clubId)))) {
           exercises.push({
             id: doc.id,
             ...data,
@@ -439,7 +443,7 @@ export const saveExercise = async (exercise: Omit<Exercise, 'id' | 'createdAt'>)
   try {
     const club = await clubField();
     // Eine Kopie gehört nicht zum Übungspaket, das legt nur der Superuser fest
-    const { level: _level, ...copy } = exercise;
+    const { level: _level, teaser: _teaser, ...copy } = exercise;
     const docRef = await addDoc(collection(db, COLLECTION_NAME), {
       ...copy,
       ...club,
@@ -1542,6 +1546,10 @@ export const moveToClub = async (uid: string, move: ReturnType<typeof planClubMo
 /** Abo, Übungspaket und Laufzeit. `null` entfernt den Eintrag. */
 export const savePlan = (uid: string, plan: { [K in 'plan' | 'exercisePackage' | 'planEndsAt' | 'planRequest']?: UserProfile[K] | null }): Promise<void> =>
   updateDoc(doc(db, 'users', uid), Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v === null ? deleteField() : v])));
+
+/** Probe-Übungen für Kunden, deren Abo abgelaufen ist */
+export const setTeasers = (ids: string[], teaser: boolean): Promise<void> =>
+  updateInBatches(ids.map((id) => ({ ref: doc(db, COLLECTION_NAME, id), data: { teaser: teaser || deleteField() } })));
 
 /** Übungen einem Paket für Abo-Kunden zuordnen, `null` heißt nur intern. */
 export const setExerciseLevels = (ids: string[], level: ExerciseLevel | null): Promise<void> =>
