@@ -3,6 +3,8 @@
  * Der Kader wird vom Spielzeit-Tracker und von Changing Teams genutzt.
  */
 import { inSameClub } from "../lib/clubs";
+import { mayAddFirstTeam } from "../lib/plans";
+import { FirstTeamForm } from "./FirstTeamForm";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Trash2, UsersRound, ShieldCheck } from 'lucide-react';
 import { PageHeader } from './PageHeader';
@@ -62,7 +64,7 @@ export function useMyTeams() {
 
 export function KaderTab() {
   const { user, profile, isAdmin } = useAuth();
-  const { myTeams, loaded } = useMyTeams();
+  const { teams, myTeams, loaded } = useMyTeams();
   const [teamId, setTeamId] = useState<string>(() => localStorage.getItem(LAST_TEAM_KEY) || '');
   const [players, setPlayers] = useState<KaderPlayer[]>([]);
   const [meta, setMeta] = useState<Pick<TeamKader, 'updatedAt' | 'updatedByName'> | null>(null);
@@ -213,7 +215,15 @@ export function KaderTab() {
         }
       />
 
-      {loaded && myTeams.length === 0 && (
+      {loaded && teams.length === 0 && mayAddFirstTeam(profile) ? (
+        <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 text-center sm:p-10">
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-slate-900">Leg deine erste Mannschaft an</h2>
+            <p className="text-sm text-slate-600">Danach trägst du hier die Spieler ein.</p>
+          </div>
+          <FirstTeamForm />
+        </div>
+      ) : loaded && myTeams.length === 0 && (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-600">
           Für dich ist noch kein Kader freigegeben. Bitte einen Admin, dir den Kader deiner Mannschaft freizugeben.
         </div>

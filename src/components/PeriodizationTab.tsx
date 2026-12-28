@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./AuthProvider";
+import { mayAddFirstTeam } from "../lib/plans";
+import { FirstTeamForm } from "./FirstTeamForm";
 import { subscribeToTeams, subscribeToExercises, subscribeToSessions, subscribeToPeriodizationPlans, savePeriodizationPlan, savePeriodizationPlanWithUnits, sharePeriodizationPlanAsync, deleteSessionWithPlans } from "@/lib/db";
 import { Team, Exercise, TrainingSession, PeriodizationPlan, MesoWeek, MacroPhase, WeeklyTrainingDay, CustomWeeklyTemplate } from "@/types";
 import { SharedSessionView } from "./SharedSessionView";
@@ -727,6 +729,8 @@ export function PeriodizationTab({
 
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
   const [teams, setTeams] = useState<Team[]>([]);
+  const [teamsLoaded, setTeamsLoaded] = useState(false);
+  const needsFirstTeam = teamsLoaded && teams.length === 0 && canSeeAllPeriodizations && mayAddFirstTeam(profile);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
 
@@ -1324,7 +1328,10 @@ export function PeriodizationTab({
 
   // Subscriptions to existing data
   useEffect(() => {
-    const unsubTeams = subscribeToTeams(setTeams);
+    const unsubTeams = subscribeToTeams((loaded) => {
+      setTeams(loaded);
+      setTeamsLoaded(true);
+    });
     const unsubEx = subscribeToExercises(setExercises);
     const unsubSessions = subscribeToSessions(setSessions);
     
@@ -3523,20 +3530,25 @@ export function PeriodizationTab({
             </div>
             <div className="space-y-1.5">
               <h3 className="font-extrabold text-slate-900 text-base">
-                {!canSeeAllPeriodizations && planTeams.length === 0
+                {needsFirstTeam
+                  ? "Leg deine erste Mannschaft an"
+                  : !canSeeAllPeriodizations && planTeams.length === 0
                   ? "Keine Mannschaften freigeschaltet"
                   : selectedTeam !== "all"
                   ? `Periodisierung für ${selectedTeam}`
                   : "Keine Mannschaft ausgewählt"}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {!canSeeAllPeriodizations && planTeams.length === 0
+                {needsFirstTeam
+                  ? "Danach startest du hier den Wochenplan ab der aktuellen Kalenderwoche."
+                  : !canSeeAllPeriodizations && planTeams.length === 0
                   ? "Aktuell sind für dein Benutzerkonto noch keine Mannschaften für die Periodisierungsansicht freigeschaltet. Bitte wende dich an einen Vereinsadministrator oder die sportliche Leitung, um Freigaben zu erhalten."
                   : selectedTeam !== "all"
                   ? `Für die Mannschaft "${selectedTeam}" ist aktuell noch keine Periodisierung aktiv. Starte jetzt direkt ab der aktuellen Kalenderwoche (KW ${getISOWeekNumber(new Date().toISOString().split("T")[0])}) und füge bei Bedarf flexibel weitere Wochen hinzu!`
                   : "Wähle oben eine Mannschaft aus, um die Periodisierung anzusehen oder für das jeweilige Team ab der aktuellen Kalenderwoche zu starten."}
               </p>
             </div>
+            {needsFirstTeam && <FirstTeamForm />}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               {selectedTeam !== "all" && isTeamAllowed(selectedTeam) ? (
                 <Button
@@ -3570,7 +3582,7 @@ export function PeriodizationTab({
               )}
             </div>
 
-            {plans.length === 0 && (canSeeAllPeriodizations || isAdmin || isSuperuser) && (
+            {plans.length === 0 && !needsFirstTeam && (canSeeAllPeriodizations || isAdmin || isSuperuser) && (
               <div className="pt-2 flex justify-center">
                 <Button
                   onClick={handleResetPresets}

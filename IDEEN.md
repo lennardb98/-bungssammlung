@@ -19,10 +19,11 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
     - [x] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen.
     - [x] 3. Nutzerverwaltung, Kasten „Vereine“: Trainer und Mannschaften prüfen, dann „Vereine zuordnen“. Lässt sich dort zurücknehmen.
     - [x] 4. Alle Trainer laden die App einmal neu.
-  - [ ] **Abos: Reihenfolge beim Einschalten** (gebaut und getestet)
-    - [ ] 1. Neue App-Version auf Netlify veröffentlichen.
-    - [ ] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen. Erst danach das erste Abo vergeben.
-    - [ ] 3. Nutzerverwaltung, „Übungen freigeben“: Teaser-Vorschläge übernehmen, Übungen auf Basis oder Plus stellen.
+  - [ ] **Abos: Reihenfolge beim Einschalten** (App live und Regeln aktiv seit 28.12.)
+    - [x] 1. Neue App-Version auf Netlify veröffentlichen.
+    - [x] 2. Neue Regeln aus `firestore.rules` in Firebase einfügen. Erst danach das erste Abo vergeben.
+    - [x] 3. Nutzerverwaltung, „Übungen freigeben“: Teaser-Vorschläge übernehmen (28.12.).
+    - [ ] 4. Vor dem ersten Kunden: Übungen dort auf Basis oder Plus stellen.
   - [ ] **Gastkonto prüfen:** Es sieht und ändert weiter alles, was die Nutzerverwaltung ihm erlaubt.
   - [ ] **Spieltagsvorbereitung** kann weiter jeder freigeschaltete Nutzer lesen (nach der Vereinstrennung nur noch im eigenen Verein), geteilte Pläne auch ändern.
   - Die 11 alten Passwörter bleiben auf Lennards Wunsch in der Datenbank stehen, sie haben keine Funktion mehr.
@@ -133,13 +134,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Grenze: Übungen, die in eigenen Einheiten stecken, bleiben dort sichtbar.
   - Mit allen Trainern geteilte Übungen sieht jeder Kunde mit laufendem Abo, egal in welchem Paket.
   - Vereinswechsel (Lennard, 28.12.): In der Nutzerverwaltung kommt ein Trainer jederzeit in einen anderen oder neuen Verein. Dabei wird gewählt, ob eigene Übungen und welche Mannschaften (mit Einheiten, Wochenplan, Kader) mitgehen. Mannschaften mit weiteren Trainern sind nicht vorausgewählt.
+  - „Komplett“ für Einzeltrainer (28.12.): Wer allein in einem eigenen Verein ist, wird mit „Komplett“ automatisch Vereinsadmin mit allen Wochenplänen. Fehlt etwas, steht in der Nutzerverwaltung „Freischalten“. Die erste Mannschaft legt der Kunde im Kader oder in der Wochenplanung an. Kunden mit Abo sehen kein Hintergrundbild eines anderen Vereins. Ohne Abo ändert sich nichts, neue Firebase-Regeln sind nicht nötig.
   - Reihenfolge:
     - [x] Vereine in der Datenbank trennen (28.12. eingeschaltet).
     - [x] Abo und Laufzeit in der Nutzerverwaltung, Menü und Datenbank-Regeln passend dazu.
     - [x] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
     - [x] Seite „Mein Abo“ für Kunden.
     - [ ] Online-Bezahlung, vorerst von Hand freischalten.
-  - Entschieden (Lennard, 28.12.): Wochenplanung nur im Komplett-Abo. Am Anfang von Hand freischalten und selbst Rechnungen schreiben. Vereine trennen: grundsätzlich ja.
+  - Entschieden (Lennard, 28.12.): Wochenplanung nur im Komplett-Abo, Plus bleibt ohne. „Komplett“ gibt es auch für Einzeltrainer. Am Anfang von Hand freischalten und selbst Rechnungen schreiben. Vereine trennen: grundsätzlich ja.
   - Noch offen: Verkauf an einzelne Trainer oder an Vereine. Deshalb so bauen, dass beides geht.
   - Vereine und Teilen, entschieden (Lennard, 28.12.):
     - Alle heutigen Trainer gehören zu „SV Meppen / NLZ Emsland“, nur Christian Ransmann zu „FSV Ochtrup“. Der Verein steht fest in der Nutzerverwaltung.

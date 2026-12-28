@@ -1544,8 +1544,8 @@ export const moveToClub = async (uid: string, move: ReturnType<typeof planClubMo
   await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
 };
 
-/** Abo, Übungspaket und Laufzeit. `null` entfernt den Eintrag. */
-export const savePlan = (uid: string, plan: { [K in 'plan' | 'exercisePackage' | 'planEndsAt' | 'planRequest']?: UserProfile[K] | null }): Promise<void> =>
+/** Abo, Übungspaket und Laufzeit, für Einzeltrainer auch die nötigen Rechte. `null` entfernt den Eintrag. */
+export const savePlan = (uid: string, plan: { [K in 'plan' | 'exercisePackage' | 'planEndsAt' | 'planRequest' | 'role' | 'canSeeAllPeriodizations']?: UserProfile[K] | null }): Promise<void> =>
   updateDoc(doc(db, 'users', uid), Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v === null ? deleteField() : v])));
 
 /** Probe-Übungen für Kunden, deren Abo abgelaufen ist */
