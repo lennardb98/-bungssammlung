@@ -1,6 +1,6 @@
 /**
  * Angebote auf der Startseite für nicht angemeldete Besucher.
- * „Basis“ und „Plus“ sind das Abo „Planung“ mit dem jeweiligen Übungspaket, „Verein“ ist das Abo „Komplett“ für alle Trainer.
+ * „Basis“ und „Plus“ sind das Abo „Planung“ mit dem jeweiligen Übungspaket, zu „Plus“ gehört auch die Wochenplanung. „Verein“ ist das Abo „Komplett“ für alle Trainer.
  * Was enthalten ist, muss zu `canOpenTab` in `plans.ts` passen.
  */
 export type TrainerOffer = "basis" | "plus";
@@ -19,7 +19,7 @@ export const OFFER_ROWS: [name: string, from: TrainerOffer | "verein"][] = [
   ["Eigene Übungen zeichnen", "basis"],
   ["Basis-Übungen", "basis"],
   ["Plus-Übungen", "plus"],
-  ["Wochenplanung", "verein"],
+  ["Wochenplanung", "plus"],
   ["Kader und Anwesenheit", "verein"],
   ["Spielzeit-Tracker", "verein"],
   ["Changing-Teams-Turnier", "verein"],

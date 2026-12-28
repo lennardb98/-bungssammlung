@@ -14,7 +14,7 @@ const HEADLINE = ["Dienstag,", "18", "Uhr,", "U15"];
 const QUESTIONS = [
   ["Wie bezahle ich?", "Per Rechnung. In der App gibst du keine Zahlungsdaten ein."],
   ["Was passiert, wenn mein Abo endet?", "Deine Einheiten und Übungen bleiben gespeichert. Du kannst sie weiter lesen, aber nicht ändern. Aus der Sammlung siehst du dann nur noch einige Probe-Übungen. Verlängerst du, ist alles wieder da."],
-  ["Kann ich später mehr dazunehmen?", "Ja. Unter „Mein Abo“ fragst du die Plus-Übungen oder alle Bereiche an."],
+  ["Kann ich später mehr dazunehmen?", "Ja. Unter „Mein Abo“ fragst du Plus oder alle Bereiche an."],
   ["Läuft das auf dem Handy?", "Ja, im Browser, am Handy und am Computer. Du brauchst dafür Internet."],
 ];
 

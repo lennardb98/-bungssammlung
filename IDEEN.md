@@ -153,9 +153,10 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Lennards Idee: Besucher ohne Anmeldung sehen „Basis“ und „Plus“ für Einzeltrainer und können als Verein bei Lennard anfragen.
   - Gestaltung (Lennard, 28.12.): Der erste Entwurf sah zu sehr nach KI aus. Gewählt ist „Trainingsplan“: eine Beispiel-Einheit mit gezeichneten Übungen, darunter eine schlichte Tabelle. Die Beispiel-Übungen stehen in `src/lib/welcomeSession.ts` und lassen sich gegen eigene tauschen.
   - Bewegung nach dem Vorbild von loopsii.com (Lennard, 28.12.: „vom Design und was UI-mäßig passiert“), eigenständig umgesetzt: Übungen zeichnen sich beim Scrollen selbst, die Trainingsuhr läuft mit, die Linien im Vereinsbereich ziehen sich, Fragen klappen auf. Wer am Gerät „Bewegung reduzieren“ einschaltet, sieht alles sofort und ohne Bewegung. Technik: `src/components/WelcomePage.tsx`, `WelcomeSession.tsx`, `DrawnExercise.tsx`.
-  - Zuordnung im Entwurf: „Basis“ = Abo „Planung“ mit Basis-Übungen, „Plus“ = „Planung“ mit Basis und Plus, „Verein“ = Abo „Komplett“ für alle Trainer. Einzeltrainer können „Komplett“ weiter unter „Mein Abo“ anfragen.
+  - Zuordnung im Entwurf: „Basis“ = Abo „Planung“ mit Basis-Übungen, „Plus“ = „Planung“ mit Basis und Plus und dazu die Wochenplanung (Lennard, 28.12.), „Verein“ = Abo „Komplett“ für alle Trainer. Einzeltrainer können „Komplett“ weiter unter „Mein Abo“ anfragen.
   - Ablauf: Angebot wählen, registrieren, der Wunsch steht dann in der Nutzerverwaltung beim Nutzer („Angefragt: …“). Eine Mail an Lennard geht dabei nicht raus. Keine neuen Firebase-Regeln nötig.
   - Vor dem Einschalten:
+    - [ ] Plus muss die Wochenplanung in der App und in den Firebase-Regeln wirklich enthalten. Erst danach darf die Startseite online.
     - [ ] Preise und Mailadresse für Vereinsanfragen festlegen (beides Platzhalter, stehen in `src/lib/offers.ts`).
     - [ ] Nutzungsbedingungen anpassen: Dort steht noch „Die Nutzung ist kostenlos“ (Punkt 2) und die Haftung ist damit begründet (Punkt 7). Laufzeit, Kündigung und Widerruf fehlen.
     - [ ] Übungen auf Basis und Plus stellen, sonst sind die Pakete leer.
