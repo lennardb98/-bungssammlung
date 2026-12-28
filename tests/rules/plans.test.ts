@@ -186,5 +186,5 @@ test("Abo und Pakete vergibt nur der Superuser", async () => {
   const { user } = await createUserWithEmailAndPassword(auth, "neu@plans.test", "geheim123");
   const profile = { uid: user.uid, email: "neu@plans.test", role: "neuanmeldung", createdAt: 1 };
   await denied(setDoc(doc(db, "users", user.uid), { ...profile, plan: "komplett" }));
-  await setDoc(doc(db, "users", user.uid), profile);
+  await setDoc(doc(db, "users", user.uid), { ...profile, planRequest: "plus" });
 });

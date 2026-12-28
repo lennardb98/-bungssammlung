@@ -21,6 +21,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
 import { subscribeToClubSettings } from "@/lib/db";
+import { OffersSection } from "./components/OffersSection";
+import { OFFER_NAMES, type TrainerOffer } from "./lib/offers";
 
 // Große Bereiche werden erst geladen, wenn sie gebraucht werden. So muss der
 // Browser für die Login-Seite nicht das komplette App-Bundle herunterladen.
@@ -268,6 +270,19 @@ function AppContent() {
   const [name, setName] = useState("");
   const [verein, setVerein] = useState("");
   const [authError, setAuthError] = useState("");
+  // Angebot, das vor der Registrierung auf der Startseite gewählt wurde
+  const [wantedOffer, setWantedOffer] = useState<TrainerOffer | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const chooseOffer = (offer: TrainerOffer) => {
+    setWantedOffer(offer);
+    setAuthMode('signup');
+    setAuthError("");
+    // Das Namensfeld gibt es erst nach dem Umschalten auf „Registrieren“
+    setTimeout(() => {
+      document.getElementById("konto")?.scrollIntoView({ block: "start" });
+      nameInputRef.current?.focus({ preventScroll: true });
+    });
+  };
 
   const clickCountRef = useRef(0);
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -407,7 +422,7 @@ function AppContent() {
       if (authMode === 'signup') {
         if (!name.trim()) throw new Error("Bitte gib deinen Namen an.");
         if (!verein.trim()) throw new Error("Bitte gib deinen Verein an.");
-        await signUpWithEmail(email, password, name.trim(), verein.trim());
+        await signUpWithEmail(email, password, name.trim(), verein.trim(), wantedOffer);
       } else {
         await signInWithEmail(email, password);
       }
@@ -462,8 +477,17 @@ function AppContent() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50/30 p-4">
-        <Card className="max-w-md w-full p-8 space-y-6 rounded-2xl shadow-xl border-none">
+      <div className="min-h-screen bg-emerald-50/30 px-4 py-8 sm:px-6 lg:py-16">
+        <main className="mx-auto max-w-5xl space-y-14 lg:space-y-20">
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_28rem] lg:gap-14">
+        <div className="mx-auto max-w-md space-y-4 text-center lg:mx-0 lg:max-w-none lg:text-left">
+          <h1 className="text-3xl font-bold tracking-tight text-balance text-slate-900 lg:text-5xl lg:leading-[1.1]">Plane dein Fußballtraining an einem Ort</h1>
+          <p className="hidden text-lg text-slate-600 lg:block">Zeichne Übungen, stelle daraus Einheiten zusammen und behalte im Kalender den Überblick. Für einzelne Trainer und für ganze Vereine.</p>
+          <a href="#angebote" onClick={(e) => { e.preventDefault(); document.getElementById("angebote")?.scrollIntoView({ block: "start" }); }} className="inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950">
+            Angebote ansehen
+          </a>
+        </div>
+        <Card id="konto" className="mx-auto max-w-md w-full scroll-mt-4 p-6 sm:p-8 space-y-6 rounded-2xl shadow-xl border-none">
           <div className="text-center space-y-4">
             <div className="flex justify-center">
               <img 
@@ -474,7 +498,7 @@ function AppContent() {
               />
             </div>
             <div>
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
+              <p className="text-3xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></p>
               <p className="text-slate-600 font-medium mt-1">
                 {authMode === 'login' ? 'Willkommen zurück!' : 'Erstelle dein Konto'}
               </p>
@@ -484,9 +508,17 @@ function AppContent() {
           <form onSubmit={handleEmailAuth} className="space-y-4">
             {authMode === 'signup' && (
               <>
+                {wantedOffer && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-950">
+                    <span role="status">Dein Wunsch: <strong>{OFFER_NAMES[wantedOffer]}</strong></span>
+                    <button type="button" onClick={() => setWantedOffer(null)} className="min-h-9 cursor-pointer font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950">Entfernen</button>
+                  </div>
+                )}
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-600 ml-1">Name</label>
                   <Input 
+                    ref={nameInputRef}
+                    aria-label="Name"
                     placeholder="Dein Name" 
                     value={name}
                     onChange={e => setName(e.target.value)}
@@ -540,7 +572,7 @@ function AppContent() {
           <div className="space-y-3">
             <Button onClick={signIn} variant="outline" className="w-full h-12 rounded-xl font-bold gap-3 border-slate-200 hover:bg-slate-50 transition-all">
               <svg aria-hidden="true" viewBox="0 0 48 48" className="w-5 h-5"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-              Mit Google anmelden
+              {authMode === 'login' ? 'Mit Google anmelden' : 'Mit Google registrieren'}
             </Button>
           </div>
 
@@ -556,6 +588,7 @@ function AppContent() {
             <button 
               onClick={() => {
                 setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                setWantedOffer(null);
                 setAuthError("");
               }}
               className="ml-1 text-emerald-700 font-bold hover:underline"
@@ -564,9 +597,12 @@ function AppContent() {
             </button>
           </p>
         </Card>
+        </div>
+        <OffersSection onChoose={chooseOffer} />
+        </main>
 
         {/* Footer legal links on Login screen */}
-        <div className="flex items-center justify-center gap-4 text-xs text-slate-500 font-bold mt-4">
+        <div className="flex items-center justify-center flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500 font-bold mt-12">
           <button onClick={() => setShowLegalModal('impressum')} className="hover:text-emerald-700 transition-colors cursor-pointer">Impressum</button>
           <span>•</span>
           <button onClick={() => setShowLegalModal('datenschutz')} className="hover:text-emerald-700 transition-colors cursor-pointer">Datenschutz</button>
@@ -582,7 +618,7 @@ function AppContent() {
     return (
       <CompleteRegistrationView 
         user={user} 
-        registerUserProfile={registerUserProfile} 
+        registerUserProfile={(name, verein) => registerUserProfile(name, verein, wantedOffer)} 
         logout={logout} 
       />
     );
@@ -601,8 +637,13 @@ function AppContent() {
               <p className="text-slate-600 font-medium mt-2">
                 Dein Account (<strong className="text-slate-700 font-bold">{user.email}</strong>) wurde als <span className="text-emerald-700 font-bold">Neuanmeldung</span> registriert.
               </p>
+              {(profile.planRequest === 'basis' || profile.planRequest === 'plus') && (
+                <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+                  Dein Wunsch <strong>{OFFER_NAMES[profile.planRequest]}</strong> ist angekommen. Wir melden uns bei dir.
+                </p>
+              )}
               <p className="text-xs text-slate-500 mt-4 leading-relaxed">
-                Der Superuser muss dein Profil erst freischalten und dir eine passende Rolle (z.B. Trainer oder Cheftrainer) zuweisen, bevor du auf die Plattform zugreifen kannst.
+                Dein Konto wird jetzt geprüft. Sobald es freigeschaltet ist, kannst du loslegen.
               </p>
             </div>
           </div>

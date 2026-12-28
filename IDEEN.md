@@ -149,6 +149,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - Auch der Superuser sieht in Übungen, Kalender und Plänen nur den eigenen Verein und Geteiltes. Die Nutzerverwaltung zeigt alle.
     - Grenze: Nimmt ein Trainer eine Übung zurück, fehlt sie auch in fremden Einheiten, die sie verwenden. Wer sie behalten will, kopiert sie. Einzelne Übungen und Einheiten bleiben per Link lesbar.
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
+- **Abos auf der Startseite bewerben** (Lennard, 28.12.) – Entwurf gebaut, noch nicht in der Hauptversion
+  - Lennards Idee: Besucher ohne Anmeldung sehen „Basis“ und „Plus“ für Einzeltrainer und können als Verein bei Lennard anfragen.
+  - Zuordnung im Entwurf: „Basis“ = Abo „Planung“ mit Basis-Übungen, „Plus“ = „Planung“ mit Basis und Plus, „Verein“ = Abo „Komplett“ für alle Trainer. Einzeltrainer können „Komplett“ weiter unter „Mein Abo“ anfragen.
+  - Ablauf: Angebot wählen, registrieren, der Wunsch steht dann in der Nutzerverwaltung beim Nutzer („Angefragt: …“). Eine Mail an Lennard geht dabei nicht raus. Keine neuen Firebase-Regeln nötig.
+  - Vor dem Einschalten:
+    - [ ] Preise und Mailadresse für Vereinsanfragen festlegen (beides Platzhalter, stehen in `src/lib/offers.ts`).
+    - [ ] Nutzungsbedingungen anpassen: Dort steht noch „Die Nutzung ist kostenlos“ (Punkt 2) und die Haftung ist damit begründet (Punkt 7). Laufzeit, Kündigung und Widerruf fehlen.
+    - [ ] Übungen auf Basis und Plus stellen, sonst sind die Pakete leer.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.
