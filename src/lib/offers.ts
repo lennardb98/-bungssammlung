@@ -1,29 +1,30 @@
 /**
  * Angebote auf der Startseite für nicht angemeldete Besucher.
- * „Basis“ und „Plus“ sind das Abo „Planung“ mit dem jeweiligen Übungspaket, zu „Plus“ gehört auch die Wochenplanung. „Verein“ ist das Abo „Komplett“ für alle Trainer.
+ * „Basis“ und „Plus“ sind das Abo „Planung“ mit dem jeweiligen Übungspaket, „Komplett“ heißt auch in der App so.
+ * Vereine bekommen „Komplett“ für alle Trainer und fragen per Mail an.
  * Was enthalten ist, muss zu `canOpenTab` in `plans.ts` passen.
  */
-export type TrainerOffer = "basis" | "plus";
+export type TrainerOffer = "basis" | "plus" | "komplett";
 
 /** Preise als fertiger Text, z. B. „5 € im Monat“. Leer: Auf der Seite steht ein Platzhalter. */
-export const OFFER_PRICES: Record<TrainerOffer, string> = { basis: "", plus: "" };
+export const OFFER_PRICES: Record<TrainerOffer, string> = { basis: "", plus: "", komplett: "" };
 
 /** Adresse für Anfragen von Vereinen. Leer: Auf der Seite steht ein Platzhalter. */
 export const CLUB_CONTACT_EMAIL: string = "";
 
-export const OFFER_NAMES: Record<TrainerOffer, string> = { basis: "Basis", plus: "Plus" };
+export const OFFER_NAMES: Record<TrainerOffer, string> = { basis: "Basis", plus: "Plus", komplett: "Komplett" };
 
 /** Zeilen der Tabelle: Ab welchem Angebot ist es dabei? */
-export const OFFER_ROWS: [name: string, from: TrainerOffer | "verein"][] = [
+export const OFFER_ROWS: [name: string, from: TrainerOffer][] = [
   ["Einheiten im Kalender planen", "basis"],
   ["Eigene Übungen zeichnen", "basis"],
   ["Basis-Übungen", "basis"],
   ["Plus-Übungen", "plus"],
-  ["Wochenplanung", "plus"],
-  ["Kader und Anwesenheit", "verein"],
-  ["Spielzeit-Tracker", "verein"],
-  ["Changing-Teams-Turnier", "verein"],
-  ["Videoanalyse", "verein"],
+  ["Wochenplanung", "komplett"],
+  ["Kader und Anwesenheit", "komplett"],
+  ["Spielzeit-Tracker", "komplett"],
+  ["Changing-Teams-Turnier", "komplett"],
+  ["Videoanalyse", "komplett"],
 ];
 
 /** Fertig vorbereitete Mail, damit in der Anfrage alles Nötige steht */

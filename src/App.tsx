@@ -600,7 +600,7 @@ function AppContent() {
               <p className="text-slate-600 font-medium mt-2">
                 Dein Account (<strong className="text-slate-700 font-bold">{user.email}</strong>) wurde als <span className="text-emerald-700 font-bold">Neuanmeldung</span> registriert.
               </p>
-              {(profile.planRequest === 'basis' || profile.planRequest === 'plus') && (
+              {profile.planRequest && profile.planRequest !== 'verlaengern' && (
                 <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
                   Dein Wunsch <strong>{OFFER_NAMES[profile.planRequest]}</strong> ist angekommen. Ich melde mich bei dir.
                 </p>

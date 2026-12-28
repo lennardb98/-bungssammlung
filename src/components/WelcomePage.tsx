@@ -4,8 +4,7 @@ import { CLUB_CONTACT_EMAIL, OFFER_NAMES, OFFER_PRICES, OFFER_ROWS, clubRequestL
 import type { LegalType } from "./LegalOverlay";
 import { SessionBar, SessionTimeline, scrollToId } from "./WelcomeSession";
 
-const TRAINER_OFFERS: TrainerOffer[] = ["basis", "plus"];
-const COLUMNS = [...TRAINER_OFFERS, "verein"] as const;
+const OFFERS: TrainerOffer[] = ["basis", "plus", "komplett"];
 const LEGAL: [LegalType, string][] = [["impressum", "Impressum"], ["datenschutz", "Datenschutz"], ["nutzung", "Nutzungsbedingungen"]];
 const button = "flex h-11 w-full items-center justify-center rounded-lg px-1 text-sm font-semibold";
 const clubButton = "inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-green-900";
@@ -14,7 +13,7 @@ const HEADLINE = ["Dienstag,", "18", "Uhr,", "U15"];
 const QUESTIONS = [
   ["Wie bezahle ich?", "Per Rechnung. In der App gibst du keine Zahlungsdaten ein."],
   ["Was passiert, wenn mein Abo endet?", "Deine Einheiten und Übungen bleiben gespeichert. Du kannst sie weiter lesen, aber nicht ändern. Aus der Sammlung siehst du dann nur noch einige Probe-Übungen. Verlängerst du, ist alles wieder da."],
-  ["Kann ich später mehr dazunehmen?", "Ja. Unter „Mein Abo“ fragst du Plus oder alle Bereiche an."],
+  ["Kann ich später mehr dazunehmen?", "Ja. Unter „Mein Abo“ fragst du die Plus-Übungen oder Komplett an."],
   ["Läuft das auf dem Handy?", "Ja, im Browser, am Handy und am Computer. Du brauchst dafür Internet."],
 ];
 
@@ -103,18 +102,16 @@ export function WelcomePage({ children, onChoose, onOpenLegal }: WelcomePageProp
         <div className="pt-6 lg:pt-10"><SessionTimeline /></div>
 
         <section id="angebote" aria-labelledby="angebote-titel" className="scroll-mt-4 border-t-4 border-slate-900 pb-14 pt-8">
-          <h2 id="angebote-titel" className="text-3xl font-bold tracking-tight">Was du bekommst</h2>
+          <h2 id="angebote-titel" className="text-3xl font-bold tracking-tight">Was du als Trainer bekommst</h2>
+          <p className="mt-2 max-w-2xl text-lg text-slate-700">Mit Basis und Plus planst du deine Einheiten. Mit Komplett planst du die ganze Woche und hast auch Kader, Anwesenheit und Spielzeiten deiner Mannschaft dabei.</p>
           <table ref={tableRef} data-seen={tableSeen} className="offer-table mt-6 w-full table-fixed text-left">
             <thead>
               <tr className="align-top">
                 <td className="hidden sm:table-cell" />
-                {COLUMNS.map((column) => (
-                  <th key={column} scope="col" className={`px-2 py-4 font-normal sm:w-44 sm:px-4 ${column === "verein" ? "bg-emerald-50" : ""}`}>
-                    <span className="block text-xl font-bold sm:text-2xl">{column === "verein" ? "Verein" : OFFER_NAMES[column]}</span>
-                    <span className="block text-sm text-slate-600">{column === "verein" ? "für alle Trainer" : "für dich"}</span>
-                    <span className="mt-2 block font-semibold">
-                      {column === "verein" ? <span className="inline-block border border-transparent py-0.5 text-sm">auf Anfrage</span> : OFFER_PRICES[column] || <Placeholder>Preis folgt</Placeholder>}
-                    </span>
+                {OFFERS.map((offer) => (
+                  <th key={offer} scope="col" className="px-2 py-4 font-normal sm:w-44 sm:px-4">
+                    <span className="block text-xl font-bold sm:text-2xl">{OFFER_NAMES[offer]}</span>
+                    <span className="mt-2 block font-semibold">{OFFER_PRICES[offer] || <Placeholder>Preis folgt</Placeholder>}</span>
                   </th>
                 ))}
               </tr>
@@ -126,9 +123,9 @@ export function WelcomePage({ children, onChoose, onOpenLegal }: WelcomePageProp
                   <tr className="border-t border-slate-300 sm:hidden"><th colSpan={3} scope="colgroup" className="px-2 pt-3 font-medium">{name}</th></tr>
                   <tr className="sm:border-t sm:border-slate-300">
                     <th scope="row" className="hidden py-3 pr-4 font-medium sm:table-cell">{name}</th>
-                    {COLUMNS.map((column, i) => (
-                      <td key={column} className={`px-2 py-2 sm:px-4 sm:py-3 ${column === "verein" ? "bg-emerald-50" : ""}`}>
-                        {i >= COLUMNS.indexOf(from) ? <Check role="img" aria-label="dabei" style={{ "--row": row } as React.CSSProperties} className="offer-tick size-5 text-emerald-700" strokeWidth={3} /> : <span className="text-sm text-slate-500">nein</span>}
+                    {OFFERS.map((offer, i) => (
+                      <td key={offer} className="px-2 py-2 sm:px-4 sm:py-3">
+                        {i >= OFFERS.indexOf(from) ? <Check role="img" aria-label="dabei" style={{ "--row": row } as React.CSSProperties} className="offer-tick size-5 text-emerald-700" strokeWidth={3} /> : <span className="text-sm text-slate-500">nein</span>}
                       </td>
                     ))}
                   </tr>
@@ -136,18 +133,15 @@ export function WelcomePage({ children, onChoose, onOpenLegal }: WelcomePageProp
               ))}
               <tr className="border-t border-slate-300">
                 <td className="hidden sm:table-cell" />
-                {TRAINER_OFFERS.map((offer) => (
+                {OFFERS.map((offer) => (
                   <td key={offer} className="px-0.5 py-5 sm:px-4">
                     <button type="button" aria-label={`${OFFER_NAMES[offer]} anfragen`} onClick={() => onChoose(offer)} className={`${button} cursor-pointer bg-emerald-700 text-white hover:bg-emerald-800`}>Anfragen</button>
                   </td>
                 ))}
-                <td className="bg-emerald-50 px-0.5 py-5 sm:px-4">
-                  <button type="button" aria-label="Zum Angebot für Vereine" onClick={() => scrollToId("vereine")} className={`${button} cursor-pointer border border-emerald-700 text-emerald-800 hover:bg-emerald-100`}>Ansehen</button>
-                </td>
               </tr>
             </tbody>
           </table>
-          <p className="mt-6 max-w-2xl text-slate-700">Wenn du anfragst, legst du dabei dein Konto an. Das ist unverbindlich. Ich melde mich, wir klären Laufzeit und Rechnung, dann schalte ich dich frei.</p>
+          <p className="mt-6 max-w-2xl text-slate-700">Wenn du anfragst, legst du dabei dein Konto an. Das ist unverbindlich. Ich melde mich, wir klären Laufzeit und Rechnung, dann schalte ich dich frei. Ihr seid mehrere Trainer? <button type="button" onClick={() => scrollToId("vereine")} className="cursor-pointer font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950">Zum Angebot für Vereine</button></p>
         </section>
       </main>
 
@@ -159,7 +153,8 @@ export function WelcomePage({ children, onChoose, onOpenLegal }: WelcomePageProp
         </svg>
         <div className="relative mx-auto max-w-6xl px-10 py-16 sm:px-20 sm:py-24">
           <h2 id="vereine-titel" className="max-w-lg text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">Ihr seid mehrere Trainer im Verein?</h2>
-          <p className="mt-4 max-w-md text-lg">Dann bekommt jeder von euch alle Bereiche. Schreib mir, wie viele Trainer und Mannschaften ihr habt, und ich mache euch ein Angebot.</p>
+          <p className="mt-4 max-w-md text-lg">Dann bekommt jeder von euch Komplett, und ihr arbeitet zusammen: Trainer einer Mannschaft planen im selben Kalender und Wochenplan. Eigene Übungen teilt ihr im Verein, wenn ihr wollt.</p>
+          <p className="mt-3 max-w-md text-lg">Schreib mir, wie viele Trainer und Mannschaften ihr habt, und ich mache euch ein Angebot.</p>
           <div className="mt-7">
             {CLUB_CONTACT_EMAIL
               ? <a href={clubRequestLink(CLUB_CONTACT_EMAIL)} className={`${clubButton} hover:bg-green-50`}>Als Verein schreiben</a>
