@@ -1,42 +1,43 @@
 import React, { useState } from "react";
-import { Loader2, Undo2, UserCheck } from "lucide-react";
+import { Loader2, Trash2, Undo2, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
-import { changeExerciseOwners, loadClubData } from "@/lib/db";
+import { deleteUserProfile, loadAccountData, transferAccount, undoTransfer } from "@/lib/db";
 import type { UserProfile } from "@/types";
-import { SHARE_LABELS, type StoredData } from "../lib/clubs";
-import { movedExercises, oldAccountsOf, otherDataOf, planMove, planUndo } from "../lib/ownExercises";
+import { SHARE_LABELS } from "../lib/clubs";
+import { describeTransfer, oldAccountsOf, planTransfer, planUndo, type AccountData, type TransferEntry } from "../lib/oldAccount";
 import { isPreviewSite } from "../lib/pictureCleanup";
 import { useAuth } from "./AuthProvider";
 
 const day = (time?: number) => (time ? new Date(time).toLocaleDateString("de-DE") : "unbekannt");
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** Seitdem speichern Spielzeit-Tracker und Changing Teams je Konto. Das kann nur das Konto selbst lesen. */
+const PRIVATE_DATA_SINCE = new Date(2026, 11, 18).getTime();
 
-/** Nur für Superuser mit zwei Profilen zur selben E-Mail: Übungen des alten Kontos übernehmen. */
+/** Nur für Superuser mit zwei Profilen zur selben E-Mail: alles vom alten Konto übernehmen, danach löschen. */
 export function OldAccountCard({ users }: { users: UserProfile[] }) {
   const { user, profile } = useAuth();
-  const [data, setData] = useState<StoredData | null>(null);
+  const [data, setData] = useState<AccountData | null>(null);
   const [followProfile, setFollowProfile] = useState(false);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const oldAccounts = oldAccountsOf(users, user);
-  if (!user || !profile || oldAccounts.length === 0) return null;
+  const old = oldAccountsOf(users, user)[0];
+  if (!user || !profile || (!old && !message)) return null;
 
-  const from = oldAccounts.map((u) => u.uid);
   const me = { uid: user.uid, shareExercises: profile.shareExercises };
   const level = profile.shareExercises || "none";
-  const plan = data ? planMove(data.exercises, from, me, followProfile) : [];
-  const other = data && otherDataOf(data, from, user.uid);
-  const moved = data ? movedExercises(data.exercises, user.uid).length : 0;
-  const names = data ? data.exercises.filter((e) => plan.some((c) => c.id === e.id)).map((e) => String(e.name || "Ohne Namen")).sort((a, b) => a.localeCompare(b, "de")) : [];
-  const rest = other ? [
-    other.sessions && count(other.sessions, "Einheit", "Einheiten"),
-    other.plans && count(other.plans, "Wochenplan", "Wochenpläne"),
-    other.matchdays && count(other.matchdays, "Spieltagsplan", "Spieltagspläne"),
-    other.teams.length && `Kader-Freigabe für ${other.teams.join(", ")}`,
-  ].filter(Boolean) : [];
+  const logIn = (d: AccountData): TransferEntry[] => d.users.find((u) => u.id === old?.uid)?.transferLog || [];
+  const open = data && old ? planTransfer(data, old.uid, me, followProfile) : [];
+  const log = data ? logIn(data) : [];
+  const names = (name: "exercises" | "sessions" | "periodization_plans" | "matchday_plans", label: (row: any) => string) =>
+    data ? open.filter((e) => e.name === name).map((e) => label(data[name].find((r) => r.id === e.id))) : [];
+  const details: [string, string[]][] = [
+    ["Übungen", names("exercises", (r) => r.name || "Ohne Namen")],
+    ["Einheiten", names("sessions", (r) => [r.date, r.team, r.title].filter(Boolean).join(" · "))],
+    ["Wochenpläne", names("periodization_plans", (r) => [r.team, r.title].filter(Boolean).join(" · "))],
+    ["Spieltagspläne", names("matchday_plans", (r) => [r.matchDate, r.team, r.opponent].filter(Boolean).join(" · "))],
+  ];
 
   const run = async (label: string, action: () => Promise<void>) => {
     setBusy(label);
@@ -45,80 +46,112 @@ export function OldAccountCard({ users }: { users: UserProfile[] }) {
       await action();
     } catch (error) {
       console.error(error);
-      setMessage({ ok: false, text: "Das hat nicht geklappt. Bitte versuche es noch einmal." });
+      setMessage({ ok: false, text: "Das hat nicht geklappt. Du kannst es einfach noch einmal versuchen, Erledigtes bleibt erledigt." });
     } finally {
       setBusy("");
     }
   };
 
-  const load = () => run("Übungen werden geprüft …", async () => setData(await loadClubData()));
+  const load = () => run("Daten werden geprüft …", async () => setData(await loadAccountData()));
 
-  const move = () => run("Übungen werden übertragen …", async () => {
+  const transfer = () => run("Alles wird übertragen …", async () => {
     // Frisch laden, falls inzwischen jemand etwas geändert hat
-    const changes = planMove((await loadClubData()).exercises, from, me, followProfile);
-    await changeExerciseOwners(changes);
-    setData(await loadClubData());
-    setMessage({ ok: true, text: `Fertig, ${count(changes.length, "Übung gehört", "Übungen gehören")} jetzt zu deinem aktuellen Konto.` });
+    const fresh = await loadAccountData();
+    const entries = planTransfer(fresh, old.uid, me, followProfile);
+    await transferAccount(old.uid, entries, logIn(fresh));
+    setData(await loadAccountData());
+    setMessage({ ok: true, text: `Fertig. Zu deinem aktuellen Konto gehören jetzt auch: ${describeTransfer(entries).join(", ")}.` });
   });
 
   const undo = () => run("Übertragung wird zurückgenommen …", async () => {
-    const changes = planUndo((await loadClubData()).exercises, me);
-    await changeExerciseOwners(changes);
-    setData(await loadClubData());
-    setMessage({ ok: true, text: `Die Übertragung ist bei ${count(changes.length, "Übung", "Übungen")} zurückgenommen.` });
+    const fresh = await loadAccountData();
+    await undoTransfer(old.uid, planUndo(fresh, logIn(fresh), old.uid, user.uid));
+    setData(await loadAccountData());
+    setMessage({ ok: true, text: "Die Übertragung ist zurückgenommen." });
+  });
+
+  const remove = () => run("Altes Konto wird gelöscht …", async () => {
+    const fresh = await loadAccountData();
+    if (planTransfer(fresh, old.uid, me, false).length > 0) {
+      setData(fresh);
+      setMessage({ ok: false, text: "Am alten Konto hängt wieder etwas. Bitte zuerst übernehmen, gelöscht wurde nichts." });
+      return;
+    }
+    await deleteUserProfile(old.uid);
+    setData(null);
+    setMessage({ ok: true, text: "Das alte Konto ist gelöscht. Alles Übernommene gehört zu deinem aktuellen Konto." });
   });
 
   const account = (label: string, u: UserProfile) => (
-    <li key={u.uid} className="rounded-lg border border-slate-200 px-3 py-2">
+    <li className="rounded-lg border border-slate-200 px-3 py-2">
       <span className="font-semibold text-slate-900">{label}: {u.displayName || u.email}</span>
       <span className="block text-slate-600">Angelegt am {day(u.createdAt)}, zuletzt angemeldet: {day(u.lastLogin)}</span>
+      <span className="block break-all text-xs text-slate-500">Kennung: {u.uid}</span>
     </li>
   );
 
   return (
     <Card className="border-slate-200/80">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><UserCheck className="h-5 w-5 text-emerald-700" /> Übungen vom alten Konto übernehmen</CardTitle>
-        <p className="text-sm text-slate-600">Zu deiner E-Mail-Adresse gibt es mehrere Konten. Hier übernimmst du die Übungen des alten Kontos.</p>
+        <CardTitle className="flex items-center gap-2 text-base"><UserCheck className="h-5 w-5 text-emerald-700" /> Altes Konto übernehmen</CardTitle>
+        {old && <p className="text-sm text-slate-600">Zu deiner E-Mail-Adresse gibt es zwei Konten. Hier überträgst du alles auf dein aktuelles Konto und löschst danach das alte.</p>}
       </CardHeader>
       <CardContent className="space-y-4 text-sm text-slate-700">
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {account("Aktuelles Konto", { ...profile, uid: user.uid })}
-          {oldAccounts.map((u) => account("Altes Konto", u))}
-        </ul>
+        {old && (
+          <>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {account("Aktuelles Konto", { ...profile, uid: user.uid })}
+              {account("Altes Konto", old)}
+            </ul>
 
-        {!data && <Button onClick={load} disabled={!!busy}>Prüfen, was am alten Konto hängt</Button>}
+            {!data && <Button onClick={load} disabled={!!busy}>Prüfen, was am alten Konto hängt</Button>}
 
-        {data && plan.length > 0 && (
-          <section className="space-y-3">
-            <details>
-              <summary className="cursor-pointer font-semibold text-slate-900">{count(plan.length, "Übung gehört", "Übungen gehören")} noch zum alten Konto</summary>
-              <ul className="mt-2 max-h-60 list-disc space-y-0.5 overflow-y-auto pl-5">{names.map((name, i) => <li key={i}>{name}</li>)}</ul>
-            </details>
-            <p>Verein und Inhalt der Übungen bleiben, wie sie sind.{level === "none" || followProfile ? "" : " Geteilt werden sie weiter wie bisher, außer du setzt hier den Haken:"}</p>
-            {level !== "none" && (
-              <label className="flex items-start gap-2">
-                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-700" checked={followProfile} disabled={!!busy} onChange={(e) => setFollowProfile(e.target.checked)} />
-                <span>Ab jetzt auch so teilen wie in deinem Profil eingestellt: {SHARE_LABELS[level]}</span>
-              </label>
+            {open.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="font-semibold text-slate-900">1. Übernehmen</h3>
+                <ul className="list-disc space-y-0.5 pl-5">{describeTransfer(open).map((line) => <li key={line}>{line}</li>)}</ul>
+                <details>
+                  <summary className="cursor-pointer font-medium text-slate-900">Im Einzelnen ansehen</summary>
+                  <div className="mt-2 max-h-72 space-y-3 overflow-y-auto">
+                    {details.filter(([, rows]) => rows.length > 0).map(([title, rows]) => (
+                      <div key={title}>
+                        <p className="font-medium">{title}</p>
+                        <ul className="list-disc pl-5">{rows.sort((a, b) => a.localeCompare(b, "de")).map((name, i) => <li key={i}>{name}</li>)}</ul>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+                <p>Verein und Inhalt bleiben, wie sie sind. Wer für dein altes Konto freigegeben war, ist es danach für dein aktuelles.{level !== "none" && " Übungen werden weiter wie bisher geteilt, außer du setzt hier den Haken:"}</p>
+                {level !== "none" && (
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-700" checked={followProfile} disabled={!!busy} onChange={(e) => setFollowProfile(e.target.checked)} />
+                    <span>Übungen ab jetzt so teilen wie in deinem Profil eingestellt: {SHARE_LABELS[level]}</span>
+                  </label>
+                )}
+                {isPreviewSite()
+                  ? <p className="font-medium">Auf der Testseite siehst du nur die Vorschau. Übernehmen und Löschen geht auf der Live-Seite.</p>
+                  : <Button onClick={transfer} disabled={!!busy}>Alles übernehmen</Button>}
+              </section>
             )}
-            {isPreviewSite()
-              ? <p className="font-medium">Auf der Testseite siehst du nur die Vorschau. Übertragen geht auf der Live-Seite.</p>
-              : <Button onClick={move} disabled={!!busy}>{count(plan.length, "Übung", "Übungen")} übernehmen</Button>}
-          </section>
-        )}
-        {data && plan.length === 0 && <p>Am alten Konto hängen keine Übungen mehr.</p>}
 
-        {other && other.viewers.length > 0 && (
-          <p>Diese Trainer sehen die Übungen bisher über eine Freigabe für dein altes Konto: {other.viewers.join(", ")}. Gib ihnen oben in der Nutzerliste auch dein aktuelles Konto frei, sonst sehen sie die übernommenen Übungen nicht mehr.</p>
-        )}
-        {rest.length > 0 && <p className="text-slate-600">Außerdem hängt am alten Konto, bleibt aber unverändert: {rest.join(", ")}.</p>}
+            {data && log.length > 0 && !isPreviewSite() && (
+              <section className="space-y-2">
+                <p>Übernommen: {describeTransfer(log).join(", ")}. Etwas stimmt nicht?</p>
+                <HoldToDeleteButton variant="outline" onHoldComplete={undo} disabled={!!busy}><Undo2 size={16} /> Übertragung zurücknehmen</HoldToDeleteButton>
+              </section>
+            )}
 
-        {moved > 0 && !isPreviewSite() && (
-          <div className="space-y-2 border-t border-slate-100 pt-4">
-            <p>{count(moved, "Übung wurde", "Übungen wurden")} übernommen. Etwas stimmt nicht?</p>
-            <HoldToDeleteButton variant="outline" onHoldComplete={undo} disabled={!!busy}><Undo2 size={16} /> Übertragung zurücknehmen</HoldToDeleteButton>
-          </div>
+            {data && open.length === 0 && (
+              <section className="space-y-2 border-t border-slate-100 pt-4">
+                <h3 className="font-semibold text-slate-900">2. Altes Konto löschen</h3>
+                <p>Am alten Konto hängt nichts mehr. Schau zuerst in der App nach, ob alles da ist. Nach dem Löschen lässt sich die Übertragung nicht mehr zurücknehmen und das alte Konto nicht wiederherstellen. Deine aktuelle Anmeldung bleibt unberührt.</p>
+                {(old.lastLogin || 0) >= PRIVATE_DATA_SINCE && (
+                  <p className="font-medium text-rose-700">Mit dem alten Konto warst du nach dem 18.12.2026 noch angemeldet. Dort gespeicherte Spiele aus Spielzeit-Tracker und Changing Teams lassen sich hier nicht übertragen.</p>
+                )}
+                {!isPreviewSite() && <HoldToDeleteButton variant="destructive" onHoldComplete={remove} disabled={!!busy}><Trash2 size={16} /> Altes Konto löschen</HoldToDeleteButton>}
+              </section>
+            )}
+          </>
         )}
         {busy && <p role="status" className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> {busy}</p>}
         {message && <p role="status" className={message.ok ? "font-medium text-emerald-800" : "font-medium text-rose-700"}>{message.text}</p>}
