@@ -63,20 +63,100 @@ service cloud.firestore {
              data.role in ['superuser', 'admin', 'vereinsadmin', 'cheftrainer', 'trainer', 'standard_abo', 'neuanmeldung'];
     }
 
+    // ===============================================================
+    // Zugriff pro Mannschaft (Einheiten und Wochenpläne)
+    //
+    // Einheit und Wochenplan einer Mannschaft werden immer zusammen gespeichert. Wer für eine
+    // Mannschaft freigegeben ist (Einheiten oder Pläne), liest und schreibt deshalb beides.
+    // Dieselbe Logik steht in src/lib/teamAccess.ts. Tests: npm run test:rules
+    // ===============================================================
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function seesAllTeams() {
+      return isAuthenticated() && (isAdmin() || (isApprovedUser() && (
+        myProfile().get('canSeeAllSessions', myProfile().role == 'cheftrainer') == true ||
+        myProfile().get('canSeeAllPeriodizations', false) == true
+      )));
+    }
+
+    // Alle freigegebenen Mannschaften, eine pro Zeile, ohne Leerzeichen am Rand
+    function myTeamLines() {
+      return [myProfile().get('team', '')]
+        .concat(myProfile().get('assignedTeams', []))
+        .concat(myProfile().get('visibleSessionTeams', []))
+        .concat(myProfile().get('visiblePeriodizationTeams', []))
+        .join('\n').replace('[ ]*\n[ ]*', '\n').trim();
+    }
+
+    // Für Listen: Die Abfrage nennt die Mannschaft genau so, wie sie freigegeben ist (oder mit Leerzeichen am Ende)
+    function canListTeam(team) {
+      return isApprovedUser() && !(team in ['', ' ']) && (
+        team in myTeamLines().split('\n') ||
+        team in (myTeamLines().replace('\n', ' \n') + ' ').split('\n')
+      );
+    }
+
+    // Für einzelne Dokumente: Groß-/Kleinschreibung und Leerzeichen am Rand sind egal
+    function hasTeam(data) {
+      return isApprovedUser() && data.get('team', '').trim() != '' &&
+        data.team.trim().lower() in myTeamLines().lower().split('\n');
+    }
+
+    function isMine(data) {
+      return isApprovedUser() && data.get('createdBy', '') == request.auth.uid;
+    }
+
+    function canUse(data) {
+      return seesAllTeams() || isMine(data) || hasTeam(data);
+    }
+
+    // Felder im Profil, die Zugriff geben. Nur Admins ändern sie.
+    function accessFields() {
+      return ['uid', 'role', 'team', 'assignedTeams', 'visibleTrainers', 'visibleExerciseCreators',
+        'visibleSessionCreators', 'visibleSessionTeams', 'visiblePeriodizationCreators', 'visiblePeriodizationTeams',
+        'canSeeAllExercises', 'canSeeAllSessions', 'canSeeAllPeriodizations'];
+    }
+
+    function invitedRole() {
+      return get(/databases/$(database)/documents/invitations/$(request.auth.token.email.lower())).data;
+    }
+
+    // Selbst registrieren: ohne Freigaben, als Neuanmeldung oder mit der eingeladenen Rolle
+    function isCleanRegistration(data) {
+      return data.get('team', '') == '' &&
+        data.get('assignedTeams', []).size() == 0 &&
+        data.get('visibleTrainers', []).size() == 0 &&
+        data.get('visibleExerciseCreators', []).size() == 0 &&
+        data.get('visibleSessionCreators', []).size() == 0 &&
+        data.get('visibleSessionTeams', []).size() == 0 &&
+        data.get('visiblePeriodizationCreators', []).size() == 0 &&
+        data.get('visiblePeriodizationTeams', []).size() == 0 &&
+        data.get('canSeeAllExercises', false) == false &&
+        data.get('canSeeAllSessions', false) == false &&
+        data.get('canSeeAllPeriodizations', false) == false &&
+        (data.role == 'neuanmeldung' ||
+          (data.role != 'superuser' && invitedRole().status == 'pending' && invitedRole().role == data.role));
+    }
+
     // Rules
     
     match /users/{userId} {
       allow get: if true;
-      allow list: if isAuthenticated();
-      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && isValidUser(request.resource.data)));
-      allow update: if isSuperuser() || (isAdmin() && resource.data.role != 'superuser' && request.resource.data.role != 'superuser') || (isOwner(userId) && request.resource.data.role == resource.data.role);
+      allow list: if isAdmin();
+      allow create: if isSuperuser() || (isAdmin() && request.resource.data.role != 'superuser') ||
+        (isOwner(userId) && isValidUser(request.resource.data) && isCleanRegistration(request.resource.data));
+      allow update: if isSuperuser() || (isAdmin() && resource.data.role != 'superuser' && request.resource.data.role != 'superuser') || 
+        (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(accessFields()));
       allow delete: if isSuperuser() || (isAdmin() && resource.data.role != 'superuser');
     }
 
     match /invitations/{invitationId} {
       allow read: if isAuthenticated();
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (
+      allow create: if isSuperuser() || (isAdmin() && request.resource.data.role != 'superuser');
+      allow delete: if isAdmin();
+      allow update: if isSuperuser() || (isAdmin() && request.resource.data.role != 'superuser') || (
         isAuthenticated() && 
         request.auth.token.email.lower() == resource.data.email.lower() && 
         request.resource.data.status == 'accepted' && 
@@ -103,10 +183,12 @@ service cloud.firestore {
     }
 
     match /sessions/{sessionId} {
+      // Einzeln per Link lesbar, damit geteilte Einheiten ohne Anmeldung aufgehen
       allow get: if true;
-      allow list: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
+      allow list: if seesAllTeams() ||
+        (isApprovedUser() && resource.data.createdBy == request.auth.uid) || canListTeam(resource.data.team);
+      allow create: if canUse(request.resource.data);
+      allow update: if canUse(resource.data);
       allow delete: if isAuthenticated() && (
         isSuperuser() || 
         resource.data.createdBy == request.auth.uid
@@ -136,10 +218,11 @@ service cloud.firestore {
     }
 
     match /periodization_plans/{planId} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
-    match /periodization_plans/{planId}/{document=**} {
-      allow read, create, update, delete: if isAuthenticated();
+      allow get: if canUse(resource.data);
+      allow list: if seesAllTeams() ||
+        (isApprovedUser() && resource.data.createdBy == request.auth.uid) || canListTeam(resource.data.team);
+      allow create: if canUse(request.resource.data);
+      allow update, delete: if canUse(resource.data);
     }
 
     // Changing-Teams: Turnierstand und Spieler-Vorlagen, je Trainer ein Dokument
@@ -157,12 +240,13 @@ service cloud.firestore {
 
     // Kader pro Mannschaft + Spielzeit-Archiv der Mannschaft:
     // Superuser/Admins und die in teams/{teamId}.trainerUids eingetragenen Trainer
+    // (Freigabe in der Nutzerverwaltung unter „Kader“)
     function ccIsStaff() {
       return request.auth != null &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['superuser', 'admin', 'vereinsadmin'];
     }
     function ccIsTeamTrainer(teamId) {
-      return request.auth != null &&
+      return isApprovedUser() &&
         request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.get('trainerUids', []);
     }
     match /team_kader/{teamId}/{document=**} {

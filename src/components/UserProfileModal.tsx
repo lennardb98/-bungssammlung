@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
 import { saveUserProfile, subscribeToTeams } from "@/lib/db";
-import { Team } from "@/types";
+import { Team, UserProfile } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ interface UserProfileModalProps {
 }
 
 export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const [displayName, setDisplayName] = useState(profile?.displayName || "");
   const [verein, setVerein] = useState(profile?.verein || "");
   const [team, setTeam] = useState(profile?.team || "");
@@ -42,11 +42,12 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
     setIsSaving(true);
     try {
       await saveUserProfile({
-        ...profile,
+        uid: profile.uid,
         displayName: displayName.trim(),
         verein: verein.trim(),
-        team: team.trim(),
-      });
+        // Die Mannschaft gibt Zugriff auf Einheiten und Pläne, deshalb legen nur Admins sie fest
+        ...(isAdmin ? { team: team.trim() } : {}),
+      } as UserProfile);
       setSuccessMessage("Profil erfolgreich aktualisiert!");
       setTimeout(() => {
         setSuccessMessage("");
@@ -136,9 +137,10 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                   placeholder="z.B. U19, 1. Mannschaft, U17"
                   value={team}
                   onChange={(e) => setTeam(e.target.value)}
+                  disabled={!isAdmin}
                   className="text-sm rounded-xl border-slate-200 focus:border-emerald-500"
                 />
-                {availableTeams.length > 0 && (
+                {isAdmin && availableTeams.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     <span className="text-2xs text-slate-500 mr-1 self-center">Schnellwahl:</span>
                     {availableTeams.map((t) => (
@@ -160,6 +162,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
               </div>
               <p className="text-2xs text-slate-500">
                 Einheiten und Periodisierungspläne dieser Mannschaft werden dir automatisch als erstes angezeigt.
+                {!isAdmin && " Ändern kann sie nur ein Admin."}
               </p>
             </div>
 
