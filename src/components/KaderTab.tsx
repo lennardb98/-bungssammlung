@@ -2,6 +2,7 @@
  * Kader pro Mannschaft: Spieler pflegen, Trainer der Mannschaft festlegen (Admins).
  * Der Kader wird vom Spielzeit-Tracker und von Changing Teams genutzt.
  */
+import { inSameClub } from "../lib/clubs";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Trash2, UsersRound, ShieldCheck } from 'lucide-react';
 import { PageHeader } from './PageHeader';
@@ -394,9 +395,9 @@ function TrainerAssignment({ team }: { team: Team }) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [msg, setMsg] = useState('');
   useEffect(() => {
-    const unsub = subscribeToUsers((u) => setUsers(u.filter((x) => x.role !== 'neuanmeldung')));
+    const unsub = subscribeToUsers((u) => setUsers(u.filter((x) => x.role !== 'neuanmeldung' && inSameClub(x, team))));
     return () => unsub?.();
-  }, []);
+  }, [team.clubId]);
   const selected = new Set(team.trainerUids || []);
   const teamKey = team.name.trim().toLowerCase();
   const suggested = (u: UserProfile) =>

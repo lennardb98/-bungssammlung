@@ -1,3 +1,4 @@
+import { HOME_CLUB_ID } from "./clubs";
 import { WeeklyTrainingDay, TrainingSession } from "@/types";
 
 export interface DateParts {
@@ -458,7 +459,13 @@ export function getEffectiveWeekKw(
  * Generates a deterministic canonical document ID for a team's single periodization plan.
  * E.g. "U14" -> "plan-u14", "NLZ U17" -> "plan-nlz-u17"
  */
+// Zwei Vereine können gleich benannte Mannschaften haben („U13“). Außer beim Stammverein steht der Verein deshalb mit im Namen.
+let planClubSuffix = "";
+export const setPlanClub = (clubId?: string | null) => {
+  planClubSuffix = clubId && clubId !== HOME_CLUB_ID ? `--${clubId}` : "";
+};
+
 export function getCanonicalPlanIdForTeam(teamName?: string | null): string {
   const clean = (teamName || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-  return `plan-${clean || "standard"}`;
+  return `plan-${clean || "standard"}${planClubSuffix}`;
 }

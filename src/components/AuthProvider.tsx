@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, getDocFromServer, updateDoc } from 'firebase/firestore';
-import { checkInvitation, updateInvitationStatus, handleFirestoreError, OperationType } from '@/lib/db';
+import { checkInvitation, rememberProfile, updateInvitationStatus, handleFirestoreError, OperationType } from '@/lib/db';
 import { UserProfile, Invitation, UserRole } from '@/types';
 
 interface AuthContextType {
@@ -97,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   canSeeAllSessions: true
                 };
               }
+              rememberProfile(firebaseUser.uid, profileData);
               setProfile(profileData);
             } else {
               // Set profile to null to indicate they must register/complete registration
@@ -160,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canSeeAllExercises: isGuestEmail ? true : false,
       canSeeAllSessions: isGuestEmail ? true : false,
       verein: verein,
+      ...(invitation?.clubId ? { clubId: invitation.clubId } : {}),
     };
 
     try {
@@ -198,6 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canSeeAllExercises: isGuestEmail ? true : false,
       canSeeAllSessions: isGuestEmail ? true : false,
       verein: verein,
+      ...(invitation?.clubId ? { clubId: invitation.clubId } : {}),
       ...(team ? { team, visibleSessionTeams: [team], visiblePeriodizationTeams: [team] } : {}),
     };
 

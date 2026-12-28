@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
-import { saveUserProfile, subscribeToTeams } from "@/lib/db";
-import { Team, UserProfile } from "@/types";
+import { saveUserProfile, setShareAllExercises, subscribeToClubs, subscribeToTeams } from "@/lib/db";
+import { Club, Team, UserProfile } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,11 +14,13 @@ interface UserProfileModalProps {
 }
 
 export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, isGuest } = useAuth();
   const [displayName, setDisplayName] = useState(profile?.displayName || "");
   const [verein, setVerein] = useState(profile?.verein || "");
   const [team, setTeam] = useState(profile?.team || "");
   const [availableTeams, setAvailableTeams] = useState<Team[]>([]);
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [sharingState, setSharingState] = useState<'' | 'saving' | 'saved' | 'error'>('');
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -35,6 +37,20 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
     return () => unsub();
   }, []);
 
+  const clubId = profile?.clubId;
+  useEffect(() => (isOpen && clubId ? subscribeToClubs(setClubs) : undefined), [isOpen, clubId]);
+
+  const changeSharing = async (shareAll: boolean) => {
+    setSharingState('saving');
+    try {
+      await setShareAllExercises(shareAll);
+      setSharingState('saved');
+    } catch (err) {
+      console.error("Fehler beim Speichern der Freigabe:", err);
+      setSharingState('error');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile || !user) return;
@@ -44,7 +60,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
       await saveUserProfile({
         uid: profile.uid,
         displayName: displayName.trim(),
-        verein: verein.trim(),
+        ...(clubId ? {} : { verein: verein.trim() }),
         // Die Mannschaft gibt Zugriff auf Einheiten und Pläne, deshalb legen nur Admins sie fest
         ...(isAdmin ? { team: team.trim() } : {}),
       } as UserProfile);
@@ -121,7 +137,8 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
               </Label>
               <Input
                 placeholder="z.B. FC Bayern, Borussia Dortmund"
-                value={verein}
+                value={clubId ? clubs.find((c) => c.id === clubId)?.name || verein : verein}
+                disabled={!!clubId}
                 onChange={(e) => setVerein(e.target.value)}
                 className="text-sm rounded-xl border-slate-200 focus:border-emerald-500"
               />
@@ -165,6 +182,29 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                 {!isAdmin && " Ändern kann sie nur ein Admin."}
               </p>
             </div>
+
+            {clubId && !isGuest && (
+              <div className="rounded-xl border border-slate-200 p-3">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
+                    checked={profile?.shareExercises === true}
+                    disabled={sharingState === 'saving'}
+                    onChange={(e) => changeSharing(e.target.checked)}
+                  />
+                  <span className="space-y-1">
+                    <span className="block text-sm font-semibold text-slate-800">Meine Übungen mit allen Trainern teilen</span>
+                    <span className="block text-xs text-slate-600">
+                      Auch Trainer anderer Vereine sehen dann deine Übungen mit deinem Namen. Ausnahmen stellst du direkt an der Übung ein.
+                    </span>
+                  </span>
+                </label>
+                <p role="status" className={`text-xs font-medium ${sharingState ? "mt-2" : ""} ${sharingState === 'error' ? "text-rose-700" : "text-emerald-800"}`}>
+                  {{ '': '', saving: 'Wird gespeichert …', saved: 'Gespeichert.', error: 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.' }[sharingState]}
+                </p>
+              </div>
+            )}
 
             {successMessage && (
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-xl flex items-center gap-2 animate-in fade-in">

@@ -29,7 +29,14 @@ export interface Exercise {
   createdAt: number;
   isHidden?: boolean;
   ratings?: ExerciseRating[];
+  clubId?: string;
+  /** Ausnahme von der Einstellung im Profil. Fehlt sie, gilt das Profil. */
+  sharing?: ExerciseSharing;
+  /** „global“: für alle Trainer sichtbar, auch in anderen Vereinen */
+  scope?: 'global' | 'club';
 }
+
+export type ExerciseSharing = 'default' | 'yes' | 'no';
 
 export interface ExerciseRating {
   id: string;
@@ -106,6 +113,7 @@ export interface Team {
   name: string;
   password?: string;
   createdAt: number;
+  clubId?: string;
   trainerUids?: string[]; // Trainer mit Zugriff auf Kader & Spielzeit-Archiv der Mannschaft
 }
 
@@ -149,6 +157,15 @@ export interface UserProfile {
   lastLogin?: number;
   /** Tag des letzten Trainings (YYYY-MM-DD), zu dem das Feedback-Fenster schon gezeigt wurde. */
   feedbackPromptedUntil?: string;
+  /** Verein, festgelegt in der Nutzerverwaltung. `verein` ist nur der selbst eingetragene Text. */
+  clubId?: string;
+  /** Eigene Übungen mit allen Trainern teilen, auch mit anderen Vereinen */
+  shareExercises?: boolean;
+}
+
+export interface Club {
+  id: string;
+  name: string;
 }
 
 export interface ClubSetting {
@@ -169,6 +186,7 @@ export interface Invitation {
   invitedBy: string;
   createdAt: number;
   status: 'pending' | 'accepted';
+  clubId?: string;
 }
 
 export interface MacroPhase {

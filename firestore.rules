@@ -93,23 +93,32 @@ service cloud.firestore {
     // Diese Felder ändert jeder im eigenen Profil selbst. „team“ gehört nicht dazu, weil es Zugriff gibt.
     function ownProfileFields() {
       return ['displayName', 'license', 'phone', 'specialization', 'notes', 'lastLogin', 'requestedWorkspaceType',
-        'verein', 'favoriteExerciseIds', 'feedbackPromptedUntil'];
+        'verein', 'favoriteExerciseIds', 'feedbackPromptedUntil', 'shareExercises'];
     }
 
-    function matchesClubOrLegacy(data) {
-      return isSuperuser()
-        || (isApprovedUser() && ('createdBy' in data) && data.createdBy == request.auth.uid)
-        || (isApprovedUser() && ('clubId' in data) && data.clubId != null && userClubId() != null && data.clubId == userClubId())
-        || (isApprovedUser() && !('clubId' in data));
+    // ===============================================================
+    // Vereine trennen
+    //
+    // Jeder Trainer sieht nur Daten seines Vereins (Feld clubId). Fehlt clubId beim Trainer UND beim Dokument,
+    // sind die Vereine noch nicht zugeordnet und alles läuft wie vor der Trennung.
+    // ===============================================================
+    function sameClub(data) {
+      return (('clubId' in data) && data.clubId != null)
+        ? (userClubId() != null && data.clubId == userClubId())
+        : userClubId() == null;
     }
 
-    function canWriteInClub(data) {
-      return isSuperuser()
-        || (isApprovedUser() && (
-          !('clubId' in data) ||
-          data.clubId == null ||
-          (userClubId() != null && data.clubId == userClubId())
-        ));
+    // Niemand außer dem Superuser verschiebt etwas in einen anderen Verein
+    function keepsClub() {
+      return request.resource.data.get('clubId', null) == resource.data.get('clubId', null);
+    }
+
+    function changes(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function mineOrMyClub(data) {
+      return isSuperuser() || (isApprovedUser() && (data.get('createdBy', '') == request.auth.uid || sameClub(data)));
     }
 
     function userHasTeamAccess(teamName) {
@@ -165,13 +174,8 @@ service cloud.firestore {
       return isApprovedUser() && data.get('createdBy', '') == request.auth.uid;
     }
 
-    // Dokumente eines anderen Vereins (Feld clubId) bleiben gesperrt
-    function inMyClub(data) {
-      return !('clubId' in data) || (data.clubId != null && userClubId() != null && data.clubId == userClubId());
-    }
-
     function canUse(data) {
-      return isSuperuser() || isMine(data) || (inMyClub(data) && (seesAllTeams() || hasTeam(data)));
+      return isSuperuser() || isMine(data) || (sameClub(data) && (seesAllTeams() || hasTeam(data)));
     }
 
     // ===============================================================
@@ -191,12 +195,9 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || isSuperuser() || (
-        isApprovedUser() && userClubId() != null && ('clubId' in resource.data) && resource.data.clubId == userClubId()
-      );
-      allow list: if isSuperuser() || (
-        isApprovedUser() && userClubId() != null && ('clubId' in resource.data) && resource.data.clubId == userClubId()
-      );
+      // Im Profil stehen E-Mail und Telefon, deshalb sieht nur die Verwaltung die Trainer ihres Vereins
+      allow get: if isOwner(userId) || isSuperuser() || (isStaff() && userClubId() != null && sameClub(resource.data));
+      allow list: if isSuperuser() || (isStaff() && userClubId() != null && sameClub(resource.data));
       allow create: if isSuperuser() || (
         isOwner(userId) &&
         isValidUserSchema(request.resource.data) &&
@@ -242,35 +243,50 @@ service cloud.firestore {
       );
     }
 
+    // Über das Teilen entscheidet nur, wem die Übung gehört: der eingetragene Trainer, sonst der Ersteller.
+    // Andere dürfen eine Übung nur teilen, wenn diese Person im Profil „alle teilen“ eingestellt hat.
+    function exerciseOwner(data) {
+      return data.get('trainerId', '') != '' ? data.trainerId : data.get('createdBy', '');
+    }
+    function mayShare(data) {
+      return data.get('scope', '') != 'global' || exerciseOwner(data) == request.auth.uid ||
+        get(/databases/$(database)/documents/users/$(exerciseOwner(data))).data.get('shareExercises', false) == true;
+    }
+
     match /exercises/{exerciseId} {
+      // Einzeln per Link lesbar, damit geteilte Übungen ohne Anmeldung aufgehen
       allow get: if true;
+      // scope „global“: Der Trainer teilt die Übung mit allen Trainern, auch in anderen Vereinen
       allow list: if isSuperuser() || (
         isApprovedUser() && (
           resource.data.createdBy == request.auth.uid ||
-          resource.data.trainerId == request.auth.uid ||
+          resource.data.get('trainerId', '') == request.auth.uid ||
           resource.data.get('scope', '') == 'global' ||
-          (('clubId' in resource.data) && resource.data.clubId != null && userClubId() != null && resource.data.clubId == userClubId()) ||
-          !('clubId' in resource.data)
+          sameClub(resource.data)
         )
       );
       allow create: if isSuperuser() || (
         isApprovedUser() &&
         request.resource.data.createdBy == request.auth.uid &&
-        canWriteInClub(request.resource.data)
+        sameClub(request.resource.data) &&
+        mayShare(request.resource.data)
       );
       allow update: if isSuperuser() || (
-        isApprovedUser() && (
-          resource.data.createdBy == request.auth.uid ||
-          resource.data.trainerId == request.auth.uid ||
-          (isVereinsleitung() && userClubId() != null && resource.data.get('clubId', null) == userClubId()) ||
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratings']) && matchesClubOrLegacy(resource.data))
+        isApprovedUser() && !changes(['clubId', 'createdBy']) && (
+          (((!changes(['scope', 'sharing']) && exerciseOwner(request.resource.data) == exerciseOwner(resource.data)) || mayShare(request.resource.data)) && (
+            resource.data.get('createdBy', '') == request.auth.uid ||
+            resource.data.get('trainerId', '') == request.auth.uid ||
+            (isVereinsleitung() && userClubId() != null && sameClub(resource.data))
+          )) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratings']) &&
+            (resource.data.get('scope', '') == 'global' || sameClub(resource.data)))
         )
       );
       allow delete: if isSuperuser() || (
         isApprovedUser() && (
-          resource.data.createdBy == request.auth.uid ||
-          resource.data.trainerId == request.auth.uid ||
-          (isVereinsleitung() && userClubId() != null && resource.data.get('clubId', null) == userClubId())
+          resource.data.get('createdBy', '') == request.auth.uid ||
+          resource.data.get('trainerId', '') == request.auth.uid ||
+          (isVereinsleitung() && userClubId() != null && sameClub(resource.data))
         )
       );
     }
@@ -280,46 +296,29 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isSuperuser() ||
         (isApprovedUser() && resource.data.createdBy == request.auth.uid) ||
-        (inMyClub(resource.data) && (seesAllTeams() || canListTeam(resource.data.team)));
+        (sameClub(resource.data) && (seesAllTeams() || canListTeam(resource.data.team)));
       allow create: if isSuperuser() || (
         isApprovedUser() &&
         request.resource.data.createdBy == request.auth.uid &&
-        canWriteInClub(request.resource.data)
+        sameClub(request.resource.data)
       );
-      allow update: if canUse(resource.data) && canWriteInClub(request.resource.data);
+      allow update: if canUse(resource.data) && (isSuperuser() || keepsClub());
       allow delete: if isSuperuser() || isMine(resource.data);
     }
 
     match /teams/{teamId} {
-      allow read: if isSuperuser() || (
-        isApprovedUser() && (
-          !('clubId' in resource.data) ||
-          resource.data.clubId == null ||
-          (userClubId() != null && resource.data.clubId == userClubId())
-        )
-      );
-      allow create: if isSuperuser() || (
-        isApprovedUser() && canWriteInClub(request.resource.data)
-      );
+      allow read: if isSuperuser() || (isApprovedUser() && sameClub(resource.data));
+      allow create: if isSuperuser() || (isApprovedUser() && sameClub(request.resource.data));
       // Wer den Kader sieht (trainerUids), legt nur die Verwaltung fest, nicht ein Cheftrainer für sich selbst
       allow update: if isSuperuser() || (
-        isVereinsleitung() && (
-          !('clubId' in resource.data) ||
-          (userClubId() != null && resource.data.clubId == userClubId())
-        ) &&
-        (isStaff() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['trainerUids']))
+        isVereinsleitung() && sameClub(resource.data) && keepsClub() && (isStaff() || !changes(['trainerUids']))
       );
-      allow delete: if isSuperuser() || (
-        isVereinsleitung() && (
-          !('clubId' in resource.data) ||
-          (userClubId() != null && resource.data.clubId == userClubId())
-        )
-      );
+      allow delete: if isSuperuser() || (isVereinsleitung() && sameClub(resource.data));
     }
 
     match /club_settings/{clubId} {
       allow read: if isAuthenticated();
-      allow write: if isSuperuser() || isVereinsleitung();
+      allow write: if isSuperuser() || (isStaff() && userClubId() == clubId);
     }
 
     match /role_permissions/{document=**} {
@@ -337,20 +336,20 @@ service cloud.firestore {
       allow get: if canUse(resource.data);
       allow list: if isSuperuser() ||
         (isApprovedUser() && resource.data.createdBy == request.auth.uid) ||
-        (inMyClub(resource.data) && (seesAllTeams() || canListTeam(resource.data.team)));
-      allow create: if canUse(request.resource.data) && canWriteInClub(request.resource.data);
-      allow update: if canUse(resource.data) && canWriteInClub(request.resource.data);
+        (sameClub(resource.data) && (seesAllTeams() || canListTeam(resource.data.team)));
+      allow create: if canUse(request.resource.data) && sameClub(request.resource.data);
+      allow update: if canUse(resource.data) && (isSuperuser() || keepsClub());
       allow delete: if isSuperuser() || isMine(resource.data) || (isVereinsleitung() && canUse(resource.data));
     }
 
     match /matchday_plans/{planId} {
-      allow read: if matchesClubOrLegacy(resource.data);
+      allow read: if mineOrMyClub(resource.data);
       allow create: if isSuperuser() || (
-        isApprovedUser() && canWriteInClub(request.resource.data)
+        isApprovedUser() && sameClub(request.resource.data)
       );
       allow update: if isSuperuser() || (
-        isApprovedUser() &&
-        matchesClubOrLegacy(resource.data) && (
+        isApprovedUser() && keepsClub() &&
+        mineOrMyClub(resource.data) && (
           resource.data.createdBy == request.auth.uid ||
           isVereinsleitung() ||
           userHasTeamAccess(resource.data.get('team', ''))
@@ -358,7 +357,7 @@ service cloud.firestore {
       );
       allow delete: if isSuperuser() || (
         isApprovedUser() &&
-        matchesClubOrLegacy(resource.data) && (
+        mineOrMyClub(resource.data) && (
           resource.data.createdBy == request.auth.uid ||
           isVereinsleitung()
         )
@@ -366,10 +365,10 @@ service cloud.firestore {
     }
 
     match /team_rosters/{rosterId} {
-      allow read: if matchesClubOrLegacy(resource.data);
+      allow read: if mineOrMyClub(resource.data);
       allow create: if isSuperuser() || (
         isApprovedUser() &&
-        canWriteInClub(request.resource.data) &&
+        sameClub(request.resource.data) &&
         request.resource.data.teamName is string &&
         request.resource.data.teamName.size() > 0 &&
         request.resource.data.teamName.size() <= 120 &&
@@ -377,8 +376,8 @@ service cloud.firestore {
         request.resource.data.players.size() <= 100
       );
       allow update: if isSuperuser() || (
-        isApprovedUser() &&
-        matchesClubOrLegacy(resource.data) &&
+        isApprovedUser() && keepsClub() &&
+        mineOrMyClub(resource.data) &&
         request.resource.data.players is list &&
         request.resource.data.players.size() <= 100 && (
           resource.data.createdBy == request.auth.uid ||
@@ -388,7 +387,7 @@ service cloud.firestore {
       );
       allow delete: if isSuperuser() || (
         isApprovedUser() &&
-        matchesClubOrLegacy(resource.data) && (
+        mineOrMyClub(resource.data) && (
           resource.data.createdBy == request.auth.uid ||
           isVereinsleitung()
         )
@@ -410,12 +409,17 @@ service cloud.firestore {
 
     // Kader pro Mannschaft, Anwesenheit und Spielzeit-Archiv:
     // Verwaltung und die in teams/{teamId}.trainerUids eingetragenen Trainer (Freigabe in der Nutzerverwaltung)
-    function isTeamTrainer(teamId) {
-      return isApprovedUser() &&
-        request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.get('trainerUids', []);
+    function kaderTeam(teamId) {
+      return get(/databases/$(database)/documents/teams/$(teamId)).data;
+    }
+    function canUseKader(teamId) {
+      return isSuperuser() || (
+        isApprovedUser() && sameClub(kaderTeam(teamId)) &&
+        (isStaff() || request.auth.uid in kaderTeam(teamId).get('trainerUids', []))
+      );
     }
     match /team_kader/{teamId}/{document=**} {
-      allow read, write: if isStaff() || isTeamTrainer(teamId);
+      allow read, write: if canUseKader(teamId);
     }
   }
 }
