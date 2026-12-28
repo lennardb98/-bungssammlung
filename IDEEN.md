@@ -77,6 +77,14 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 - [ ] **Trainer-Zuordnung vereinheitlichen**
   - Das Profilfeld „Team“ und die neuen Trainer-Listen der Mannschaften sind noch getrennt.
   - Langfristig nur noch eine Zuordnung pflegen.
+- [ ] **Altes Konto übernehmen und löschen** (28.12.)
+  - Lennard hat zwei Konten mit derselben E-Mail. Alles vom alten Konto soll zum aktuellen gehören, danach kommt das alte weg.
+  - [x] Kasten „Altes Konto übernehmen“ in der Nutzerverwaltung (nur Superuser mit doppeltem Konto): Vorschau, alles übernehmen, zurücknehmen, altes Konto löschen.
+  - Übernommen werden Übungen, Einheiten, Wochenpläne, Spieltagspläne und Freigaben. Dazu zwei Übungen mit dem Kürzel „LB“ ohne Konto (von Lennard bestätigt). Verein und Teilen bleiben wie bisher.
+  - [ ] Version live stellen, danach drückt Lennard die Knöpfe.
+  - [ ] Danach in Firebase unter „Authentication“ nachsehen, ob es dort noch eine Anmeldung mit der alten Kennung gibt.
+  - [ ] Wenn alles erledigt ist, kann der Kasten wieder aus der App.
+  - Technik: `src/lib/oldAccount.ts`, `src/components/OldAccountCard.tsx`.
 - [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
   - Spieltagsvorbereitung und Nutzerverwaltung konnten mit dem Gastkonto nicht angesehen werden.
 

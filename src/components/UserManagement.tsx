@@ -19,6 +19,7 @@ import { ExerciseReleaseCard } from "./ExerciseReleaseCard";
 import { PageHeader } from "./PageHeader";
 import { PlansCard } from "./PlansCard";
 import { inSameClub } from "../lib/clubs";
+import { OldAccountCard } from "./OldAccountCard";
 import { PictureCleanupCard } from "./PictureCleanupCard";
 import { TeamNameCheckCard } from "./TeamNameCheckCard";
 import { setTrainerKaderTeams } from "@/lib/teamKaderStore";
@@ -517,6 +518,8 @@ export function UserManagement() {
         )}
 
       {view === "users" && <PlansCard users={users} clubName={clubName} onEdit={setEditingUser} onMove={setMovingUser} />}
+
+      {view === "users" && <OldAccountCard users={users} />}
 
       {view === "exercises" && <ExerciseReleaseCard users={users} />}
 

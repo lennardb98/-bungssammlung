@@ -8,10 +8,11 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import {
-  assignClubs, createInvitation, loadClubData, rememberProfile, removeClubs, saveExercise, saveMatchdayPlan, savePeriodizationPlan, saveSessionWithPlans, saveTeam,
+  assignClubs, createInvitation, deleteUserProfile, loadAccountData, loadClubData, rememberProfile, removeClubs, saveExercise, saveMatchdayPlan, savePeriodizationPlan, saveSessionWithPlans, saveTeam,
   setExerciseSharing, setShareExercises, subscribeToExercises, subscribeToMatchdayPlans, subscribeToPeriodizationPlans, subscribeToSessions,
-  subscribeToTeams, subscribeToUsers, updateExercise,
+  subscribeToTeams, subscribeToUsers, transferAccount, undoTransfer, updateExercise,
 } from "../../lib/db";
+import { planTransfer, planUndo } from "../../src/lib/oldAccount";
 import { loadTeamKader } from "../../lib/teamKaderStore";
 import { HOME_CLUB_ID as HOME, planClubAssignment } from "../../src/lib/clubs";
 
@@ -258,4 +259,46 @@ test("Zuordnen und zurücknehmen: vorher, dazwischen und danach sieht jeder sein
   assert.equal(Object.values(planClubAssignment(await loadClubData(), { users, teams: {} })).flat().length, 0);
   await removeClubs(await loadClubData());
   assert.deepEqual(await all(), before);
+});
+
+test("Altes Konto: alles übernehmen, zurücknehmen, erneut übernehmen, löschen", async () => {
+  const OLD = "altes-konto";
+  await setDoc(doc(owner, "users", OLD), { uid: OLD, email: mail("boss"), displayName: "Alt", role: "superuser", createdAt: 1, clubId: HOME });
+  await setDoc(doc(owner, "exercises/alt1"), { name: "Alt", createdBy: OLD, trainerId: OLD, createdAt: 5, clubId: HOME });
+  await setDoc(doc(owner, "exercises/alt2"), { name: "Alt 2", trainerId: OLD, createdAt: 6, clubId: HOME, sharing: "all", scope: "global" });
+  for (const path of ["sessions/sa", "periodization_plans/plan-u13", "matchday_plans/ma"]) await updateDoc(doc(owner, path), { createdBy: OLD });
+  await setDoc(doc(owner, "team_rosters/r"), { teamName: "U13", players: [], createdBy: OLD, clubId: HOME });
+  await updateDoc(doc(owner, "teams/ta"), { trainerUids: [OLD, uids.anna] });
+  await updateDoc(doc(owner, "users", uids.anna), { visibleExerciseCreators: [OLD], canSeeAllExercises: false });
+  await setDoc(doc(owner, "role_permissions/trainer"), { role: "trainer", visibleExerciseCreators: [OLD] });
+
+  await as("boss");
+  const me = { uid: uids.boss, shareExercises: "all" as const };
+  const before = await loadAccountData();
+  const plan = planTransfer(before, OLD, me, false);
+  assert.equal(plan.length, 9);
+  await as("anna");
+  await denied(transferAccount(OLD, plan, []));
+
+  await as("boss");
+  await transferAccount(OLD, plan, []);
+  const moved = await loadAccountData();
+  assert.equal(planTransfer(moved, OLD, me, false).length, 0);
+  assert.deepEqual([(await stored("exercises/alt1")).scope, (await stored("exercises/alt2")).scope, (await stored("exercises/alt1")).clubId], ["private", "global", HOME]);
+  // Wer für das alte Konto freigegeben war, sieht die Übungen weiter
+  await as("anna");
+  await shows(subscribeToExercises, ["alt1", "alt2", "ea1", "ea2", "ea3"]);
+
+  await as("boss");
+  await undoTransfer(OLD, planUndo(moved, (await stored(`users/${OLD}`)).transferLog, OLD, uids.boss));
+  assert.deepEqual(await loadAccountData(), before);
+
+  await transferAccount(OLD, plan, []);
+  await deleteUserProfile(OLD);
+  assert.equal(await stored(`users/${OLD}`), undefined);
+  // Die aktuelle Anmeldung funktioniert danach unverändert
+  await signOut(auth);
+  await as("boss");
+  assert.equal((await stored(`users/${uids.boss}`)).role, "superuser");
+  assert.equal(planTransfer(await loadAccountData(), OLD, me, false).length, 0);
 });
