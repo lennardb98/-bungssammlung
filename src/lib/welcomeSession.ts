@@ -13,10 +13,10 @@ const area = (from: Point, to: Point) => line(from, to, { shapeType: "rect" });
 export interface WelcomeDrawing { fieldType: string; elements: any[] }
 const drawing = (fieldType: string, elements: object[]): WelcomeDrawing => ({ fieldType, elements });
 
-/** Farben der Trainingsinhalte wie in der App: Aufwärmen amber, Üben blue, Spielen purple */
+/** Trainingsteile in drei Grünstufen. Sobald TRAINING_CONTENT in trainingContent.ts sie hat, von dort nehmen. */
 export const WELCOME_SESSION = [
   {
-    id: "aufwaermen", from: 18 * 60, minutes: 15, part: "Aufwärmen", color: "bg-amber-400",
+    id: "aufwaermen", from: 18 * 60, minutes: 15, part: "Aufwärmen", color: "bg-emerald-300",
     name: "5 gegen 3 im Rechteck",
     text: "Rot spielt auf Ballbesitz. Erobert Blau den Ball, tauscht der Spieler, der ihn verloren hat.",
     alt: "Fünf rote Spieler passen sich im Rechteck um drei blaue herum den Ball zu.",
@@ -28,7 +28,7 @@ export const WELCOME_SESSION = [
     ]),
   },
   {
-    id: "ueben", from: 18 * 60 + 15, minutes: 25, part: "Üben", color: "bg-blue-500",
+    id: "ueben", from: 18 * 60 + 15, minutes: 25, part: "Üben", color: "bg-emerald-600",
     name: "Flanke nach Spielverlagerung",
     text: "Die 6 verlagert auf die 7. Die 7 geht bis zur Grundlinie, 9 und 11 laufen ein.",
     alt: "Die 6 passt nach außen auf die 7, die 7 dribbelt zur Grundlinie und flankt, 9 und 11 laufen in den Strafraum.",
@@ -40,7 +40,7 @@ export const WELCOME_SESSION = [
     ]),
   },
   {
-    id: "spielen", from: 18 * 60 + 40, minutes: 30, part: "Spielen", color: "bg-purple-500",
+    id: "spielen", from: 18 * 60 + 40, minutes: 30, part: "Spielen", color: "bg-emerald-900",
     name: "2 gegen 2 auf vier Minitore",
     text: "Jedes Team greift zwei Tore an. Ist eins zu, schnell auf das andere.",
     alt: "Zwei rote gegen zwei blaue Spieler in einem Feld mit je zwei Minitoren auf beiden Seiten.",

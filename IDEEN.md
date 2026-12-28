@@ -155,7 +155,9 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Bewegung nach dem Vorbild von loopsii.com (Lennard, 28.12.: „vom Design und was UI-mäßig passiert“), eigenständig umgesetzt: Übungen zeichnen sich beim Scrollen selbst, die Trainingsuhr läuft mit, die Linien im Vereinsbereich ziehen sich, Fragen klappen auf. Wer am Gerät „Bewegung reduzieren“ einschaltet, sieht alles sofort und ohne Bewegung. Technik: `src/components/WelcomePage.tsx`, `WelcomeSession.tsx`, `DrawnExercise.tsx`.
   - Angebote (Lennard, 28.12.): „Basis“, „Plus“ und „Komplett“ gibt es für Einzeltrainer. „Basis“ und „Plus“ sind das Abo „Planung“ mit dem jeweiligen Übungspaket, die Wochenplanung ist nur in „Komplett“. Vereine bekommen „Komplett“ für alle Trainer und fragen per Mail an.
   - Ablauf: Angebot wählen, registrieren, der Wunsch steht dann in der Nutzerverwaltung beim Nutzer („Angefragt: …“). Eine Mail an Lennard geht dabei nicht raus. Keine neuen Firebase-Regeln nötig.
+  - Farben (Lennard, 28.12.): Aufwärmen, Üben und Spielen in drei Grünstufen, wie bald in der App.
   - Vor dem Einschalten:
+    - [ ] Farben aus `TRAINING_CONTENT` (`src/lib/trainingContent.ts`) nehmen, sobald sie dort in der Hauptversion stehen.
     - [ ] Preise und Mailadresse für Vereinsanfragen festlegen (beides Platzhalter, stehen in `src/lib/offers.ts`).
     - [ ] Nutzungsbedingungen anpassen: Dort steht noch „Die Nutzung ist kostenlos“ (Punkt 2) und die Haftung ist damit begründet (Punkt 7). Laufzeit, Kündigung und Widerruf fehlen.
     - [ ] Übungen auf Basis und Plus stellen, sonst sind die Pakete leer.
