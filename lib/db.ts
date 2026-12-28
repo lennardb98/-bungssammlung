@@ -1487,3 +1487,10 @@ export const removeClubs = async (data: StoredData, onProgress?: (done: number, 
   await updateInBatches(changes, (done) => onProgress?.(done, changes.length));
   return changes.length;
 };
+
+/** Übungen einem anderen Konto zuordnen (src/lib/ownExercises.ts). Bis 400 Übungen gilt: alle oder keine. */
+export const changeExerciseOwners = (changes: { id: string; data: Record<string, unknown> }[]) =>
+  updateInBatches(changes.map((c) => ({
+    ref: doc(db, COLLECTION_NAME, c.id),
+    data: Object.fromEntries(Object.entries(c.data).map(([field, value]) => [field, value === null ? deleteField() : value])),
+  })));

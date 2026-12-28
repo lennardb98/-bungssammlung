@@ -14,6 +14,7 @@ import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
 import { ClubsCard } from "./ClubsCard";
 import { inSameClub } from "../lib/clubs";
+import { OldAccountCard } from "./OldAccountCard";
 import { PictureCleanupCard } from "./PictureCleanupCard";
 import { TeamNameCheckCard } from "./TeamNameCheckCard";
 import { setTrainerKaderTeams } from "@/lib/teamKaderStore";
@@ -810,6 +811,8 @@ export function UserManagement() {
       )}
 
       {isSuperuser && <TeamNameCheckCard users={users} teams={teams} />}
+
+      {isSuperuser && <OldAccountCard users={users} />}
 
       {isSuperuser && <PictureCleanupCard />}
 

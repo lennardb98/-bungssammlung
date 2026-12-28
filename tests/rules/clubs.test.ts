@@ -8,10 +8,11 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import {
-  assignClubs, createInvitation, loadClubData, rememberProfile, removeClubs, saveExercise, saveMatchdayPlan, savePeriodizationPlan, saveSessionWithPlans, saveTeam,
+  assignClubs, changeExerciseOwners, createInvitation, loadClubData, rememberProfile, removeClubs, saveExercise, saveMatchdayPlan, savePeriodizationPlan, saveSessionWithPlans, saveTeam,
   setExerciseSharing, setShareExercises, subscribeToExercises, subscribeToMatchdayPlans, subscribeToPeriodizationPlans, subscribeToSessions,
   subscribeToTeams, subscribeToUsers, updateExercise,
 } from "../../lib/db";
+import { movedExercises, planMove, planUndo } from "../../src/lib/ownExercises";
 import { loadTeamKader } from "../../lib/teamKaderStore";
 import { HOME_CLUB_ID as HOME, planClubAssignment } from "../../src/lib/clubs";
 
@@ -257,5 +258,31 @@ test("Zuordnen und zurücknehmen: vorher, dazwischen und danach sieht jeder sein
   await as("boss");
   assert.equal(Object.values(planClubAssignment(await loadClubData(), { users, teams: {} })).flat().length, 0);
   await removeClubs(await loadClubData());
+  assert.deepEqual(await all(), before);
+});
+
+test("Übungen vom alten Konto übernehmen und zurücknehmen", async () => {
+  await setDoc(doc(owner, "exercises/alt1"), { name: "Alt", createdBy: "altes-konto", trainerId: "altes-konto", createdAt: 5, clubId: HOME });
+  await setDoc(doc(owner, "exercises/alt2"), { name: "Alt 2", trainerId: "altes-konto", createdAt: 6, clubId: HOME, sharing: "all", scope: "global" });
+  const all = async () => (await getDocs(collection(owner, "exercises"))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const before = await all();
+  const me = { uid: uids.boss, shareExercises: "all" as const };
+  const plan = planMove(before, ["altes-konto"], me, false);
+  assert.deepEqual(plan.map((c) => c.id), ["alt1", "alt2"]);
+
+  await as("anna");
+  await denied(changeExerciseOwners(plan));
+  await as("boss");
+  await changeExerciseOwners(plan);
+  const pick = async (id: string) => { const e = await stored(`exercises/${id}`); return [e.createdBy, e.trainerId, e.scope, e.clubId]; };
+  assert.deepEqual(await pick("alt1"), [uids.boss, uids.boss, "private", HOME]);
+  assert.deepEqual(await pick("alt2"), [undefined, uids.boss, "global", HOME]);
+  // Die Einstellung im Profil gilt danach nur für Übungen ohne Ausnahme
+  await setShareExercises("club");
+  assert.deepEqual([(await pick("alt1"))[2], (await pick("alt2"))[2]], ["private", "global"]);
+
+  const now = (await loadClubData()).exercises;
+  assert.equal(movedExercises(now, uids.boss).length, 2);
+  await changeExerciseOwners(planUndo(now, me));
   assert.deepEqual(await all(), before);
 });

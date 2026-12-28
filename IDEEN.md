@@ -73,6 +73,12 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 - [ ] **Trainer-Zuordnung vereinheitlichen**
   - Das Profilfeld „Team“ und die neuen Trainer-Listen der Mannschaften sind noch getrennt.
   - Langfristig nur noch eine Zuordnung pflegen.
+- [ ] **Übungen vom alten Konto übernehmen** (28.12.)
+  - Lennard hat zwei Konten mit derselben E-Mail. 34 der 175 geprüften Übungen hängen noch am alten Konto.
+  - [x] Kasten „Übungen vom alten Konto übernehmen“ in der Nutzerverwaltung (nur Superuser mit doppeltem Konto): Vorschau, Übernehmen, Zurücknehmen. Verein und Teilen bleiben wie bisher.
+  - [ ] Version live stellen, danach drückt Lennard den Knopf.
+  - [ ] Zwei Übungen mit dem Kürzel „LB“ haben gar kein Konto. Klären, ob sie Lennard gehören.
+  - Technik: `src/lib/ownExercises.ts`, `src/components/OldAccountCard.tsx`.
 - [ ] **Superuser-Bereiche nach dem Design-Update prüfen**
   - Spieltagsvorbereitung und Nutzerverwaltung konnten mit dem Gastkonto nicht angesehen werden.
 
