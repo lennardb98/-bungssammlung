@@ -24,6 +24,24 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Legt das eigene Profil an. Lehnt die Datenbank die eingeladene Rolle ab (z. B. bei einer alten Einladung),
+ * wird es eine normale Neuanmeldung, die der Superuser freischaltet.
+ */
+async function createOwnProfile(profile: UserProfile): Promise<UserProfile> {
+  const ref = doc(db, 'users', profile.uid);
+  try {
+    await setDoc(ref, profile);
+    return profile;
+  } catch (err: any) {
+    if (err?.code !== 'permission-denied' || profile.role === 'neuanmeldung') throw err;
+    const { uid, email, displayName, createdAt, lastLogin, verein } = profile;
+    const pending: UserProfile = { uid, email, displayName, createdAt, lastLogin, verein, role: 'neuanmeldung' };
+    await setDoc(ref, pending);
+    return pending;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -144,12 +162,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       verein: verein,
     };
 
-    const userDocRef = doc(db, 'users', newUser.uid);
     try {
-      await setDoc(userDocRef, newProfile);
-      setProfile(newProfile);
+      const saved = await createOwnProfile(newProfile);
+      setProfile(saved);
 
-      if (invitation) {
+      if (invitation && saved.role === invitation.role) {
         await updateInvitationStatus(invitation.id, 'accepted');
       }
     } catch (err) {
@@ -184,12 +201,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ...(team ? { team, visibleSessionTeams: [team], visiblePeriodizationTeams: [team] } : {}),
     };
 
-    const userDocRef = doc(db, 'users', auth.currentUser.uid);
     try {
-      await setDoc(userDocRef, newProfile);
-      setProfile(newProfile);
+      const saved = await createOwnProfile(newProfile);
+      setProfile(saved);
 
-      if (invitation) {
+      if (invitation && saved.role === invitation.role) {
         await updateInvitationStatus(invitation.id, 'accepted');
       }
     } catch (err) {

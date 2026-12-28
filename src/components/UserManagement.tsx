@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ClubBrandingManager } from "./ClubBrandingManager";
 import { MultiSelectDropdown } from "./MultiSelectDropdown";
 import { PictureCleanupCard } from "./PictureCleanupCard";
+import { TeamNameCheckCard } from "./TeamNameCheckCard";
+import { setTrainerKaderTeams } from "@/lib/teamKaderStore";
 import { RolePermissionsManager } from "./RolePermissionsManager";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
@@ -99,8 +101,8 @@ export function UserManagement() {
         displayName: editDisplayName.trim(),
         email: editEmail.trim(),
         role: editRole,
-        team: trimmedTeam || undefined,
-        verein: editVerein.trim() || undefined,
+        team: trimmedTeam,
+        verein: editVerein.trim(),
         visibleSessionTeams: newSessionTeams,
         visiblePeriodizationTeams: newPeriodTeams,
         license: editLicense.trim(),
@@ -229,6 +231,17 @@ export function UserManagement() {
     });
   };
 
+  const [kaderError, setKaderError] = useState<{ uid: string; text: string } | null>(null);
+  const handleUpdateKaderTeams = async (targetUser: UserProfile, teamIds: string[]) => {
+    setKaderError(null);
+    try {
+      await setTrainerKaderTeams(teams, targetUser.uid, teamIds);
+    } catch (err) {
+      console.error("Kader-Freigabe fehlgeschlagen:", err);
+      setKaderError({ uid: targetUser.uid, text: "Speichern fehlgeschlagen. Bitte noch einmal versuchen." });
+    }
+  };
+
   const toggleSeeAll = async (targetUser: UserProfile, type: 'exercises' | 'sessions' | 'periodizations') => {
     let defaultSeeAll = false;
     if (type === 'periodizations') {
@@ -301,7 +314,7 @@ export function UserManagement() {
       {/* Role Default Permissions & Bulk Assignment */}
       <RolePermissionsManager users={users} teams={teams} />
 
-      <div className={`grid grid-cols-1 ${isSuperuser ? "md:grid-cols-3" : ""} gap-6`}>
+      <div className={`grid grid-cols-1 ${isSuperuser ? "md:grid-cols-3 xl:grid-cols-4" : ""} gap-6`}>
         {isSuperuser && (
           <Card className="md:col-span-1 border-slate-200 shadow-sm">
             <CardHeader>
@@ -435,7 +448,7 @@ export function UserManagement() {
           </Card>
         )}
 
-        <Card className={isSuperuser ? "md:col-span-2" : "md:col-span-3"}>
+        <Card className={isSuperuser ? "md:col-span-2 xl:col-span-3" : "md:col-span-3"}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="w-5 h-5 text-emerald-500" />
@@ -449,9 +462,7 @@ export function UserManagement() {
                   <TableHead className="w-[180px]">Nutzer</TableHead>
                   <TableHead className="w-[110px]">Rolle</TableHead>
                   <TableHead className="w-[140px]">Zuletzt angemeldet</TableHead>
-                  <TableHead className="w-[190px]">Übungen (nach Erstellern)</TableHead>
-                  <TableHead className="w-[190px]">Einheiten (nach Mannschaft)</TableHead>
-                  <TableHead className="w-[190px]">Periodisierungspläne (nach Mannschaft)</TableHead>
+                  <TableHead>Freigaben</TableHead>
                   <TableHead className="text-right w-[80px]">Aktionen</TableHead>
                 </TableRow>
               </TableHeader>
@@ -559,7 +570,10 @@ export function UserManagement() {
                         <span className="text-slate-500 italic text-xs">Nie</span>
                       )}
                     </TableCell>
-                    <TableCell className="align-top py-4">
+                    <TableCell className="align-top py-4 whitespace-normal">
+                      <div className="grid min-w-[190px] gap-4 sm:min-w-[380px] sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-700">Übungen</p>
                       {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Superuser-Vollzugriff
@@ -582,6 +596,7 @@ export function UserManagement() {
                                 </div>
                                 {!canSeeAll && (
                                   <MultiSelectDropdown
+                            inline
                                     label="Übungen von Erstellern sehen"
                                     placeholder="Ersteller wählen..."
                                     options={users.filter(other => other.uid !== u.uid).map(other => ({
@@ -598,8 +613,9 @@ export function UserManagement() {
                           })()}
                         </div>
                       )}
-                    </TableCell>
-                    <TableCell className="align-top py-4">
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-700">Einheiten</p>
                       {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Superuser-Vollzugriff
@@ -626,6 +642,7 @@ export function UserManagement() {
                                 </div>
                                 {!canSeeAll && (
                                   <MultiSelectDropdown
+                            inline
                                     label="Mannschaften (Teams) sehen"
                                     placeholder="Mannschaft wählen..."
                                     options={teams.map(t => ({
@@ -642,8 +659,9 @@ export function UserManagement() {
                           })()}
                         </div>
                       )}
-                    </TableCell>
-                    <TableCell className="align-top py-4">
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-700">Periodisierungspläne</p>
                       {u.role === 'superuser' ? (
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
                           Superuser-Vollzugriff
@@ -670,6 +688,7 @@ export function UserManagement() {
                                 </div>
                                 {!canSeeAll && (
                                   <MultiSelectDropdown
+                            inline
                                     label="Mannschaften (Teams) sehen"
                                     placeholder="Mannschaft wählen..."
                                     options={teams.map(t => ({
@@ -686,6 +705,33 @@ export function UserManagement() {
                           })()}
                         </div>
                       )}
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-700">Kader</p>
+                      {u.role === 'superuser' || u.role === 'admin' || u.role === 'vereinsadmin' ? (
+                        <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-100 font-medium">
+                          {u.role === 'superuser' ? 'Superuser-Vollzugriff' : 'Alle Kader (Admin)'}
+                        </Badge>
+                      ) : u.role === 'standard_abo' ? (
+                        <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-2xs font-medium">
+                          Kein Zugriff (Standard-Abo)
+                        </Badge>
+                      ) : (
+                        <div className="space-y-2 max-w-[190px]">
+                          <MultiSelectDropdown
+                            inline
+                            label="Kader dieser Mannschaften"
+                            placeholder="Kein Kader"
+                            options={teams.map(t => ({ value: t.id, label: t.name }))}
+                            selected={teams.filter(t => t.trainerUids?.includes(u.uid)).map(t => t.id)}
+                            onChange={(teamIds) => handleUpdateKaderTeams(u, teamIds)}
+                          />
+                          <p className="text-2xs text-slate-500 italic">Spielerliste, Anwesenheit & Spielzeiten sehen und bearbeiten</p>
+                          {kaderError?.uid === u.uid && <p role="alert" className="text-2xs font-semibold text-rose-600">{kaderError.text}</p>}
+                        </div>
+                      )}
+                      </div>
+                      </div>
                     </TableCell>
                     <TableCell className="text-right align-top py-4">
                       <div className="flex items-center justify-end gap-1">
@@ -723,6 +769,8 @@ export function UserManagement() {
       {(isSuperuser || isAdmin) && (
         <ClubBrandingManager users={users} teams={teams} />
       )}
+
+      {isSuperuser && <TeamNameCheckCard users={users} teams={teams} />}
 
       {isSuperuser && <PictureCleanupCard />}
 

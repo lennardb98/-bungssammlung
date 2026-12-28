@@ -214,7 +214,7 @@ export function KaderTab() {
 
       {loaded && myTeams.length === 0 && (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-600">
-          Du bist noch keiner Mannschaft zugeordnet. Ein Admin kann dich hier im Bereich „Kader“ unter „Trainer dieser Mannschaft“ eintragen.
+          Für dich ist noch kein Kader freigegeben. Bitte einen Admin, dir den Kader deiner Mannschaft freizugeben.
         </div>
       )}
 
@@ -426,7 +426,7 @@ function TrainerAssignment({ team }: { team: Team }) {
         <span className="text-xs text-slate-500" aria-live="polite">{msg}</span>
       </div>
       <p className="text-xs text-slate-600">
-        Eingetragene Trainer sehen und bearbeiten Kader und Spielzeit-Archiv von {team.name}. Ein Trainer kann mehreren Mannschaften zugeordnet sein. Nur für Admins sichtbar.
+        Eingetragene Trainer sehen und bearbeiten Kader und Spielzeit-Archiv von {team.name}. Dieselbe Freigabe steht in der Nutzerverwaltung unter „Kader“. Nur für Admins sichtbar.
       </p>
       {suggestions.length > 0 && (
         <button

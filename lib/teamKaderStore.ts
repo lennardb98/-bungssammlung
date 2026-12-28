@@ -8,7 +8,8 @@
  * Firestore-Regel (Superuser/Admins + eingetragene Trainer der Mannschaft):
  *   match /team_kader/{teamId}/{document=**} { allow read, write: if ccIsStaff() || ccIsTeamTrainer(teamId); }
  */
-import { collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, setDoc, updateDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { kaderChanges } from '../src/lib/teamAccess';
 import { db } from './firebase';
 import type { ArchivedGame } from './spielzeitStore';
 
@@ -80,6 +81,15 @@ export async function deleteTeamGame(teamId: string, id: string): Promise<void> 
 /** Trainer einer Mannschaft festlegen (nur Superuser/Admins). */
 export async function setTeamTrainers(teamId: string, trainerUids: string[]): Promise<void> {
   await updateDoc(doc(db, 'teams', teamId), { trainerUids: Array.from(new Set(trainerUids)) });
+}
+
+/** Kader-Freigaben eines Trainers festlegen (Nutzerverwaltung). Andere Trainer der Mannschaften bleiben unberührt. */
+export async function setTrainerKaderTeams(teams: { id: string; trainerUids?: string[] }[], uid: string, teamIds: string[]): Promise<void> {
+  const { add, remove } = kaderChanges(teams, uid, teamIds);
+  const batch = writeBatch(db);
+  add.forEach((id) => batch.update(doc(db, 'teams', id), { trainerUids: arrayUnion(uid) }));
+  remove.forEach((id) => batch.update(doc(db, 'teams', id), { trainerUids: arrayRemove(uid) }));
+  await batch.commit();
 }
 
 /** Mannschaften, die ein Nutzer sehen darf. */

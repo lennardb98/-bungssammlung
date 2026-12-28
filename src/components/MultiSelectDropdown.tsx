@@ -7,6 +7,8 @@ export interface MultiSelectDropdownProps {
   selected: string[];
   onChange: (value: string[]) => void;
   placeholder?: string;
+  /** Liste im Seitenfluss öffnen statt darüber, z. B. in Tabellen, die sie sonst abschneiden */
+  inline?: boolean;
 }
 
 export function MultiSelectDropdown({
@@ -14,7 +16,8 @@ export function MultiSelectDropdown({
   options,
   selected,
   onChange,
-  placeholder = "Auswählen..."
+  placeholder = "Auswählen...",
+  inline = false
 }: MultiSelectDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,7 +70,7 @@ export function MultiSelectDropdown({
       </div>
 
       {isOpen && (
-        <div className="absolute left-0 top-10 z-50 mt-1 w-56 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black ring-opacity-5">
+        <div className={`${inline ? "w-full" : "absolute left-0 top-10 z-50 w-56 shadow-lg"} mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 ring-1 ring-black ring-opacity-5`}>
           <div className="flex items-center justify-between border-b border-slate-100 p-1.5 mb-1 text-xs text-slate-500 font-bold">
             <span className="truncate max-w-[120px]">{label}</span>
             <div className="flex gap-2">

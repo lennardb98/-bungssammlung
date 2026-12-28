@@ -13,12 +13,12 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
   - Hat das Gastkonto eine höhere Rolle als „Neuanmeldung“, sieht und ändert jeder damit eure Daten.
   - Ziel: Der Gast darf über die Datenbank-Regeln nur lesen, und nur Beispieldaten.
 - [ ] **Sicherheits-Check vom 19.12. – offene Lücken**
-  - [ ] **Einheiten schützen und alte Passwörter löschen.** Die Passwort-Abfragen sind aus der App entfernt, Übungen bearbeiten nur noch Ersteller, zugeordneter Trainer und Admins. Offen: Die 11 alten Passwörter stehen noch lesbar in der Datenbank, und Einheiten darf laut Regeldatei jeder ändern. Bearbeiten über die Datenbank-Regeln absichern (Ersteller, Trainer der Mannschaft, Admins).
-  - [ ] **Sichtbarkeiten wirken nur in der App.** Das Gastkonto (Cheftrainer) bekommt per direkter Abfrage alle 56 Einheiten und 15 Wochenpläne anderer Trainer (geprüft). Die Einstellungen in der Nutzerverwaltung filtern nur die Anzeige.
-  - [ ] **Laut Regeldatei im Repository (aktive Regeln noch nicht geprüft):**
-    - Neu registrierte Nutzer dürfen ihr eigenes Profil mit der Rolle „superuser“ anlegen.
-    - Jeder eingeloggte Nutzer darf jede Einheit ändern und jeden Wochenplan ändern oder löschen.
-    - Nutzer dürfen ihre eigenen Sichtbarkeits-Einstellungen (z. B. „alles sehen“) selbst setzen.
+  - [ ] **Neue Datenbank-Regeln in Firebase einfügen** (Regeln fertig und getestet, 28.12.). Erst die neue App-Version live stellen, dann einfügen. Vorher in der Nutzerverwaltung „Mannschaftsnamen prüfen“ drücken. Danach sind diese Punkte erledigt:
+    - Einheiten und Wochenpläne laden und ändern nur noch Trainer, die für die Mannschaft freigegeben sind (vorher jeder Angemeldete).
+    - Niemand kann sich selbst eine Rolle, Mannschaft oder „alles sehen“ geben.
+  - [ ] **Gastkonto prüfen:** Es sieht und ändert weiter alles, was die Nutzerverwaltung ihm erlaubt.
+  - [ ] **Spieltagsvorbereitung und geteilte Pläne** darf weiter jeder Angemeldete ändern. Dieselbe Regel pro Mannschaft wäre der nächste Schritt.
+  - Die 11 alten Passwörter bleiben auf Lennards Wunsch in der Datenbank stehen, sie haben keine Funktion mehr.
   - [ ] **KI-Endpunkte** (`server.ts`) prüfen keinen Login. Beim Umzug auf Netlify Functions absichern, sonst kann jeder das Gemini-Kontingent verbrauchen.
   - [ ] **Superuser-Konto** wird über die E-Mail erkannt: Zwei-Faktor-Anmeldung für dieses Google-Konto einschalten.
 - [ ] **Firestore-Regeln abgleichen**
@@ -115,6 +115,15 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+- **Zugriff pro Mannschaft an einer Stelle** (28.12.)
+  - Nutzerverwaltung: Bei jedem Trainer stehen Übungen, Einheiten, Periodisierungspläne und jetzt auch der Kader zusammen unter „Freigaben“. Der Kader wird extra freigegeben, bestehende Zuordnungen bleiben und stehen weiter auch im Bereich „Kader“.
+  - Wer für eine Mannschaft freigegeben ist (Einheiten oder Pläne), kann in der Datenbank beides lesen und speichern. Grund: Einheit und Wochenplan werden immer zusammen gespeichert, sonst schlüge das Speichern fehl. Eine Einheit löschen dürfen weiter nur Ersteller und Superuser.
+  - Die App lädt nur noch die freigegebenen Mannschaften statt aller Einheiten und Pläne.
+  - Die Hauptmannschaft im eigenen Profil ändern nur noch Admins, weil sie Zugriff gibt.
+  - Neue Nutzer sehen nicht mehr automatisch alle Wochenpläne, sondern nur die ihrer Mannschaft.
+  - Fehler behoben: Verein oder Mannschaft eines Trainers ließen sich in der Nutzerverwaltung nicht leeren.
+  - Technik: `src/lib/teamAccess.ts`, `lib/db.ts`, `firestore.rules`, `src/components/TeamNameCheckCard.tsx`. Regeln testen: `npm run test:rules` (nur Emulatoren, keine echten Daten).
 
 - **Feedback-Fenster nur einmal pro Training** (27.12.)
   - „Wie lief das Training?“ kommt beim ersten Öffnen ab dem Tag nach dem Training und danach nicht mehr, auch wenn man es wegklickt. Zukünftige Trainings, Spiele und ältere Trainings werden nicht abgefragt.

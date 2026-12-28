@@ -1,4 +1,4 @@
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, QuerySnapshot, DocumentData } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, getDocsFromServer, updateDoc, getDoc, where, setDoc, writeBatch, runTransaction, Query, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import type { PictureFields, StoredExercise } from '../src/lib/pictureCleanup';
 import { db, auth } from './firebase';
 import { Exercise, TrainingSession, Team, UserProfile, Invitation, PeriodizationPlan, ExerciseRating, UserRole, ClubSetting, RoleDefaultPermissions, MatchdayMeetingPlan } from '../types';
@@ -6,6 +6,7 @@ import { initializeApp as initializeTempApp, deleteApp as deleteTempApp } from '
 import { getAuth as getTempAuth, createUserWithEmailAndPassword as createTempUser, signOut as tempSignOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { getCanonicalPlanIdForTeam, normalizePlanDates } from '../src/lib/dateUtils';
+import { AccessScope, SCOPE_PROFILE_FIELDS, getAccessScope, isTeamInScope } from '../src/lib/teamAccess';
 import { UnitIndex, applyUnitsToPlan, buildUnitLink, computeUnitUpdates, fillUnitFromDay, indexUnits, placeUnitInPlan, removeUnitFromPlan, rescuePlanTexts, stripUnitRefs } from '../src/lib/sharedUnit';
 
 const COLLECTION_NAME = 'exercises';
@@ -238,6 +239,50 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
   }
 };
 
+// --- Zugriff pro Mannschaft ---
+// Die Datenbank lehnt Abfragen über alle Einheiten oder Pläne ab, wenn jemand nicht alles sehen darf.
+// Dann wird je freigegebener Mannschaft und für die eigenen Dokumente einzeln gefragt.
+
+const EVERYTHING: AccessScope = { all: true, teams: [] };
+
+const scopeOf = (profileData: any): AccessScope =>
+  auth.currentUser?.email === '24lennardb@gmail.com' ? EVERYTHING : getAccessScope(profileData);
+
+const scopedQueries = (collectionName: string, scope: AccessScope, uid: string): Query[] => {
+  const all = collection(db, collectionName);
+  if (scope.all) return [query(all, orderBy('createdAt', 'desc'))];
+  return [query(all, where('createdBy', '==', uid)), ...scope.teams.map((team) => query(all, where('team', '==', team)))];
+};
+
+type Docs = QueryDocumentSnapshot<DocumentData>[];
+const mergeDocs = (lists: Docs[]): Docs => Array.from(new Map(lists.flat().map((d) => [d.id, d])).values());
+
+interface SnapshotInfo {
+  scope: AccessScope;
+  /** true, wenn alle Abfragen vom Server beantwortet sind und nichts fehlen kann */
+  complete: boolean;
+}
+
+/** Hört auf alle erlaubten Dokumente und meldet sich, sobald jede Abfrage einen ersten Stand hat. */
+const watchScoped = (collectionName: string, scope: AccessScope, uid: string, onDocs: (docs: Docs, info: SnapshotInfo) => void) => {
+  const queries = scopedQueries(collectionName, scope, uid);
+  const results: { docs: Docs; complete: boolean }[] = [];
+  const report = () => {
+    if (queries.some((_, i) => !results[i])) return;
+    onDocs(mergeDocs(results.map((r) => r.docs)), { scope, complete: results.every((r) => r.complete) });
+  };
+  const unsubs = queries.map((q, i) =>
+    onSnapshot(q, (snapshot) => {
+      results[i] = { docs: snapshot.docs, complete: !snapshot.metadata.fromCache };
+      report();
+    }, (error) => {
+      console.error(`Abfrage in ${collectionName} fehlgeschlagen:`, error);
+      results[i] = { docs: results[i]?.docs || [], complete: false };
+      report();
+    }));
+  return () => unsubs.forEach((unsub) => unsub());
+};
+
 // Startet ein Collection-Abo, das nach dem Nutzerprofil gefiltert wird.
 //
 // Früher wurde das Collection-Abo bei *jeder* Änderung am eigenen Profil
@@ -246,12 +291,14 @@ export const saveTeam = async (team: Omit<Team, 'id' | 'createdAt'>): Promise<st
 // Server geladen – daher die gelegentlichen Sekunden ohne Daten.
 // Jetzt bleibt das Abo bestehen; bei relevanten Profiländerungen (Rolle,
 // Sichtbarkeiten) wird nur lokal neu gefiltert, andere Änderungen werden ignoriert.
+// Neu abgefragt wird nur, wenn sich die freigegebenen Mannschaften ändern (`scopeFor`).
 const subscribeFilteredByProfile = <T>(
   collectionName: string,
   relevantProfileFields: string[],
-  build: (snapshot: QuerySnapshot<DocumentData>, profileData: any, uid: string) => T[],
-  callback: (items: T[]) => void,
+  build: (docs: Docs, profileData: any, uid: string) => T[],
+  callback: (items: T[], info: SnapshotInfo) => void,
   profileErrorLabel: string,
+  scopeFor: (profileData: any) => AccessScope = scopeOf,
 ) => {
   const currentUser = auth.currentUser;
   if (!currentUser) {
@@ -259,15 +306,15 @@ const subscribeFilteredByProfile = <T>(
   }
 
   const userProfileRef = doc(db, 'users', currentUser.uid);
-  const q = query(collection(db, collectionName), orderBy('createdAt', 'desc'));
   let unsubCollection: (() => void) | null = null;
-  let latestSnapshot: QuerySnapshot<DocumentData> | null = null;
+  let latest: { docs: Docs; info: SnapshotInfo } | null = null;
   let profileData: any = undefined;
   let profileKey: string | null = null;
+  let scopeKey: string | null = null;
 
   const emit = () => {
-    if (!latestSnapshot) return;
-    callback(build(latestSnapshot, profileData, currentUser.uid));
+    if (!latest) return;
+    callback(build(latest.docs, profileData, currentUser.uid), latest.info);
   };
 
   const unsubProfile = onSnapshot(userProfileRef, (docSnap) => {
@@ -278,32 +325,33 @@ const subscribeFilteredByProfile = <T>(
     profileData = data;
 
     if (data?.role === 'neuanmeldung') {
-      if (unsubCollection) {
-        unsubCollection();
-        unsubCollection = null;
-        latestSnapshot = null;
-      }
-      callback([]);
+      unsubCollection?.();
+      unsubCollection = null;
+      latest = null;
+      scopeKey = null;
+      callback([], { scope: { all: false, teams: [] }, complete: false });
       return;
     }
 
-    if (!unsubCollection) {
-      unsubCollection = onSnapshot(q, (snapshot) => {
-        latestSnapshot = snapshot;
-        emit();
-      }, (error) => {
-        handleFirestoreError(error, OperationType.LIST, collectionName);
-      });
-    } else {
+    const scope = scopeFor(data);
+    if (JSON.stringify(scope) === scopeKey) {
       emit();
+      return;
     }
+    scopeKey = JSON.stringify(scope);
+    unsubCollection?.();
+    latest = null;
+    unsubCollection = watchScoped(collectionName, scope, currentUser.uid, (docs, info) => {
+      latest = { docs, info };
+      emit();
+    });
   }, (error) => {
     console.error(`Error fetching user profile for ${profileErrorLabel} subscription:`, error);
   });
 
   return () => {
     unsubProfile();
-    if (unsubCollection) unsubCollection();
+    unsubCollection?.();
   };
 };
 
@@ -341,6 +389,7 @@ export const subscribeToExercises = (callback: (exercises: Exercise[]) => void) 
     },
     callback,
     'exercises',
+    () => EVERYTHING,
   );
 
 export const getExercisesAsync = async (): Promise<Exercise[]> => {
@@ -460,7 +509,7 @@ const parseDocToSession = (docSnap: any): TrainingSession => {
 export const subscribeToSessions = (callback: (sessions: TrainingSession[]) => void) =>
   subscribeFilteredByProfile<TrainingSession>(
     SESSIONS_COLLECTION,
-    ['role', 'canSeeAllSessions', 'team', 'assignedTeams', 'visibleSessionTeams'],
+    SCOPE_PROFILE_FIELDS,
     (snapshot, profileData, uid) => {
       const role = profileData?.role;
       const canSeeAllSessions = role === 'superuser' || (
@@ -571,12 +620,14 @@ export const subscribeToUsers = (callback: (users: UserProfile[]) => void, onErr
 };
 
 export const createInvitation = async (invitation: Omit<Invitation, 'id' | 'createdAt' | 'status'>): Promise<string> => {
-  const docRef = await addDoc(collection(db, 'invitations'), {
+  // Die E-Mail ist die ID, damit die Datenbank-Regeln die eingeladene Rolle prüfen können
+  const id = invitation.email.trim().toLowerCase();
+  await setDoc(doc(db, 'invitations', id), {
     ...invitation,
     status: 'pending',
     createdAt: Date.now(),
   });
-  return docRef.id;
+  return id;
 };
 
 export const subscribeToInvitations = (callback: (invitations: Invitation[]) => void) => {
@@ -661,7 +712,7 @@ export const createUserWithAuthAndProfile = async (
       visibleTrainers: [],
       canSeeAllExercises: roleDefaults?.canSeeAllExercises !== undefined ? roleDefaults.canSeeAllExercises : defaultSeeAll,
       canSeeAllSessions: roleDefaults?.canSeeAllSessions !== undefined ? roleDefaults.canSeeAllSessions : defaultSeeAll,
-      canSeeAllPeriodizations: roleDefaults?.canSeeAllPeriodizations !== undefined ? roleDefaults.canSeeAllPeriodizations : true,
+      canSeeAllPeriodizations: roleDefaults?.canSeeAllPeriodizations !== undefined ? roleDefaults.canSeeAllPeriodizations : role === 'superuser',
       ...(roleDefaults?.visibleExerciseCreators ? { visibleExerciseCreators: roleDefaults.visibleExerciseCreators } : {}),
       ...(roleDefaults?.visibleSessionCreators ? { visibleSessionCreators: roleDefaults.visibleSessionCreators } : {}),
       ...(roleDefaults?.visibleSessionTeams ? { visibleSessionTeams: roleDefaults.visibleSessionTeams } : {}),
@@ -736,13 +787,22 @@ let storedPlans = new Map<string, PeriodizationPlan>();
 const isUnitMarkedInStoredPlan = (planId: string, sessionId: string) =>
   !!storedPlans.get(planId)?.weeks?.some((w) => w.trainingDays?.some((d) => d.unitId === sessionId));
 
+interface SingleUnit {
+  unsub: () => void;
+  session?: TrainingSession | null;
+  waited: boolean;
+}
+
 export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPlan[]) => void) => {
   let plans: PeriodizationPlan[] | null = null;
   let units: UnitIndex | null = null;
-  let unitsFailed = false;
+  let loadedUnits: { sessions: TrainingSession[]; info: SnapshotInfo } | null = null;
   let unsubUnits: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let closed = false;
+  // Einheiten, auf die ein Plan verweist, die aber nicht unter den Mannschaften gefunden wurden:
+  // gelöscht, verschoben oder mit anders geschriebenem Mannschaftsnamen. `null` heißt gelöscht.
+  const singles = new Map<string, SingleUnit>();
 
   // Plan und Einheiten werden zusammen gespeichert, kommen aber als zwei Meldungen an.
   // Kurz bündeln, damit nie ein Zwischenstand angezeigt wird.
@@ -750,44 +810,87 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       if (closed || !plans) return;
-      if (plans.length > 0 && !units && !unitsFailed) return;
+      if (plans.length > 0 && !units) return;
       const current = units;
       callback(current ? plans.map((p) => applyUnitsToPlan(p, current)) : plans);
     }, 0);
   };
 
-  const subscribeUnits = () => {
-    // Bewusst alle Einheiten (nicht nach Sichtbarkeit gefiltert): Sonst sähe eine ausgeblendete
-    // Einheit wie eine gelöschte aus.
-    unsubUnits = onSnapshot(query(collection(db, SESSIONS_COLLECTION), orderBy('createdAt', 'desc')), (snapshot) => {
-      const sessions = snapshot.docs.map(parseDocToSession);
-      knownUnits = new Map(sessions.map((s) => [s.id, s]));
-      units = indexUnits(sessions, !snapshot.metadata.fromCache);
-      emit();
-    }, (error) => {
-      console.error('Einheiten für den Wochenplan konnten nicht geladen werden:', error);
-      unitsFailed = true;
-      units = null;
-      emit();
-    });
+  const watchSingle = (id: string) => {
+    const entry: SingleUnit = { unsub: () => {}, waited: false };
+    singles.set(id, entry);
+    entry.unsub = onSnapshot(doc(db, SESSIONS_COLLECTION, id), (snap) => {
+      if (snap.metadata.fromCache && !snap.exists()) return;
+      entry.session = snap.exists() ? parseDocToSession(snap) : null;
+      updateUnits();
+    }, (error) => console.error('Einheit des Wochenplans konnte nicht geladen werden:', error));
+    // Ohne Netz nicht endlos auf die Antwort warten
+    setTimeout(() => {
+      entry.waited = true;
+      if (entry.session === undefined) updateUnits();
+    }, 3000);
   };
 
-  // All active trainers who have access to the tab can see, edit and save all periodization plans
+  const updateUnits = () => {
+    if (closed || !loadedUnits) return;
+    const { sessions, info } = loadedUnits;
+    const uid = auth.currentUser?.uid;
+    const found = new Map(sessions.map((s) => [s.id, s]));
+    let complete = info.complete;
+    let waiting = false;
+    if (!info.scope.all) {
+      const referenced = (plans || []).flatMap((p) => (p.weeks || []).flatMap((w) => (w.trainingDays || []).map((d) => d.unitId)));
+      for (const id of new Set(referenced)) {
+        if (!id || found.has(id)) continue;
+        if (!singles.has(id)) watchSingle(id);
+        const { session, waited } = singles.get(id)!;
+        // Noch keine Antwort: Der Plantag behält so lange seinen Inhalt
+        if (session === undefined) {
+          complete = false;
+          waiting ||= !waited;
+        } else if (session) found.set(id, session);
+      }
+    }
+    // Beim ersten Laden kurz warten, sonst ginge eine sofortige Änderung nicht in die Einheit
+    if (waiting && !units) return;
+    const all = Array.from(found.values());
+    // Nur Einheiten merken, die auch gespeichert werden dürfen. Sonst würde der ganze Plan abgelehnt.
+    knownUnits = new Map(
+      all.filter((s) => info.scope.all || s.createdBy === uid || isTeamInScope(info.scope, s.team)).map((s) => [s.id, s])
+    );
+    units = indexUnits(all, complete);
+    emit();
+  };
+
+  // Alle erlaubten Einheiten, nicht nur die im Kalender eingeblendeten: Sonst sähe eine
+  // ausgeblendete Einheit wie eine gelöschte aus.
+  const subscribeUnits = () => {
+    unsubUnits = subscribeFilteredByProfile<TrainingSession>(
+      SESSIONS_COLLECTION,
+      SCOPE_PROFILE_FIELDS,
+      (docs) => docs.map(parseDocToSession),
+      (sessions, info) => {
+        loadedUnits = { sessions, info };
+        updateUnits();
+      },
+      'periodization units',
+    );
+  };
+
+  // Wer für eine Mannschaft freigegeben ist, darf ihren Plan sehen, bearbeiten und speichern
   const unsubPlans = subscribeFilteredByProfile<PeriodizationPlan>(
     PLANS_COLLECTION,
-    ['role'],
-    (snapshot) => {
-      const loaded: PeriodizationPlan[] = [];
-      snapshot.forEach((doc) => {
+    SCOPE_PROFILE_FIELDS,
+    (docs) =>
+      docs
         // Wochen-Daten immer passend zur echten Kalenderwoche ausliefern
-        loaded.push(normalizePlanDates({ id: doc.id, ...doc.data() } as PeriodizationPlan));
-      });
-      return loaded;
-    },
+        .map((d) => normalizePlanDates({ id: d.id, ...d.data() } as PeriodizationPlan))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
     (loaded) => {
       plans = loaded;
       storedPlans = new Map(loaded.map((p) => [p.id, p]));
       if (loaded.length > 0 && !unsubUnits) subscribeUnits();
+      else updateUnits();
       emit();
     },
     'periodization',
@@ -798,6 +901,7 @@ export const subscribeToPeriodizationPlans = (callback: (plans: PeriodizationPla
     if (timer) clearTimeout(timer);
     unsubPlans();
     unsubUnits?.();
+    singles.forEach((entry) => entry.unsub());
   };
 };
 
@@ -912,8 +1016,10 @@ export const getPeriodizationPlanDocByIdAsync = async (id: string): Promise<Peri
 };
 
 const loadStoredPlans = async (): Promise<PeriodizationPlan[]> => {
-  const snapshot = await getDocs(query(collection(db, PLANS_COLLECTION)));
-  return snapshot.docs.map((d) => normalizePlanDates({ ...d.data(), id: d.id } as PeriodizationPlan));
+  const uid = auth.currentUser?.uid || '';
+  const scope = scopeOf((await getDoc(doc(db, 'users', uid))).data());
+  const snapshots = await Promise.all(scopedQueries(PLANS_COLLECTION, scope, uid).map((q) => getDocs(q)));
+  return mergeDocs(snapshots.map((s) => s.docs)).map((d) => normalizePlanDates({ ...d.data(), id: d.id } as PeriodizationPlan));
 };
 
 const isPermissionDenied = (error: unknown) => (error as { code?: string })?.code === 'permission-denied';
