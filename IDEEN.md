@@ -108,6 +108,15 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Konten ganz löschen (heute verschwindet nur das Profil, siehe „Rechtliches – Rest“).
     - [ ] Mails von eigener Adresse und mit eigenen Texten, z. B. „Du wurdest für die U14 freigegeben“.
     - Nötig dafür: ein geheimer Firebase-Schlüssel, den Lennard selbst bei Netlify hinterlegt, und ein Versanddienst, am besten mit eigener Internetadresse.
+- **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
+  - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
+  - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.
+  - Zu klären: Was genau ist ein Baustein? Annahme bis dahin: ein Trainingsthema wie „Spielaufbau“ oder „Gegenpressing“.
+  - Vorschlag für die Umsetzung (noch nicht abgestimmt):
+    - [ ] Übersicht der Bausteine, je Baustein mit Kurzbeschreibung, passenden Übungen und fertigen Einheiten.
+    - [ ] Fertige Einheit mit Datum und Mannschaft in den Kalender übernehmen. Es entsteht eine eigene Kopie, das Original bleibt unverändert.
+    - [ ] Festlegen, wer Bausteine und „Best-Practice“-Einheiten anlegen und ändern darf.
+  - Bei den geplanten Abos mitdenken: In welchem Abo sind die Bausteine enthalten?
 - **Übungskacheln: Ablauf schneller sehen** (Lennard, 28.12.) – entschieden am 28.12.: bleibt, wie es ist, nichts gebaut
   - Lennards Idee: Kacheln als Carousel, am Handy durch Wischen Infos zum Ablauf zeigen.
   - Einschätzung: eher nicht. Wischen wird leicht übersehen, in der Kachel ist wenig Platz für den Ablauf, beim Scrollen wischt man aus Versehen, und Übungen lassen sich schlechter vergleichen.
