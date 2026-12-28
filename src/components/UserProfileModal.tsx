@@ -78,7 +78,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 overflow-hidden shadow-xl border border-slate-200/80 gap-0">
+      <DialogContent className="sm:max-w-[460px] bg-white rounded-2xl p-0 sm:p-0 overflow-hidden shadow-xl border border-slate-200/80 gap-0">
         <DialogHeader className="px-6 py-4 pr-12 bg-white border-b border-slate-100">
           <DialogTitle className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <User className="w-4.5 h-4.5 text-emerald-700" />
