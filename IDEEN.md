@@ -119,7 +119,11 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Übungsstufen und Seite „Übungen freigeben“, auch in den Datenbank-Regeln.
     - [ ] Seite „Mein Abo“ für Kunden.
     - [ ] Online-Bezahlung, vorerst von Hand freischalten.
-  - Offen (Lennard gefragt am 28.12.): Wochenplanung nur im Komplett-Abo? Zuerst Verkauf an Trainer oder Vereine? Reicht am Anfang Freischalten von Hand mit eigener Rechnung?
+  - Entschieden (Lennard, 28.12.): Wochenplanung nur im Komplett-Abo. Am Anfang von Hand freischalten und selbst Rechnungen schreiben. Vereine trennen: grundsätzlich ja.
+  - Noch offen: Verkauf an einzelne Trainer oder an Vereine. Deshalb so bauen, dass beides geht.
+  - Lennards Wunsch: Trainer können Übungen freiwillig auch vereinsübergreifend teilen.
+    - Vorschlag (noch nicht abgestimmt): Schalter „Mit anderen Vereinen teilen“ beim Ersteller, voreingestellt aus. Für „Basis“ und „Plus“ ist eine eigene Zustimmung des Erstellers nötig. Übungen in einem Paket sehen andere Vereine nur über das Paket.
+    - Zu klären: mit allen Vereinen oder nur mit ausgewählten Trainern teilen? Gehören alle heutigen Trainer zu einem Verein?
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
