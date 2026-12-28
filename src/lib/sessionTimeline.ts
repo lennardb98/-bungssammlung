@@ -65,6 +65,17 @@ export function clockAt(from: number | null, startTime?: string): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/** Übung, die gerade läuft. Nur am Tag der Einheit, mit Beginn und lückenlosen Dauern davor. */
+export function currentUnit(units: TimelineUnit[], date: string | undefined, startTime: string | undefined, now: Date): TimelineUnit | null {
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(date || "");
+  const start = clockAt(0, startTime);
+  if (!day || !start) return null;
+  const [hours, minutes] = start.split(":").map(Number);
+  const begin = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), hours, minutes);
+  const passed = (now.getTime() - begin.getTime()) / 60000;
+  return units.find((u) => u.from !== null && u.minutes > 0 && passed >= u.from && passed < u.from + u.minutes) || null;
+}
+
 /** Zeile über der Übung, z. B. „18:15 Uhr, Üben, 25 Min.“, ohne Beginn „Minute 15 bis 40, Üben“ */
 export function timelineLabel(unit: TimelineUnit, startTime?: string): string {
   const { label } = TRAINING_CONTENT[unit.category];

@@ -168,6 +168,13 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Fertige Einheit mit Datum und Mannschaft in den Kalender übernehmen. Es entsteht eine eigene Kopie, das Original bleibt unverändert.
     - [ ] Festlegen, wer Bausteine und „Best-Practice“-Einheiten anlegen und ändern darf.
   - Bei den geplanten Abos mitdenken: In welchem Abo sind die Bausteine enthalten?
+- **Vergleich mit guten Apps auf Mobbin** (Lennard, 28.12.) – Punkte 2 bis 4 als interner Entwurf gebaut (baut auf der Zeitleiste auf), noch nicht online, Lennards Urteil steht aus
+  - Entschieden: „Frühere Einheit übernehmen“ kommt nicht („im Alltag nicht mega sinnvoll“).
+  - [x] Geöffnete Einheit am Handy: Zeitleiste und Übungen zuerst, laufender Teil mit „Jetzt“ und Ende. Bearbeiten, Teilen, Drucken und Skizzengröße liegen im Menü „…“, Ziele und Notizen unter den Übungen. „Jetzt“ erscheint nur am Trainingstag und nur mit eingetragenem Beginn und Dauern. Am Computer bleibt die Ansicht, dort kommt nur „Jetzt“ dazu. (`SharedSessionView.tsx`, `SessionTimeline.tsx`)
+  - [x] Filter „Wie viele Spieler?“ als Zahl, auch beim Hinzufügen in der Einheit: 14 findet „12+2“ und „12 bis 18“. „X“ und „egal“ passen immer, „?“ und leere Angaben nie. (`src/lib/playerCount.ts`)
+  - [x] Im Übungsfenster Knopf „In Einheit“: nächste Einheiten, angefangene Einheit oder neue Einheit, mit „Zurücknehmen“. (`AddToSession.tsx`)
+  - [x] Dabei gefunden: Der Ausdruck aus einem geöffneten Fenster war halb abgeschnitten, behoben in `src/index.css`.
+  - [ ] Kleinigkeiten: Datum „2026-12-29“ und „Hoch (High)“ in der Einheit, leere „Smarte Empfehlungen“ beim Hinzufügen, abgeschnittene Spalte „Abo“ am Handy.
 - **Übungskacheln: Ablauf schneller sehen** (Lennard, 28.12.) – entschieden am 28.12.: bleibt, wie es ist, nichts gebaut
   - Lennards Idee: Kacheln als Carousel, am Handy durch Wischen Infos zum Ablauf zeigen.
   - Einschätzung: eher nicht. Wischen wird leicht übersehen, in der Kachel ist wenig Platz für den Ablauf, beim Scrollen wischt man aus Versehen, und Übungen lassen sich schlechter vergleichen.

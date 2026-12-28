@@ -214,6 +214,8 @@
     right: 0 !important;
     bottom: auto !important;
     transform: none !important;
+    /* Tailwind verschiebt Fenster über „translate“, sonst ist der Ausdruck halb abgeschnitten */
+    translate: none !important;
     width: 100% !important;
     max-width: 100% !important;
     min-height: auto !important;

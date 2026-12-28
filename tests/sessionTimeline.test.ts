@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Exercise, TrainingSession } from "../types";
-import { buildTimeline, groupTimeline, timelineLabel } from "../src/lib/sessionTimeline";
+import { buildTimeline, currentUnit, groupTimeline, timelineLabel } from "../src/lib/sessionTimeline";
 import { calculateCategoryDurationsFromExercises } from "../src/lib/sessionUtils";
 
 const ex = [
@@ -33,6 +33,15 @@ test("nach einer Übung ohne Dauer steht keine Uhrzeit mehr, statt einer falsche
   assert.deepEqual(t.map((u) => u.from), [0, 15, null]);
   assert.equal(timelineLabel(t[1], "18:00"), "18:15 Uhr, Üben");
   assert.equal(timelineLabel(t[2], "18:00"), "Spielen, 20 Min.");
+});
+
+test("laufende Übung nur am Tag der Einheit und nur mit Beginn", () => {
+  const t = buildTimeline(full, ex);
+  const at = (h: number, m: number, day = 29) => currentUnit(t, "2026-12-29", "18:00", new Date(2026, 11, day, h, m))?.title;
+  assert.deepEqual([at(17, 59), at(18, 0), at(18, 14), at(18, 15), at(18, 59), at(19, 0)], [undefined, "Rondo", "Rondo", "Flanken", "Turnier", undefined]);
+  assert.equal(at(18, 20, 30), undefined);
+  assert.equal(currentUnit(t, "2026-12-29", "", new Date(2026, 11, 29, 18, 5)), null);
+  assert.equal(currentUnit(buildTimeline(s({ exerciseIds: ["a", "b"] }), ex), "2026-12-29", "18:00", new Date(2026, 11, 29, 18, 5)), null);
 });
 
 test("aufeinanderfolgende gleiche Inhalte bilden einen Abschnitt", () => {

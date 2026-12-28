@@ -21,6 +21,9 @@ import { Label } from "@/components/ui/label";
 import { ExerciseRatings } from "./ExerciseRatings";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase, getGamePhaseFilterLabel } from "../lib/gamePhases";
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
+import { PlayerCountFilter } from "./PlayerCountFilter";
+import { AddToSession } from "./AddToSession";
+import { fitsPlayerCount } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { UploadTab } from "./UploadTab";
@@ -31,9 +34,11 @@ interface BrowseTabProps {
   onCopyGraphic?: (exercise: Exercise) => void;
   onNavigateToDesigner?: () => void;
   onOpenPlan?: () => void;
+  /** Neue Einheit mit dieser Übung beginnen. Fehlt es, ist der Kalender für dieses Konto gesperrt. */
+  onPlanSession?: (exerciseId: string) => void;
 }
 
-export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, onOpenPlan }: BrowseTabProps = {}) {
+export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, onOpenPlan, onPlanSession }: BrowseTabProps = {}) {
   const { user, profile, isSuperuser, isAdmin, isCheftrainer, isGuest } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -45,7 +50,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
   const [filterGoal, setFilterGoal] = useState("all");
   const [filterType, setFilterType] = useState("all");
-  const [filterPlayers, setFilterPlayers] = useState("all");
+  const [filterPlayers, setFilterPlayers] = useState<number | null>(null);
   const [filterPrinciples, setFilterPrinciples] = useState<string[]>([]);
   const [filterTrainer, setFilterTrainer] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
@@ -195,7 +200,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
   const uniquePhases = Array.from(new Set(visibleExercises.map(trainingPhaseOf).filter(Boolean)));
   const uniqueGoals = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])).map(g => g?.trim()).filter(Boolean)));
   const uniqueTypes = Array.from(new Set(visibleExercises.map(e => e.type?.trim()).filter(Boolean)));
-  const uniquePlayers = Array.from(new Set(visibleExercises.map(e => e.players?.trim()).filter(Boolean)));
   const uniquePrinciples = Array.from(new Set(visibleExercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])).map(p => p?.trim()).filter(Boolean)));
   const hasOtherClubs = visibleExercises.some(isFromOtherClub);
   const uniqueTrainers = Array.from(new Set(visibleExercises.map(ex => getTrainerName(ex)).filter(Boolean)));
@@ -216,7 +220,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     const matchesPhase = filterPhase === "all" || trainingPhaseOf(ex) === filterPhase;
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
-    const matchesPlayers = filterPlayers === "all" || ex.players?.trim() === filterPlayers;
+    const matchesPlayers = filterPlayers === null || fitsPlayerCount(ex.players, filterPlayers);
     const matchesPrinciple = matchesExercisePrinciple(ex.principle, filterPrinciples);
     const matchesTrainer = filterTrainer === "all" || getTrainerName(ex) === filterTrainer;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
@@ -226,7 +230,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     return matchesClub && matchesSearch && matchesGamePhase && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
   });
 
-  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== "all" || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== null || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -234,7 +238,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     setFilterPhase("all");
     setFilterGoal("all");
     setFilterType("all");
-    setFilterPlayers("all");
+    setFilterPlayers(null);
     setFilterPrinciples([]);
     setFilterTrainer("all");
     setFilterClub("all");
@@ -280,7 +284,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
       )}
 
       {/* Search & Filter Section */}
-      <div className="bg-white px-4 py-4 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+      <div id="uebungssuche" className="scroll-mt-20 bg-white px-4 py-4 sm:px-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
@@ -357,7 +361,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
           {(() => {
             const activeCount = [
               filterGamePhases.length > 0, filterPhase !== "all", filterGoal !== "all", filterType !== "all",
-              filterPlayers !== "all", filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
+              filterPlayers !== null, filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
             ].filter(Boolean).length;
             return (
               <Button
@@ -398,6 +402,11 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
         
         {/* Secondary Filter Dropdowns */}
         <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1`}>
+          <div className="space-y-1 col-span-2 sm:col-span-1">
+            <span className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Wie viele Spieler?</span>
+            <PlayerCountFilter value={filterPlayers} onChange={setFilterPlayers} />
+          </div>
+
           <div className="space-y-1 col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between h-5">
               <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center gap-1">
@@ -452,17 +461,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
               <SelectContent>
                 <SelectItem value="all">Alle Typen</SelectItem>
                 {uniqueTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Spieleranzahl</label>
-            <Select value={filterPlayers} onValueChange={setFilterPlayers} items={{ all: "Alle Spieler" }}>
-              <SelectTrigger className="w-full bg-slate-50/70 border-slate-200/80 h-[34px] text-xs rounded-lg hover:bg-slate-100 transition-colors"><SelectValue placeholder="Alle Spieler" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Alle Spieler</SelectItem>
-                {uniquePlayers.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -524,6 +522,17 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
               <X className="w-3.5 h-3.5" /> Filter zurücksetzen
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setShowFiltersMobile(false);
+              // Die Filter klappen zu, deshalb zurück zum Anfang der Treffer
+              requestAnimationFrame(() => document.getElementById("uebungssuche")?.scrollIntoView({ block: "start", behavior: "instant" }));
+            }}
+            className="sm:hidden col-span-2 h-11 rounded-lg bg-emerald-700 text-sm font-semibold text-white"
+          >
+            {filteredExercises.length === 0 ? "Keine passenden Übungen" : filteredExercises.length === 1 ? "1 Übung anzeigen" : `${filteredExercises.length} Übungen anzeigen`}
+          </button>
         </div>
 
         {/* Active Game Phase Badges when game phases are selected */}
@@ -946,7 +955,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                     >
                       <Download className="w-3.5 h-3.5 text-emerald-700" /> HTML exportieren
                     </Button>
-                    <Button onClick={() => handleShare(ex)} variant="default" className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9 px-4 text-xs cursor-pointer">
+                    <Button onClick={() => handleShare(ex)} variant="outline" className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl h-9 px-3.5 text-xs cursor-pointer">
                       {copiedId === ex.id ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
@@ -959,6 +968,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                         </>
                       )}
                     </Button>
+                    {onPlanSession && !readOnly && <AddToSession exercise={ex} onNewSession={onPlanSession} />}
                   </div>
                 </DialogContent>
               </Dialog>

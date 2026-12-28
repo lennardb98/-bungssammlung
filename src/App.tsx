@@ -1049,6 +1049,7 @@ function AppContent() {
               onCopyGraphic={handleCopyGraphic} 
               onNavigateToDesigner={canOpen("designer") ? () => handleTabChange("designer") : undefined}
               onOpenPlan={() => handleTabChange("abo")}
+              onPlanSession={canOpen("sessions") ? (exerciseId) => handlePlanSessionDirect({ team: profile?.team || "", exerciseIds: [exerciseId] }) : undefined}
             />
           )}
           {canOpen("sessions") && activeTab === "sessions" && (

@@ -24,6 +24,8 @@ import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
 import { SketchModal } from "./designer/SketchModal";
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
+import { PlayerCountFilter } from "./PlayerCountFilter";
+import { fitsPlayerCount } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../lib/gamePhases";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
@@ -138,6 +140,7 @@ export interface SessionPrefillData {
   notes?: string;
   athleticNotes?: string;
   goalkeeperNotes?: string;
+  exerciseIds?: string[];
   periodizationLink?: {
     planId: string;
     weekId: string;
@@ -542,7 +545,7 @@ export function SessionsTab({
   const [exerciseFilterPhase, setExerciseFilterPhase] = useState<string>("all");
   const [exerciseFilterGoal, setExerciseFilterGoal] = useState<string>("all");
   const [exerciseFilterType, setExerciseFilterType] = useState<string>("all");
-  const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<string>("all");
+  const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<number | null>(null);
   const [exerciseFilterPrinciples, setExerciseFilterPrinciples] = useState<string[]>([]);
 
   const [editId, setEditId] = useState<string | null>(() => {
@@ -1009,7 +1012,7 @@ export function SessionsTab({
       setNotes(initialPrefill.notes || "");
       setAthleticNotes(initialPrefill.athleticNotes || initialPrefill.athletics || "");
       setGoalkeeperNotes(initialPrefill.goalkeeperNotes || initialPrefill.goalkeeper || "");
-      setSelectedExerciseIds([]);
+      setSelectedExerciseIds(initialPrefill.exerciseIds || []);
       setExerciseNotes({});
       setExerciseDurations({});
       setExerciseCoaching({});
@@ -1574,7 +1577,7 @@ export function SessionsTab({
     const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase?.trim() === exerciseFilterPhase : true;
     const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? (Array.isArray(ex.goal) ? ex.goal.includes(exerciseFilterGoal) : ex.goal?.trim() === exerciseFilterGoal) : true;
     const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type?.trim() === exerciseFilterType : true;
-    const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players?.trim() === exerciseFilterPlayers : true;
+    const matchesPlayers = exerciseFilterPlayers === null || fitsPlayerCount(ex.players, exerciseFilterPlayers);
     const matchesPrinciple = matchesExercisePrinciple(ex.principle, exerciseFilterPrinciples);
 
     return matchesSearch && matchesGamePhase && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
@@ -1584,7 +1587,6 @@ export function SessionsTab({
   const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean))) as string[];
   const uniqueGoals = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[];
   const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean))) as string[];
-  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean))) as string[];
   const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[];
 
   const isExerciseSelected = (id: string) => {
@@ -2963,16 +2965,10 @@ export function SessionsTab({
                                     <option key={type} value={type}>{type}</option>
                                   ))}
                                 </select>
-                                <select
-                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                                  value={exerciseFilterPlayers}
-                                  onChange={(e) => setExerciseFilterPlayers(e.target.value)}
-                                >
-                                  <option value="all">Alle Spieleranzahlen</option>
-                                  {uniquePlayers.map(players => (
-                                    <option key={players} value={players}>{players}</option>
-                                  ))}
-                                </select>
+                                <label className="col-span-2 sm:col-span-1 flex items-center gap-2">
+                                  <span className="shrink-0 text-xs text-slate-700">Spieler</span>
+                                  <PlayerCountFilter value={exerciseFilterPlayers} onChange={setExerciseFilterPlayers} />
+                                </label>
                                 <div className="col-span-2 sm:col-span-1">
                                   <PrincipleSelect
                                     multiple
@@ -2985,7 +2981,7 @@ export function SessionsTab({
                                 </div>
                               </div>
 
-                              {(exerciseFilterGamePhases.length > 0 || exerciseFilterCategory !== "all" || exerciseFilterPhase !== "all" || exerciseFilterGoal !== "all" || exerciseFilterType !== "all" || exerciseFilterPlayers !== "all" || exerciseFilterPrinciples.length > 0) && (
+                              {(exerciseFilterGamePhases.length > 0 || exerciseFilterCategory !== "all" || exerciseFilterPhase !== "all" || exerciseFilterGoal !== "all" || exerciseFilterType !== "all" || exerciseFilterPlayers !== null || exerciseFilterPrinciples.length > 0) && (
                                 <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
                                   {exerciseFilterGamePhases.length > 0 && exerciseFilterGamePhases.map((phaseItem) => {
                                     const info = resolvePhaseInfo(phaseItem);
@@ -3037,7 +3033,7 @@ export function SessionsTab({
                                       setExerciseFilterPhase("all");
                                       setExerciseFilterGoal("all");
                                       setExerciseFilterType("all");
-                                      setExerciseFilterPlayers("all");
+                                      setExerciseFilterPlayers(null);
                                       setExerciseFilterPrinciples([]);
                                       setExerciseSearch("");
                                     }}
