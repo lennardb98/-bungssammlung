@@ -1,4 +1,26 @@
-import { Exercise, TrainingSession, CategoryDurations } from "@/types";
+import type { Exercise, TrainingSession, CategoryDurations } from "../../types";
+import type { ContentCategory } from "./trainingContent";
+
+/** Aufwärmen, Athletik, Spielen oder Üben: eigene Zuordnung in der Einheit, sonst nach den Angaben der Übung. */
+export function getExerciseCategory(ex?: Exercise, customCat?: string): ContentCategory {
+  if (customCat === "aufwaermen" || customCat === "athletik" || customCat === "spielen" || customCat === "ueben") return customCat;
+  if (!ex) return "ueben";
+
+  const phase = (ex.phase || "").toLowerCase();
+  const type = (ex.type || "").toLowerCase();
+  const name = (ex.name || "").toLowerCase();
+  const goalStr = Array.isArray(ex.goal) ? ex.goal.join(" ").toLowerCase() : (ex.goal || "").toLowerCase();
+
+  if (phase.includes("aufwärm") || type.includes("aufwärm") || name.includes("aufwärm") || goalStr.includes("aufwärm")) return "aufwaermen";
+  if (
+    type.includes("athletik") || name.includes("athletik") || goalStr.includes("athletik") ||
+    type.includes("fitness") || type.includes("kondition") || goalStr.includes("kondition") ||
+    type.includes("stabil") || type.includes("schnelligkeit") || goalStr.includes("schnelligkeit") ||
+    goalStr.includes("ausdauer") || goalStr.includes("kraft")
+  ) return "athletik";
+  if (type.includes("spiel") || name.includes("spiel") || goalStr.includes("spielform") || goalStr.includes("wettkampf")) return "spielen";
+  return "ueben";
+}
 
 export function calculateCategoryDurationsFromExercises(
   exerciseIds: (string | string[])[] = [],
@@ -34,46 +56,8 @@ export function calculateCategoryDurationsFromExercises(
 
     if (dur <= 0) return;
 
-    if (customCat === "aufwaermen") {
-      result.aufwaermen = (result.aufwaermen || 0) + dur;
-      return;
-    } else if (customCat === "athletik") {
-      result.athletik = (result.athletik || 0) + dur;
-      return;
-    } else if (customCat === "spielen") {
-      result.spielen = (result.spielen || 0) + dur;
-      return;
-    } else if (customCat === "ueben") {
-      result.ueben = (result.ueben || 0) + dur;
-      return;
-    }
-
-    if (!targetEx) {
-      result.ueben = (result.ueben || 0) + dur;
-      return;
-    }
-
-    const phase = (targetEx.phase || "").toLowerCase();
-    const type = (targetEx.type || "").toLowerCase();
-    const name = (targetEx.name || "").toLowerCase();
-    const goalStr = Array.isArray(targetEx.goal) ? targetEx.goal.join(" ").toLowerCase() : (targetEx.goal || "").toLowerCase();
-
-    if (phase === "aufwärmen" || phase.includes("aufwärm") || type.includes("aufwärm") || name.includes("aufwärm") || goalStr.includes("aufwärm")) {
-      result.aufwaermen = (result.aufwaermen || 0) + dur;
-    } else if (
-      type.includes("athletik") || name.includes("athletik") || goalStr.includes("athletik") ||
-      type.includes("fitness") || type.includes("kondition") || goalStr.includes("kondition") ||
-      type.includes("stabil") || type.includes("schnelligkeit") || goalStr.includes("schnelligkeit") ||
-      goalStr.includes("ausdauer") || goalStr.includes("kraft")
-    ) {
-      result.athletik = (result.athletik || 0) + dur;
-    } else if (
-      type.includes("spiel") || name.includes("spiel") || goalStr.includes("spielform") || goalStr.includes("wettkampf")
-    ) {
-      result.spielen = (result.spielen || 0) + dur;
-    } else {
-      result.ueben = (result.ueben || 0) + dur;
-    }
+    const category = getExerciseCategory(targetEx, customCat);
+    result[category] = (result[category] || 0) + dur;
   });
 
   return result;

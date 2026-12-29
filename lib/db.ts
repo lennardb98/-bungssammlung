@@ -8,6 +8,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { getCanonicalPlanIdForTeam, normalizePlanDates, setPlanClub } from '../src/lib/dateUtils';
 import { AccessScope, SCOPE_PROFILE_FIELDS, getAccessScope, isTeamInScope } from '../src/lib/teamAccess';
 import { HOME_CLUB_ID, StoredData, planClubAssignment, planClubMove, exerciseOwner, isSharedWith, scopeFor } from '../src/lib/clubs';
+import { withExercise } from '../src/lib/sessionDraft';
 import { isInPackage, planLevels, planStatus } from '../src/lib/plans';
 import { ACCOUNT_DATA, AccountData, FieldChange, TransferEntry, mergeLog } from '../src/lib/oldAccount';
 import { UnitIndex, applyUnitsToPlan, buildUnitLink, computeUnitUpdates, fillUnitFromDay, indexUnits, placeUnitInPlan, removeUnitFromPlan, rescuePlanTexts, stripUnitRefs } from '../src/lib/sharedUnit';
@@ -633,6 +634,22 @@ export const updateSession = async (id: string, session: Partial<Omit<TrainingSe
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `${SESSIONS_COLLECTION}/${id}`);
   }
+};
+
+/** Legt eine Übung ans Ende einer Einheit oder nimmt sie wieder heraus, ohne gleichzeitige Änderungen zu überschreiben. */
+export const setExerciseInSession = async (sessionId: string, exerciseId: string, add: boolean): Promise<void> => {
+  checkMayWrite();
+  const ref = doc(db, SESSIONS_COLLECTION, sessionId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error('Die Einheit gibt es nicht mehr.');
+    tx.update(ref, {
+      exerciseIds: JSON.stringify(withExercise(parseDocToSession(snap).exerciseIds, exerciseId, add)),
+      lastEditedBy: auth.currentUser?.uid || '',
+      lastEditedByName: auth.currentUser?.displayName || auth.currentUser?.email || 'Trainer',
+      updatedAt: Date.now(),
+    });
+  });
 };
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {

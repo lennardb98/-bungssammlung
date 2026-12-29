@@ -2,6 +2,7 @@ import { pictureSrc } from "./exercisePictures";
 import type { Exercise, PeriodizationPlan, TrainingSession } from "../../types";
 import { addDaysIso, getMondayIso, getWeekMondayIso, weekdayOffset } from "./dateUtils";
 import { isPdfDocument, parseFreetextExercise } from "./sessionUtils";
+import type { ContentCategory } from "./trainingContent";
 
 /** Hilfen für „Nächstes Training“ oben auf der Startseite. */
 
@@ -23,8 +24,6 @@ export function findLastSession(sessions: TrainingSession[], team: string, today
     .sort((a, b) => b.date.localeCompare(a.date));
   return past[0] || null;
 }
-
-export type ContentCategory = "aufwaermen" | "ueben" | "spielen" | "athletik";
 
 export interface SessionPart {
   id: string;

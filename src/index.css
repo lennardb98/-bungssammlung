@@ -23,12 +23,12 @@
  *   rose     Fehler, Löschen, gefährliche Aktionen (kein „red“ mehr)
  *   blue     Information, Links (kein „sky“/„indigo“ mehr)
  *
- * Trainingsinhalte (überall gleich):
- *   Aufwärmen amber · Üben blue · Spielen purple · Athletik teal
+ * Trainingsinhalte (überall gleich, nur aus src/lib/trainingContent.ts nehmen):
+ *   Aufwärmen emerald-300 · Üben emerald-600 · Spielen emerald-900 · Athletik amber-400
  *
  * Kategorie-Farben (purple, teal, cyan, orange …) nur dort, wo sie Daten
  * unterscheiden: Spielphasen (src/lib/gamePhases.ts), Prinzipien
- * (src/lib/principles.ts), Mannschaften und Trainingsinhalte.
+ * (src/lib/principles.ts), Mannschaften.
  */
 
 @import "tailwindcss";
@@ -214,6 +214,8 @@
     right: 0 !important;
     bottom: auto !important;
     transform: none !important;
+    /* Tailwind verschiebt Fenster über „translate“, sonst ist der Ausdruck halb abgeschnitten */
+    translate: none !important;
     width: 100% !important;
     max-width: 100% !important;
     min-height: auto !important;

@@ -24,9 +24,12 @@ import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
 import { SketchModal } from "./designer/SketchModal";
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
+import { PlayerCountFilter } from "./PlayerCountFilter";
+import { fitsPlayerCount } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase } from "../lib/gamePhases";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
+import { CategoryDot, CategoryMinutes } from "./CategoryMinutes";
 import { SessionDetailModal } from "./SessionDetailModal";
 import { ExercisePreviewDialog } from "./ExercisePreviewDialog";
 import { PdfViewerEmbed } from "./PdfViewerEmbed";
@@ -137,6 +140,7 @@ export interface SessionPrefillData {
   notes?: string;
   athleticNotes?: string;
   goalkeeperNotes?: string;
+  exerciseIds?: string[];
   periodizationLink?: {
     planId: string;
     weekId: string;
@@ -364,6 +368,15 @@ export function SessionsTab({
     } catch (e) {}
     return 90;
   });
+  const [startTime, setStartTime] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("training_unit_draft");
+      if (saved) {
+        return JSON.parse(saved).startTime || "";
+      }
+    } catch (e) {}
+    return "";
+  });
   const [notes, setNotes] = useState(() => {
     try {
       const saved = localStorage.getItem("training_unit_draft");
@@ -532,7 +545,7 @@ export function SessionsTab({
   const [exerciseFilterPhase, setExerciseFilterPhase] = useState<string>("all");
   const [exerciseFilterGoal, setExerciseFilterGoal] = useState<string>("all");
   const [exerciseFilterType, setExerciseFilterType] = useState<string>("all");
-  const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<string>("all");
+  const [exerciseFilterPlayers, setExerciseFilterPlayers] = useState<number | null>(null);
   const [exerciseFilterPrinciples, setExerciseFilterPrinciples] = useState<string[]>([]);
 
   const [editId, setEditId] = useState<string | null>(() => {
@@ -576,6 +589,7 @@ export function SessionsTab({
         playerCount,
         pitch,
         durationMinutes,
+        startTime,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -601,7 +615,7 @@ export function SessionsTab({
     } else {
       localStorage.removeItem("training_unit_draft");
     }
-  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
+  }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, startTime, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
 
   // Auto-calculate category durations from selected exercises if not manually overridden
   useEffect(() => {
@@ -994,10 +1008,11 @@ export function SessionsTab({
       setPlayerCount(initialPrefill.playerCount || "");
       setPitch(initialPrefill.pitch || "");
       setDurationMinutes(initialPrefill.durationMinutes || 90);
+      setStartTime("");
       setNotes(initialPrefill.notes || "");
       setAthleticNotes(initialPrefill.athleticNotes || initialPrefill.athletics || "");
       setGoalkeeperNotes(initialPrefill.goalkeeperNotes || initialPrefill.goalkeeper || "");
-      setSelectedExerciseIds([]);
+      setSelectedExerciseIds(initialPrefill.exerciseIds || []);
       setExerciseNotes({});
       setExerciseDurations({});
       setExerciseCoaching({});
@@ -1055,6 +1070,7 @@ export function SessionsTab({
     setPlayerCount(session.playerCount || "");
     setPitch(session.pitch || "");
     setDurationMinutes(session.durationMinutes || 90);
+    setStartTime(session.startTime || "");
     setNotes(session.notes || "");
     setAthleticNotes(session.athleticNotes || session.athletics || "");
     setGoalkeeperNotes(session.goalkeeperNotes || session.goalkeeper || "");
@@ -1243,6 +1259,7 @@ export function SessionsTab({
         playerCount,
         pitch,
         durationMinutes: typeof durationMinutes === "string" ? parseInt(durationMinutes) || 90 : durationMinutes,
+        startTime,
         notes,
         athleticNotes,
         goalkeeperNotes,
@@ -1336,6 +1353,7 @@ export function SessionsTab({
       setPlayerCount("");
       setPitch("");
       setDurationMinutes(90);
+      setStartTime("");
       setNotes("");
       setAthleticNotes("");
       setGoalkeeperNotes("");
@@ -1483,6 +1501,7 @@ export function SessionsTab({
     setPlayerCount("");
     setPitch("");
     setDurationMinutes(90);
+    setStartTime("");
     setNotes("");
     setAthleticNotes("");
     setGoalkeeperNotes("");
@@ -1558,7 +1577,7 @@ export function SessionsTab({
     const matchesPhase = exerciseFilterPhase && exerciseFilterPhase !== "all" ? ex.phase?.trim() === exerciseFilterPhase : true;
     const matchesGoal = exerciseFilterGoal && exerciseFilterGoal !== "all" ? (Array.isArray(ex.goal) ? ex.goal.includes(exerciseFilterGoal) : ex.goal?.trim() === exerciseFilterGoal) : true;
     const matchesType = exerciseFilterType && exerciseFilterType !== "all" ? ex.type?.trim() === exerciseFilterType : true;
-    const matchesPlayers = exerciseFilterPlayers && exerciseFilterPlayers !== "all" ? ex.players?.trim() === exerciseFilterPlayers : true;
+    const matchesPlayers = exerciseFilterPlayers === null || fitsPlayerCount(ex.players, exerciseFilterPlayers);
     const matchesPrinciple = matchesExercisePrinciple(ex.principle, exerciseFilterPrinciples);
 
     return matchesSearch && matchesGamePhase && matchesCategory && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple;
@@ -1568,7 +1587,6 @@ export function SessionsTab({
   const uniquePhases = Array.from(new Set(exercises.map(e => e.phase?.trim()).filter(Boolean))) as string[];
   const uniqueGoals = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.goal) ? e.goal : (e.goal ? [e.goal] : [])))).filter(Boolean) as string[];
   const uniqueTypes = Array.from(new Set(exercises.map(e => e.type?.trim()).filter(Boolean))) as string[];
-  const uniquePlayers = Array.from(new Set(exercises.map(e => e.players?.trim()).filter(Boolean))) as string[];
   const uniquePrinciples = Array.from(new Set(exercises.flatMap(e => Array.isArray(e.principle) ? e.principle : (e.principle ? [e.principle] : [])))).filter(Boolean) as string[];
 
   const isExerciseSelected = (id: string) => {
@@ -2237,24 +2255,7 @@ export function SessionsTab({
             Gesamt: {totalCd} Min.
           </span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-amber-900">Aufwärmen</span>
-            <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">{cd.aufwaermen || 0} Min.</span>
-          </div>
-          <div className="bg-teal-50/80 border border-teal-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-teal-900">Athletik</span>
-            <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">{cd.athletik || 0} Min.</span>
-          </div>
-          <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-purple-900">Spielen</span>
-            <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-lg">{cd.spielen || 0} Min.</span>
-          </div>
-          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <span className="font-semibold text-blue-900">Üben</span>
-            <span className="font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-lg">{cd.ueben || 0} Min.</span>
-          </div>
-        </div>
+        <CategoryMinutes durations={cd} />
       </div>
     );
   };
@@ -2964,16 +2965,10 @@ export function SessionsTab({
                                     <option key={type} value={type}>{type}</option>
                                   ))}
                                 </select>
-                                <select
-                                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                                  value={exerciseFilterPlayers}
-                                  onChange={(e) => setExerciseFilterPlayers(e.target.value)}
-                                >
-                                  <option value="all">Alle Spieleranzahlen</option>
-                                  {uniquePlayers.map(players => (
-                                    <option key={players} value={players}>{players}</option>
-                                  ))}
-                                </select>
+                                <label className="col-span-2 sm:col-span-1 flex items-center gap-2">
+                                  <span className="shrink-0 text-xs text-slate-700">Spieler</span>
+                                  <PlayerCountFilter value={exerciseFilterPlayers} onChange={setExerciseFilterPlayers} />
+                                </label>
                                 <div className="col-span-2 sm:col-span-1">
                                   <PrincipleSelect
                                     multiple
@@ -2986,7 +2981,7 @@ export function SessionsTab({
                                 </div>
                               </div>
 
-                              {(exerciseFilterGamePhases.length > 0 || exerciseFilterCategory !== "all" || exerciseFilterPhase !== "all" || exerciseFilterGoal !== "all" || exerciseFilterType !== "all" || exerciseFilterPlayers !== "all" || exerciseFilterPrinciples.length > 0) && (
+                              {(exerciseFilterGamePhases.length > 0 || exerciseFilterCategory !== "all" || exerciseFilterPhase !== "all" || exerciseFilterGoal !== "all" || exerciseFilterType !== "all" || exerciseFilterPlayers !== null || exerciseFilterPrinciples.length > 0) && (
                                 <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
                                   {exerciseFilterGamePhases.length > 0 && exerciseFilterGamePhases.map((phaseItem) => {
                                     const info = resolvePhaseInfo(phaseItem);
@@ -3038,7 +3033,7 @@ export function SessionsTab({
                                       setExerciseFilterPhase("all");
                                       setExerciseFilterGoal("all");
                                       setExerciseFilterType("all");
-                                      setExerciseFilterPlayers("all");
+                                      setExerciseFilterPlayers(null);
                                       setExerciseFilterPrinciples([]);
                                       setExerciseSearch("");
                                     }}
@@ -4681,6 +4676,17 @@ export function SessionsTab({
                     </span>
                   </div>
 
+                  <div>
+                    <Label htmlFor="session-start-time" className="text-2xs font-medium text-slate-600">Beginn (für die Uhrzeiten in der Zeitleiste)</Label>
+                    <Input
+                      id="session-start-time"
+                      type="time"
+                      value={startTime}
+                      onChange={e => setStartTime(e.target.value)}
+                      className="h-8 mt-1 text-xs font-semibold"
+                    />
+                  </div>
+
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <Label className="text-2xs font-medium text-slate-600">Geplante Gesamtdauer</Label>
@@ -4714,7 +4720,8 @@ export function SessionsTab({
 
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-amber-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="aufwaermen" />
                         Aufwärmen
                       </Label>
                       <div className="relative">
@@ -4734,7 +4741,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-teal-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="athletik" />
                         Athletik
                       </Label>
                       <div className="relative">
@@ -4754,7 +4762,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-purple-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="spielen" />
                         Spielen
                       </Label>
                       <div className="relative">
@@ -4774,7 +4783,8 @@ export function SessionsTab({
                     </div>
 
                     <div className="space-y-1 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70">
-                      <Label className="text-2xs font-medium text-blue-900 flex items-center gap-1">
+                      <Label className="text-2xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <CategoryDot category="ueben" />
                         Üben
                       </Label>
                       <div className="relative">

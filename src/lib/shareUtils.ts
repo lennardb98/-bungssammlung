@@ -5,6 +5,7 @@
 
 import { hasPicture, pictureSrc } from "./exercisePictures";
 import { Exercise, TrainingSession } from "@/types";
+import { CONTENT_CATEGORIES, TRAINING_CONTENT } from "./trainingContent";
 import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument } from "./sessionUtils";
 
 // Unicode-safe Base64 encoding/decoding helper
@@ -795,22 +796,10 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
         <span style="background: #d1fae5; color: #065f46; font-weight: 800; font-size: 0.8rem; padding: 0.25rem 0.75rem; border-radius: 9999px;">Gesamt: ${totalCd} Min.</span>
       </div>
       <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; font-size: 0.85rem; @media (min-width: 640px) { grid-template-columns: repeat(4, 1fr); }">
-        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 0.5rem; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 700; color: #92400e;">🔥 Aufwärmen</span>
-          <span style="font-weight: 800; color: #78350f; background: #fef3c7; padding: 0.15rem 0.5rem; border-radius: 0.25rem;">${cd.aufwaermen || 0} Min.</span>
-        </div>
-        <div style="background: #f0fdf4; border: 1px solid #a7f3d0; border-radius: 0.5rem; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 700; color: #065f46;">🏃 Athletik</span>
-          <span style="font-weight: 800; color: #064e3b; background: #d1fae5; padding: 0.15rem 0.5rem; border-radius: 0.25rem;">${cd.athletik || 0} Min.</span>
-        </div>
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 700; color: #1e40af;">⚽ Spielen</span>
-          <span style="font-weight: 800; color: #1e3a8a; background: #dbeafe; padding: 0.15rem 0.5rem; border-radius: 0.25rem;">${cd.spielen || 0} Min.</span>
-        </div>
-        <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 0.5rem; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 700; color: #3730a3;">🎯 Üben</span>
-          <span style="font-weight: 800; color: #312e81; background: #e0e7ff; padding: 0.15rem 0.5rem; border-radius: 0.25rem;">${cd.ueben || 0} Min.</span>
-        </div>
+        ${CONTENT_CATEGORIES.map((category) => `<div style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 6px solid ${TRAINING_CONTENT[category].hex}; border-radius: 0.5rem; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 700; color: #334155;">${TRAINING_CONTENT[category].label}</span>
+          <span style="font-weight: 800; color: #0f172a;">${cd[category] || 0} Min.</span>
+        </div>`).join("")}
       </div>
     </div>
 

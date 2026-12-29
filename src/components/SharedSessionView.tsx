@@ -9,9 +9,12 @@ import { getSessionShareLink } from '../lib/shareUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
+import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, MoreHorizontal, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
+import { CategoryMinutes } from './CategoryMinutes';
+import { SessionTimelineBar, SessionTimelineEntry, useCurrentUnit } from './SessionTimeline';
+import { buildTimeline } from '../lib/sessionTimeline';
 import { useAuth } from './AuthProvider';
-import { getISOWeekNumber, getGermanWeekdayName } from '../lib/dateUtils';
+import { formatDateGerman, getISOWeekNumber, getGermanWeekdayName } from '../lib/dateUtils';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
 
 export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
@@ -117,6 +120,15 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
+function MenuRow({ icon, onClick, danger, children }: { icon: React.ReactNode; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm font-semibold cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0 ${danger ? "text-rose-700" : "text-slate-800"}`}>
+      {icon}
+      {children}
+    </button>
+  );
+}
+
 export interface SharedSessionViewProps {
   key?: React.Key;
   sessionId?: string;
@@ -156,6 +168,11 @@ function SharedSessionContent({
     }
   });
 
+  // Handy: Übungen zuerst, alles andere hinter dem Menü
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showLayout, setShowLayout] = useState(false);
+  const [showAttendance, setShowAttendance] = useState(false);
+
   const [customExerciseSketchSizes, setCustomExerciseSketchSizes] = useState<Record<string, SketchSizeOption>>({});
   const [zoomedImage, setZoomedImage] = useState<{ src: string; title: string } | null>(null);
 
@@ -173,7 +190,7 @@ function SharedSessionContent({
   const hasCustomExerciseOverrides = Object.keys(customExerciseSketchSizes).length > 0;
 
   const renderExerciseSizeSelector = (exerciseId: string, effectiveSize: SketchSizeOption) => (
-    <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-2xs print:hidden">
+    <div className={`${showLayout ? "" : "max-sm:hidden"} flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-2xs print:hidden`}>
       <span className="text-slate-500 px-1 font-medium flex items-center gap-1" title="Skizzengröße für diese Übung anpassen">
         <Sliders className="w-2.5 h-2.5 text-slate-600" /> Skizze:
       </span>
@@ -408,6 +425,9 @@ function SharedSessionContent({
     window.print();
   };
 
+  const timeline = useMemo(() => (session ? buildTimeline(session, exercises) : []), [session, exercises]);
+  const current = useCurrentUnit(timeline, session?.date, session?.startTime);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50/60 text-slate-600 font-medium text-sm">
@@ -456,12 +476,63 @@ function SharedSessionContent({
     return sum + Number(session.exerciseDurations?.[item || ''] || 0);
   }, 0);
 
+
   return (
     <div className="min-h-full w-full bg-slate-50/60 p-4 md:p-6 lg:p-8 print:p-0 print:bg-white">
       <div className="max-w-5xl mx-auto space-y-6 print:space-y-4">
         
+        {/* Handy: kurzer Kopf, damit die erste Übung gleich zu sehen ist */}
+        <div className="sm:hidden print:hidden">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl font-bold leading-snug tracking-tight text-slate-900 break-words">{learningGoal || (session.team ? `${session.team} – Training` : session.title) || "Trainingseinheit"}</h1>
+              <p className="mt-0.5 text-sm text-slate-600">
+                {[
+                  session.team,
+                  session.date && `${dayName ? `${dayName.slice(0, 2)} ` : ""}${formatDateGerman(session.date)}`,
+                  totalDuration > 0 && `${totalDuration} Min.`,
+                  pitch,
+                  playerCount && `${playerCount} Spieler`,
+                ].filter(Boolean).join(", ")}
+              </p>
+            </div>
+            <Button variant="outline" size="icon" aria-label="Weitere Aktionen" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} className="size-10 shrink-0 bg-white cursor-pointer">
+              <MoreHorizontal className="size-5" />
+            </Button>
+            {onClose && (
+              <Button variant="outline" size="icon" aria-label="Schließen" onClick={onClose} className="size-10 shrink-0 bg-white cursor-pointer">
+                <X className="size-5" />
+              </Button>
+            )}
+          </div>
+
+          {menuOpen && (
+            <div className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+              {onEditSession && <MenuRow icon={<Pencil />} onClick={() => onEditSession(session)}>Einheit bearbeiten</MenuRow>}
+              <MenuRow icon={copied ? <Check /> : <Share2 />} onClick={handleShareClick}>{copied ? "Link kopiert!" : "Einheit teilen"}</MenuRow>
+              <MenuRow icon={<Printer />} onClick={handlePrint}>Drucken</MenuRow>
+              <MenuRow icon={<Sliders />} onClick={() => { setShowLayout((s) => !s); setMenuOpen(false); }}>{showLayout ? "Skizzengröße ausblenden" : "Skizzengröße anpassen"}</MenuRow>
+              {onDeleteSession && isSuperuser && <MenuRow icon={<Trash2 />} danger onClick={() => onDeleteSession(session.id)}>Einheit löschen</MenuRow>}
+              {!onClose && <MenuRow icon={<ArrowLeft />} onClick={() => { window.location.search = ''; }}>{user ? "Zurück zur App" : "Anmelden"}</MenuRow>}
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {extraPanel && (
+              <Button variant="outline" aria-expanded={showAttendance} onClick={() => setShowAttendance((s) => !s)} className="h-10 bg-white px-3 text-sm cursor-pointer">
+                <Users /> Anwesenheit
+              </Button>
+            )}
+            {timeline.length > 0 && (
+              <Button variant="outline" onClick={() => document.getElementById("einheit-ziele")?.scrollIntoView({ block: "start", behavior: "instant" })} className="h-10 bg-white px-3 text-sm cursor-pointer">
+                <Target /> Ziele und Notizen
+              </Button>
+            )}
+          </div>
+        </div>
+
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+        <div className="max-sm:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
           <div className="flex items-center gap-3.5">
             <img 
               src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
@@ -545,10 +616,10 @@ function SharedSessionContent({
           </div>
         </div>
 
-        {extraPanel}
+        {extraPanel && <div className={showAttendance ? "" : "max-sm:hidden"}>{extraPanel}</div>}
 
         {/* Print & Layout Control Toolbar */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 shadow-2xs print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className={`${showLayout ? "" : "max-sm:hidden"} bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 shadow-2xs print:hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-3`}>
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 border border-slate-200/60">
               <Sliders className="w-4 h-4 text-slate-600" />
@@ -654,8 +725,10 @@ function SharedSessionContent({
           </div>
         </div>
 
+        <SessionTimelineBar units={timeline} startTime={session.startTime} current={current} />
+
         <Card className="border border-slate-200/80 shadow-2xs rounded-xl bg-white overflow-hidden print:shadow-none print:border-none print:bg-white">
-          <CardHeader className="bg-white border-b border-slate-100 p-5 sm:p-6 print:pb-4 print:bg-white print:border-b-2 print:border-slate-300">
+          <CardHeader className="max-sm:hidden print:block bg-white border-b border-slate-100 p-5 sm:p-6 print:pb-4 print:bg-white print:border-b-2 print:border-slate-300">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -730,7 +803,8 @@ function SharedSessionContent({
               </div>
             </div>
           </CardHeader>
-          <CardContent className="pt-6 space-y-6 print:space-y-4 print:pt-4">
+          <CardContent className="pt-6 max-sm:p-4 max-sm:flex max-sm:flex-col max-sm:gap-6 max-sm:space-y-0 space-y-6 print:block print:space-y-4 print:pt-4">
+            <h2 id="einheit-ziele" className="sm:hidden print:hidden scroll-mt-36 border-t border-slate-200 pt-5 text-lg font-bold text-slate-900">Ziele und Notizen</h2>
             {/* WOCHENDRAMATURGIE & METHODIK */}
             {hasDramaturgy && (
               <div className="bg-slate-50/70 p-4 sm:p-5 rounded-xl border border-slate-200/70 space-y-4 font-sans print:p-3 print:shadow-none print:break-inside-avoid print:border-slate-300">
@@ -946,24 +1020,7 @@ function SharedSessionContent({
                       Gesamt: {totalCd} Min.
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div className="bg-amber-50/60 border border-amber-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-amber-900">Aufwärmen</span>
-                      <span className="font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.aufwaermen || 0} Min.</span>
-                    </div>
-                    <div className="bg-teal-50/60 border border-teal-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-teal-900">Athletik</span>
-                      <span className="font-bold text-teal-800 bg-teal-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.athletik || 0} Min.</span>
-                    </div>
-                    <div className="bg-purple-50/60 border border-purple-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-purple-900">Spielen</span>
-                      <span className="font-bold text-purple-800 bg-purple-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.spielen || 0} Min.</span>
-                    </div>
-                    <div className="bg-blue-50/60 border border-blue-200/70 rounded-xl p-2.5 flex justify-between items-center shadow-2xs print:shadow-none print:border">
-                      <span className="font-medium text-blue-900">Üben</span>
-                      <span className="font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-lg tabular-nums">{cd.ueben || 0} Min.</span>
-                    </div>
-                  </div>
+                  <CategoryMinutes durations={cd} />
                 </div>
               );
             })()}
@@ -992,7 +1049,7 @@ function SharedSessionContent({
               </div>
             )}
 
-            <div className="space-y-6 print:space-y-4">
+            <div className="max-sm:order-first space-y-6 print:space-y-4">
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5 print:pb-1.5 print:border-slate-200">
                 <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight print:text-base">
                   Übungsablauf ({(session.exerciseIds || []).length} { (session.exerciseIds || []).length === 1 ? 'Übung' : 'Übungen' })
@@ -1003,6 +1060,7 @@ function SharedSessionContent({
               </div>
               
               {(session.exerciseIds || []).map((item, index) => {
+                const card = (() => {
                 if (!item) return null;
                 if (Array.isArray(item)) {
                   return (
@@ -1098,7 +1156,7 @@ function SharedSessionContent({
                           return (
                             <div key={splitIdx} className="md:w-1/2 p-5 sm:p-6 flex flex-col print:w-1/2 print:p-4">
                               <div className="text-xs font-bold text-emerald-700 mb-3 print:mb-2 print:text-[10px]">Gruppe {splitIdx + 1}</div>
-                              <div className="flex justify-between items-start mb-4 print:mb-2">
+                              <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2 mb-4 print:mb-2">
                                 <div>
                                   <h5 className="text-sm sm:text-base font-bold text-slate-900 print:text-sm">{typeof ex.name === 'string' ? ex.name : 'Übung'}</h5>
                                   <p className="text-xs text-slate-600 print:text-[10px] mt-0.5">
@@ -1249,7 +1307,7 @@ function SharedSessionContent({
                   return (
                     <Card key={`custom-${index}`} className="overflow-hidden border border-slate-200/80 rounded-xl shadow-2xs bg-white print:break-inside-avoid print:bg-white print:border-slate-200">
                       <div className="p-5 sm:p-6 flex flex-col print:p-4">
-                        <div className="flex justify-between items-start mb-4 print:mb-2">
+                        <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2 mb-4 print:mb-2">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center print:w-8 print:h-8 shrink-0">
                               <FileText className="w-5 h-5 print:w-4 print:h-4" />
@@ -1415,7 +1473,7 @@ function SharedSessionContent({
 
                       <div className={sizeClasses.textWrapper}>
                         {effectiveSize !== 'fullwidth' && (
-                          <div className="flex justify-between items-start mb-4 print:mb-2">
+                          <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2 mb-4 print:mb-2">
                             <div>
                               <h4 className="text-base sm:text-lg font-bold text-slate-900 print:text-sm">{index + 1}. {typeof ex.name === 'string' ? ex.name : 'Übung'}</h4>
                               <p className="text-xs text-slate-600 print:text-xs mt-0.5">
@@ -1558,6 +1616,13 @@ function SharedSessionContent({
                     </div>
                   </Card>
                 );
+                })();
+                const unit = timeline.find((u) => u.index === index);
+                return unit ? (
+                  <SessionTimelineEntry key={index} unit={unit} startTime={session.startTime} isCurrent={current?.index === index}>
+                    {card}
+                  </SessionTimelineEntry>
+                ) : null;
               })}
             </div>
           </CardContent>
