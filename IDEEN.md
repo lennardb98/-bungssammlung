@@ -151,7 +151,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - Auch der Superuser sieht in Übungen, Kalender und Plänen nur den eigenen Verein und Geteiltes. Die Nutzerverwaltung zeigt alle.
     - Grenze: Nimmt ein Trainer eine Übung zurück, fehlt sie auch in fremden Einheiten, die sie verwenden. Wer sie behalten will, kopiert sie. Einzelne Übungen und Einheiten bleiben per Link lesbar.
   - Vor dem Verkauf klären: Zustimmung der Trainer, deren Übungen verkauft werden.
-- **Zeitleiste in der Einheit** (Lennard, 28.12.) – gebaut, wartet auf Lennards Blick, noch nicht in der Hauptversion
+- **Zeitleiste in der Einheit** (Lennard, 28.12.) – gebaut, mit Lennards Ja am 29.12. in der Hauptversion
   - Beim Lesen einer Einheit steht oben ein Balken mit allen Übungen, so breit wie die Minuten, in den Farben für Aufwärmen, Üben, Spielen und Athletik. Er bleibt beim Scrollen stehen, ein Tipp springt ohne Animation zur Übung. Gilt auch für geteilte Links. Der Ausdruck enthält die Zeitleiste nicht.
   - Farben (Lennard, 28.12.): Grün in drei Stufen, Aufwärmen hell, Üben mittel, Spielen dunkel, Athletik gelb. Gilt überall, wo Trainingsinhalte farbig sind.
   - Neues Feld „Beginn“ beim Bearbeiten der Einheit. Ohne Beginn steht statt der Uhrzeit „Minute 15 bis 40“. Nach einer Übung ohne Dauer steht keine Zeit mehr.
@@ -168,7 +168,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Fertige Einheit mit Datum und Mannschaft in den Kalender übernehmen. Es entsteht eine eigene Kopie, das Original bleibt unverändert.
     - [ ] Festlegen, wer Bausteine und „Best-Practice“-Einheiten anlegen und ändern darf.
   - Bei den geplanten Abos mitdenken: In welchem Abo sind die Bausteine enthalten?
-- **Vergleich mit guten Apps auf Mobbin** (Lennard, 28.12.) – Punkte 2 bis 4 als interner Entwurf gebaut (baut auf der Zeitleiste auf), noch nicht online, Lennards Urteil steht aus
+- **Vergleich mit guten Apps auf Mobbin** (Lennard, 28.12.) – Punkte 2 bis 4 gebaut (baut auf der Zeitleiste auf), mit Lennards Ja am 29.12. in der Hauptversion
   - Entschieden: „Frühere Einheit übernehmen“ kommt nicht („im Alltag nicht mega sinnvoll“).
   - [x] Geöffnete Einheit am Handy: Zeitleiste und Übungen zuerst, laufender Teil mit „Jetzt“ und Ende. Bearbeiten, Teilen, Drucken und Skizzengröße liegen im Menü „…“, Ziele und Notizen unter den Übungen. „Jetzt“ erscheint nur am Trainingstag und nur mit eingetragenem Beginn und Dauern. Am Computer bleibt die Ansicht, dort kommt nur „Jetzt“ dazu. (`SharedSessionView.tsx`, `SessionTimeline.tsx`)
   - [x] Filter „Wie viele Spieler?“ als Zahl, auch beim Hinzufügen in der Einheit: 14 findet „12+2“ und „12 bis 18“. „X“ und „egal“ passen immer, „?“ und leere Angaben nie. (`src/lib/playerCount.ts`)
