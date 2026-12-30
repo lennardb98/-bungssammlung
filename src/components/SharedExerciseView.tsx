@@ -1,4 +1,5 @@
 import { ExercisePicture } from "./ExercisePicture";
+import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasPicture } from "../lib/exercisePictures";
 import React, { useEffect, useState, Component, ErrorInfo } from 'react';
 import { getExerciseByIdAsync, getUserProfilesByIdsAsync } from '@/lib/db';
@@ -233,6 +234,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
 
               {/* Details Grid */}
               <div className={(hasPicture(exercise) ? "lg:w-1/2 w-full print:w-full" : "w-full print:col-span-2") + " shared-exercise-details-grid"}>
+                <PlayExerciseButton exercise={exercise} name={exercise.name} className="mb-4 w-full sm:w-auto" />
                 <div className="grid grid-cols-2 gap-4 print:gap-3">
                   {exercise.goal && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">

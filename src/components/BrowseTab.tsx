@@ -1,4 +1,5 @@
 import { ExercisePicture } from "./ExercisePicture";
+import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasDrawing, hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect } from "react";
 import { subscribeToExercises, deleteExercise, updateExercise, setExerciseSharing, subscribeToClubs, subscribeToUsers } from "@/lib/db";
@@ -814,6 +815,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                           
                           {/* Details Grid */}
                           <div className={hasPicture(ex) ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
+                            <PlayExerciseButton exercise={ex} name={ex.name} className="mb-4 w-full sm:w-auto" />
                             <dl className="divide-y divide-slate-100 border-y border-slate-100 print:border-slate-200">
                               {ex.goal && (
                                 <div className="py-2.5 flex flex-col gap-1">
