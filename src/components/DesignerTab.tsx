@@ -23,6 +23,8 @@ import { buildPictureFields, loadDesignerFrames, showsUploadedImage, type Design
 import { isPreviewSite } from "../lib/pictureCleanup";
 import { checkTextQuality, optimizeExerciseDescription, TranslateCanvasResult } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
+import { PlayersInput } from "./PlayersInput";
+import { explicitPlayers } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
@@ -180,7 +182,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
       setTrainerId(editExercise.trainerId || "");
       setGoals(Array.isArray(editExercise.goal) ? editExercise.goal : (editExercise.goal ? [editExercise.goal] : []));
       setType(editExercise.type || "");
-      setPlayers(editExercise.players || "");
+      setPlayers(explicitPlayers(editExercise));
       // Ältere hochgeladene Übungen haben die Spielphase versehentlich auch als Trainingsphase gespeichert
       setPhase(editExercise.phase && editExercise.phase !== editExercise.gamePhase ? editExercise.phase : "");
       setGamePhase(editExercise.gamePhase || "");
@@ -732,7 +734,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
                 </div>
                 <div className="space-y-2">
                   <Label>Spieleranzahl</Label>
-                  <Input value={players} onChange={e => { setPlayers(e.target.value); setIsDirty(true); }} placeholder="z.B. 8-12" />
+                  <PlayersInput value={players} ownerId={trainerId || editExercise?.createdBy || user?.uid} onChange={(val) => { setPlayers(val); setIsDirty(true); }} />
                 </div>
               </div>
 

@@ -7,6 +7,7 @@ import { hasPicture, pictureSrc } from "./exercisePictures";
 import { Exercise, TrainingSession } from "@/types";
 import { CONTENT_CATEGORIES, TRAINING_CONTENT } from "./trainingContent";
 import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument } from "./sessionUtils";
+import { playersText } from "./playerCount";
 
 // Unicode-safe Base64 encoding/decoding helper
 export function safeBtoa(str: string): string {
@@ -455,7 +456,7 @@ export function generateExerciseHtml(exercise: Exercise): string {
       </div>
       <div>
         <div class="field-tag">Spieleranzahl</div>
-        <div class="field-value">${exercise.players || "—"}</div>
+        <div class="field-value">${playersText(exercise) || "—"}</div>
       </div>
       <div>
         <div class="field-tag">Trainingsphase</div>
@@ -670,7 +671,7 @@ export function generateSessionHtml(session: TrainingSession, sessionExercises: 
 
                 <div class="grid grid-cols-2" style="gap: 1rem; margin: 1rem 0; font-size: 0.85rem; background-color: #f8fafc; padding: 1rem; border-radius: 0.5rem;">
                   <div><span style="color: var(--text-muted); font-weight: bold;">Ziel:</span> <span style="font-weight: 600;">${exGoal}</span></div>
-                  <div><span style="color: var(--text-muted); font-weight: bold;">Spieler:</span> <span style="font-weight: 600;">${ex.players || "—"}</span></div>
+                  <div><span style="color: var(--text-muted); font-weight: bold;">Spieler:</span> <span style="font-weight: 600;">${playersText(ex) || "—"}</span></div>
                   ${ex.gamePhase ? `<div style="grid-column: span 2;"><span style="color: var(--text-muted); font-weight: bold;">Spielphase:</span> <span style="font-weight: 600; color: #1e40af;">${ex.gamePhase}</span></div>` : ''}
                   ${exPrinciples ? `<div style="grid-column: span 2;"><span style="color: var(--text-muted); font-weight: bold;">Prinzip:</span> <span style="font-weight: 600; color: #3730a3;">${exPrinciples}</span></div>` : ''}
                 </div>

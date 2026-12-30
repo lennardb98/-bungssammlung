@@ -21,9 +21,10 @@ import { Label } from "@/components/ui/label";
 import { ExerciseRatings } from "./ExerciseRatings";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase, getGamePhaseFilterLabel } from "../lib/gamePhases";
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
-import { PlayerCountFilter } from "./PlayerCountFilter";
+import { NeedsKeepers, PlayerCountFilter } from "./PlayerCountFilter";
+import { KeeperQuestions } from "./KeeperQuestions";
 import { AddToSession } from "./AddToSession";
-import { fitsPlayerCount } from "../lib/playerCount";
+import { ANY_PLAYERS, matchPlayers, playersLabel, playersText, type PlayerSearch } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { UploadTab } from "./UploadTab";
@@ -50,7 +51,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
   const [filterGoal, setFilterGoal] = useState("all");
   const [filterType, setFilterType] = useState("all");
-  const [filterPlayers, setFilterPlayers] = useState<number | null>(null);
+  const [filterPlayers, setFilterPlayers] = useState<PlayerSearch>(ANY_PLAYERS);
+  const filtersPlayers = filterPlayers.players !== null || filterPlayers.keepers !== null;
   const [filterPrinciples, setFilterPrinciples] = useState<string[]>([]);
   const [filterTrainer, setFilterTrainer] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
@@ -220,7 +222,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     const matchesPhase = filterPhase === "all" || trainingPhaseOf(ex) === filterPhase;
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
-    const matchesPlayers = filterPlayers === null || fitsPlayerCount(ex.players, filterPlayers);
+    const matchesPlayers = matchPlayers(ex, filterPlayers) !== null;
     const matchesPrinciple = matchesExercisePrinciple(ex.principle, filterPrinciples);
     const matchesTrainer = filterTrainer === "all" || getTrainerName(ex) === filterTrainer;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
@@ -230,7 +232,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     return matchesClub && matchesSearch && matchesGamePhase && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
   });
 
-  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== null || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filtersPlayers || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -238,7 +240,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     setFilterPhase("all");
     setFilterGoal("all");
     setFilterType("all");
-    setFilterPlayers(null);
+    setFilterPlayers(ANY_PLAYERS);
     setFilterPrinciples([]);
     setFilterTrainer("all");
     setFilterClub("all");
@@ -361,7 +363,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
           {(() => {
             const activeCount = [
               filterGamePhases.length > 0, filterPhase !== "all", filterGoal !== "all", filterType !== "all",
-              filterPlayers !== null, filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
+              filtersPlayers, filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
             ].filter(Boolean).length;
             return (
               <Button
@@ -401,11 +403,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
         </div>
         
         {/* Secondary Filter Dropdowns */}
-        <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1`}>
-          <div className="space-y-1 col-span-2 sm:col-span-1">
-            <span className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Wie viele Spieler?</span>
-            <PlayerCountFilter value={filterPlayers} onChange={setFilterPlayers} />
-          </div>
+        <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8 gap-2.5 pt-1`}>
+          <PlayerCountFilter className="col-span-2" value={filterPlayers} onChange={setFilterPlayers} />
 
           <div className="space-y-1 col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between h-5">
@@ -605,6 +604,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
             </button>
           </div>
         )}
+
+        <KeeperQuestions exercises={visibleExercises.filter(canEditExercise)} trainerName={getTrainerName} />
       </div>
 
       {profile?.plan === "planung" && profile.exercisePackage !== "plus" && !readOnly && onOpenPlan && (
@@ -716,7 +717,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                       {ex.players && (
                         <>
                           {ex.type && <span className="text-slate-300">•</span>}
-                          <span>{ex.players} Spieler</span>
+                          <span>{playersLabel(ex)}</span>
+                          <NeedsKeepers count={matchPlayers(ex, filterPlayers)?.needsKeepers} />
                         </>
                       )}
                       {ex.goal && (
@@ -739,7 +741,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                     <p className="text-2xs font-medium text-slate-600 text-left">
                       {[
                         ex.type,
-                        ex.players ? `${ex.players} Spieler` : null,
+                        playersLabel(ex) || null,
                         ex.trainer ? `Trainer: ${getTrainerName(ex)}` : null,
                         isFromOtherClub(ex) ? `Verein: ${clubName(ex)}` : null
                       ].filter(Boolean).join(" · ")}
@@ -832,7 +834,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                               {ex.players && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
                                   <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Spieleranzahl</dt>
-                                  <dd className="text-xs font-semibold text-slate-900 tabular-nums text-right">{ex.players}</dd>
+                                  <dd className="text-xs font-semibold text-slate-900 tabular-nums text-right">{playersText(ex)}</dd>
                                 </div>
                               )}
                               {ex.gamePhase && (() => {
