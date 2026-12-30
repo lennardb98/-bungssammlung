@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { explicitPlayers, joinPlayers, keeperQuestion, matchPlayers, playerRanges, playersLabel, playersText, readPlayers } from "../src/lib/playerCount";
+import { joinPlayers, matchPlayers, playerRanges, playersLabel, playersText, readPlayers } from "../src/lib/playerCount";
 
 const fitsPlayerCount = (players: string | null | undefined, count: number) =>
   matchPlayers({ players: players as string }, { players: count, keepers: null }) !== null;
@@ -22,44 +22,31 @@ test("Bereiche mit Zusatzspielern zählen an beiden Enden", () => {
 
 // --- Feldspieler und Torhüter getrennt ---
 
-const LENNARD = "GW9P2LeHWKgwMt52RgUJxbQHEAA2";
-const other = (players: string) => ({ players, trainerId: "jemand" });
-const own = (players: string) => ({ players, trainerId: LENNARD });
+const ex = (players: string) => ({ players });
 
 test("„TW“ im Text trennt bei allen Trainern", () => {
   for (const t of ["12 + 2 TW", "12+2 TW", "12 und 2 Torhüter", "12, 2 tw", "12 mit 2 Torwarten"])
-    assert.deepEqual(readPlayers(other(t)), { field: "12", keepers: { min: 2, max: 2 } }, t);
-  assert.deepEqual(readPlayers(other("8-16 + 1-2 TW")), { field: "8-16", keepers: { min: 1, max: 2 } });
-  assert.deepEqual(readPlayers(other("5vs5+2 + 2 TW")), { field: "5vs5+2", keepers: { min: 2, max: 2 } });
-  assert.deepEqual(readPlayers(other("3 TW")), { field: "", keepers: { min: 3, max: 3 } });
+    assert.deepEqual(readPlayers(ex(t)), { field: "12", keepers: { min: 2, max: 2 } }, t);
+  assert.deepEqual(readPlayers(ex("8-16 + 1-2 TW")), { field: "8-16", keepers: { min: 1, max: 2 } });
+  assert.deepEqual(readPlayers(ex("5vs5+2 + 2 TW")), { field: "5vs5+2", keepers: { min: 2, max: 2 } });
+  assert.deepEqual(readPlayers(ex("3 TW")), { field: "", keepers: { min: 3, max: 3 } });
 });
 
-test("Plus heißt bei Lennard immer Torhüter, bei anderen bleibt es offen", () => {
-  assert.deepEqual(readPlayers(own("12+2")), { field: "12", keepers: { min: 2, max: 2 } });
-  assert.deepEqual(readPlayers(own("8-16+1")), { field: "8-16", keepers: { min: 1, max: 1 } });
-  assert.deepEqual(readPlayers({ players: "12+2", createdBy: LENNARD }).keepers, { min: 2, max: 2 });
-  assert.equal(readPlayers(own("14")).keepers, null);
-  assert.equal(readPlayers(own("10+")).keepers, null);
-  assert.equal(readPlayers(other("12+2")).keepers, null);
-  // Lennard ist nur Ersteller, die Übung gehört einem anderen Trainer
-  assert.equal(readPlayers({ players: "12+2", createdBy: LENNARD, trainerId: "jemand" }).keepers, null);
-});
-
-test("Nachfragen nur bei offenem Plus", () => {
-  assert.deepEqual(keeperQuestion(other("12+2")), { yes: "12 + 2 TW", no: "12+2 + 0 TW", keepers: 2 });
-  assert.deepEqual(keeperQuestion(other("5vs5+ 2+2")), { yes: "5vs5+ 2 + 2 TW", no: "5vs5+ 2+2 + 0 TW", keepers: 2 });
-  for (const ex of [own("12+2"), other("12 + 2 TW"), other("12+2 + 0 TW"), other("14"), other("10+"), other("?"), other("6+6")])
-    assert.equal(keeperQuestion(ex), null, ex.players);
+test("Plus heißt Torhüter, bei allen Trainern", () => {
+  assert.deepEqual(readPlayers(ex("12+2")), { field: "12", keepers: { min: 2, max: 2 } });
+  assert.deepEqual(readPlayers(ex("8-16+1")), { field: "8-16", keepers: { min: 1, max: 1 } });
+  assert.deepEqual(readPlayers(ex("5vs5 + 2")), { field: "5vs5", keepers: { min: 2, max: 2 } });
+  // Kein Plus, „ab 10“, zwei Mannschaften, mehrere Plus: nur die Gesamtzahl ist sicher
+  for (const t of ["14", "10+", "6+6", "5vs5+ 2+2"]) assert.equal(readPlayers(ex(t)).keepers, null, t);
 });
 
 test("Anzeige", () => {
-  assert.equal(playersText(own("12+2")), "12 + 2 TW");
-  assert.equal(playersText(other("12+2")), "12+2");
-  assert.equal(playersText(other("12+2 + 0 TW")), "12+2 ohne TW");
+  assert.equal(playersText(ex("12+2")), "12 + 2 TW");
+  assert.equal(playersText(ex("12+2 + 0 TW")), "12+2 ohne TW");
   assert.equal(playersText({}), "");
-  assert.equal(playersLabel(own("12+2")), "12 + 2 TW");
-  assert.equal(playersLabel(other("14")), "14 Spieler");
-  assert.equal(playersLabel(other("9-12 Spieler")), "9-12 Spieler");
+  assert.equal(playersLabel(ex("12+2")), "12 + 2 TW");
+  assert.equal(playersLabel(ex("14")), "14 Spieler");
+  assert.equal(playersLabel(ex("9-12 Spieler")), "9-12 Spieler");
 });
 
 test("Zusammensetzen der beiden Felder", () => {
@@ -73,44 +60,36 @@ test("Zusammensetzen der beiden Felder", () => {
 test("Suche ohne Torhüter nimmt wie bisher die Gesamtzahl", () => {
   const f = (players: number) => ({ players, keepers: null });
   for (const t of ["14", "12+2", "12 + 2 TW", "12+2 + 0 TW", "egal", "10, 11 oder 12 + 2 TW"])
-    assert.deepEqual(matchPlayers(other(t), f(14)), { needsKeepers: 0 }, t);
-  assert.equal(matchPlayers(own("12+2"), f(12)), null);
+    assert.deepEqual(matchPlayers(ex(t), f(14)), { needsKeepers: 0 }, t);
+  assert.equal(matchPlayers(ex("12+2"), f(12)), null);
   assert.deepEqual(matchPlayers({}, { players: null, keepers: null }), { needsKeepers: 0 });
 });
 
 test("Suche mit 12 Feldspielern und 2 Torhütern", () => {
   const f = { players: 12, keepers: 2 };
-  assert.deepEqual(matchPlayers(own("12+2"), f), { needsKeepers: 0 });
-  assert.deepEqual(matchPlayers(other("12 + 1 TW"), f), { needsKeepers: 0 });
-  assert.deepEqual(matchPlayers(other("12 + 0 TW"), f), { needsKeepers: 0 });
-  assert.deepEqual(matchPlayers(other("egal + 2 TW"), f), { needsKeepers: 0 });
-  assert.equal(matchPlayers(other("14 + 2 TW"), f), null);
+  assert.deepEqual(matchPlayers(ex("12+2"), f), { needsKeepers: 0 });
+  assert.deepEqual(matchPlayers(ex("12 + 1 TW"), f), { needsKeepers: 0 });
+  assert.deepEqual(matchPlayers(ex("12 + 0 TW"), f), { needsKeepers: 0 });
+  assert.deepEqual(matchPlayers(ex("egal + 2 TW"), f), { needsKeepers: 0 });
+  assert.equal(matchPlayers(ex("14 + 2 TW"), f), null);
   // Trennung unbekannt: Gesamtzahl gilt
-  assert.deepEqual(matchPlayers(other("14"), f), { needsKeepers: 0 });
-  assert.deepEqual(matchPlayers(other("12+2"), f), { needsKeepers: 0 });
-  assert.equal(matchPlayers(other("12"), f), null);
+  assert.deepEqual(matchPlayers(ex("14"), f), { needsKeepers: 0 });
+  assert.equal(matchPlayers(ex("12"), f), null);
 });
 
 test("Zu wenige Torhüter: Übung bleibt mit Hinweis", () => {
   // Minitor statt Torwart
-  assert.deepEqual(matchPlayers(own("12+2"), { players: 12, keepers: 0 }), { needsKeepers: 2 });
-  assert.deepEqual(matchPlayers(own("12+2"), { players: 12, keepers: 1 }), { needsKeepers: 2 });
+  assert.deepEqual(matchPlayers(ex("12+2"), { players: 12, keepers: 0 }), { needsKeepers: 2 });
+  assert.deepEqual(matchPlayers(ex("12+2"), { players: 12, keepers: 1 }), { needsKeepers: 2 });
   // Feldspieler gehen ins Tor
-  assert.deepEqual(matchPlayers(own("12+2"), { players: 14, keepers: 0 }), { needsKeepers: 2 });
-  assert.equal(matchPlayers(own("12+2"), { players: 15, keepers: 0 }), null);
-  assert.equal(matchPlayers(own("12+2"), { players: 11, keepers: 0 }), null);
+  assert.deepEqual(matchPlayers(ex("12+2"), { players: 14, keepers: 0 }), { needsKeepers: 2 });
+  assert.equal(matchPlayers(ex("12+2"), { players: 15, keepers: 0 }), null);
+  assert.equal(matchPlayers(ex("12+2"), { players: 11, keepers: 0 }), null);
 });
 
 test("Nur Torhüter angegeben: Übungen, in denen so viele vorkommen", () => {
   const f = { players: null, keepers: 2 };
-  assert.deepEqual(matchPlayers(own("12+2"), f), { needsKeepers: 0 });
-  assert.equal(matchPlayers(own("6+1"), f), null);
-  assert.equal(matchPlayers(other("14"), f), null);
-});
-
-test("Beim Kopieren bleibt die Bedeutung erhalten", () => {
-  assert.equal(explicitPlayers(own("12+2")), "12 + 2 TW");
-  assert.equal(explicitPlayers(other("12+2")), "12+2");
-  assert.equal(explicitPlayers(other("12+2 + 0 TW")), "12+2 + 0 TW");
-  assert.equal(explicitPlayers({}), "");
+  assert.deepEqual(matchPlayers(ex("12+2"), f), { needsKeepers: 0 });
+  assert.equal(matchPlayers(ex("6+1"), f), null);
+  assert.equal(matchPlayers(ex("14"), f), null);
 });

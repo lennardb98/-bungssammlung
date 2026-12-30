@@ -22,7 +22,6 @@ import { ExerciseRatings } from "./ExerciseRatings";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase, getGamePhaseFilterLabel } from "../lib/gamePhases";
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
 import { NeedsKeepers, PlayerCountFilter } from "./PlayerCountFilter";
-import { KeeperQuestions } from "./KeeperQuestions";
 import { AddToSession } from "./AddToSession";
 import { ANY_PLAYERS, matchPlayers, playersLabel, playersText, type PlayerSearch } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
@@ -604,8 +603,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
             </button>
           </div>
         )}
-
-        <KeeperQuestions exercises={visibleExercises.filter(canEditExercise)} trainerName={getTrainerName} />
       </div>
 
       {profile?.plan === "planung" && profile.exercisePackage !== "plus" && !readOnly && onOpenPlan && (

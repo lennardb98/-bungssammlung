@@ -1,43 +1,38 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { joinPlayers, keeperQuestion, keepersText, readPlayers } from "../lib/playerCount";
+import { joinPlayers, keepersText, readPlayers } from "../lib/playerCount";
 
 interface PlayersInputProps {
   /** Gespeicherter Text, z. B. „12 + 2 TW“ */
   value: string;
   onChange: (value: string) => void;
-  /** Wem die Übung gehört, für die Bedeutung des Plus */
-  ownerId?: string;
 }
 
-const split = (value: string, ownerId?: string) => {
-  const { field, keepers } = readPlayers({ players: value, trainerId: ownerId });
+const split = (value: string) => {
+  const { field, keepers } = readPlayers({ players: value });
   return { field, keepers: keepers ? keepersText(keepers) : "" };
 };
 
 /** Zwei Felder für die Spielerzahl. Bleibt „Torhüter“ leer, gilt die erste Zahl als Gesamtzahl. */
-export function PlayersInput({ value, onChange, ownerId }: PlayersInputProps) {
-  const [parts, setParts] = useState(() => split(value, ownerId));
+export function PlayersInput({ value, onChange }: PlayersInputProps) {
+  const [parts, setParts] = useState(() => split(value));
   const sent = useRef(value);
 
   // Von außen geändert (andere Übung geladen, Formular geleert): neu aufteilen. Beim Tippen bleibt die Eingabe unverändert.
   useEffect(() => {
     if (value === sent.current) return;
     sent.current = value;
-    setParts(split(value, ownerId));
-  }, [value, ownerId]);
+    setParts(split(value));
+  }, [value]);
 
   const change = (next: { field: string; keepers: string }) => {
     setParts(next);
     sent.current = joinPlayers(next.field, next.keepers);
     onChange(sent.current);
   };
-  const answer = (text: string) => change(split(text));
 
-  const question = parts.keepers ? null : keeperQuestion({ players: value, trainerId: ownerId });
-  const read = readPlayers({ players: value, trainerId: ownerId });
-  const hint = parts.keepers || !parts.field.trim() || question ? "" :
+  const read = readPlayers({ players: value });
+  const hint = parts.keepers || !parts.field.trim() ? "" :
     read.keepers ? `Gilt als ${read.field} Feldspieler und ${keepersText(read.keepers)} TW.` : "Ohne Angabe bei Torhüter gilt die Zahl für alle zusammen.";
 
   return (
@@ -53,13 +48,6 @@ export function PlayersInput({ value, onChange, ownerId }: PlayersInputProps) {
         </label>
       </div>
       {hint && <p className="text-xs text-slate-600">{hint}</p>}
-      {question && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-          <span>Sind mit „+{question.keepers}“ Torhüter gemeint?</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => answer(question.yes)}>Ja</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => answer(question.no)}>Nein</Button>
-        </div>
-      )}
     </div>
   );
 }

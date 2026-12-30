@@ -178,8 +178,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **Feldspieler und Torhüter getrennt** (Lennard, 30.12.) – als Entwurf gebaut, wartet auf Lennards Ja
   - Übung: zwei Felder. Neutrale Spieler zählen als Feldspieler. Bleibt „Torhüter“ leer, gilt die Zahl wie bisher für alle zusammen.
   - Suche (Übungssammlung und Übungsauswahl in der Einheit): zum Beispiel 12 Feldspieler und 2 Torhüter. Fehlen Torhüter, bleibt die Übung mit dem Hinweis „braucht 2 TW“ stehen.
-  - Plus bei der Spieleranzahl: In Lennards Übungen heißt es immer Torhüter, das liest die App selbst so. Zahlen im Übungsnamen (oft neutrale Spieler) wertet sie nicht aus.
-  - Andere Trainer: 31 Übungen mit Plus sind offen. „Klären“ in der Übungssammlung fragt je Übung mit einem Tipp nach, jeder Trainer sieht nur Übungen, die er bearbeiten darf.
+  - Plus bei der Spieleranzahl heißt immer Torhüter, bei allen Trainern (Lennard, 30.12.). Die App liest „12+2“ selbst als „12 + 2 TW“, niemand muss etwas nachtragen. Zahlen im Übungsnamen (oft neutrale Spieler) wertet sie nicht aus.
   - Technik: Gespeichert wird weiter ein Text („12 + 2 TW“), keine neuen Firebase-Regeln nötig.
 - **Übungskacheln: Ablauf schneller sehen** (Lennard, 28.12.) – entschieden am 28.12.: bleibt, wie es ist, nichts gebaut
   - Lennards Idee: Kacheln als Carousel, am Handy durch Wischen Infos zum Ablauf zeigen.

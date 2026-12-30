@@ -87,7 +87,7 @@ export function UploadTab() {
   const [existingMethods, setExistingMethods] = useState<string[]>([]);
   const [existingTrainers, setExistingTrainers] = useState<string[]>([]);
   const [existingGoals, setExistingGoals] = useState<string[]>([]);
-  const { user, isSuperuser } = useAuth();
+  const { isSuperuser } = useAuth();
 
   const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -569,7 +569,7 @@ export function UploadTab() {
                     <Label className="text-xs font-semibold text-slate-700">Spieleranzahl</Label>
                     <FormFieldTooltip content="Feldspieler und Torhüter getrennt. Neutrale Spieler zählen als Feldspieler." />
                   </div>
-                  <PlayersInput value={players} ownerId={user?.uid} onChange={setPlayers} />
+                  <PlayersInput value={players} onChange={setPlayers} />
                 </div>
 
                 {/* Spielphase & Unterphasen */}

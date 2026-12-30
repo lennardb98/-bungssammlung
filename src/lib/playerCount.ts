@@ -1,9 +1,8 @@
 import type { Exercise } from "../../types";
-import { exerciseOwner } from "./clubs";
 
 /**
  * Spielerzahl einer Übung lesen. Gespeichert ist ein Text: „14“, „12+2“, „12 - 18 Spieler“, „8-16+1“, „5vs5+2“, „egal“.
- * Torhüter stehen am Ende: „12 + 2 TW“. Fehlt der Zusatz, ist nur die Gesamtzahl bekannt. „+ 0 TW“ heißt: ausdrücklich ohne.
+ * Torhüter stehen am Ende: „12 + 2 TW“ oder kurz „12+2“. Fehlt der Zusatz, ist nur die Gesamtzahl bekannt. „+ 0 TW“ heißt: ausdrücklich ohne.
  */
 export type PlayerRange = { min: number; max: number };
 
@@ -37,20 +36,18 @@ export function playerRanges(text?: string | null): PlayerRange[] {
   return ranges.every((r): r is PlayerRange => r !== null) ? ranges : [];
 }
 
-type PlayersOf = Partial<Pick<Exercise, "players" | "trainerId" | "createdBy">>;
-
-/** Trainer, bei denen das Plus immer Torhüter heißt („12+2“ = 12 Feldspieler, 2 TW). Lennard, 30.12.2026. */
-const PLUS_IS_KEEPERS = new Set(["GW9P2LeHWKgwMt52RgUJxbQHEAA2"]);
+type PlayersOf = Partial<Pick<Exercise, "players">>;
 
 const KEEPERS_AT_END = /^(.*?)(?:^|\+|,|\bund\b|\bmit\b)\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:tw|torhüter|torwarte?n?|torwärte?n?)\.?$/i;
-const PLUS_AT_END = /^(.*\d)\s*\+\s*(\d+)$/;
+/** „12+2“: Das Plus heißt immer Torhüter (Lennard, 30.12.2026). Nicht bei „6+6“ und mehreren Plus, da zählt nur die Summe. */
+const PLUS_AT_END = /^([^+]*\d)\s*\+\s*([1-4])$/;
 
 /** Feldspieler (als Text) und Torhüter getrennt. `keepers: null` heißt: nicht bekannt, `field` ist dann die Gesamtzahl. */
 export function readPlayers(ex: PlayersOf): { field: string; keepers: PlayerRange | null } {
   const text = (ex.players || "").trim();
   const stated = KEEPERS_AT_END.exec(text);
   if (stated) return { field: stated[1].trim(), keepers: { min: Number(stated[2]), max: Number(stated[3] || stated[2]) } };
-  const plus = PLUS_IS_KEEPERS.has(exerciseOwner(ex)) && PLUS_AT_END.exec(text);
+  const plus = PLUS_AT_END.exec(text);
   if (plus) return { field: plus[1].trim(), keepers: { min: Number(plus[2]), max: Number(plus[2]) } };
   return { field: text, keepers: null };
 }
@@ -59,21 +56,6 @@ export const joinPlayers = (field: string, keepers: string): string =>
   [field.trim(), keepers.trim() && `${keepers.trim()} TW`].filter(Boolean).join(" + ");
 
 export const keepersText = ({ min, max }: PlayerRange) => (min === max ? `${min}` : `${min}-${max}`);
-
-/** Text fürs Bearbeiten und Kopieren: Die Torhüter stehen ausdrücklich da, damit er auch bei einem anderen Trainer dasselbe heißt. */
-export function explicitPlayers(ex: PlayersOf): string {
-  const { field, keepers } = readPlayers(ex);
-  return keepers ? joinPlayers(field, keepersText(keepers)) : ex.players || "";
-}
-
-/** Offenes Plus bei anderen Trainern: Torhüter oder neutrale Spieler? `yes` und `no` sind die Texte, die dann gespeichert werden. */
-export function keeperQuestion(ex: PlayersOf): { yes: string; no: string; keepers: number } | null {
-  const { field, keepers } = readPlayers(ex);
-  const plus = !keepers && PLUS_AT_END.exec(field);
-  // Mehr als vier Torhüter sind es nie, „6+6“ sind zwei Mannschaften
-  if (!plus || Number(plus[2]) < 1 || Number(plus[2]) > 4) return null;
-  return { yes: joinPlayers(plus[1], plus[2]), no: joinPlayers(field, "0"), keepers: Number(plus[2]) };
-}
 
 /** Zum Anzeigen: „12 + 2 TW“, „14“, „12+2 ohne TW“ */
 export function playersText(ex: PlayersOf): string {
