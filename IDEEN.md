@@ -168,6 +168,12 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [ ] Fertige Einheit mit Datum und Mannschaft in den Kalender übernehmen. Es entsteht eine eigene Kopie, das Original bleibt unverändert.
     - [ ] Festlegen, wer Bausteine und „Best-Practice“-Einheiten anlegen und ändern darf.
   - Bei den geplanten Abos mitdenken: In welchem Abo sind die Bausteine enthalten?
+  - **Vorschlag für den Zuschnitt** (Lennard fragte am 30.12. danach, noch nicht entschieden, nichts gebaut):
+    - Grundlage: 177 Übungen aus dem Export vom 28.11.2026. Echte Einheiten konnte Claude nicht lesen, Minuten und Reihenfolge sind deshalb angenommen.
+    - Eine Einheit besteht aus vier Teilen: Einstieg, Üben, Spielen, Abschlussspiel. Man wählt ein Thema, die App füllt die vier Teile, jeder Teil lässt sich einzeln tauschen.
+    - Acht Themen: Duelle, Überzahl ausspielen, Spielaufbau, Ball halten und verlagern, Pressing und Zentrum schützen, Umschalten, Flanken und Box, Torabschluss. Camp-Übungen (15) als eigene Gruppe daneben.
+    - Lücken im Bestand: nur 8 Übungen im „Schlussteil“, kein Einstieg für Torabschluss, keine Athletik, nur 1 Übung zu Standards („Eckenspiel“).
+    - [ ] Mit 5 bis 10 echten Einheiten abgleichen (Lennard schickt Links über „Link zur Einheit kopieren“).
 - **Vergleich mit guten Apps auf Mobbin** (Lennard, 28.12.) – Punkte 2 bis 4 gebaut (baut auf der Zeitleiste auf), mit Lennards Ja am 29.12. in der Hauptversion
   - Entschieden: „Frühere Einheit übernehmen“ kommt nicht („im Alltag nicht mega sinnvoll“).
   - [x] Geöffnete Einheit am Handy: Zeitleiste und Übungen zuerst, laufender Teil mit „Jetzt“ und Ende. Bearbeiten, Teilen, Drucken und Skizzengröße liegen im Menü „…“, Ziele und Notizen unter den Übungen. „Jetzt“ erscheint nur am Trainingstag und nur mit eingetragenem Beginn und Dauern. Am Computer bleibt die Ansicht, dort kommt nur „Jetzt“ dazu. (`SharedSessionView.tsx`, `SessionTimeline.tsx`)
