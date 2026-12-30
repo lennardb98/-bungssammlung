@@ -5,6 +5,7 @@
 import { inSameClub } from "../lib/clubs";
 import { mayAddFirstTeam } from "../lib/plans";
 import { FirstTeamForm } from "./FirstTeamForm";
+import { PlayerOverview } from "./PlayerOverview";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Trash2, UsersRound, ShieldCheck } from 'lucide-react';
 import { PageHeader } from './PageHeader';
@@ -18,8 +19,6 @@ import {
   saveTeamKader,
   setTeamTrainers,
   subscribeTeamKader,
-  subscribeTeamAttendance,
-  TeamAttendance,
   teamsForUser,
 } from '@/lib/teamKaderStore';
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
@@ -45,6 +44,12 @@ function personalSpielzeitPlayers(): { n: string; name: string }[] {
   }
 }
 
+type View = 'kader' | 'uebersicht';
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'kader', label: 'Spieler' },
+  { id: 'uebersicht', label: 'Übersicht' },
+];
+
 type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'denied';
 
 export function useMyTeams() {
@@ -68,6 +73,7 @@ export function KaderTab() {
   const [teamId, setTeamId] = useState<string>(() => localStorage.getItem(LAST_TEAM_KEY) || '');
   const [players, setPlayers] = useState<KaderPlayer[]>([]);
   const [meta, setMeta] = useState<Pick<TeamKader, 'updatedAt' | 'updatedByName'> | null>(null);
+  const [view, setView] = useState<View>('kader');
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [kaderLoaded, setKaderLoaded] = useState(false);
   const [addN, setAddN] = useState('');
@@ -196,7 +202,7 @@ export function KaderTab() {
       <PageHeader
         title="Kader"
         icon={<UsersRound />}
-        description="Spieler pro Mannschaft – genutzt vom Spielzeit-Tracker und von Changing Teams."
+        description="Spieler pro Mannschaft mit Einsatzminuten und Trainingsbeteiligung. Spielzeit-Tracker und Changing Teams nutzen diesen Kader."
         actions={
           myTeams.length > 0 ? (
             <select
@@ -230,6 +236,25 @@ export function KaderTab() {
       )}
 
       {team && (
+        <div role="tablist" aria-label="Ansicht wählen" className="flex items-center gap-1 rounded-xl border border-slate-200/80 bg-white p-1 shadow-2xs">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              role="tab"
+              aria-selected={view === v.id}
+              onClick={() => setView(v.id)}
+              className={`min-h-[40px] flex-1 rounded-lg px-2 text-sm font-semibold cursor-pointer transition-colors ${view === v.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {team && view === 'uebersicht' && kaderLoaded && saveState !== 'denied' && <PlayerOverview teamId={team.id} players={players} />}
+
+      {team && (view === 'kader' || saveState === 'denied') && (
         <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base font-bold text-slate-900">
@@ -331,72 +356,8 @@ export function KaderTab() {
         </section>
       )}
 
-      {team && kaderLoaded && players.length > 0 && <TrainingParticipation teamId={team.id} players={sorted} />}
-
-      {isAdmin && team && <TrainerAssignment team={team} />}
+      {isAdmin && team && view === 'kader' && <TrainerAssignment team={team} />}
     </div>
-  );
-}
-
-/** Trainingsbeteiligung aus den erfassten Anwesenheiten im Kalender */
-function TrainingParticipation({ teamId, players }: { teamId: string; players: KaderPlayer[] }) {
-  const [list, setList] = useState<TeamAttendance[] | null>(null);
-  useEffect(() => {
-    setList(null);
-    return subscribeTeamAttendance(teamId, setList, (err) => {
-      console.warn('Trainingsbeteiligung nicht lesbar', err);
-      setList([]);
-    });
-  }, [teamId]);
-  if (!list) return null;
-  const sessions = list.filter((a) => Object.keys(a.status || {}).length > 0);
-
-  return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-3">
-      <h2 className="text-base font-bold text-slate-900">
-        Trainingsbeteiligung <span className="text-sm font-medium text-slate-600">{sessions.length} {sessions.length === 1 ? 'Einheit' : 'Einheiten'} erfasst</span>
-      </h2>
-      {sessions.length === 0 ? (
-        <p className="text-sm text-slate-600">Noch keine Anwesenheit erfasst. Im Kalender eine Einheit öffnen und unter „Anwesenheit“ die Spieler abhaken.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
-                <th className="py-2 pr-2">Nr.</th>
-                <th className="py-2 pr-2">Name</th>
-                <th className="py-2 pr-2 text-right">Da</th>
-                <th className="py-2 pr-2 text-right">Entsch.</th>
-                <th className="py-2 pr-2 text-right">Fehlt</th>
-                <th className="py-2 text-right">Quote</th>
-              </tr>
-            </thead>
-            <tbody>
-              {players.map((p) => {
-                const c = { da: 0, entschuldigt: 0, fehlt: 0 };
-                sessions.forEach((a) => {
-                  const st = a.status?.[p.id];
-                  if (st) c[st]++;
-                });
-                const total = c.da + c.entschuldigt + c.fehlt;
-                const quote = total ? Math.round((c.da / total) * 100) : null;
-                return (
-                  <tr key={p.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-2 text-slate-600">{p.n}</td>
-                    <td className="py-2 pr-2 font-medium text-slate-900">{p.name}</td>
-                    <td className="py-2 pr-2 text-right tabular-nums">{c.da}</td>
-                    <td className="py-2 pr-2 text-right tabular-nums text-slate-600">{c.entschuldigt || '–'}</td>
-                    <td className={`py-2 pr-2 text-right tabular-nums ${c.fehlt ? 'font-semibold text-rose-600' : 'text-slate-600'}`}>{c.fehlt || '–'}</td>
-                    <td className="py-2 text-right tabular-nums font-semibold">{quote == null ? '–' : quote + ' %'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p className="text-2xs text-slate-500">Quote = „Da“ geteilt durch alle erfassten Einheiten des Spielers.</p>
-    </section>
   );
 }
 
