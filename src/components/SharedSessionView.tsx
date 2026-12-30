@@ -6,6 +6,8 @@ import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/typ
 import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument, getFreetextAttachmentKind } from '../lib/sessionUtils';
 import { PdfViewerEmbed } from './PdfViewerEmbed';
 import { getSessionShareLink } from '../lib/shareUtils';
+import { SessionMaterialList, SessionMaterialPrint } from './SessionMaterialList';
+import { buildSessionMaterial } from '../lib/sessionMaterial';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -427,6 +429,7 @@ function SharedSessionContent({
 
   const timeline = useMemo(() => (session ? buildTimeline(session, exercises) : []), [session, exercises]);
   const current = useCurrentUnit(timeline, session?.date, session?.startTime);
+  const material = useMemo(() => (session ? buildSessionMaterial(session, exercises) : null), [session, exercises]);
 
   if (loading) {
     return (
@@ -724,6 +727,8 @@ function SharedSessionContent({
             </Button>
           </div>
         </div>
+
+        {material && <SessionMaterialList material={material} />}
 
         <SessionTimelineBar units={timeline} startTime={session.startTime} current={current} />
 
@@ -1059,6 +1064,7 @@ function SharedSessionContent({
                 </span>
               </div>
               
+              {material && <SessionMaterialPrint material={material} />}
               {(session.exerciseIds || []).map((item, index) => {
                 const card = (() => {
                 if (!item) return null;
