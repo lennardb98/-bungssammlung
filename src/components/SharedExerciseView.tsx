@@ -6,6 +6,8 @@ import { Exercise, UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, User, Printer, Share2, Check, ArrowLeft, Boxes } from 'lucide-react';
+import { ExercisePrintSheet } from './ExercisePrintSheet';
+import { printNow } from '../lib/pdfExport';
 import { useAuth } from './AuthProvider';
 
 class ErrorBoundary extends React.Component<any, any> {
@@ -89,7 +91,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
   };
 
   const handlePrint = () => {
-    window.print();
+    printNow(exercise?.name);
   };
 
   const getTrainerName = () => {
@@ -129,7 +131,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
   }
 
   return (
-    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8 print:bg-white print:p-0 shared-exercise-print-container">
+    <div className="min-h-screen bg-emerald-50/30 p-4 md:p-8 print:bg-white print:p-0">
       <div className="max-w-4xl mx-auto space-y-8 print:space-y-4">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
@@ -178,100 +180,82 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
           </div>
         </div>
 
-        {/* Print-Only Header */}
-        <div className="hidden print:flex items-center justify-between border-b border-slate-200 pb-4 mb-6 shared-exercise-print-header">
-          <div className="flex items-center gap-2.5">
-            <img 
-              src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-              alt="CoachCanvas Logo" 
-              className="h-10 w-auto object-contain rounded-xl"
-              referrerPolicy="no-referrer"
-            />
-            <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-              <p className="text-xs font-semibold text-slate-500">Digitales Trainingsarchiv</p>
-            </div>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-            <p className="text-2xs font-medium text-slate-500">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
-          </div>
-        </div>
+        <ExercisePrintSheet exercise={exercise} trainerName={getTrainerName()} />
 
-        <Card className="border-slate-200 shadow-sm overflow-hidden bg-white print:border-none print:shadow-none shared-exercise-card">
-          <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-6 print:border-b-2 print:border-slate-200 print:mb-4 shared-exercise-card-header">
-            <CardTitle className="text-3xl text-slate-900 font-black tracking-tight print:text-2xl">{exercise.name}</CardTitle>
+        <Card className="border-slate-200 shadow-sm overflow-hidden bg-white print:hidden">
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-6">
+            <CardTitle className="text-3xl text-slate-900 font-black tracking-tight">{exercise.name}</CardTitle>
             {getTrainerName() && (
               <p className="text-sm flex items-center gap-1.5 mt-1.5 text-slate-600 font-medium">
                 <User className="w-4 h-4 text-slate-500" /> Trainer: {getTrainerName()}
               </p>
             )}
           </CardHeader>
-          <CardContent className="pt-8 space-y-8 print:pt-4 print:space-y-6 shared-exercise-card-content">
-            <div className="flex flex-col lg:flex-row gap-8 items-start print:grid print:grid-cols-2 print:gap-6 shared-exercise-top-section">
+          <CardContent className="pt-8 space-y-8">
+            <div className="flex flex-col lg:flex-row gap-8 items-start">
               {/* Image Section */}
               {exercise.frames && exercise.frames.length > 0 ? (
-                <div className="lg:w-1/2 shrink-0 w-full flex flex-col gap-3 shared-exercise-frames-container">
+                <div className="lg:w-1/2 shrink-0 w-full flex flex-col gap-3">
                   <div className="flex flex-col gap-3">
                     {exercise.frames.map((frame, fIdx) => (
-                      <div key={fIdx} className="w-full flex justify-center relative print:break-inside-avoid">
-                        <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 flex flex-col relative print:bg-white print:border-slate-300">
-                          <span className="text-2xs font-bold text-slate-500 mb-1 block print:text-slate-600 tabular-nums">Bild {fIdx + 1}</span>
-                          <ExercisePicture of={frame} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px] mx-auto rounded-lg shared-exercise-img" />
+                      <div key={fIdx} className="w-full flex justify-center relative">
+                        <div className="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 flex flex-col relative">
+                          <span className="text-2xs font-bold text-slate-500 mb-1 block tabular-nums">Bild {fIdx + 1}</span>
+                          <ExercisePicture of={frame} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain mx-auto rounded-lg" />
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
               ) : hasPicture(exercise) ? (
-                <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start shared-exercise-image-container">
-                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex print:bg-white print:border-slate-300">
-                    <ExercisePicture of={exercise} alt={exercise.name} className="max-w-full max-h-[350px] object-contain print:max-h-[260px] shared-exercise-img" />
+                <div className="lg:w-1/2 shrink-0 flex justify-center w-full">
+                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 inline-flex">
+                    <ExercisePicture of={exercise} alt={exercise.name} className="max-w-full max-h-[350px] object-contain" />
                   </div>
                 </div>
               ) : null}
 
               {/* Details Grid */}
-              <div className={(hasPicture(exercise) ? "lg:w-1/2 w-full print:w-full" : "w-full print:col-span-2") + " shared-exercise-details-grid"}>
-                <div className="grid grid-cols-2 gap-4 print:gap-3">
+              <div className={(hasPicture(exercise) ? "lg:w-1/2 w-full" : "w-full") + ""}>
+                <div className="grid grid-cols-2 gap-4">
                   {exercise.goal && (
-                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
                       <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"><Target className="w-4 h-4 text-emerald-700" /> Trainingsziel</span>
                       <div className="flex flex-wrap gap-1.5">
                         {(Array.isArray(exercise.goal) ? exercise.goal : [exercise.goal]).map((g, i) => (
-                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-sm print:border-slate-300">{g}</span>
+                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-sm">{g}</span>
                         ))}
                       </div>
                     </div>
                   )}
 
                   {exercise.type && (
-                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
                       <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"><Activity className="w-4 h-4 text-blue-500" /> Trainingstyp</span>
                       <span className="font-medium text-slate-900">{exercise.type}</span>
                     </div>
                   )}
 
                   {exercise.players && (
-                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
                       <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"><Users className="w-4 h-4 text-blue-500" /> Spieleranzahl</span>
                       <span className="font-medium text-slate-900">{exercise.players}</span>
                     </div>
                   )}
 
                   {exercise.phase && (
-                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 print:bg-slate-50/50 print:border-slate-200">
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
                       <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"><RefreshCcw className="w-4 h-4 text-amber-500" /> Trainingsphase</span>
                       <span className="font-medium text-slate-900">{exercise.phase}</span>
                     </div>
                   )}
 
                   {exercise.principle && (
-                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2 print:bg-slate-50/50 print:border-slate-200">
+                    <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100 col-span-2">
                       <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"><Lightbulb className="w-4 h-4 text-purple-500" /> Prinzip</span>
                       <div className="flex flex-wrap gap-1.5">
                         {(Array.isArray(exercise.principle) ? exercise.principle : [exercise.principle]).map((p, i) => (
-                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-sm print:border-slate-300">{p}</span>
+                          <span key={i} className="font-medium text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-sm">{p}</span>
                         ))}
                       </div>
                     </div>
@@ -281,53 +265,48 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
             </div>
 
             {/* Text Sections */}
-            <div className="space-y-6 pb-6 print:space-y-4 print:pb-0 shared-exercise-text-sections">
+            <div className="space-y-6 pb-6">
               {exercise.organization && (
-                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid shared-exercise-text-box">
-                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
-                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs print:bg-blue-50"><Boxes className="w-4 h-4" /></div>
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs"><Boxes className="w-4 h-4" /></div>
                     Organisation
                   </h3>
-                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.organization}</p>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.organization}</p>
                 </div>
               )}
 
               {exercise.procedure && (
-                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid shared-exercise-text-box">
-                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
-                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs print:bg-emerald-50"><ClipboardList className="w-4 h-4" /></div>
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><ClipboardList className="w-4 h-4" /></div>
                     Ablauf
                   </h3>
-                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.procedure}</p>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.procedure}</p>
                 </div>
               )}
 
               {exercise.variations && (
-                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid shared-exercise-text-box">
-                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
-                    <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs print:bg-amber-50">🔄</div>
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs">🔄</div>
                     Variationsmöglichkeiten
                   </h3>
-                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.variations}</p>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.variations}</p>
                 </div>
               )}
 
               {exercise.coaching && (
-                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm print:border-slate-200 print:p-4 print:shadow-none print:break-inside-avoid shared-exercise-text-box">
-                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2 print:text-sm">
-                    <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs print:bg-purple-50"><Megaphone className="w-4 h-4" /></div>
+                <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+                  <h3 className="font-bold text-slate-900 mb-2.5 flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs"><Megaphone className="w-4 h-4" /></div>
                     Coachingpunkte
                   </h3>
-                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.coaching}</p>
+                  <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.coaching}</p>
                 </div>
               )}
             </div>
 
-            {/* Print-Only Brand Footer */}
-            <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-500 text-2xs">
-              <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
-              <div>https://coachcanvas.de</div>
-            </div>
           </CardContent>
         </Card>
       </div>

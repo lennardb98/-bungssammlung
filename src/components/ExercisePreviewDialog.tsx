@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Exercise } from '@/types';
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from '../lib/shareUtils';
-import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Check, Plus, Boxes } from 'lucide-react';
+import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Check, Plus, Boxes, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ExercisePrintSheet } from './ExercisePrintSheet';
+import { printNow } from '../lib/pdfExport';
 import { ExerciseRatings } from './ExerciseRatings';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
 
@@ -37,29 +39,10 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] xl:max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white rounded-2xl border border-slate-200/80 shadow-xl z-[70] gap-0">
-        <div className="flex-1 overflow-y-auto print:overflow-visible print:h-auto">
-          <div className="flex flex-col bg-white text-slate-900 p-6 print:p-0">
-            {/* Print-Only Brand Header */}
-            <div className="hidden print:flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
-              <div className="flex items-center gap-2.5">
-                <img 
-                  src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-                  alt="CoachCanvas Logo" 
-                  className="h-10 w-auto object-contain rounded-xl"
-                  referrerPolicy="no-referrer"
-                />
-                <div>
-                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Coach<span className="text-emerald-700">Canvas</span></h1>
-                  <p className="text-2xs font-semibold text-slate-500">Digitales Trainingsarchiv</p>
-                </div>
-              </div>
-              <div className="text-right tabular-nums">
-                <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-                <p className="text-2xs font-medium text-slate-500">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
-              </div>
-            </div>
-
-            <DialogHeader className="pb-4 pr-10 shrink-0 border-b border-slate-100 mb-6 print:border-b-2 print:border-slate-200 print:mb-4">
+        <ExercisePrintSheet exercise={exercise} trainerName={exercise.trainer} />
+        <div className="flex-1 overflow-y-auto print:hidden">
+          <div className="flex flex-col bg-white text-slate-900 p-6">
+            <DialogHeader className="pb-4 pr-10 shrink-0 border-b border-slate-100 mb-6">
               <div className="flex items-center gap-2 text-xs text-slate-600 font-medium mb-1">
                 {exercise.type && <span>{exercise.type}</span>}
                 {exercise.type && exercise.players && <span aria-hidden="true">·</span>}
@@ -67,33 +50,33 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 {(exercise.type || exercise.players) && exercise.trainer && <span aria-hidden="true">·</span>}
                 {exercise.trainer && <span>Trainer: {exercise.trainer}</span>}
               </div>
-              <DialogTitle className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 print:text-xl">{exercise.name}</DialogTitle>
+              <DialogTitle className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{exercise.name}</DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-6 print:space-y-6">
-              <div className="flex flex-col lg:flex-row gap-6 items-start print:flex-col print:gap-6">
+            <div className="space-y-6">
+              <div className="flex flex-col lg:flex-row gap-6 items-start">
                 {/* Image Section */}
                 {exercise.frames && exercise.frames.length > 0 ? (
-                  <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full print:grid print:grid-cols-2 print:gap-3 print:w-full print:overflow-visible print:pb-0">
+                  <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full">
                     {exercise.frames.map((frame, fIdx) => (
-                      <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
-                        <div className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                          <span className="absolute top-1.5 left-2 text-2xs font-semibold text-slate-500 tabular-nums print:text-slate-600">Bild {fIdx + 1}</span>
-                          <ExercisePicture of={frame} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
+                      <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                        <div className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/60 p-2 inline-flex relative">
+                          <span className="absolute top-1.5 left-2 text-2xs font-semibold text-slate-500 tabular-nums">Bild {fIdx + 1}</span>
+                          <ExercisePicture of={frame} alt={`${exercise.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain" />
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : hasPicture(exercise) ? (
-                  <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start">
-                    <div className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/60 p-2 inline-flex print:bg-white print:border-slate-300">
-                      <ExercisePicture of={exercise} alt={exercise.name} className="max-w-full max-h-[300px] object-contain print:max-h-[320px]" />
+                  <div className="lg:w-1/2 shrink-0 flex justify-center w-full">
+                    <div className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50/60 p-2 inline-flex">
+                      <ExercisePicture of={exercise} alt={exercise.name} className="max-w-full max-h-[300px] object-contain" />
                     </div>
                   </div>
                 ) : null}
                 
                 {/* Details Grid */}
-                <div className={hasPicture(exercise) ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
+                <div className={hasPicture(exercise) ? "lg:w-1/2 w-full" : "w-full"}>
                   <dl className="divide-y divide-slate-100 border-y border-slate-100">
                     {exercise.goal && (
                       <div className="py-3 flex flex-col gap-1">
@@ -166,44 +149,44 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
               </div>
 
               {/* Text Sections */}
-              <div className="divide-y divide-slate-100 border-t border-slate-100 pb-2 print:space-y-4 print:divide-y-0 print:border-t-0 print:pb-0">
+              <div className="divide-y divide-slate-100 border-t border-slate-100 pb-2">
                 {exercise.organization && (
-                  <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
+                  <div className="py-4">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
                       <Boxes className="w-4 h-4 text-slate-600" />
                       Organisation
                     </h3>
-                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.organization}</p>
+                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.organization}</p>
                   </div>
                 )}
 
                 {exercise.procedure && (
-                  <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
+                  <div className="py-4">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
                       <ClipboardList className="w-4 h-4 text-emerald-700" />
                       Ablauf
                     </h3>
-                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.procedure}</p>
+                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.procedure}</p>
                   </div>
                 )}
 
                 {exercise.variations && (
-                  <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
+                  <div className="py-4">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
                       <RefreshCcw className="w-4 h-4 text-slate-600" />
                       Variationsmöglichkeiten
                     </h3>
-                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.variations}</p>
+                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.variations}</p>
                   </div>
                 )}
 
                 {exercise.coaching && (
-                  <div className="py-4 print:border print:border-slate-200 print:rounded-xl print:p-4 print:break-inside-avoid">
+                  <div className="py-4">
                     <h3 className="font-bold text-slate-900 mb-1.5 flex items-center gap-2 text-sm">
                       <Megaphone className="w-4 h-4 text-slate-600" />
                       Coachingpunkte
                     </h3>
-                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed print:text-xs print:text-slate-800">{exercise.coaching}</p>
+                    <p className="text-slate-600 whitespace-pre-wrap text-sm leading-relaxed">{exercise.coaching}</p>
                   </div>
                 )}
               </div>
@@ -211,11 +194,6 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
               {/* Ratings and comments section */}
               <ExerciseRatings exercise={exercise} />
 
-              {/* Print-Only Brand Footer */}
-              <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-500 text-2xs">
-                <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
-                <div>https://coachcanvas.de</div>
-              </div>
             </div>
           </div>
         </div>
@@ -247,6 +225,9 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={onClose} variant="outline" className="rounded-xl font-medium text-xs h-9 cursor-pointer">Schließen</Button>
+            <Button onClick={() => printNow(exercise.name)} variant="outline" className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-100 text-slate-700 font-medium rounded-xl transition-colors h-9 px-3.5 text-xs cursor-pointer">
+              <Printer className="w-3.5 h-3.5 text-slate-600" /> Drucken
+            </Button>
             <Button 
               onClick={() => {
                 const html = generateExerciseHtml(exercise);

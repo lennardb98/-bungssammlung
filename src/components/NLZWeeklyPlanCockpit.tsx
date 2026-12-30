@@ -41,6 +41,7 @@ import {
   Search
 } from "lucide-react";
 import { printAsPdf } from "../lib/pdfExport";
+import { shortenForColumn } from "../lib/printText";
 import { getWeeklyPlanShareLink } from "../lib/shareUtils";
 import { MesoWeek, WeeklyTrainingDay, NLZIndividualInsight, NLZIndividualDevelopment, NLZSpecialistCoach, Exercise, TrainingSession, CustomWeeklyTemplate } from "@/types";
 import { deleteSessionWithPlans } from "@/lib/db";
@@ -1058,6 +1059,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
 
   // Geteilte Links zeigen weiter das Dokument, dort wählt der Absender die Abschnitte aus
   const isReadView = viewMode === "document" && !isSharedView;
+  // Zu lange Trainingsziele: im Druck gekürzt in der Spalte, voller Text unter der Tabelle
+  const shortGoals = currentDays.map((day) => shortenForColumn(day.learningGoal || day.dailyGoal || day.focus || ""));
 
   const isUntouchedTemplate = currentDays.length === DEFAULT_COCKPIT_DAYS.length && currentDays.every((d, i) => {
     const preset = DEFAULT_COCKPIT_DAYS[i];
@@ -2039,7 +2042,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                         Wochenziel (beobachtbares Verhalten auf dem Platz)
                       </label>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-2xs text-emerald-800 font-medium">
+                        <span className="text-2xs text-emerald-800 font-medium print:hidden">
                           Schablone: [Handlung] + [Verhalten] + [Spielsituation]
                         </span>
                         {isSuperuser && (
@@ -2049,7 +2052,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                               setGoalAssistantType("weekly");
                               setIsGoalAssistantOpen(true);
                             }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 rounded-lg cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 rounded-lg cursor-pointer transition-colors print:hidden"
                             title="KI-Formulierungshilfe nach NLZ-Schablone (Superuser)"
                           >
                             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
@@ -2074,7 +2077,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                     />
 
                     {/* Formulierungsschablone & Beispielsatz aus Leitfaden */}
-                    <div className="bg-white/90 p-2.5 sm:p-3 rounded-lg border border-emerald-200/70 text-slate-700 text-2xs leading-relaxed space-y-1">
+                    <div className="bg-white/90 p-2.5 sm:p-3 rounded-lg border border-emerald-200/70 text-slate-700 text-2xs leading-relaxed space-y-1 print:hidden">
                       <div className="font-semibold text-emerald-900 flex items-center gap-1.5 flex-wrap">
                         <Lightbulb className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                         <span>Formulierungsschablone:</span>
@@ -3543,6 +3546,8 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             } : undefined}
                             className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} transition-all print:w-auto print:p-1.5 print:bg-transparent print:border-0`}
                           >
+                            {shortGoals[idx] && <div className="hidden print:block whitespace-pre-wrap">{shortGoals[idx]} <em>(voller Text unter der Tabelle)</em></div>}
+                            <div className={shortGoals[idx] ? "print:hidden" : ""}>
                             <Textarea
                               value={day.learningGoal || day.dailyGoal || day.focus || ""}
                               onFocus={() => setActiveDayIndex(idx)}
@@ -3555,6 +3560,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                                 isExpanded ? "text-xs min-h-[75px] p-2" : "text-2xs min-h-[46px] p-1.5"
                               }`}
                             />
+                            </div>
                           </td>
                         );
                       })}
@@ -3951,7 +3957,14 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                             } : undefined}
                             className={`${isExpanded ? "p-2 bg-emerald-50/20 border-x border-emerald-200/80" : "p-1.5 hover:bg-slate-50/70 cursor-pointer"} text-left align-top transition-all print:w-auto print:p-2 print:bg-transparent print:border-0`}
                           >
-                            <div className="space-y-1.5">
+                            <p className="hidden print:block">
+                              {[
+                                day.playerCount && `${day.playerCount} Spieler`,
+                                day.pitch,
+                                (day.durationMinutes || day.type !== "rest") && `${day.durationMinutes || 90} Min.`,
+                              ].filter(Boolean).join(", ")}
+                            </p>
+                            <div className="space-y-1.5 print:hidden">
                               {isExpanded ? (
                                 <>
                                   <div className="flex items-center gap-1.5">
@@ -4172,6 +4185,17 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                   </tbody>
                 </table>
               </div>
+
+              {shortGoals.some(Boolean) && (
+                <div className="hidden print:block mt-3 space-y-2 text-xs text-slate-900">
+                  <h4 className="font-bold break-after-avoid">Trainingsziele in voller Länge</h4>
+                  {currentDays.map((day, idx) => shortGoals[idx] && (
+                    <p key={day.id || idx} className="whitespace-pre-wrap leading-snug">
+                      <strong>{day.dayName}:</strong> {(day.learningGoal || day.dailyGoal || day.focus || "").trim()}
+                    </p>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         )}

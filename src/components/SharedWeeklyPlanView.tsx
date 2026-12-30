@@ -37,7 +37,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
     if (planData?.autoPrint || window.location.hash.includes("autoPrint=true") || window.location.search.includes("print=true")) {
       const timer = setTimeout(() => {
         try {
-          window.print();
+          printAsPdf();
         } catch (e) {
           console.warn("Auto-print error:", e);
         }
@@ -83,7 +83,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
 
   const handlePrint = () => {
     try {
-      window.print();
+      printAsPdf();
     } catch (e) {
       console.warn("Print error:", e);
     }
@@ -104,7 +104,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
   const isCustomFiltered = planData.selectedModules && planData.selectedModules.length < 10;
 
   return (
-    <div className={`min-h-screen ${isA4PreviewMode ? "bg-slate-300 py-6" : "bg-slate-100"} flex flex-col font-sans transition-colors`}>
+    <div className={`min-h-screen ${isA4PreviewMode ? "bg-slate-300 py-6" : "bg-slate-100"} flex flex-col font-sans transition-colors print:bg-white print:p-0`}>
       {/* Top action bar (hidden during print) */}
       <header className="bg-[#0b2240] text-white px-4 py-2.5 sm:py-3 border-b border-[#163b6d] sticky top-0 z-40 print:hidden shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 flex-wrap">
@@ -241,7 +241,7 @@ export const SharedWeeklyPlanView: React.FC<SharedWeeklyPlanViewProps> = ({
       )}
 
       {/* Main Cockpit Container (Optimized for Screen & Print) */}
-      <div className={`flex-1 ${isA4PreviewMode ? "p-3 sm:p-6 max-w-[1400px] mx-auto w-full bg-white shadow-2xl rounded-2xl my-4 border border-slate-300 ring-8 ring-slate-400/20" : "p-2 sm:p-4 md:p-6 max-w-7xl mx-auto w-full"}`}>
+      <div className={`flex-1 ${isA4PreviewMode ? "p-3 sm:p-6 max-w-[1400px] mx-auto w-full bg-white shadow-2xl rounded-2xl my-4 border border-slate-300 ring-8 ring-slate-400/20" : "p-2 sm:p-4 md:p-6 max-w-7xl mx-auto w-full"} print:p-0`}>
         <NLZWeeklyPlanCockpit
           week={planData.week}
           planTitle={planData.planTitle}

@@ -28,6 +28,11 @@ export async function waitForDialogsClosed(timeoutMs = 2000): Promise<void> {
  */
 export async function printAsPdf(fileTitle?: string): Promise<void> {
   await waitForDialogsClosed();
+  await printNow(fileTitle);
+}
+
+/** Wie printAsPdf, druckt aber sofort, also auch den Inhalt eines geöffneten Fensters. */
+export async function printNow(fileTitle?: string): Promise<void> {
   // Eingabefelder im Wochenplan für den Ausdruck durch reinen Text ersetzen
   const formRoot = document.getElementById("nlz-printable-canvas");
   const restoreFields = formRoot ? showFormValuesAsText(formRoot) : () => {};
