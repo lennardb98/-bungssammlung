@@ -17,6 +17,7 @@ import { buildTimeline } from '../lib/sessionTimeline';
 import { useAuth } from './AuthProvider';
 import { formatDateGerman, getISOWeekNumber, getGermanWeekdayName } from '../lib/dateUtils';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
+import { playersText } from "../lib/playerCount";
 
 export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
 
@@ -1546,7 +1547,7 @@ function SharedSessionContent({
                           {ex.players && typeof ex.players === 'string' && (
                             <div className="flex flex-col gap-0.5 print:gap-0">
                               <span className="text-xs font-semibold text-slate-500 flex items-center gap-1 print:text-[10px]"><Users className="w-3 h-3" /> Spieler</span>
-                              <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{ex.players}</span>
+                              <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{playersText(ex)}</span>
                             </div>
                           )}
                           {ex.type && typeof ex.type === 'string' && (
