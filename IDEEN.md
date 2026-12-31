@@ -65,12 +65,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 ## 🟡 Kleinere Verbesserungen
 
-- [ ] **Drucken & PDF – offene Punkte**
-  - [ ] Matrix: Sehr lange Trainingsziele (ein Tag mit viel Text) machen die Spalte lang. Idee: Im Druck nur die ersten Zeilen zeigen oder die Langfassung in einen Anhang stellen.
-  - [ ] Leere Auswahlfelder (z. B. „Spielphase wählen…“ in Abschnitt B) zeigen im Ausdruck noch den Platzhaltertext.
-  - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
-  - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
-    - Prüfen, ob dort Hochformat besser passt.
+- [ ] **Drucken & PDF – Idee**
+  - [ ] Uhrzeit je Übung (z. B. „18:15 Uhr“) mit auf den Ausdruck der Einheit, wenn ein Beginn eingetragen ist.
 - [ ] **Barrierefreiheit – Rest**
   - Einige selbst gebaute Symbol-Schaltflächen (ohne Text) haben noch keine Beschriftung für Screenreader.
 - [ ] **Feste Liste „SVM U14“ in Changing Teams entfernen**
@@ -187,7 +183,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - [x] Filter „Wie viele Spieler?“ als Zahl, auch beim Hinzufügen in der Einheit: 14 findet „12+2“ und „12 bis 18“. „X“ und „egal“ passen immer, „?“ und leere Angaben nie. (`src/lib/playerCount.ts`)
   - [x] Im Übungsfenster Knopf „In Einheit“: nächste Einheiten, angefangene Einheit oder neue Einheit, mit „Zurücknehmen“. (`AddToSession.tsx`)
   - [x] Dabei gefunden: Der Ausdruck aus einem geöffneten Fenster war halb abgeschnitten, behoben in `src/index.css`.
-  - [ ] Kleinigkeiten: Datum „2026-12-29“ und „Hoch (High)“ in der Einheit, leere „Smarte Empfehlungen“ beim Hinzufügen, abgeschnittene Spalte „Abo“ am Handy.
+  - [ ] Kleinigkeiten: „Hoch (High)“ in der Einheit, leere „Smarte Empfehlungen“ beim Hinzufügen, abgeschnittene Spalte „Abo“ am Handy.
 - **Feldspieler und Torhüter getrennt** (Lennard, 30.12.) – gebaut, mit Lennards Ja am 31.12. in der Hauptversion
   - Übung: zwei Felder. Neutrale Spieler zählen als Feldspieler. Bleibt „Torhüter“ leer, gilt die Zahl wie bisher für alle zusammen.
   - Suche (Übungssammlung und Übungsauswahl in der Einheit): zum Beispiel 12 Feldspieler und 2 Torhüter. Fehlen Torhüter, bleibt die Übung mit dem Hinweis „braucht 2 TW“ stehen.
@@ -224,6 +220,13 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+### Ausdrucke verbessern (30.12.2026) – mit Lennards Ja am 31.12. in der Hauptversion
+- **Hochformat** für Übungen und Einheiten. Wochenplan, Matrix und Saisonplan bleiben im Querformat (`src/components/PrintPortrait.tsx`).
+- **Übungen:** ein gemeinsames Druckblatt für alle Stellen (`src/components/ExercisePrintSheet.tsx`), meist eine Seite statt zwei bis drei. Neuer Knopf „Drucken“ im Übungsfenster.
+- **Einheiten:** weniger Leerraum, Coaching und Variationen nebeneinander, Datum in deutscher Schreibweise, Athletik und Torwart nicht mehr doppelt. Im Test 4 statt 7 Seiten.
+- **Wochenplan:** Sehr lange Trainingsziele stehen gekürzt in der Tabelle, der volle Text folgt direkt darunter (`src/lib/printText.ts`). Leere Auswahlfelder zeigen nur noch einen Strich, Formulierungshilfen werden nicht mitgedruckt.
+- **Fehler behoben:** Der Ausdruck aus einem geöffneten Fenster war in der veröffentlichten Version weiter halb abgeschnitten. Die Korrektur vom 29.12. wirkte nur im Entwicklungsmodus.
 
 - **Selbst registrieren repariert** (28.12.)
   - Die App las beim Registrieren alle Einladungen, das erlauben die Regeln nur dem Superuser. Jetzt liest sie nur die eigene Einladung.
