@@ -195,6 +195,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Schon vorhanden: Ein Tipp auf die Kachel öffnet ein Fenster mit Bild, Ablauf und Coachingpunkten. Am Handy steht der Ablauf dort erst unter Bild und Eckdaten.
   - Gegenvorschlag: Knopf „Ablauf“ auf der Kachel, der unten ein Fenster mit Bild, Ablauf und Coachingpunkten öffnet.
   - Kleinere Alternative: kein neuer Knopf, sondern im vorhandenen Fenster den Ablauf direkt unter das Bild setzen.
+- **Materialliste für Einheiten** (Lennard, 30.12.) – fertig, am 31.12. in die Hauptversion übernommen
+  - In der geöffneten Einheit und bei geteilten Links steht oben „Material: 1 Großtor, 4 Minitore, 8 Hütchen, 12 Bälle“, auch auf dem Ausdruck. Ein Tipp zeigt, welche Übung was braucht.
+  - Gezählt wird aus den Zeichnungen. Es gilt der höchste Bedarf einer Übung, weil Material weiterverwendet wird. Gleichzeitige Gruppen werden zusammengezählt. Aufgeklappt steht auch, was man braucht, wenn alles vorher aufgebaut wird.
+  - Bei mehreren Bildern zählt das mit dem höchsten Bedarf, bei einer abgewandelten Skizze die Skizze.
+  - Übungen mit hochgeladenem Bild oder ohne Zeichnung stehen unter „Nicht auszählbar“. Lässt sich in der ganzen Einheit nichts zählen, erscheint keine Liste.
+  - Grenze: Gezählt wird nur, was eingezeichnet ist. Ersatzbälle fehlen also.
+  - [ ] Mögliche Ergänzung: Leibchen aus den Spielerfarben ableiten.
+  - Technik: `src/lib/sessionMaterial.ts`, `src/components/SessionMaterialList.tsx`. Keine neuen Firebase-Regeln nötig.
 
 ---
 
