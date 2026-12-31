@@ -113,7 +113,7 @@ interface SpielzeitTabProps {
   onOpenKader?: () => void;
   /** Schaltet den Sperrmodus ein. */
   onLock?: (lock: TrackerLock) => void;
-  /** Sperrmodus: nur Uhr, Wechsel und Rückgängig. */
+  /** Sperrmodus: nur Uhr, „Pause nachträglich“, Wechsel und Rückgängig. */
   locked?: boolean;
 }
 
@@ -352,17 +352,18 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
   }, []);
 
   // --- Rückgängig ---
-  const showToast = (text: string) => {
+  const showToast = (text: string, ms = 7000) => {
     setToast(text);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 7000);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   };
   const remember = (text: string, withClock = false) => {
     undoStack.current.push(
       JSON.stringify({ on: G.on, played: G.played, log: G.log, ...(withClock ? { clk: { acc: G.acc, runAt: G.runAt } } : {}) })
     );
     if (undoStack.current.length > 30) undoStack.current.shift();
-    showToast(text);
+    // Eine nachgetragene Pause ändert viele Zeiten auf einmal: länger Zeit zum Zurücknehmen
+    showToast(text, withClock ? 30000 : 7000);
   };
   const undo = () => {
     const raw = undoStack.current.pop();
@@ -863,7 +864,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
           >
             {running ? 'Pause' : c ? 'Weiter' : 'Anpfiff'}
           </button>
-          {!locked && (
+          {(!locked || c > 0) && (
           <div className="flex w-full gap-2 sm:contents">
             {c > 0 && (
               <button
@@ -877,9 +878,11 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
                 Pause nachträglich
               </button>
             )}
+            {!locked && (
             <button type="button" onClick={startNewGame} className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[52px] rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/15 cursor-pointer">
               Neues Spiel
             </button>
+            )}
           </div>
           )}
         </div>
