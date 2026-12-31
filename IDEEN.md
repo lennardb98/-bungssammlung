@@ -195,7 +195,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Schon vorhanden: Ein Tipp auf die Kachel öffnet ein Fenster mit Bild, Ablauf und Coachingpunkten. Am Handy steht der Ablauf dort erst unter Bild und Eckdaten.
   - Gegenvorschlag: Knopf „Ablauf“ auf der Kachel, der unten ein Fenster mit Bild, Ablauf und Coachingpunkten öffnet.
   - Kleinere Alternative: kein neuer Knopf, sondern im vorhandenen Fenster den Ablauf direkt unter das Bild setzen.
-- **Handy-Navigation verbessert** (Lennard, 31.12.) – gebaut als Entwurf mit Testseite, noch nicht in der Hauptversion
+- **Handy-Navigation verbessert** (Lennard, 31.12.) – fertig, am 31.12. in die Hauptversion übernommen
   - Lennards Frage: Ist das Erstellen von Einheiten einfach genug, und lassen sich Pop-ups gut bedienen? Nach der Einschätzung: „Ja verbesser das mal“.
   - Eingaben schützen:
     - [x] „Abbrechen“ und „X“ fragen nach, sobald etwas eingegeben ist. Ohne Eingabe gehen sie direkt zu.
