@@ -17,10 +17,24 @@ export function findNextSession(sessions: TrainingSession[], team: string, today
   return upcoming[0] || null;
 }
 
-/** Letzte Einheit der Mannschaft bis einschließlich heute (für den Rückblick). */
-export function findLastSession(sessions: TrainingSession[], team: string, todayIso: string): TrainingSession | null {
+/** Ohne „Beginn“ gilt ein Training von heute ab dieser Uhrzeit als beendet. */
+const ASSUMED_END = 20 * 60;
+
+/** Ende der Einheit in Minuten seit Mitternacht */
+function sessionEnd(s: TrainingSession): number {
+  const start = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(s.startTime || "");
+  if (!start) return ASSUMED_END;
+  const planned = (s.exerciseIds || []).reduce<number>(
+    (sum, item) => sum + Math.max(0, ...[item].flat().map((id) => Number(s.exerciseDurations?.[id]) || 0)),
+    0
+  );
+  return Number(start[1]) * 60 + Number(start[2]) + (planned || Number(s.durationMinutes) || 90);
+}
+
+/** Letzte beendete Einheit der Mannschaft (für den Rückblick). `nowMinutes`: Minuten seit Mitternacht. */
+export function findLastSession(sessions: TrainingSession[], team: string, todayIso: string, nowMinutes: number): TrainingSession | null {
   const past = sessions
-    .filter((s) => s.date && s.date <= todayIso && s.type !== "rest" && s.type !== "match" && isSameTeam(s.team, team))
+    .filter((s) => s.date && (s.date < todayIso || (s.date === todayIso && sessionEnd(s) <= nowMinutes)) && s.type !== "rest" && s.type !== "match" && isSameTeam(s.team, team))
     .sort((a, b) => b.date.localeCompare(a.date));
   return past[0] || null;
 }

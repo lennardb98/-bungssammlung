@@ -212,6 +212,23 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [x] Nach dem Speichern: kurzer Hinweis statt Fenster, und der Kalender zeigt den Tag der Einheit.
     - [x] Größere Schrift in den Eingabefeldern, damit das iPhone beim Antippen nicht hineinzoomt.
   - [ ] Auf einem echten Handy ausprobieren: Zurück-Wischen und Tippen in Felder. Geprüft ist es nur in simulierter Handygröße.
+- **Übersicht und Tabs beurteilt** (Lennard, 31.12.) – die vier Fehler sind behoben und mit Lennards Ja am 31.12. in der Hauptversion, der Rest ist nicht beauftragt
+  - Fehler:
+    - [x] Übersicht, „Rückblick & Trainer-Reflexion“: Antwort 2 und 3 landeten in der Einheit unter „Athletik“ und „Torwart“, Antwort 1 in den Notizen. Jetzt eigenes Feld `reflection`, in der geöffneten Einheit als „Rückblick“ sichtbar, nicht in geteilten Links und nicht auf dem Ausdruck.
+      - Früher gespeicherte Antworten bleiben, wo sie sind: Von geplanten Notizen lassen sie sich nicht unterscheiden.
+    - [x] Der Rückblick fragt erst nach dem Trainingsende. Ohne eingetragenen Beginn gilt das heutige Training ab 20 Uhr als beendet (Annahme). (`src/lib/nextTraining.ts`)
+    - [x] „Ausblick auf den nächsten Matchday“ zeigt nur noch, was im Wochenplan steht, sonst „Noch keine Notizen zum Gegner“ oder „Gegner noch offen“.
+    - [x] Spieltagsvorbereitung zeigt das Wochenziel aus dem Plan. Gibt es für das Spieldatum keine Planwoche, fehlt der Balken, statt eine andere Woche zu zeigen. (`MatchdayPrepTab.tsx`)
+    - [ ] Spieltagsvorbereitung: Die Trainer-Notizen sind mit Beispieltext vorbefüllt („Gegner steht im 4-4-2 flach …“).
+    - [x] Übersicht am Handy und Tablet: Die Tabelle „Wochendramaturgie“ zeigt nur noch den gewählten Tag in voller Breite, nichts ist mehr verdeckt.
+  - Übersicht kürzen:
+    - [ ] Tabelle „Wochendramaturgie“ herausnehmen, sie gehört in die Wochenplanung. Nächstes Spiel und Rückblick klein darunter.
+    - [ ] „Alle Mannschaften“: pro Mannschaft eine kompakte Zeile statt einer großen Karte.
+  - Tabs:
+    - [ ] Kalender: Spiele aus dem Wochenplan anzeigen und das Lernziel statt „Vorbereiten“ oder „Belasten“.
+    - [ ] Menü: Übungssammlung zu „Planen“; Kader, Spielzeit und Turnier zusammen; „Changing Teams Turnier“ kürzer, weil abgeschnitten.
+    - [ ] Wochenplanung: Fußzeile „NLZ Emsland Ausbildungsdokument“ steht auch bei anderen Vereinen, der Speichern-Hinweis auch beim Lesen.
+    - [ ] Videoanalyse am Handy: Werkzeugleiste ist abgeschnitten.
 - **Materialliste für Einheiten** (Lennard, 30.12.) – fertig, am 31.12. in die Hauptversion übernommen
   - In der geöffneten Einheit und bei geteilten Links steht oben „Material: 1 Großtor, 4 Minitore, 8 Hütchen, 12 Bälle“, auch auf dem Ausdruck. Ein Tipp zeigt, welche Übung was braucht.
   - Gezählt wird aus den Zeichnungen. Es gilt der höchste Bedarf einer Übung, weil Material weiterverwendet wird. Gleichzeitige Gruppen werden zusammengezählt. Aufgeklappt steht auch, was man braucht, wenn alles vorher aufgebaut wird.

@@ -253,16 +253,18 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     return `${y}-${m}-${d}`;
   }, []);
 
-  // Letzte Einheit der Mannschaft für den Rückblick (keine künftigen)
-  const recentSession = useMemo(() => findLastSession(sessions, activeTeam, todayStr), [sessions, activeTeam, todayStr]);
+  // Letzte beendete Einheit der Mannschaft für den Rückblick
+  const recentSession = useMemo(() => {
+    const now = new Date();
+    return findLastSession(sessions, activeTeam, todayStr, now.getHours() * 60 + now.getMinutes());
+  }, [sessions, activeTeam, todayStr]);
 
   // Preload reflection if session changes
   useEffect(() => {
     if (recentSession) {
-      // Parse notes or existing reflections if stored
-      setReflectionPositive(recentSession.notes || "");
-      setReflectionImprovement(recentSession.athleticNotes || "");
-      setReflectionTakeaway(recentSession.goalkeeperNotes || "");
+      setReflectionPositive(recentSession.reflection?.positive || "");
+      setReflectionImprovement(recentSession.reflection?.improvement || "");
+      setReflectionTakeaway(recentSession.reflection?.takeaway || "");
     }
   }, [recentSession?.id]);
 
@@ -287,7 +289,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
         transferGoal: transfer.transferGoal,
         opponentDemands: transfer.opponentDemands,
         weekNumber: currentWeek.weekNumber,
-        dayName: matchDay?.dayName || "Samstag",
+        dayName: matchDay?.dayName || "",
       };
     }
 
@@ -300,10 +302,10 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
           ? getCalculatedDateForDay(activePlan.startDate, currentWeek.weekNumber, currentWeekMatch.dayName)
           : "");
       return {
-        opponent: currentWeekMatch.focus || "Meisterschaftsspiel",
+        opponent: currentWeekMatch.focus || "",
         date: matchDate,
         transferGoal: currentWeek.learningGoal || currentWeek.tacticalFocus,
-        opponentDemands: currentWeekMatch.notes || "Wettkampfspiel unter realen Bedingungen",
+        opponentDemands: currentWeekMatch.notes,
         weekNumber: currentWeek.weekNumber,
         dayName: currentWeekMatch.dayName,
       };
@@ -320,7 +322,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
               ? getCalculatedDateForDay(activePlan.startDate, week.weekNumber, match.dayName)
               : "");
           return {
-            opponent: week.nextMatchdayTransfer?.nextMatch || match.focus || "Ligaspiel",
+            opponent: week.nextMatchdayTransfer?.nextMatch || match.focus || "",
             date: matchDate,
             transferGoal: week.nextMatchdayTransfer?.transferGoal || week.learningGoal,
             opponentDemands: week.nextMatchdayTransfer?.opponentDemands || match.notes,
@@ -353,9 +355,11 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
     setIsSavingReflection(true);
     try {
       await updateSession(recentSession.id, {
-        notes: reflectionPositive.trim(),
-        athleticNotes: reflectionImprovement.trim(),
-        goalkeeperNotes: reflectionTakeaway.trim(),
+        reflection: {
+          positive: reflectionPositive.trim(),
+          improvement: reflectionImprovement.trim(),
+          takeaway: reflectionTakeaway.trim(),
+        },
       });
       setReflectionSavedSuccess(true);
       setTimeout(() => setReflectionSavedSuccess(false), 3000);
@@ -743,7 +747,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     <Check className="w-3.5 h-3.5" /> Reflexion gespeichert!
                   </span>
                 ) : (
-                  "Wird in den Einheiten-Notizen synchronisiert"
+                  "Steht danach in der Einheit unter „Rückblick“"
                 )}
               </span>
 
@@ -796,7 +800,7 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                 <div className="p-3.5 bg-slate-50/60 rounded-lg border border-slate-200/70 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
-                      Matchday • {nextMatchday.dayName}
+                      Matchday{nextMatchday.dayName ? ` • ${nextMatchday.dayName}` : ""}
                     </span>
                     <span className="text-xs tabular-nums font-medium text-slate-600">
                       {nextMatchday.date ? nextMatchday.date.split("-").reverse().join(".") : "Datum laut Wochenplan"}
@@ -809,36 +813,40 @@ export const LandingPageTab: React.FC<LandingPageTabProps> = ({
                     </div>
                     <div className="space-y-0.5 overflow-hidden">
                       <h4 className="text-sm font-bold text-slate-900 truncate">
-                        {nextMatchday.opponent}
+                        {nextMatchday.opponent || "Gegner noch offen"}
                       </h4>
-                      <p className="text-xs text-slate-600 truncate">
-                        {activePlan?.team || "Unsere Mannschaft"} vs. {nextMatchday.opponent}
-                      </p>
+                      {nextMatchday.opponent && (
+                        <p className="text-xs text-slate-600 truncate">
+                          {activePlan?.team || "Unsere Mannschaft"} vs. {nextMatchday.opponent}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Matchplan Focus & Opponent Demands */}
+                {/* Nur, was wirklich im Wochenplan steht */}
                 <div className="space-y-2">
-                  <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
-                    <div className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-amber-500" />
-                      Taktischer Transfer-Schwerpunkt:
+                  {nextMatchday.transferGoal?.trim() && (
+                    <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
+                      <div className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
+                        <Zap className="w-3.5 h-3.5 text-amber-500" />
+                        Taktischer Transfer-Schwerpunkt:
+                      </div>
+                      <p className="text-xs font-medium text-slate-900">{nextMatchday.transferGoal}</p>
                     </div>
-                    <p className="text-xs font-medium text-slate-900">
-                      {nextMatchday.transferGoal || "Umsetzung des Wochenziels unter Wettkampfbedingungen"}
-                    </p>
-                  </div>
+                  )}
 
-                  <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
-                    <div className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
-                      <Shield className="w-3.5 h-3.5 text-blue-500" />
-                      Gegner-Anforderungen & Matchplan-Notizen:
+                  {nextMatchday.opponentDemands?.trim() ? (
+                    <div className="p-2.5 bg-slate-50/50 rounded-lg border border-slate-200/60 space-y-0.5">
+                      <div className="text-2xs font-medium text-slate-600 flex items-center gap-1.5">
+                        <Shield className="w-3.5 h-3.5 text-blue-500" />
+                        Gegner-Anforderungen & Matchplan-Notizen:
+                      </div>
+                      <p className="text-xs text-slate-700">{nextMatchday.opponentDemands}</p>
                     </div>
-                    <p className="text-xs text-slate-700">
-                      {nextMatchday.opponentDemands || "Kompaktes Zentrum halten, schnelle Verlagerungen nach Balleroberung forcieren."}
-                    </p>
-                  </div>
+                  ) : (
+                    <p className="text-xs text-slate-600">Noch keine Notizen zum Gegner im Wochenplan.</p>
+                  )}
                 </div>
               </div>
             ) : loading ? (

@@ -15,7 +15,18 @@ test("nächste Einheit: früheste ab heute, nur eigene Mannschaft", () => {
 
 test("Rückblick nimmt nie eine künftige Einheit", () => {
   const all = [s("zukunft", "2027-01-05"), s("a", "2026-12-20"), s("b", "2026-12-22")];
-  assert.equal(findLastSession(all, "U15", "2026-12-27")?.id, "b");
+  assert.equal(findLastSession(all, "U15", "2026-12-27", 1439)?.id, "b");
+});
+
+test("Rückblick fragt erst nach dem Training", () => {
+  const last = (today: Partial<TrainingSession>, clock: number) =>
+    findLastSession([s("vorher", "2026-12-25"), s("heute", "2026-12-27", today)], "U15", "2026-12-27", clock)?.id;
+  const planned = { startTime: "18:00", exerciseIds: ["a", ["b", "c"]], exerciseDurations: { a: 15, b: 20, c: 30 } };
+  assert.equal(last(planned, 18 * 60 + 44), "vorher");
+  assert.equal(last(planned, 18 * 60 + 45), "heute");
+  assert.equal(last({ startTime: "10:00" }, 11 * 60 + 30), "heute");
+  assert.equal(last({}, 19 * 60 + 59), "vorher");
+  assert.equal(last({}, 20 * 60), "heute");
 });
 
 test("Übungen: Gruppen, Freitext, Kopien und PDF-Anhänge", () => {
