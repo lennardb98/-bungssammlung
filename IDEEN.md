@@ -111,7 +111,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` ist beschädigt und lässt sich nicht öffnen. Dafür wird die Original-Logodatei gebraucht.
 - **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
 - **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
-- **Spielerübersicht** (Lennard, 30.12.) – gebaut als Entwurf, noch nicht in der Hauptversion
+- **Spielerübersicht** (Lennard, 30.12.) – gebaut, mit Lennards Ja am 31.12. in der Hauptversion
   - Im Kader gibt es oben zwei Reiter: „Spieler“ (Kader pflegen wie bisher) und „Übersicht“. Die bisherige Tabelle „Trainingsbeteiligung“ ist in die Übersicht gewandert.
   - Pro Spieler: Minuten mit Anteil an der Spielzeit, Einsätze, Startelf, Durchschnitt und Trainingsquote. Ein Tipp auf die Spaltenüberschrift sortiert, ein Tipp auf den Spieler zeigt alle Spiele und verpasste Trainings.
   - Gezeigt wird die neueste Saison (Wechsel am 1. Juli). Gibt es mehrere, lässt sich umschalten.
