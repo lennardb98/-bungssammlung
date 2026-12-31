@@ -33,6 +33,7 @@ import { useAuth } from "./AuthProvider";
 import { optimizeExerciseDescription } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
+import { PlayersInput } from "./PlayersInput";
 import { ALL_PRINCIPLES_FLAT } from "../lib/principles";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
@@ -566,14 +567,9 @@ export function UploadTab() {
                 <div className="space-y-1.5">
                   <div className="flex items-center">
                     <Label className="text-xs font-semibold text-slate-700">Spieleranzahl</Label>
-                    <FormFieldTooltip content="Empfohlene Gruppengröße (z.B. '8-12 Spieler', '16+2 TW')." />
+                    <FormFieldTooltip content="Feldspieler und Torhüter getrennt. Neutrale Spieler zählen als Feldspieler." />
                   </div>
-                  <Input 
-                    value={players} 
-                    onChange={e => setPlayers(e.target.value)} 
-                    placeholder="z.B. 10 Spieler + 2 TW" 
-                    className="h-9 text-xs sm:text-sm border-slate-200"
-                  />
+                  <PlayersInput value={players} onChange={setPlayers} />
                 </div>
 
                 {/* Spielphase & Unterphasen */}

@@ -8,6 +8,7 @@ import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphon
 import { Button } from '@/components/ui/button';
 import { ExerciseRatings } from './ExerciseRatings';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
+import { playersLabel, playersText } from "../lib/playerCount";
 
 interface ExercisePreviewDialogProps {
   exercise: Exercise | null;
@@ -63,7 +64,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
               <div className="flex items-center gap-2 text-xs text-slate-600 font-medium mb-1">
                 {exercise.type && <span>{exercise.type}</span>}
                 {exercise.type && exercise.players && <span aria-hidden="true">·</span>}
-                {exercise.players && <span className="tabular-nums">{exercise.players}</span>}
+                {exercise.players && <span className="tabular-nums">{playersLabel(exercise)}</span>}
                 {(exercise.type || exercise.players) && exercise.trainer && <span aria-hidden="true">·</span>}
                 {exercise.trainer && <span>Trainer: {exercise.trainer}</span>}
               </div>
@@ -114,7 +115,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                         {exercise.players && (
                           <div className="flex flex-col gap-1">
                             <dt className="text-xs font-medium text-slate-600 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-slate-500" /> Spieleranzahl</dt>
-                            <dd className="text-sm font-medium text-slate-900 tabular-nums">{exercise.players}</dd>
+                            <dd className="text-sm font-medium text-slate-900 tabular-nums">{playersText(exercise)}</dd>
                           </div>
                         )}
                       </div>
