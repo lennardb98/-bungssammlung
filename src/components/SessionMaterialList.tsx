@@ -63,7 +63,7 @@ export function SessionMaterialPrint({ material }: Props) {
   if (!hasMaterial(material)) return null;
   const missing = uncounted(material);
   return (
-    <p className="hidden print:block text-xs text-slate-900">
+    <p className="hidden print:block print:break-after-avoid text-xs text-slate-900">
       <strong>Material:</strong> {materialText(material.needed)}
       {missing && `. ${missing}`}
     </p>
