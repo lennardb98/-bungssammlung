@@ -20,6 +20,7 @@ import { PageHeader } from "./PageHeader";
 import { PlansCard } from "./PlansCard";
 import { soloSetup } from "../lib/plans";
 import { inSameClub } from "../lib/clubs";
+import { useBackToClose } from "../lib/backToClose";
 import { OldAccountCard } from "./OldAccountCard";
 import { PictureCleanupCard } from "./PictureCleanupCard";
 import { TeamNameCheckCard } from "./TeamNameCheckCard";
@@ -86,6 +87,7 @@ export function UserManagement() {
 
   // States for Editing User Profile
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  useBackToClose(!!editingUser, () => setEditingUser(null));
   const [editDisplayName, setEditDisplayName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editRole, setEditRole] = useState<UserRole>("trainer");

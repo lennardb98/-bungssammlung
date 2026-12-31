@@ -4,7 +4,8 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { planStatus } from "../lib/plans";
 import { saveSessionWithPlans, deleteSessionWithPlans, subscribeToSessions, subscribeToExercises, subscribeToTeams, saveTeam, subscribeToUsers, subscribeToPeriodizationPlans, getSessionByIdAsync } from "@/lib/db";
 import { compareUnitWithDay, fillUnitFromDay, UnitDifference } from "@/src/lib/sharedUnit";
-import { getISOWeekNumber, getGermanWeekdayName, getTodayIsoDate } from "../lib/dateUtils";
+import { formatDateGerman, getISOWeekNumber, getGermanWeekdayName, getTodayIsoDate } from "../lib/dateUtils";
+import { readDraft } from "../lib/sessionDraft";
 import { MobileAgendaCalendar } from "./MobileAgendaCalendar";
 import { LoadingState } from "./EmptyState";
 import { PageHeader } from "./PageHeader";
@@ -20,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Plus, Trash2, Calendar, FileText, ImageOff, Search, X, Edit, Download, Target, Activity, Shield, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphone, Share2, Clock, ChevronLeft, ChevronRight, Grid, ChevronDown, ChevronUp, PenTool, Image as ImageIcon, Zap, Brain, Video, MapPin, Gauge, Eye, Sparkles, Check, CheckCircle2, SlidersHorizontal, Flame, Compass, FileUp, AlertTriangle, Loader2, ZoomIn, Clipboard, Paperclip } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ComboboxInput } from "@/components/ui/combobox-input";
 import { useAuth } from "./AuthProvider";
 import { SketchModal } from "./designer/SketchModal";
@@ -220,6 +222,15 @@ export function SessionsTab({
     typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "agenda" : "calendar"
   );
   const [agendaDate, setAgendaDate] = useState<string | undefined>(undefined);
+  /** Im Handy-Kalender angetippter Tag, den „+“ übernimmt */
+  const selectedDayRef = useRef("");
+  /** Handy: „Mehr Angaben“ aufgeklappt */
+  const [showMoreFields, setShowMoreFields] = useState(false);
+  useEffect(() => {
+    if (!isCreating) setShowMoreFields(false);
+  }, [isCreating]);
+  /** Handy: Filter beim Hinzufügen einer Übung */
+  const [showPickerFilters, setShowPickerFilters] = useState(false);
   const [showMobileDateFilter, setShowMobileDateFilter] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
@@ -567,11 +578,28 @@ export function SessionsTab({
     return "";
   });
 
+  // Hat der Trainer etwas eingegeben? Verglichen wird mit dem Stand beim Öffnen. Beim Zurückkehren
+  // aus einem anderen Bereich sagt das der Entwurf; ältere Entwürfe ohne Angabe gelten als geändert.
+  const [restoredDraft] = useState(readDraft);
+  const baselineRef = useRef<{ content: string; changed: boolean } | null>(null);
+  const hasChangesRef = useRef(!!restoredDraft && restoredDraft.changed !== false);
+  const startFreshForm = () => {
+    baselineRef.current = null;
+    hasChangesRef.current = false;
+  };
+  const [askDiscard, setAskDiscard] = useState(false);
+  /** Neue oder andere Einheit, die eine angefangene überschreiben würde: erst nachfragen */
+  const [pendingStart, setPendingStart] = useState<{ prefill: SessionPrefillData } | { session: TrainingSession } | null>(null);
+
   // Save changes to draft on change
   useEffect(() => {
     if (isCreating) {
+      const content = JSON.stringify([date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, startTime, notes, athleticNotes, goalkeeperNotes, isManualCategoryTimes && categoryDurations, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure]);
+      baselineRef.current ??= { content, changed: hasChangesRef.current };
+      hasChangesRef.current = baselineRef.current.changed || content !== baselineRef.current.content;
       const draft = {
         isCreating,
+        changed: hasChangesRef.current,
         editId,
         title,
         date,
@@ -613,6 +641,7 @@ export function SessionsTab({
         console.warn("Draft could not be saved to localStorage:", err);
       }
     } else {
+      startFreshForm();
       localStorage.removeItem("training_unit_draft");
     }
   }, [isCreating, editId, title, date, team, weeklyGoal, gamePhase, learningGoal, principle, dayFunction, methodology, intensity, cognitiveLoad, videoInput, coachTeam, playerCount, pitch, durationMinutes, startTime, notes, athleticNotes, goalkeeperNotes, categoryDurations, isManualCategoryTimes, selectedExerciseIds, exerciseNotes, exerciseDurations, exerciseSelectedFrames, exerciseCategories, exerciseSketches, exerciseCanvasStates, exerciseCoaching, exerciseProcedure, tempSessionId, periodizationLink]);
@@ -987,8 +1016,8 @@ export function SessionsTab({
     return () => window.removeEventListener("paste", onWindowPaste);
   }, [isCreating, activeSketchTarget, selectedExerciseIds]);
 
-  useEffect(() => {
-    if (initialPrefill) {
+  const applyPrefill = (initialPrefill: SessionPrefillData) => {
+      startFreshForm();
       setIsCreating(true);
       setEditId(null);
       setSelectedSession(null);
@@ -1015,18 +1044,27 @@ export function SessionsTab({
       setSelectedExerciseIds(initialPrefill.exerciseIds || []);
       setExerciseNotes({});
       setExerciseDurations({});
+      setExerciseSelectedFrames({});
+      setExerciseCategories({});
+      setExerciseSketches({});
+      setExerciseCanvasStates({});
       setExerciseCoaching({});
       setExerciseProcedure({});
+      setCategoryDurations({});
+      setIsManualCategoryTimes(false);
+      setTempSessionId("");
       setExpandedExerciseCustomization({});
       setPeriodizationLink(initialPrefill.periodizationLink || null);
       if (initialPrefill.periodizationLink) {
         setOpenedFromPeriodization(true);
       }
+  };
 
-      if (onClearPrefill) {
-        onClearPrefill();
-      }
-    }
+  useEffect(() => {
+    if (!initialPrefill) return;
+    if (isCreating && hasChangesRef.current) setPendingStart({ prefill: initialPrefill });
+    else applyPrefill(initialPrefill);
+    onClearPrefill?.();
   }, [initialPrefill]);
 
   const handleBackToDramaturgy = () => {
@@ -1053,6 +1091,7 @@ export function SessionsTab({
     // Texte, die bei älteren Einheiten nur im Wochenplan stehen, mit anzeigen – sonst gingen sie beim Speichern verloren
     const unitDay = findUnitDay(stored.id);
     const session: TrainingSession = unitDay ? { ...stored, ...fillUnitFromDay(stored, unitDay) } : stored;
+    startFreshForm();
     setEditId(session.id);
     setTitle(session.title || "");
     setDate(session.date || "");
@@ -1126,12 +1165,18 @@ export function SessionsTab({
     }, 50);
   };
 
+  // Eine angefangene Einheit nicht stillschweigend überschreiben. Ist es dieselbe, geht es dort einfach weiter.
+  const openSessionInEditor = (session: TrainingSession) => {
+    if (!isCreating || !hasChangesRef.current) loadSessionIntoEditor(session);
+    else if (session.id !== editId) setPendingStart({ session });
+  };
+
   useEffect(() => {
     if (!sessionToEditId) return;
 
     const session = sessions.find(s => s.id === sessionToEditId);
     if (session) {
-      loadSessionIntoEditor(session);
+      openSessionInEditor(session);
       if (onClearEditSessionId) {
         onClearEditSessionId();
       }
@@ -1141,7 +1186,7 @@ export function SessionsTab({
     // Fallback: Fetch directly from database by id if not yet loaded in local state
     getSessionByIdAsync(sessionToEditId).then((fetched) => {
       if (fetched) {
-        loadSessionIntoEditor(fetched);
+        openSessionInEditor(fetched);
         if (onClearEditSessionId) {
           onClearEditSessionId();
         }
@@ -1205,6 +1250,22 @@ export function SessionsTab({
     }
 
     return null;
+  };
+
+  // Nach dem Speichern den Tag der Einheit zeigen, auch wenn ein Filter sie sonst ausblendet
+  const [savedNote, setSavedNote] = useState("");
+  useEffect(() => {
+    if (!savedNote) return;
+    const timer = setTimeout(() => setSavedNote(""), 6000);
+    return () => clearTimeout(timer);
+  }, [savedNote]);
+  const showDay = (iso: string, teamName: string) => {
+    setAgendaDate(iso);
+    selectedDayRef.current = iso;
+    setCurrentMonth(new Date(`${iso}T12:00:00`));
+    setFilterTeams((prev) => (prev.length === 0 || prev.includes(teamName) ? prev : [...prev, teamName]));
+    if (filterStartDate && iso < filterStartDate) setFilterStartDate("");
+    if (filterEndDate && iso > filterEndDate) setFilterEndDate("");
   };
 
   const performSave = async (
@@ -1326,12 +1387,8 @@ export function SessionsTab({
         createdSessionId = savedSessionId;
         setEditId(savedSessionId);
       }
-      setPopupConfig({
-        isOpen: true,
-        title: "Erfolg!",
-        message: effectiveEditId ? "Trainingseinheit erfolgreich aktualisiert." : "Trainingseinheit erfolgreich gespeichert.",
-        type: 'success'
-      });
+      setSavedNote(`Gespeichert: ${[team, date && `${getGermanWeekdayName(date)}, ${formatDateGerman(date)}`].filter(Boolean).join(", ")}`);
+      showDay(date, team);
 
       try {
         localStorage.removeItem("training_unit_draft");
@@ -1480,6 +1537,8 @@ export function SessionsTab({
 
     await performSave(undefined, undefined, effectiveEditId);
   };
+
+  const requestCancel = () => (hasChangesRef.current ? setAskDiscard(true) : handleCancel());
 
   const handleCancel = () => {
     try {
@@ -2366,8 +2425,110 @@ export function SessionsTab({
             </div>
   );
 
+  /** Neue Einheit am Handy: Tag und Mannschaft sind schon ausgefüllt */
+  const startSessionOn = (iso: string) => {
+    const lastTeam = localStorage.getItem("landing_team") || profile?.team || "";
+    const known = uniqueTeams.find((t) => t.trim().toLowerCase() === lastTeam.trim().toLowerCase());
+    setDate(iso);
+    setTeam(filterTeams.length === 1 ? filterTeams[0] : known || "");
+    setAgendaDate(iso); // Nach „Abbrechen“ steht der Kalender wieder auf diesem Tag
+    setIsCreating(true);
+    window.scrollTo(0, 0);
+  };
+
+  // Am Handy stehen oben nur Datum, Mannschaft, Lernziel und Übungen, alles andere unter „Mehr Angaben“
+  const phaseFields = (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <RefreshCcw className="w-3.5 h-3.5 text-emerald-700" /> Spielphase & Unterphasen
+                      </Label>
+                      <GamePhaseSelect
+                        multiple
+                        value={gamePhase}
+                        onChange={setGamePhase}
+                        placeholder="Spielphase wählen..."
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 text-blue-600" /> Prinzipien (4 Spielphasen)
+                      </Label>
+                      <PrincipleSelect
+                        multiple
+                        value={principle}
+                        onChange={setPrinciple}
+                        placeholder="Taktische Prinzipien wählen..."
+                      />
+                    </div>
+                  </div>
+  );
+  const weeklyGoalField = (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                        Übergeordnetes Ziel der Woche
+                      </Label>
+                      <span className="hidden md:inline text-2xs text-slate-600">Strategischer Wochenschwerpunkt</span>
+                    </div>
+                    <Textarea
+                      value={weeklyGoal}
+                      onChange={e => setWeeklyGoal(e.target.value)}
+                      placeholder="Ziel der Woche eingeben oder aus dem Periodisierungsplan synchronisieren..."
+                      className="min-h-[50px] text-xs font-medium text-slate-800 leading-relaxed resize-y w-full"
+                      rows={2}
+                    />
+                  </div>
+  );
+  const moreFields: [string, unknown][] = [
+    ["Beginn", startTime], ["Spielphase", gamePhase], ["Prinzipien", principle], ["Wochenziel", weeklyGoal],
+    ["Tagesfunktion", dayFunction], ["Methodik", methodology], ["Platz", pitch], ["Spieleranzahl", playerCount],
+    ["Trainer-Team", coachTeam], ["Video", videoInput], ["Notizen", notes], ["Athletik", athleticNotes], ["Torwart", goalkeeperNotes],
+  ];
+  const filledFields = moreFields.filter(([, value]) => String(value || "").trim()).map(([label]) => label);
+  const activePickerFilters = [
+    exerciseFilterGamePhases.length > 0, exerciseFilterPrinciples.length > 0,
+    ...(modalActiveTab === "all" ? [
+      exerciseFilterCategory !== "all", exerciseFilterPhase !== "all", exerciseFilterGoal !== "all", exerciseFilterType !== "all",
+      exerciseFilterPlayers.players !== null || exerciseFilterPlayers.keepers !== null,
+    ] : []),
+  ].filter(Boolean).length;
+  const openExercisePicker = (open: boolean) => {
+    if (open && scoredRecommendedExercises.length === 0) setModalActiveTab("all");
+    setIsExerciseModalOpen(open);
+  };
+
   return (
-    <div className="space-y-4 md:space-y-8">
+    <div className="unit-editor space-y-4 md:space-y-8">
+      <ConfirmDialog
+        isOpen={askDiscard}
+        onClose={() => setAskDiscard(false)}
+        onConfirm={handleCancel}
+        title={editId ? "Änderungen verwerfen?" : "Angefangene Einheit verwerfen?"}
+        message={editId ? "Die Einheit bleibt so, wie sie zuletzt gespeichert war." : "Deine Eingaben werden nicht gespeichert."}
+        confirmLabel="Verwerfen"
+        cancelLabel="Weiter bearbeiten"
+        variant="danger"
+      />
+      <ConfirmDialog
+        isOpen={!!pendingStart}
+        onClose={() => setPendingStart(null)}
+        onConfirm={() => {
+          if (!pendingStart) return;
+          if ("prefill" in pendingStart) applyPrefill(pendingStart.prefill);
+          else loadSessionIntoEditor(pendingStart.session);
+        }}
+        title="Du hast noch eine angefangene Einheit"
+        message={`${[team, date && formatDateGerman(date)].filter(Boolean).join(", ") || "Sie"} ist noch nicht gespeichert. Möchtest du dort weitermachen oder sie verwerfen?`}
+        confirmLabel={pendingStart && "session" in pendingStart ? "Verwerfen und andere öffnen" : "Verwerfen und neu beginnen"}
+        cancelLabel="Weitermachen"
+        variant="warning"
+      />
+      {savedNote && (
+        <div role="status" className="fixed z-[60] left-4 right-20 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:left-1/2 md:right-auto md:bottom-6 md:-translate-x-1/2 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl print:hidden">
+          <Check className="w-4 h-4 shrink-0 text-emerald-400" /> <span className="min-w-0 break-words">{savedNote}</span>
+        </div>
+      )}
       <Popup
         isOpen={popupConfig.isOpen}
         onClose={() => setPopupConfig(prev => ({ ...prev, isOpen: false }))}
@@ -2474,9 +2635,9 @@ export function SessionsTab({
       )}
 
       {isCreating ? (
-        <Card className="border border-slate-200/80 shadow-2xs rounded-xl bg-white overflow-hidden">
+        <Card className="border border-slate-200/80 shadow-2xs rounded-xl bg-white overflow-hidden max-md:py-0 max-md:gap-0">
           {/* STICKY TOP ACTION BAR */}
-          <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3.5 flex flex-row justify-between items-center gap-3 max-md:py-2">
             <div>
               <div className="flex items-center gap-2">
                 <CardTitle className="text-lg font-bold text-slate-900 tracking-tight">
@@ -2488,11 +2649,11 @@ export function SessionsTab({
                   </span>
                 )}
               </div>
-              <CardDescription className="text-xs text-slate-600 mt-0.5">
+              <CardDescription className="hidden md:block text-xs text-slate-600 mt-0.5">
                 {editId ? "Details und Übungen anpassen" : "Neue Einheit planen und mit Übungen belegen"}
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2 self-end sm:self-center">
+            <div className="flex items-center gap-2 shrink-0 sm:self-center">
               {onNavigateToPeriodization && (periodizationLink || openedFromPeriodization) && (
                 <Button
                   type="button"
@@ -2511,8 +2672,8 @@ export function SessionsTab({
                 variant="outline"
                 size="sm"
                 disabled={isSaving}
-                onClick={handleCancel}
-                className="h-8 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg"
+                onClick={requestCancel}
+                className="hidden md:inline-flex h-8 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg"
               >
                 Abbrechen
               </Button>
@@ -2521,7 +2682,7 @@ export function SessionsTab({
                 disabled={isSaving}
                 onClick={() => handleSave()}
                 size="sm"
-                className="h-8 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white cursor-pointer rounded-lg shadow-xs gap-1.5"
+                className="hidden md:inline-flex h-8 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white cursor-pointer rounded-lg shadow-xs gap-1.5"
               >
                 {isSaving ? (
                   <>
@@ -2539,16 +2700,17 @@ export function SessionsTab({
                 variant="ghost"
                 size="icon"
                 disabled={isSaving}
-                onClick={handleCancel}
+                onClick={requestCancel}
                 title="Schließen"
-                className="h-8 w-8 cursor-pointer ml-1 text-slate-500 hover:text-slate-600"
+                aria-label="Schließen"
+                className="h-10 w-10 md:h-8 md:w-8 cursor-pointer ml-1 text-slate-500 hover:text-slate-600"
               >
                 <X className="w-4 h-4" />
               </Button>
             </div>
           </div>
 
-          <CardContent className="p-4 sm:p-6 space-y-6">
+          <CardContent className="p-3 sm:p-6 space-y-6">
             {onNavigateToPeriodization && periodizationLink && (
               <div className="bg-emerald-50/60 border border-emerald-200/80 text-emerald-950 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-medium">
                 <div className="flex items-center gap-2.5">
@@ -2557,7 +2719,7 @@ export function SessionsTab({
                     Vorbefüllt aus Periodisierungsplan (<strong className="font-semibold text-emerald-900">KW {(date && getISOWeekNumber(date)) || periodizationLink.calendarWeek || periodizationLink.weekNumber} · {(date && getGermanWeekdayName(date)) || periodizationLink.dayName}</strong>). Nach dem Speichern wird die Einheit automatisch im Plan verknüpft.
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 md:shrink-0">
                   <Button
                     type="button"
                     variant="default"
@@ -2582,21 +2744,21 @@ export function SessionsTab({
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-6 items-start">
               {/* LEFT COLUMN: MAIN WORKFLOW (~65%) */}
-              <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+              <div className="min-w-0 lg:col-span-7 xl:col-span-8 space-y-3 md:space-y-6">
                 {/* 1. BASISDATEN & TAKTISCHER SCHWERPUNKT */}
                 <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <div className="hidden md:flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <span className="text-xs font-semibold text-slate-900 flex items-center gap-2">
                       <Calendar className="w-3.5 h-3.5 text-emerald-700" /> Basisdaten & Mannschaft
                     </span>
-                    <span className="text-2xs text-slate-600">Stammdaten der Einheit</span>
+                    <span className="hidden md:inline text-2xs text-slate-600">Stammdaten der Einheit</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-slate-700">Datum der Einheit *</Label>
+                  <div className="grid grid-cols-2 gap-3 md:gap-4">
+                    <div className="min-w-0 space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">Datum<span className="hidden md:inline"> der Einheit</span> *</Label>
                       <Input
                         type="date"
                         value={date}
@@ -2610,40 +2772,17 @@ export function SessionsTab({
                         options={uniqueTeams}
                         value={team}
                         onValueChange={setTeam}
-                        placeholder="z.B. U19 (Mannschaft wählen oder eingeben...)"
+                        placeholder={isMobile ? "z. B. U19" : "z.B. U19 (Mannschaft wählen oder eingeben...)"}
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
-                        <RefreshCcw className="w-3.5 h-3.5 text-emerald-700" /> Spielphase & Unterphasen
-                      </Label>
-                      <GamePhaseSelect
-                        multiple
-                        value={gamePhase}
-                        onChange={setGamePhase}
-                        placeholder="Spielphase wählen..."
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
-                        <Target className="w-3.5 h-3.5 text-blue-600" /> Prinzipien (4 Spielphasen)
-                      </Label>
-                      <PrincipleSelect
-                        multiple
-                        value={principle}
-                        onChange={setPrinciple}
-                        placeholder="Taktische Prinzipien wählen..."
-                      />
-                    </div>
-                  </div>
+                  {!isMobile && phaseFields}
                 </div>
 
                 {/* 2. ZIELSETZUNGEN (WOCHENZIEL & LERNZIEL) */}
                 <div className="bg-white rounded-xl border border-slate-200/70 p-4 sm:p-5 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <div className="hidden md:flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <span className="text-xs font-semibold text-slate-900 flex items-center gap-2">
                       <Target className="w-3.5 h-3.5 text-emerald-700" /> Zielsetzungen & Coaching
                     </span>
@@ -2654,22 +2793,7 @@ export function SessionsTab({
                     )}
                   </div>
 
-                  {/* ÜBERGEORDNETES ZIEL DER WOCHE */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                        Übergeordnetes Ziel der Woche
-                      </Label>
-                      <span className="text-2xs text-slate-600">Strategischer Wochenschwerpunkt</span>
-                    </div>
-                    <Textarea
-                      value={weeklyGoal}
-                      onChange={e => setWeeklyGoal(e.target.value)}
-                      placeholder="Ziel der Woche eingeben oder aus dem Periodisierungsplan synchronisieren..."
-                      className="min-h-[50px] text-xs font-medium text-slate-800 leading-relaxed resize-y w-full"
-                      rows={2}
-                    />
-                  </div>
+                  {!isMobile && weeklyGoalField}
 
                   {/* LERNZIEL DES TRAININGS */}
                   <div className="space-y-1.5 pt-1">
@@ -2677,16 +2801,16 @@ export function SessionsTab({
                       <Label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         Lernziel des Trainings
                       </Label>
-                      <span className="text-2xs text-slate-600">Konkreter Schwerpunkt & Coachingpunkte</span>
+                      <span className="hidden md:inline text-2xs text-slate-600">Konkreter Schwerpunkt & Coachingpunkte</span>
                     </div>
                     <Textarea
                       value={learningGoal}
                       onChange={e => setLearningGoal(e.target.value)}
-                      placeholder="z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."
+                      placeholder={isMobile ? "z. B. sofortiger Balldruck nach Ballverlust" : "z. B. Die Spieler erzeugen sofortigen Balldruck, indem sie den Ballführenden direkt anlaufen, wenn sie den Ball verlieren..."}
                       className="min-h-[58px] text-xs font-medium text-slate-800 leading-relaxed resize-y w-full"
                       rows={2}
                     />
-                    <div className="p-2.5 rounded-lg bg-slate-50/70 border border-slate-200/70 text-2xs text-slate-600 leading-relaxed space-y-1">
+                    <div className="hidden md:block p-2.5 rounded-lg bg-slate-50/70 border border-slate-200/70 text-2xs text-slate-600 leading-relaxed space-y-1">
                       <div className="font-medium text-slate-700 flex items-center gap-1">
                         
                         <span>Formulierungshilfe:</span>
@@ -2708,7 +2832,7 @@ export function SessionsTab({
                           ({selectedExerciseIds.length} {selectedExerciseIds.length === 1 ? 'Übung' : 'Übungen'})
                         </span>
                       </div>
-                      <p className="text-2xs text-slate-600 mt-0.5">
+                      <p className="hidden md:block text-2xs text-slate-600 mt-0.5">
                         Chronologischer Ablauf der Einheit mit Dauern, Kategorien & Coaching
                       </p>
                     </div>
@@ -2736,16 +2860,16 @@ export function SessionsTab({
                       >
                         <FileText className="w-3.5 h-3.5" /> Freitext
                       </Button>
-                      <Dialog open={isExerciseModalOpen} onOpenChange={setIsExerciseModalOpen}>
-                        <DialogTrigger render={<Button type="button" variant="default" size="sm" className="h-8 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-medium cursor-pointer rounded-lg shadow-2xs" />}>
+                      <Dialog open={isExerciseModalOpen} onOpenChange={openExercisePicker}>
+                        <DialogTrigger render={<Button type="button" variant="default" size="sm" className="max-md:order-first max-md:w-full max-md:h-11 max-md:text-sm h-8 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-medium cursor-pointer rounded-lg shadow-2xs" />}>
                           <Plus className="w-3.5 h-3.5" /> Übung hinzufügen
                         </DialogTrigger>
-                    <DialogContent className="sm:max-w-[94vw] md:max-w-[90vw] lg:max-w-[85vw] xl:max-w-6xl w-[95vw] h-[92vh] max-h-[92vh] flex flex-col overflow-hidden p-0 rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
+                    <DialogContent className="sm:max-w-[94vw] md:max-w-[90vw] lg:max-w-[85vw] unit-editor xl:max-w-6xl w-[95vw] h-[92dvh] max-h-[92dvh] flex flex-col overflow-hidden p-0 rounded-2xl bg-white border border-slate-200/80 shadow-xl gap-0">
                       {/* Header */}
-                      <div className="px-6 py-4 pr-12 border-b border-slate-100 bg-white shrink-0">
+                      <div className="px-4 py-3 sm:px-6 sm:py-4 sm:pr-12 border-b border-slate-100 bg-white shrink-0">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
-                            <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                            <DialogTitle className="pr-10 sm:pr-0 text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
                               Übung zur Einheit hinzufügen
                               {splitTarget && (
                                 <span className="text-xs font-medium text-slate-600">
@@ -2753,7 +2877,7 @@ export function SessionsTab({
                                 </span>
                               )}
                             </DialogTitle>
-                            <p className="text-xs text-slate-600 mt-0.5">
+                            <p className="hidden sm:block text-xs text-slate-600 mt-0.5">
                               Nutze smarte Empfehlungen passend zu deiner Einheit oder wähle aus deiner gesamten Sammlung.
                             </p>
                           </div>
@@ -2770,7 +2894,7 @@ export function SessionsTab({
                               }`}
                             >
                               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                              <span>Smarte Empfehlungen</span>
+                              <span><span className="hidden sm:inline">Smarte </span>Empfehlungen</span>
                               <span className={`text-2xs px-1.5 py-0.2 rounded-full tabular-nums ${modalActiveTab === "recommended" ? "bg-emerald-100 text-emerald-800 font-bold" : "bg-slate-200 text-slate-600"}`}>
                                 {scoredRecommendedExercises.length}
                               </span>
@@ -2794,7 +2918,8 @@ export function SessionsTab({
 
                         {/* Search & Context Controls */}
                         <div className="mt-3 flex flex-col gap-2">
-                          <div className="relative">
+                          <div className="flex gap-2">
+                          <div className="relative flex-1 min-w-0">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                             <Input
                               placeholder="Übungen durchsuchen (Name, Ziel, Trainer, Phase...)..."
@@ -2812,11 +2937,21 @@ export function SessionsTab({
                               </button>
                             )}
                           </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowPickerFilters((v) => !v)}
+                            aria-expanded={showPickerFilters}
+                            className={`sm:hidden h-9 px-3 rounded-xl gap-1.5 text-xs font-medium shrink-0 ${activePickerFilters > 0 || showPickerFilters ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "bg-white text-slate-700 border-slate-200"}`}
+                          >
+                            <SlidersHorizontal className="w-3.5 h-3.5" /> Filter{activePickerFilters > 0 ? ` (${activePickerFilters})` : ""}
+                          </Button>
+                          </div>
 
                           {modalActiveTab === "recommended" ? (
                             <div className="flex flex-col gap-2 pt-1">
                               {hasActiveSessionCriteria && (
-                                <div className="flex flex-wrap items-center gap-2 text-xs bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3 py-2">
+                                <div className="hidden sm:flex flex-wrap items-center gap-2 text-xs bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3 py-2">
                                   <span className="font-bold text-emerald-900 flex items-center gap-1 shrink-0">
                                     <Target className="w-3.5 h-3.5 text-emerald-700" />
                                     Fokus dieser Einheit:
@@ -2846,7 +2981,7 @@ export function SessionsTab({
 
                                {/* Quick inspiration chips */}
                               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                                <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5">
                                   <span className="text-2xs font-bold text-slate-600 whitespace-nowrap flex items-center gap-1">
                                     <Flame className="w-3 h-3 text-amber-500" />
                                     Schnell-Filter:
@@ -2886,7 +3021,7 @@ export function SessionsTab({
                                   )}
                                 </div>
 
-                                <div className="flex items-center gap-1.5 min-w-[200px] max-w-[320px]">
+                                <div className={`${showPickerFilters ? "flex" : "hidden"} sm:flex items-center gap-1.5 min-w-[200px] max-w-[320px]`}>
                                   <label className="text-2xs font-semibold text-slate-600 whitespace-nowrap">Spielphase(n):</label>
                                   <GamePhaseSelect
                                     multiple
@@ -2898,7 +3033,7 @@ export function SessionsTab({
                                   />
                                 </div>
 
-                                <div className="flex items-center gap-1.5 min-w-[200px] max-w-[320px]">
+                                <div className={`${showPickerFilters ? "flex" : "hidden"} sm:flex items-center gap-1.5 min-w-[200px] max-w-[320px]`}>
                                   <label className="text-2xs font-semibold text-slate-600 whitespace-nowrap">Prinzip(ien):</label>
                                   <PrincipleSelect
                                     multiple
@@ -2914,7 +3049,7 @@ export function SessionsTab({
                           ) : (
                             /* Filters for All Exercises Tab */
                             <div className="space-y-1.5">
-                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 items-end gap-2 pt-1">
+                              <div className={`${showPickerFilters ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 items-end gap-2 pt-1`}>
                                 <div className="col-span-2 sm:col-span-1">
                                   <GamePhaseSelect
                                     multiple
@@ -3329,11 +3464,11 @@ export function SessionsTab({
                       </ScrollArea>
 
                       {/* Footer */}
-                      <DialogFooter className="mx-0 mb-0 px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 shrink-0 flex sm:justify-between items-center gap-2">
+                      <DialogFooter className="mx-0 mb-0 px-4 sm:px-6 py-2.5 sm:py-3.5 border-t border-slate-100 bg-slate-50/70 shrink-0 flex sm:justify-between items-center gap-2">
                         <div className="text-xs text-slate-600 hidden sm:block tabular-nums">
                           {selectedExerciseIds.length} Übung{selectedExerciseIds.length === 1 ? "" : "en"} in dieser Einheit ausgewählt
                         </div>
-                        <Button onClick={() => setIsExerciseModalOpen(false)} className="rounded-xl h-9 px-4 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">
+                        <Button onClick={() => setIsExerciseModalOpen(false)} className="w-full sm:w-auto rounded-xl h-10 sm:h-9 px-4 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">
                           Fertig
                         </Button>
                       </DialogFooter>
@@ -3745,7 +3880,7 @@ export function SessionsTab({
                                         className="w-full h-8 text-xs border-dashed"
                                         onClick={() => {
                                           setSplitTarget({ index, splitIdx });
-                                          setIsExerciseModalOpen(true);
+                                          openExercisePicker(true);
                                         }}
                                       >
                                         <Plus className="w-2.5 h-2.5 mr-1" /> Übung wählen
@@ -4662,7 +4797,31 @@ export function SessionsTab({
               </div>
 
               {/* RIGHT COLUMN: PARAMETERS, TIME BUDGET & NOTES (~35%) */}
-              <div className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-16">
+              {isMobile && (
+                <button
+                  type="button"
+                  onClick={() => setShowMoreFields((v) => !v)}
+                  aria-expanded={showMoreFields}
+                  aria-controls="unit-more-fields"
+                  className="w-full min-h-14 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left cursor-pointer"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-slate-900">Mehr Angaben</span>
+                    <span className="block text-xs text-slate-600">
+                      {filledFields.length ? `Ausgefüllt: ${filledFields.join(", ")}` : "Beginn, Zeiten, Spielphase, Belastung, Notizen"}
+                    </span>
+                  </span>
+                  <ChevronDown className={`w-5 h-5 shrink-0 text-slate-500 transition-transform ${showMoreFields ? "rotate-180" : ""}`} />
+                </button>
+              )}
+              {(!isMobile || showMoreFields) && (
+              <div id="unit-more-fields" className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-16">
+                {isMobile && (
+                  <div className="bg-white rounded-xl border border-slate-200/70 p-4 shadow-2xs space-y-4">
+                    {phaseFields}
+                    {weeklyGoalField}
+                  </div>
+                )}
                 {/* 1. GEPLANTE BRUTTO TRAININGSZEIT */}
                 <div className="bg-white rounded-xl border border-slate-200/70 p-4 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -4952,10 +5111,30 @@ export function SessionsTab({
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
+            {/* Handy: Speichern bleibt über der Leiste unten immer sichtbar */}
+            {isMobile && (
+              <>
+                <div className="h-12" aria-hidden="true" />
+                <div
+                  className="fixed inset-x-0 z-30 my-0! flex gap-2 border-t border-slate-200 bg-white px-3 py-2 print:hidden"
+                  style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}
+                >
+                  <Button type="button" variant="outline" disabled={isSaving} onClick={requestCancel} className="h-11 px-4 rounded-lg text-sm font-medium text-slate-700 cursor-pointer">
+                    Abbrechen
+                  </Button>
+                  <Button type="button" disabled={isSaving} onClick={() => handleSave()} className="h-11 flex-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold gap-1.5 cursor-pointer">
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    {isSaving ? "Speichere …" : "Einheit speichern"}
+                  </Button>
+                </div>
+              </>
+            )}
+
             {/* BOTTOM ACTION BAR */}
-            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="hidden pt-4 border-t border-slate-100 md:flex flex-wrap items-center justify-between gap-3">
               <div>
                 {onNavigateToPeriodization && (periodizationLink || openedFromPeriodization) && (
                   <Button
@@ -4975,7 +5154,7 @@ export function SessionsTab({
                   type="button"
                   variant="outline"
                   disabled={isSaving}
-                  onClick={handleCancel}
+                  onClick={requestCancel}
                   className="h-9 px-4 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg"
                 >
                   Abbrechen
@@ -5019,20 +5198,13 @@ export function SessionsTab({
                 setCurrentExerciseIndex(0);
                 setSessionDetailTab("exercises");
               }}
-              onPlanForDate={(iso) => {
-                setDate(iso);
-                if (filterTeams.length === 1) setTeam(filterTeams[0]);
-                setIsCreating(true);
-              }}
+              onSelectDay={(iso) => { selectedDayRef.current = iso; }}
+              onPlanForDate={startSessionOn}
             />
           )}
           <button
             type="button"
-            onClick={() => {
-              setDate(getTodayIsoDate());
-              if (filterTeams.length === 1) setTeam(filterTeams[0]);
-              setIsCreating(true);
-            }}
+            onClick={() => startSessionOn(selectedDayRef.current || getTodayIsoDate())}
             aria-label="Neue Einheit planen"
             className="md:hidden fixed right-4 z-30 w-14 h-14 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center active:bg-emerald-700"
             style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
@@ -5733,7 +5905,7 @@ export function SessionsTab({
                       forceBypassDuplicateCheck: true
                     });
                   }}
-                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4"
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4 h-auto min-h-11 sm:min-h-9 py-2 flex-col items-start gap-0 sm:flex-row sm:items-center sm:gap-2"
                 >
                   <span>Bestehende Einheit aktualisieren</span>
                   <span className="text-2xs opacity-85 font-normal">Überschreibt vorhandenen Eintrag</span>
@@ -5750,7 +5922,7 @@ export function SessionsTab({
                       forceBypassDuplicateCheck: true
                     });
                   }}
-                  className="w-full border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4"
+                  className="w-full border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl h-9 text-xs cursor-pointer justify-between px-4 h-auto min-h-11 sm:min-h-9 py-2 flex-col items-start gap-0 sm:flex-row sm:items-center sm:gap-2"
                 >
                   <span>Als zweite Einheit anlegen</span>
                   <span className="text-2xs text-slate-600 font-normal">z. B. Doppeltraining am selben Tag</span>

@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { Lock, X } from "lucide-react";
 import { useAuth } from "./AuthProvider";
+import { useBackToClose } from "../lib/backToClose";
 import { LOCK_KEY, PIN_LENGTH, TrackerLock, createLock, isValidPin, onlyPinDigits, parseLock, startRelease, tryPin } from "../lib/trackerLock";
 
 const readLock = () => {
@@ -52,6 +53,7 @@ export function useTrackerLock() {
 }
 
 function LockDialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useBackToClose(true, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

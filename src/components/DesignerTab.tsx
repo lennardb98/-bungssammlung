@@ -1,4 +1,5 @@
 import { inSameClub } from "../lib/clubs";
+import { useBackToClose } from "../lib/backToClose";
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -132,6 +133,7 @@ export function DesignerTab({ editExercise, onSaveComplete, onUnsavedChangesChan
   // Full Coherence Optimization States
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showOptimizationModal, setShowOptimizationModal] = useState(false);
+  useBackToClose(showOptimizationModal, () => setShowOptimizationModal(false));
   const [optimizedData, setOptimizedData] = useState<{ organization?: string, procedure: string, variations: string, coaching: string } | null>(null);
   const [showAiScreenshotModal, setShowAiScreenshotModal] = useState(false);
   const [aiCanvasNotice, setAiCanvasNotice] = useState<string | null>(null);
