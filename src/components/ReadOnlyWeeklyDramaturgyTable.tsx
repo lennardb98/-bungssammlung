@@ -60,7 +60,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
   onOpenInPeriodizationTab
 }) => {
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
-  const currentDayColumnRef = useRef<HTMLTableCellElement | null>(null);
+  const focusedColumnRef = useRef<HTMLTableCellElement | null>(null);
 
   // Training days from week
   const days: WeeklyTrainingDay[] = useMemo(() => {
@@ -98,17 +98,15 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
     setFocusedDayIndex(defaultFocusIndex);
   }, [defaultFocusIndex, week.id]);
 
-  // Auto-scroll to today column on mount or week switch
+  // Gewählten Tag in den sichtbaren Bereich rechts neben der festen Spalte holen (auf Handy und Tablet steht nur dieser Tag da)
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (currentDayColumnRef.current && tableContainerRef.current) {
+      if (focusedColumnRef.current && tableContainerRef.current) {
         const container = tableContainerRef.current;
-        const col = currentDayColumnRef.current;
-        const colLeft = col.offsetLeft;
-        const colWidth = col.offsetWidth;
-        const containerWidth = container.offsetWidth;
-        // Center the current day column
-        const scrollTo = colLeft - (containerWidth / 2) + (colWidth / 2);
+        const col = focusedColumnRef.current;
+        const labels = (col.parentElement?.firstElementChild as HTMLElement | null)?.offsetWidth || 0;
+        const free = container.offsetWidth - labels - col.offsetWidth;
+        const scrollTo = col.offsetLeft - labels - Math.max(0, free / 2);
         container.scrollTo({
           left: Math.max(0, scrollTo),
           behavior: "smooth"
@@ -270,13 +268,13 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
         ref={tableContainerRef}
         className="w-full overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-2xs scrollbar-thin"
       >
-        <table className="w-full text-xs border-collapse min-w-[820px] table-fixed">
+        <table className="w-full text-xs border-collapse lg:min-w-[820px] table-fixed">
           {/* Table Header */}
           <thead>
             <tr className="bg-slate-50/90 text-slate-900 divide-x divide-slate-200/80 border-b border-slate-200">
               <th
                 style={{ width: "145px", minWidth: "135px", maxWidth: "155px" }}
-                className="p-3 text-left bg-slate-100 text-slate-800 sticky left-0 z-20 border-r border-slate-200"
+                className="max-lg:!w-[120px] max-lg:!min-w-0 p-3 text-left bg-slate-100 text-slate-800 sticky left-0 z-20 border-r border-slate-200"
               >
                 <div className="flex flex-col gap-0.5">
                   <span className="text-emerald-700 font-semibold text-2xs">Wochenmatrix</span>
@@ -305,7 +303,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                 return (
                   <th
                     key={day.id || idx}
-                    ref={isToday ? currentDayColumnRef : undefined}
+                    ref={isFocused ? focusedColumnRef : undefined}
                     onClick={() => setFocusedDayIndex(idx)}
                     style={{
                       width: isEnlarged ? "380px" : "135px",
@@ -314,8 +312,8 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     }}
                     className={`p-2.5 sm:p-3 text-center transition-colors cursor-pointer select-none relative align-top ${
                       isEnlarged
-                        ? "bg-emerald-50/60 border-b-2 border-b-emerald-500"
-                        : "bg-slate-50/60 hover:bg-slate-100/70"
+                        ? "max-lg:!w-auto max-lg:!min-w-0 max-lg:!max-w-none bg-emerald-50/60 border-b-2 border-b-emerald-500"
+                        : "max-lg:hidden bg-slate-50/60 hover:bg-slate-100/70"
                     }`}
                     title={isEnlarged ? `${day.dayName} (Groß dargestellt)` : `Klicken, um ${day.dayName} vergrößert darzustellen`}
                   >
@@ -400,7 +398,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {value ? (
@@ -437,7 +435,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer align-top`}
                   >
                     {goal ? (
@@ -481,7 +479,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {phase && day.type !== "rest" ? (
@@ -517,7 +515,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {principle && day.type !== "rest" ? (
@@ -558,7 +556,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer align-top`}
                   >
                     {meth && day.type !== "rest" ? (
@@ -593,7 +591,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80 text-center"
-                        : "p-2 hover:bg-slate-50/70 text-center"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden text-center"
                     } transition-colors cursor-pointer`}
                   >
                     {getIntensityBadge(day.intensity, isEnlarged)}
@@ -616,7 +614,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80 text-center"
-                        : "p-2 hover:bg-slate-50/70 text-center"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden text-center"
                     } transition-colors cursor-pointer`}
                   >
                     {getCognitiveBadge(day.cognitiveLoad, isEnlarged)}
@@ -640,7 +638,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {vid && vid !== "-" && day.type !== "rest" ? (
@@ -677,7 +675,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {teamVal && day.type !== "rest" ? (
@@ -714,7 +712,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {ath && ath !== "-" && day.type !== "rest" ? (
@@ -751,7 +749,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80"
-                        : "p-2 hover:bg-slate-50/70"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden"
                     } transition-colors cursor-pointer`}
                   >
                     {tw && tw !== "-" && day.type !== "rest" ? (
@@ -775,7 +773,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
 
             {/* ROW 12: ORGANISATION (DAUER & PLATZ) */}
             <tr className="divide-x divide-slate-200/80 bg-slate-50/40 hover:bg-slate-50/80 transition-colors">
-              <td className="p-2.5 bg-slate-100/80 font-semibold text-slate-800 text-2xs sticky left-0 z-10 border-r border-slate-200">
+              <td className="p-2.5 bg-slate-100 font-semibold text-slate-800 text-2xs sticky left-0 z-10 border-r border-slate-200">
                 Organisation
               </td>
               {days.map((day, idx) => {
@@ -791,7 +789,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80 align-top"
-                        : "p-2 hover:bg-slate-50/70 align-top"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden align-top"
                     } transition-colors cursor-pointer`}
                   >
                     {day.type === "rest" ? (
@@ -840,7 +838,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
                     className={`${
                       isEnlarged
                         ? "p-3 bg-emerald-50/20 border-x border-emerald-200/80 align-top"
-                        : "p-2 hover:bg-slate-50/70 align-top"
+                        : "p-2 hover:bg-slate-50/70 max-lg:hidden align-top"
                     } transition-colors cursor-pointer`}
                   >
                     {daySessions.length > 0 ? (
@@ -997,7 +995,7 @@ export const ReadOnlyWeeklyDramaturgyTable: React.FC<ReadOnlyWeeklyDramaturgyTab
           ) : (
             <span className="font-medium">Heute liegt nicht in dieser Woche</span>
           )}
-          <span className="hidden sm:inline text-slate-500">
+          <span className="hidden lg:inline text-slate-500">
             · Klicke auf eine Spalte, um sie vergrößert darzustellen
           </span>
         </div>

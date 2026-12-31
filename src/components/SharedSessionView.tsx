@@ -3,7 +3,7 @@ import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasPicture } from "../lib/exercisePictures";
 import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
-import { Exercise, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
+import { Exercise, SessionReflection, TrainingSession, UserProfile, PeriodizationPlan } from '@/types';
 import { getCategoryDurations, getCategoryLabel, parseFreetextExercise, isPdfDocument, getFreetextAttachmentKind } from '../lib/sessionUtils';
 import { PdfViewerEmbed } from './PdfViewerEmbed';
 import { getSessionShareLink } from '../lib/shareUtils';
@@ -12,7 +12,7 @@ import { buildSessionMaterial } from '../lib/sessionMaterial';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Calendar, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, MoreHorizontal, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
+import { Calendar, MessageSquare, Users, FileText, Activity, Shield, Target, RefreshCcw, Lightbulb, Clock, Printer, Share2, Check, ArrowLeft, X, PenTool, ClipboardList, Zap, Brain, MapPin, Video, Compass, Sparkles, Sliders, MoreHorizontal, Minimize2, Maximize2, LayoutTemplate, ZoomIn, Pencil, Trash2, Download, Image as ImageIcon } from 'lucide-react';
 import { CategoryMinutes } from './CategoryMinutes';
 import { SessionTimelineBar, SessionTimelineEntry, useCurrentUnit } from './SessionTimeline';
 import { buildTimeline } from '../lib/sessionTimeline';
@@ -98,6 +98,13 @@ const getTextSketchImgClasses = (size: SketchSizeOption) => {
       return 'max-h-56 print:max-h-[140px] object-contain rounded-lg';
   }
 };
+
+const REFLECTION_LABELS: [keyof SessionReflection, string][] = [
+  ["positive", "Das hat gut funktioniert"],
+  ["improvement", "Hier gab es Anpassungsbedarf"],
+  ["takeaway", "Erkenntnis für die nächste Einheit"],
+];
+const hasReflection = (r?: SessionReflection) => REFLECTION_LABELS.some(([key]) => r?.[key]?.trim());
 
 class ErrorBoundary extends React.Component<any, any> {
   state = { hasError: false, error: null as Error | null };
@@ -1044,6 +1051,18 @@ function SharedSessionContent({
                 </div>
               );
             })()}
+            {/* Nur in der App: nicht im geteilten Link und nicht auf dem Ausdruck */}
+            {isModal && hasReflection(session.reflection) && (
+              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3 print:hidden">
+                <h3 className="font-semibold text-slate-800 flex items-center gap-2 text-xs"><MessageSquare className="w-3.5 h-3.5 text-slate-500"/> Rückblick</h3>
+                {REFLECTION_LABELS.map(([key, label]) => session.reflection?.[key]?.trim() ? (
+                  <div key={key}>
+                    <h4 className="text-xs font-medium text-slate-600">{label}</h4>
+                    <p className="text-slate-900 text-sm whitespace-pre-wrap leading-relaxed">{session.reflection[key]}</p>
+                  </div>
+                ) : null)}
+              </div>
+            )}
             {(session.notes || session.athleticNotes || session.goalkeeperNotes) && (
               <div className="space-y-3 print:space-y-2">
                 {session.notes && typeof session.notes === 'string' && (

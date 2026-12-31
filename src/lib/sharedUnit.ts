@@ -294,7 +294,8 @@ export function rescuePlanTexts(plans: PeriodizationPlan[], previous: Unit, data
   return Object.fromEntries(Object.entries(missing).filter(([key]) => isEmpty((previous as any)[key])));
 }
 
-const weekGoal = (w?: MesoWeek) => w?.weeklyGoalDetails?.goalDescription || w?.learningGoal || w?.tacticalFocus || "";
+/** Wochenziel aus dem Plan, leer wenn keins eingetragen ist */
+export const weekGoal = (w?: MesoWeek) => w?.weeklyGoalDetails?.goalDescription || w?.learningGoal || w?.tacticalFocus || "";
 
 /** Verknüpfung der Einheit zum Plan – immer aus dem Tag abgeleitet, an dem sie liegt. */
 export function buildUnitLink(plan: { id: string }, week: MesoWeek, day: WeeklyTrainingDay) {

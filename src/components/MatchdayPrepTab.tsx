@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "./AuthProvider";
 import { MatchdayMeetingPlan, MeetingPhase, MatchdayTimelineItem, PeriodizationPlan, Team } from "@/types";
 import { subscribeToMatchdayPlans, saveMatchdayPlan, deleteMatchdayPlan, subscribeToPeriodizationPlans, subscribeToTeams } from "@/lib/db";
+import { getEffectiveWeekKw, getMondayIso, getWeekMondayIso } from "../lib/dateUtils";
+import { weekGoal } from "../lib/sharedUnit";
 import { MEETING_PRESETS, DEFAULT_TIMELINE_PRESET } from "../lib/meetingPresets";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -188,41 +190,26 @@ export function MatchdayPrepTab() {
     );
     if (!teamPlan) return null;
 
-    // Search for matching week in plan
-    for (const week of teamPlan.weeks || []) {
-      const dayMatch = week.trainingDays?.some((d) => d.date === matchDate);
-      if (dayMatch || (week.startDate && week.endDate && matchDate >= week.startDate && matchDate <= week.endDate)) {
-        return {
-          planTitle: teamPlan.title,
-          weekNumber: week.weekNumber,
-          weeklyGoal: week.weeklyGoal || week.mainTopic || "Schwerpunkt Spielaufbau & Pressing",
-          gamePhase: week.gamePhase || "Mit Ball",
-          tacticalPrinciples: week.tacticalPrinciples || [],
-          learningGoal: week.learningGoal,
-        };
-      }
-    }
-
-    // Fallback: take latest or current week
-    if (teamPlan.weeks && teamPlan.weeks.length > 0) {
-      const fallbackWeek = teamPlan.weeks[teamPlan.weeks.length - 1];
-      return {
-        planTitle: teamPlan.title,
-        weekNumber: fallbackWeek.weekNumber,
-        weeklyGoal: fallbackWeek.weeklyGoal || fallbackWeek.mainTopic || "Taktischer Schwerpunkt",
-        gamePhase: fallbackWeek.gamePhase || "Mit Ball",
-        tacticalPrinciples: fallbackWeek.tacticalPrinciples || [],
-        learningGoal: fallbackWeek.learningGoal,
-      };
-    }
-
-    return null;
+    // Nur die Woche des Spiels. Eine andere Woche hätte ein anderes Wochenziel.
+    const monday = getMondayIso(matchDate);
+    const week = (teamPlan.weeks || []).find((w) => getWeekMondayIso(w, teamPlan.startDate) === monday);
+    if (!week) return null;
+    const principles = week.weeklyGoalDetails?.principles?.filter(Boolean) || [];
+    return {
+      planTitle: teamPlan.title,
+      kw: getEffectiveWeekKw(week, teamPlan.startDate),
+      weeklyGoal: weekGoal(week).trim(),
+      gamePhase: week.weeklyGoalDetails?.gamePhase || week.gamePhase || "",
+      tacticalPrinciples: principles.length ? principles : week.principle ? [week.principle] : [],
+    };
   }, [team, matchDate, periodizationPlans]);
 
   // Import weekly goal into main part notes
   const handleAdoptWeeklyGoal = () => {
     if (!linkedPeriodizationData) return;
-    const addition = `\n\n📌 WOCHENTRAINING-TRANSFER (KW ${linkedPeriodizationData.weekNumber}):\n• Schwerpunkt: ${linkedPeriodizationData.weeklyGoal}\n• Spielphase: ${linkedPeriodizationData.gamePhase}${
+    const addition = `\n\n📌 WOCHENTRAINING-TRANSFER (KW ${linkedPeriodizationData.kw}):\n• Schwerpunkt: ${linkedPeriodizationData.weeklyGoal}${
+      linkedPeriodizationData.gamePhase ? `\n• Spielphase: ${linkedPeriodizationData.gamePhase}` : ""
+    }${
       linkedPeriodizationData.tacticalPrinciples?.length
         ? `\n• Leitprinzipien: ${linkedPeriodizationData.tacticalPrinciples.join(", ")}`
         : ""
@@ -578,12 +565,16 @@ export function MatchdayPrepTab() {
             </div>
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
-                <span>Trainingswoche {linkedPeriodizationData.weekNumber} ({team}) synchronisiert</span>
-                <span className="text-emerald-400">·</span>
-                <span className="text-emerald-700 font-semibold">{linkedPeriodizationData.gamePhase}</span>
+                <span>Wochenplan KW {linkedPeriodizationData.kw} ({team})</span>
+                {linkedPeriodizationData.gamePhase && (
+                  <>
+                    <span className="text-emerald-400">·</span>
+                    <span className="text-emerald-700 font-semibold">{linkedPeriodizationData.gamePhase}</span>
+                  </>
+                )}
               </div>
               <p className="text-xs text-slate-700 font-medium mt-0.5">
-                Wochenschwerpunkt: <strong className="text-slate-900">{linkedPeriodizationData.weeklyGoal}</strong>
+                Wochenschwerpunkt: <strong className="text-slate-900">{linkedPeriodizationData.weeklyGoal || "noch nicht eingetragen"}</strong>
                 {linkedPeriodizationData.tacticalPrinciples?.length > 0 && (
                   <span className="text-slate-600 ml-1">
                     ({linkedPeriodizationData.tacticalPrinciples.join(", ")})
@@ -597,6 +588,7 @@ export function MatchdayPrepTab() {
             size="sm"
             variant="outline"
             onClick={handleAdoptWeeklyGoal}
+            disabled={!linkedPeriodizationData.weeklyGoal}
             className="text-xs font-bold bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 shrink-0 gap-1.5 cursor-pointer shadow-xs"
           >
             <Sparkles size={14} className="text-emerald-700" />

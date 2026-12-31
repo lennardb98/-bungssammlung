@@ -62,6 +62,12 @@ export interface CategoryDurations {
   ueben?: number;
 }
 
+export interface SessionReflection {
+  positive?: string;
+  improvement?: string;
+  takeaway?: string;
+}
+
 export interface TrainingSession {
   id: string;
   title?: string;
@@ -73,6 +79,8 @@ export interface TrainingSession {
   athleticNotes?: string;
   goalkeeperNotes?: string;
   categoryDurations?: CategoryDurations;
+  /** Rückblick des Trainers nach dem Training, getrennt von den geplanten Notizen */
+  reflection?: SessionReflection;
   exerciseIds: (string | string[])[];
   exerciseNotes?: Record<string, string>;
   exerciseDurations?: Record<string, number>;
