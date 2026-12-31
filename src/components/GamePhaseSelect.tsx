@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
+import { useBackToClose } from "../lib/backToClose";
 import { 
   GAME_PHASES_DATA, 
   MAIN_GAME_PHASES,
@@ -183,6 +184,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
   disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  useBackToClose(isOpen, () => setIsOpen(false));
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [showCustomInput, setShowCustomInput] = useState(false);
@@ -717,7 +719,7 @@ export const GamePhaseSelect: React.FC<GamePhaseSelectProps> = ({
                     <div key={phaseName} className="space-y-1.5">
                       {/* Phase Header with Quick Actions */}
                       <div
-                        className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${cfg.color.badge}`}
+                        className={`flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${cfg.color.badge}`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-sm shrink-0">{cfg.icon}</span>

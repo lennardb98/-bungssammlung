@@ -47,6 +47,13 @@
     --text-sm--line-height: 1.45;
 }
 
+/* Handy: Unter 16px vergrößert das iPhone die ganze Seite, sobald man in ein Feld tippt */
+@media (max-width: 767px) {
+  .unit-editor :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+
 @media print {
     :root {
         --text-2xs: 0.6875rem;

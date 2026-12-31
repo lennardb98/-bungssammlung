@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, CheckCircle, AlertCircle } from 'lucide-react';
+import { useBackToClose } from "@/src/lib/backToClose";
 
 interface PopupProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface PopupProps {
 }
 
 export function Popup({ isOpen, onClose, title, message, type = 'info' }: PopupProps) {
+  useBackToClose(isOpen, onClose);
   if (!isOpen) return null;
 
   const iconStyle =

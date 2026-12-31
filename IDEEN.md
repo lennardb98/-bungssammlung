@@ -195,23 +195,23 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Schon vorhanden: Ein Tipp auf die Kachel öffnet ein Fenster mit Bild, Ablauf und Coachingpunkten. Am Handy steht der Ablauf dort erst unter Bild und Eckdaten.
   - Gegenvorschlag: Knopf „Ablauf“ auf der Kachel, der unten ein Fenster mit Bild, Ablauf und Coachingpunkten öffnet.
   - Kleinere Alternative: kein neuer Knopf, sondern im vorhandenen Fenster den Ablauf direkt unter das Bild setzen.
-- **Handy-Navigation geprüft** (Lennard, 31.12.) – nur Einschätzung, noch nichts gebaut
-  - Geprüft an einer Kopie der Hauptversion mit Testdaten in simulierter Handygröße, nicht auf einem echten Handy.
-  - Schon in Ordnung: Leiste unten, geöffnete Einheit mit Menü „…“, „In welche Einheit?“, Vorauswahl der Mannschaft von der Startseite aus.
-  - Zuerst beheben:
-    - [ ] Eingaben gehen ohne Rückfrage verloren: „Abbrechen“ oder „X“ in der Einheit, und „Neue Einheit“ auf der Startseite bei angefangener Einheit.
-    - [ ] Zurück-Taste bei offenem Pop-up schließt nicht das Pop-up, sondern verlässt den Bereich. Gilt auch für „Mehr“.
-    - [ ] Übung hinzufügen: Filter einklappen wie in der Übungssammlung. Heute bleiben für die Liste 54 von 664 Bildpunkten Höhe.
-    - [ ] Rechts abgeschnitten: „Einheit für diesen Tag bereits vorhanden“, „Mein Profil“, Übungsvorschau (Knopf „Übung teilen“), Startseite der Wochenplanung ohne Plan.
-  - Danach, Einheit einfacher erstellen:
-    - [ ] Oben nur Datum, Mannschaft, Lernziel und Übungen. Alles andere (Spielphase, Prinzipien, Belastung, Trainer, Notizen) eingeklappt unter „Mehr Angaben“.
-    - [ ] „Einheit speichern“ immer sichtbar. Die Leiste soll oben kleben, tut es am Handy aber nicht.
-    - [ ] Mannschaft auch vom Kalender aus vorbelegen, und „+“ nimmt den angetippten Tag statt immer heute.
-    - [ ] Nach dem Speichern den Tag der Einheit zeigen, kurzer Hinweis statt Fenster „Erfolg!“ mit „Verstanden“.
-    - [ ] „Alle Übungen“ zuerst öffnen, wenn es keine Empfehlungen gibt.
-  - Kleinigkeiten:
-    - [ ] Übungsvorschau beim Hinzufügen öffnet bei den Bewertungen statt beim Bild.
-    - [ ] Eingabefelder mit kleiner Schrift (unter 16 px): Das iPhone zoomt dort beim Antippen üblicherweise hinein, auf echtem Gerät prüfen.
+- **Handy-Navigation verbessert** (Lennard, 31.12.) – gebaut als Entwurf mit Testseite, noch nicht in der Hauptversion
+  - Lennards Frage: Ist das Erstellen von Einheiten einfach genug, und lassen sich Pop-ups gut bedienen? Nach der Einschätzung: „Ja verbesser das mal“.
+  - Eingaben schützen:
+    - [x] „Abbrechen“ und „X“ fragen nach, sobald etwas eingegeben ist. Ohne Eingabe gehen sie direkt zu.
+    - [x] Gibt es eine angefangene Einheit, fragen „Neue Einheit“ und das Bearbeiten einer anderen Einheit erst nach.
+  - Pop-ups:
+    - [x] Zurück-Taste schließt das oberste Pop-up, auch das Menü „Mehr“ und die Auswahl von Spielphase und Prinzipien. (`src/lib/backToClose.ts`; neue Fenster mit `Dialog`, `ConfirmDialog` oder `Popup` können das von selbst)
+    - [x] Übung hinzufügen: Filter am Handy hinter einem Knopf. Ohne Empfehlungen öffnet sich gleich „Alle Übungen“.
+    - [x] Nicht mehr abgeschnitten: „Einheit für diesen Tag bereits vorhanden“, „Mein Profil“, Übungsvorschau, Startseite der Wochenplanung ohne Plan, Kopfzeile der Spielphasen-Auswahl.
+    - [x] Übungsvorschau beginnt oben beim Bild statt bei den Bewertungen.
+  - Einheit erstellen am Handy (am Computer bleibt das Formular, wie es war):
+    - [x] Oben nur Datum, Mannschaft, Lernziel und Übungen, der Rest unter „Mehr Angaben“. Dort steht, was schon ausgefüllt ist.
+    - [x] „Einheit speichern“ ist immer sichtbar.
+    - [x] „+“ im Kalender übernimmt den angetippten Tag und die Mannschaft von der Startseite.
+    - [x] Nach dem Speichern: kurzer Hinweis statt Fenster, und der Kalender zeigt den Tag der Einheit.
+    - [x] Größere Schrift in den Eingabefeldern, damit das iPhone beim Antippen nicht hineinzoomt.
+  - [ ] Auf einem echten Handy ausprobieren: Zurück-Wischen und Tippen in Felder. Geprüft ist es nur in simulierter Handygröße.
 - **Materialliste für Einheiten** (Lennard, 30.12.) – fertig, am 31.12. in die Hauptversion übernommen
   - In der geöffneten Einheit und bei geteilten Links steht oben „Material: 1 Großtor, 4 Minitore, 8 Hütchen, 12 Bälle“, auch auf dem Ausdruck. Ein Tipp zeigt, welche Übung was braucht.
   - Gezählt wird aus den Zeichnungen. Es gilt der höchste Bedarf einer Übung, weil Material weiterverwendet wird. Gleichzeitige Gruppen werden zusammengezählt. Aufgeklappt steht auch, was man braucht, wenn alles vorher aufgebaut wird.

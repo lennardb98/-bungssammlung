@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
+import { useBackToClose } from "../lib/backToClose";
 import { 
   TACTICAL_PRINCIPLES_DATA, 
   ALL_PRINCIPLES_FLAT, 
@@ -37,6 +38,7 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
   disabled = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  useBackToClose(isOpen, () => setIsOpen(false));
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [isAddingCustom, setIsAddingCustom] = useState(false);

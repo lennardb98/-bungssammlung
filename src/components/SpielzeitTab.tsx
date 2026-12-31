@@ -23,6 +23,7 @@ import { KaderPlayer, deleteTeamGame, saveTeamGame, subscribeTeamGames, subscrib
 import { useMyTeams } from './KaderTab';
 import { StartLockDialog } from './TrackerLock';
 import type { TrackerLock } from '../lib/trackerLock';
+import { useBackToClose } from "../lib/backToClose";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 
 // --- Typen & Hilfsfunktionen ---
@@ -133,6 +134,7 @@ export function SpielzeitTab({ onOpenKader, onLock, locked = false }: SpielzeitT
   const [toast, setToast] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ message: string; onYes: () => void; danger?: boolean } | null>(null);
   const [retroOpen, setRetroOpen] = useState(false);
+  useBackToClose(retroOpen, () => setRetroOpen(false));
   const [lockOpen, setLockOpen] = useState(false);
   const [retroValue, setRetroValue] = useState('');
   const [addN, setAddN] = useState('');

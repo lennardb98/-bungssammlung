@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { X, AlertTriangle, HelpCircle } from "lucide-react";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
+import { useBackToClose } from "@/src/lib/backToClose";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export function ConfirmDialog({
   variant = "default",
   holdToConfirm = false,
 }: ConfirmDialogProps) {
+  useBackToClose(isOpen, onClose);
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {

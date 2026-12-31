@@ -3523,7 +3523,7 @@ export function PeriodizationTab({
 
         </div>
       ) : (
-        <Card className="p-10 text-center border-dashed border-slate-200 bg-white/80 rounded-2xl">
+        <Card className="p-5 sm:p-10 text-center border-dashed border-slate-200 bg-white/80 rounded-2xl">
           <div className="flex flex-col items-center justify-center max-w-md mx-auto space-y-4">
             <div className="bg-emerald-50 p-4 rounded-2xl text-emerald-700">
               <Calendar className="w-8 h-8" />
@@ -3553,9 +3553,9 @@ export function PeriodizationTab({
               {selectedTeam !== "all" && isTeamAllowed(selectedTeam) ? (
                 <Button
                   onClick={() => handleStartTeamPeriodization(selectedTeam)}
-                  className="bg-emerald-700 hover:bg-emerald-800 font-black rounded-xl h-10 px-5 text-xs shadow-md cursor-pointer text-white gap-2"
+                  className="bg-emerald-700 hover:bg-emerald-800 font-black rounded-xl h-auto min-h-10 max-w-full whitespace-normal py-2 px-5 text-xs shadow-md cursor-pointer text-white gap-2"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-4 h-4 shrink-0" />
                   Periodisierung für {selectedTeam} ab aktueller KW starten
                 </Button>
               ) : (
@@ -3588,9 +3588,9 @@ export function PeriodizationTab({
                   onClick={handleResetPresets}
                   variant="outline"
                   size="sm"
-                  className="border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-800 font-bold rounded-xl gap-1.5 cursor-pointer h-9 px-3.5 text-xs shadow-2xs"
+                  className="border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-800 font-bold rounded-xl gap-1.5 cursor-pointer h-auto min-h-9 max-w-full whitespace-normal py-1.5 px-3.5 text-xs shadow-2xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-600" />
                   Standard-Periodisierungspläne (Muster) laden
                 </Button>
               </div>

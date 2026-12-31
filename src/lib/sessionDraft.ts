@@ -6,6 +6,8 @@ export const DRAFT_KEY = "training_unit_draft";
 export interface SessionDraft {
   isCreating?: boolean;
   editId?: string | null;
+  /** Hat der Trainer etwas eingegeben? Fehlt es (alter Entwurf), gilt er als geändert. */
+  changed?: boolean;
   date?: string;
   team?: string;
   learningGoal?: string;
@@ -34,5 +36,5 @@ export function withExercise(ids: TrainingSession["exerciseIds"] | undefined, id
 export function setExerciseInDraft(id: string, add: boolean) {
   const draft = readDraft();
   if (!draft) throw new Error("Keine angefangene Einheit");
-  localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, selectedExerciseIds: withExercise(draft.selectedExerciseIds, id, add) }));
+  localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, changed: true, selectedExerciseIds: withExercise(draft.selectedExerciseIds, id, add) }));
 }

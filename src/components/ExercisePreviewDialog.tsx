@@ -1,7 +1,7 @@
 import { ExercisePicture } from "./ExercisePicture";
 import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasPicture } from "../lib/exercisePictures";
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Exercise } from '@/types';
 import { getExerciseShareLink, generateExerciseHtml, downloadStandaloneHtml } from '../lib/shareUtils';
@@ -23,9 +23,10 @@ interface ExercisePreviewDialogProps {
 }
 
 export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelect, isSelected, selectLabel }: ExercisePreviewDialogProps) {
-  if (!exercise) return null;
-
   const [copied, setCopied] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
+
+  if (!exercise) return null;
 
   const handleShare = () => {
     try {
@@ -40,7 +41,8 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] xl:max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white rounded-2xl border border-slate-200/80 shadow-xl z-[70] gap-0">
+      {/* Fokus auf das Fenster selbst, sonst springt es zu den Sternen der Bewertung */}
+      <DialogContent ref={popupRef} initialFocus={popupRef} className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] xl:max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden print:max-h-none print:h-auto print:overflow-visible print:border-none print:shadow-none bg-white rounded-2xl border border-slate-200/80 shadow-xl z-[70] gap-0">
         <ExercisePrintSheet exercise={exercise} trainerName={exercise.trainer} />
         <div className="flex-1 overflow-y-auto print:hidden">
           <div className="flex flex-col bg-white text-slate-900 p-6">
@@ -226,7 +228,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button onClick={onClose} variant="outline" className="rounded-xl font-medium text-xs h-9 cursor-pointer">Schließen</Button>
             <Button onClick={() => printNow(exercise.name)} variant="outline" className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-100 text-slate-700 font-medium rounded-xl transition-colors h-9 px-3.5 text-xs cursor-pointer">
               <Printer className="w-3.5 h-3.5 text-slate-600" /> Drucken

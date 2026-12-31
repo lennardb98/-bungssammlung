@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown, Plus, Clock } from "lucide-react";
 import { TrainingSession } from "@/types";
 import { addDaysIso, getMondayIso, getTodayIsoDate, getISOWeekNumber } from "../lib/dateUtils";
@@ -16,6 +16,8 @@ interface Props {
   onOpenSession: (s: TrainingSession) => void;
   onPlanForDate: (isoDate: string) => void;
   initialDate?: string;
+  /** Meldet den gewählten Tag, damit „+“ ihn übernimmt */
+  onSelectDay?: (isoDate: string) => void;
   key?: string;
 }
 
@@ -42,9 +44,14 @@ export function sessionDurationMinutes(session: TrainingSession): number {
   return Number((session as any).durationMinutes || 0) || 0;
 }
 
-export function MobileAgendaCalendar({ sessions, getTeamColors, onOpenSession, onPlanForDate, initialDate }: Props) {
+export function MobileAgendaCalendar({ sessions, getTeamColors, onOpenSession, onPlanForDate, initialDate, onSelectDay }: Props) {
   const today = getTodayIsoDate();
   const [selected, setSelected] = useState<string>(initialDate || today);
+  useEffect(() => { onSelectDay?.(selected); }, [selected]);
+  // Nach dem Speichern oder aus dem Monat heraus: direkt zu diesem Tag
+  useEffect(() => {
+    if (initialDate) dayRefs.current[initialDate]?.scrollIntoView({ block: "center" });
+  }, []);
   const [showMonth, setShowMonth] = useState(false);
   const [monthAnchor, setMonthAnchor] = useState<string>(today.slice(0, 8) + "01");
   const touchX = useRef<number | null>(null);

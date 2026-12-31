@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { Popup } from "@/components/ui/Popup";
 import { useAuth } from "./AuthProvider";
+import { useBackToClose } from "../lib/backToClose";
 import { optimizeExerciseDescription } from "../services/geminiService";
 import { GamePhaseSelect } from "./GamePhaseSelect";
 import { PrincipleSelect } from "./PrincipleSelect";
@@ -99,6 +100,7 @@ export function UploadTab() {
   // Full Coherence Optimization States
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showOptimizationModal, setShowOptimizationModal] = useState(false);
+  useBackToClose(showOptimizationModal, () => setShowOptimizationModal(false));
   const [optimizedData, setOptimizedData] = useState<{ organization?: string, procedure: string, variations: string, coaching: string } | null>(null);
 
   const handleOptimizeAll = async () => {

@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Exercise, ClubSetting } from "@/types";
 import { deserializeData } from "./lib/shareUtils";
+import { useBackToClose } from "./lib/backToClose";
 import { subscribeToClubSettings } from "@/lib/db";
 
 // Große Bereiche werden erst geladen, wenn sie gebraucht werden. So muss der
@@ -91,6 +92,7 @@ function AppContent() {
     return homeTab(profile);
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  useBackToClose(isMobileMenuOpen, () => setIsMobileMenuOpen(false));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [showLegalModal, setShowLegalModal] = useState<LegalType | null>(null);

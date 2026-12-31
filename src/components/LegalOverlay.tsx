@@ -1,6 +1,7 @@
 import React from "react";
 import { X, Shield, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useBackToClose } from "../lib/backToClose";
 
 export type LegalType = "impressum" | "datenschutz" | "nutzung";
 
@@ -21,6 +22,7 @@ interface LegalOverlayProps {
 }
 
 export function LegalOverlay({ type, onClose }: LegalOverlayProps) {
+  useBackToClose(!!type, onClose);
   if (!type) return null;
 
   return (
