@@ -235,7 +235,8 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 
 - **Sperrmodus im Spielzeit-Tracker** (26.12.)
   - Knopf „Sperren“ oben im Tracker, dann eine PIN mit 4 Ziffern festlegen. Danach kann ein Spieler das Gerät bedienen, ohne in andere Bereiche zu kommen.
-  - Gesperrt gehen nur Anpfiff/Pause, Wechsel und Rückgängig. Menü, Mannschaft, Kader, Auswertung, Archiv, „Neues Spiel“, „Pause nachträglich“ und die Spieleranzahl sind weg.
+  - Gesperrt gehen nur Anpfiff/Pause, „Pause nachträglich“ (seit 31.12.), Wechsel und Rückgängig. Menü, Mannschaft, Kader, Auswertung, Archiv, „Neues Spiel“ und die Spieleranzahl sind weg.
+  - Eine nachgetragene Pause lässt sich 30 Sekunden lang mit „Rückgängig“ zurücknehmen, die Uhr läuft dann weiter, als wäre nichts gewesen.
   - Die Sperre bleibt bei Zurück-Taste, Neuladen, eingetippter Adresse und in weiteren Tabs. Nach 5 falschen PINs gibt es eine Wartezeit.
   - PIN vergessen: Wer sich mit Passwort anmeldet, entsperrt mit dem Kontopasswort. Bei Google-Anmeldung endet die Sperre 60 Minuten nach dem Antippen von selbst, weil dort auf dem eigenen Handy oft ein Tipp zum Anmelden reicht.
   - Grenze: Den Browser selbst kann die App nicht sperren. Dafür „Geführter Zugriff“ (iPhone) oder „App anheften“ (Android) nutzen.
