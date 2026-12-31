@@ -1,4 +1,5 @@
 import { ExercisePicture } from "./ExercisePicture";
+import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasPicture } from "../lib/exercisePictures";
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -95,6 +96,7 @@ export function ExercisePreviewDialog({ exercise, isOpen, onClose, onToggleSelec
                 
                 {/* Details Grid */}
                 <div className={hasPicture(exercise) ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
+                  <PlayExerciseButton exercise={exercise} name={exercise.name} className="mb-4 w-full sm:w-auto" />
                   <dl className="divide-y divide-slate-100 border-y border-slate-100">
                     {exercise.goal && (
                       <div className="py-3 flex flex-col gap-1">

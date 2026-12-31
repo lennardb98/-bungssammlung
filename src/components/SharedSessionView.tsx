@@ -1,4 +1,5 @@
 import { ExercisePicture } from "./ExercisePicture";
+import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasPicture } from "../lib/exercisePictures";
 import React, { useEffect, useState, useMemo, Component, ErrorInfo, ReactNode } from 'react';
 import { getSessionByIdAsync, getExercisesByIdsAsync, getUserProfilesByIdsAsync, getPeriodizationPlanDocByIdAsync } from '@/lib/db';
@@ -191,6 +192,16 @@ function SharedSessionContent({
   };
 
   const hasCustomExerciseOverrides = Object.keys(customExerciseSketchSizes).length > 0;
+
+  /** Abgespielt wird, was die Einheit zeigt: die abgewandelte Skizze oder die ausgewählten Bilder der Übung */
+  const renderPlayButton = (id: string, name: string, exercise?: Exercise, className?: string) => {
+    if (session?.exerciseSketches?.[id]) {
+      return <PlayExerciseButton exercise={{ canvasState: session.exerciseCanvasStates?.[id] }} name={name} className={className} />;
+    }
+    if (!exercise) return null;
+    const selected = session?.exerciseSelectedFrames?.[id];
+    return <PlayExerciseButton exercise={exercise} name={name} frame={typeof selected === "number" ? selected : undefined} className={className} />;
+  };
 
   const renderExerciseSizeSelector = (exerciseId: string, effectiveSize: SketchSizeOption) => (
     <div className={`${showLayout ? "" : "max-sm:hidden"} flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-2xs print:hidden`}>
@@ -1141,6 +1152,7 @@ function SharedSessionContent({
                                     </div>
                                   )
                                 )}
+                                {renderPlayButton(splitId, customText || `Gruppe ${splitIdx + 1}`, undefined, "mb-3 self-center")}
                                 {session.exerciseNotes?.[splitId] && (
                                   <div className="mt-2 p-3 bg-white border border-slate-200/80 rounded-lg text-xs sm:text-sm text-slate-600 italic print:p-2 print:text-xs print:border-slate-200">
                                     {session.exerciseNotes[splitId]}
@@ -1245,6 +1257,7 @@ function SharedSessionContent({
                                   <ExercisePicture of={ex} alt={ex.name} className={splitImgClass} />
                                 </div>
                               ) : null}
+                              {renderPlayButton(splitId, ex.name, ex, "mb-4 self-center")}
                               {(() => {
                                 const effectiveProcedure = session.exerciseProcedure?.[splitId] !== undefined
                                   ? session.exerciseProcedure[splitId]
@@ -1366,6 +1379,7 @@ function SharedSessionContent({
                           )
                         )}
                         
+                        {renderPlayButton(id, customText || "Freitext-Übung", undefined, "mb-3 self-center")}
                         {notes && (
                           <div className="mt-2 pt-3 border-t border-slate-100 print:pt-2 print:border-slate-200">
                              <span className="text-xs font-semibold text-slate-600 mb-1.5 block flex items-center gap-1.5 print:text-[10px]"><FileText className="w-3.5 h-3.5 text-slate-500" /> Notizen</span>
@@ -1446,13 +1460,14 @@ function SharedSessionContent({
 
                     <div className={sizeClasses.cardLayout}>
                       {session.exerciseSketches?.[id] ? (
-                        <div className={sizeClasses.sketchWrapper}>
+                        <div className={`${sizeClasses.sketchWrapper} flex-col gap-3`}>
                           <div className={sizeClasses.customSketchBadge}>
                             <span className="text-xs font-bold text-blue-600 mb-1.5 flex items-center gap-1.5 print:text-[10px]">
                               <PenTool size={13} /> Abgewandelte Skizze (für diese Einheit)
                             </span>
                             <img src={session.exerciseSketches[id]} alt={ex.name} className={sizeClasses.customSketchImg} />
                           </div>
+                          {renderPlayButton(id, ex.name)}
                         </div>
                       ) : ex.frames && ex.frames.length > 0 ? (
                         <div className={`${sizeClasses.sketchWrapper} flex-col gap-3.5`}>
@@ -1471,10 +1486,12 @@ function SharedSessionContent({
                               );
                             })}
                           </div>
+                          {renderPlayButton(id, ex.name, ex)}
                         </div>
                       ) : hasPicture(ex) ? (
-                        <div className={sizeClasses.sketchWrapper}>
+                        <div className={`${sizeClasses.sketchWrapper} flex-col gap-3`}>
                           <ExercisePicture of={ex} alt={ex.name} className={sizeClasses.standardImg} />
+                          {renderPlayButton(id, ex.name, ex)}
                         </div>
                       ) : null}
 
