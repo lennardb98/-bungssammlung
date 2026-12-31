@@ -18,6 +18,7 @@ import { printNow } from '../lib/pdfExport';
 import { useAuth } from './AuthProvider';
 import { formatDateGerman, getISOWeekNumber, getGermanWeekdayName } from '../lib/dateUtils';
 import { parseGamePhase, GAME_PHASES_DATA, getPhaseItems } from '../lib/gamePhases';
+import { playersLabel, playersText } from "../lib/playerCount";
 
 export type SketchSizeOption = 'compact' | 'standard' | 'large' | 'fullwidth';
 
@@ -495,7 +496,7 @@ function SharedSessionContent({
                   session.date && `${dayName ? `${dayName.slice(0, 2)} ` : ""}${formatDateGerman(session.date)}`,
                   totalDuration > 0 && `${totalDuration} Min.`,
                   pitch,
-                  playerCount && `${playerCount} Spieler`,
+                  playerCount && playersLabel({ players: String(playerCount) }),
                 ].filter(Boolean).join(", ")}
               </p>
             </div>
@@ -787,7 +788,7 @@ function SharedSessionContent({
                   {session.team && typeof session.team === 'string' && <span className="flex items-center gap-1.5 font-medium"><Users className="w-3.5 h-3.5 text-slate-500" /> {session.team}</span>}
                   {(totalDuration as number) > 0 && <span className="flex items-center gap-1.5 font-medium"><Clock className="w-3.5 h-3.5 text-slate-500" /> {totalDuration} Min. {plannedDuration && Number(plannedDuration) !== totalDuration ? `(Soll: ${plannedDuration} Min.)` : ''}</span>}
                   {pitch && <span className="flex items-center gap-1.5 font-medium"><MapPin className="w-3.5 h-3.5 text-slate-500" /> {pitch}</span>}
-                  {playerCount && <span className="flex items-center gap-1.5 font-medium"><Users className="w-3.5 h-3.5 text-slate-500" /> {playerCount} Spieler</span>}
+                  {playerCount && <span className="flex items-center gap-1.5 font-medium"><Users className="w-3.5 h-3.5 text-slate-500" /> {playersLabel({ players: String(playerCount) })}</span>}
                 </div>
               </div>
 
@@ -1532,7 +1533,7 @@ function SharedSessionContent({
                           {ex.players && typeof ex.players === 'string' && (
                             <div className="flex flex-col gap-0.5 print:flex-row print:items-baseline print:gap-1.5">
                               <span className="text-xs font-semibold text-slate-500 flex items-center gap-1 print:text-[10px]"><Users className="w-3 h-3" /> Spieler</span>
-                              <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{ex.players}</span>
+                              <span className="text-xs sm:text-sm font-medium text-slate-800 print:text-xs">{playersText(ex)}</span>
                             </div>
                           )}
                           {ex.type && typeof ex.type === 'string' && (

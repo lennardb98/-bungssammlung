@@ -2,6 +2,7 @@ import React from "react";
 import type { Exercise } from "@/types";
 import { hasPicture } from "../lib/exercisePictures";
 import { getPhaseItems } from "../lib/gamePhases";
+import { playersLabel } from "../lib/playerCount";
 import { ExercisePicture } from "./ExercisePicture";
 import { PrintPortrait } from "./PrintPortrait";
 
@@ -36,7 +37,7 @@ export function ExercisePrintSheet({ exercise, trainerName }: { exercise: Exerci
         </div>
         <h1 className="mt-1 text-xl font-bold leading-tight">{exercise.name}</h1>
         <p className="mt-0.5 text-xs text-slate-700">
-          {[exercise.type, exercise.players && `${exercise.players} Spieler`, trainerName && `Trainer: ${trainerName}`].filter(Boolean).join(" · ")}
+          {[exercise.type, playersLabel(exercise), trainerName && `Trainer: ${trainerName}`].filter(Boolean).join(" · ")}
         </p>
       </header>
 

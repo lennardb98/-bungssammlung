@@ -9,6 +9,7 @@ import { Target, Activity, Users, RefreshCcw, Lightbulb, ClipboardList, Megaphon
 import { ExercisePrintSheet } from './ExercisePrintSheet';
 import { printNow } from '../lib/pdfExport';
 import { useAuth } from './AuthProvider';
+import { playersText } from "../lib/playerCount";
 
 class ErrorBoundary extends React.Component<any, any> {
   state = { hasError: false, error: null as Error | null };
@@ -239,7 +240,7 @@ function SharedExerciseContent({ exerciseId, exerciseData }: { exerciseId?: stri
                   {exercise.players && (
                     <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
                       <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"><Users className="w-4 h-4 text-blue-500" /> Spieleranzahl</span>
-                      <span className="font-medium text-slate-900">{exercise.players}</span>
+                      <span className="font-medium text-slate-900">{playersText(exercise)}</span>
                     </div>
                   )}
 

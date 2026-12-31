@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { printAsPdf } from "../lib/pdfExport";
 import { shortenForColumn } from "../lib/printText";
+import { playersLabel } from "../lib/playerCount";
 import { getWeeklyPlanShareLink } from "../lib/shareUtils";
 import { MesoWeek, WeeklyTrainingDay, NLZIndividualInsight, NLZIndividualDevelopment, NLZSpecialistCoach, Exercise, TrainingSession, CustomWeeklyTemplate } from "@/types";
 import { deleteSessionWithPlans } from "@/lib/db";
@@ -3959,7 +3960,7 @@ export const NLZWeeklyPlanCockpit: React.FC<NLZWeeklyPlanCockpitProps> = ({
                           >
                             <p className="hidden print:block">
                               {[
-                                day.playerCount && `${day.playerCount} Spieler`,
+                                day.playerCount && playersLabel({ players: String(day.playerCount) }),
                                 day.pitch,
                                 (day.durationMinutes || day.type !== "rest") && `${day.durationMinutes || 90} Min.`,
                               ].filter(Boolean).join(", ")}
