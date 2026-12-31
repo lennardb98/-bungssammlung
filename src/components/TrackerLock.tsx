@@ -111,7 +111,7 @@ export function StartLockDialog({ onClose, onLock }: { onClose: () => void; onLo
     <LockDialog title="Für Spieler sperren" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <p className="text-sm text-slate-600">
-          Danach gehen nur noch Uhr und Wechsel. Alles andere in der App ist gesperrt, bis du deine PIN eingibst.
+          Danach gehen nur noch Uhr, „Pause nachträglich“ und Wechsel. Alles andere in der App ist gesperrt, bis du deine PIN eingibst.
         </p>
         <label htmlFor="lock-pin" className="block text-sm font-semibold text-slate-700">PIN festlegen ({PIN_LENGTH} Ziffern)</label>
         <PinInput value={pin} onChange={setPin} />
