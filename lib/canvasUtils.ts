@@ -421,9 +421,10 @@ export const getSnappedPosition = (
   return { x: snappedX, y: snappedY };
 };
 
-export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useGrid: boolean) => {
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
+/** `size` nur angeben, wenn das Feld skaliert gezeichnet wird und die Leinwand mehr Bildpunkte hat. */
+export const drawField = (ctx: CanvasRenderingContext2D, fieldType: string, useGrid: boolean, size: { width: number; height: number } = ctx.canvas) => {
+  const w = size.width;
+  const h = size.height;
   const cx = w / 2;
   const cy = h / 2;
 
@@ -1066,30 +1067,36 @@ export const drawLine = (ctx: CanvasRenderingContext2D, l: any, isSelected: bool
   ctx.restore();
 };
 
+export const drawElement = (ctx: CanvasRenderingContext2D, el: any) => {
+  if (el.type === 'player') drawPlayer(ctx, el, false);
+  else if (el.type === 'ball') drawBall(ctx, el, false);
+  else if (el.type === 'cone') drawCone(ctx, el, false, el.color || '#f97316');
+  else if (el.type === 'goal') drawGoal(ctx, el, false);
+  else if (el.type === 'line') drawLine(ctx, el, false);
+  else if (el.type === 'text') drawText(ctx, el, false);
+};
+
+/** Größe der Zeichenfläche, auf die sich alle Koordinaten beziehen */
+export const DRAWING_SIZE = { width: 800, height: 600 };
+
 const renderFrame = (elements: any[], fieldType: string): HTMLCanvasElement | null => {
   const canvas = document.createElement('canvas');
-  canvas.width = 800;
-  canvas.height = 600;
+  canvas.width = DRAWING_SIZE.width;
+  canvas.height = DRAWING_SIZE.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
   drawField(ctx, fieldType, false);
-  elements.forEach(el => {
-    if (el.type === 'player') drawPlayer(ctx, el, false);
-    else if (el.type === 'ball') drawBall(ctx, el, false);
-    else if (el.type === 'cone') drawCone(ctx, el, false, el.color || '#f97316');
-    else if (el.type === 'goal') drawGoal(ctx, el, false);
-    else if (el.type === 'line') drawLine(ctx, el, false);
-    else if (el.type === 'text') drawText(ctx, el, false);
-  });
+  elements.forEach(el => drawElement(ctx, el));
   return canvas;
 };
 
-/** Zoom auf den Teil des Felds, in dem etwas eingezeichnet ist. */
-const cropFrame = (canvas: HTMLCanvasElement, elements: any[]): HTMLCanvasElement => {
-  if (elements.length === 0) return canvas;
+/** Teil des Felds, in dem etwas eingezeichnet ist, mit Rand. Ohne Elemente das ganze Feld. */
+export const getDrawingBounds = (elements: any[], padding = 100): { x: number; y: number; width: number; height: number } => {
+  const { width: fieldW, height: fieldH } = DRAWING_SIZE;
+  if (elements.length === 0) return { x: 0, y: 0, width: fieldW, height: fieldH };
 
-  let minX = canvas.width, minY = canvas.height, maxX = 0, maxY = 0;
+  let minX = fieldW, minY = fieldH, maxX = 0, maxY = 0;
   elements.forEach(el => {
     const points = el.type === 'line' ? el.points : [el];
     points.forEach((p: any) => {
@@ -1100,14 +1107,17 @@ const cropFrame = (canvas: HTMLCanvasElement, elements: any[]): HTMLCanvasElemen
     });
   });
 
-  const padding = 100;
   minX = Math.max(0, minX - padding);
   minY = Math.max(0, minY - padding);
-  maxX = Math.min(canvas.width, maxX + padding);
-  maxY = Math.min(canvas.height, maxY + padding);
+  maxX = Math.min(fieldW, maxX + padding);
+  maxY = Math.min(fieldH, maxY + padding);
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+};
 
-  const width = maxX - minX;
-  const height = maxY - minY;
+/** Zoom auf den Teil des Felds, in dem etwas eingezeichnet ist. */
+const cropFrame = (canvas: HTMLCanvasElement, elements: any[]): HTMLCanvasElement => {
+  if (elements.length === 0) return canvas;
+  const { x: minX, y: minY, width, height } = getDrawingBounds(elements);
 
   const tempCanvas = document.createElement('canvas');
   tempCanvas.width = width;
