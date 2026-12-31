@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from './AuthProvider';
 import { getEffectiveWeekKw, normalizePlanDates, formatDateGerman } from '../lib/dateUtils';
+import { playersLabel, playersText } from "../lib/playerCount";
 import { 
   Calendar, 
   Users, 
@@ -772,7 +773,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   {[
                     selectedExercise.phase || "Taktische Übung",
                     selectedExercise.type,
-                    selectedExercise.players ? `${selectedExercise.players} Spieler` : null,
+                    playersLabel(selectedExercise) || null,
                     getTrainerName(selectedExercise)
                   ].filter(Boolean).join(" · ")}
                 </p>
@@ -798,7 +799,7 @@ function SharedPeriodizationContent({ planId, planData }: { planId?: string; pla
                   {selectedExercise.players && (
                     <div>
                       <dt className="text-2xs text-slate-600 font-medium">Spieler</dt>
-                      <dd className="text-xs font-semibold text-slate-900 mt-0.5 tabular-nums">{selectedExercise.players}</dd>
+                      <dd className="text-xs font-semibold text-slate-900 mt-0.5 tabular-nums">{playersText(selectedExercise)}</dd>
                     </div>
                   )}
                   {selectedExercise.type && (
