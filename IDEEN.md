@@ -212,7 +212,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [x] Nach dem Speichern: kurzer Hinweis statt Fenster, und der Kalender zeigt den Tag der Einheit.
     - [x] Größere Schrift in den Eingabefeldern, damit das iPhone beim Antippen nicht hineinzoomt.
   - [ ] Auf einem echten Handy ausprobieren: Zurück-Wischen und Tippen in Felder. Geprüft ist es nur in simulierter Handygröße.
-- **Übersicht und Tabs beurteilt** (Lennard, 31.12.) – die vier Fehler sind behoben (Testseite, noch nicht in der Hauptversion), der Rest ist nicht beauftragt
+- **Übersicht und Tabs beurteilt** (Lennard, 31.12.) – die vier Fehler sind behoben und mit Lennards Ja am 31.12. in der Hauptversion, der Rest ist nicht beauftragt
   - Fehler:
     - [x] Übersicht, „Rückblick & Trainer-Reflexion“: Antwort 2 und 3 landeten in der Einheit unter „Athletik“ und „Torwart“, Antwort 1 in den Notizen. Jetzt eigenes Feld `reflection`, in der geöffneten Einheit als „Rückblick“ sichtbar, nicht in geteilten Links und nicht auf dem Ausdruck.
       - Früher gespeicherte Antworten bleiben, wo sie sind: Von geplanten Notizen lassen sie sich nicht unterscheiden.
