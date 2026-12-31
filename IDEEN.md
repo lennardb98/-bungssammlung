@@ -2,7 +2,7 @@
 
 Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten bei „Ideen-Sammlung“ eintragen. Erledigtes wandert nach unten ins Archiv.
 
-**Stand:** 30.12.2026
+**Stand:** 31.12.2026
 
 ---
 
@@ -157,7 +157,7 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Neues Feld „Beginn“ beim Bearbeiten der Einheit. Ohne Beginn steht statt der Uhrzeit „Minute 15 bis 40“. Nach einer Übung ohne Dauer steht keine Zeit mehr.
   - Technik: `src/components/SessionTimeline.tsx`, `src/lib/sessionTimeline.ts`. Namen und Farben der Trainingsinhalte stehen in `src/lib/trainingContent.ts`.
   - [ ] Mögliche Ergänzung: „Beginn“ aus der letzten Einheit der Mannschaft vorschlagen.
-- **Übung abspielen** (Lennard, 30.12.) – gebaut, Entwurf wartet auf Lennards Ja
+- **Übung abspielen** (Lennard, 30.12.) – gebaut, mit Lennards Ja am 31.12. in der Hauptversion
   - Knopf „Übung abspielen“ im Übungsfenster, in der geöffneten Einheit und bei geteilten Links. Die Zeichnung füllt den Bildschirm und baut sich auf: Aufbau, dann jede Mannschaft, dann jeder Pfeil einzeln.
   - Läuft von selbst oder im eigenen Tempo mit den Pfeiltasten daneben. Quer gehaltenes Handy wird unterstützt.
   - Die Pfeile kommen in der Reihenfolge, in der sie gezeichnet wurden. In der Einheit wird die abgewandelte Skizze oder das ausgewählte Bild abgespielt.
