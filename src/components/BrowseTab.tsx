@@ -1,4 +1,5 @@
 import { ExercisePicture } from "./ExercisePicture";
+import { PlayExerciseButton } from "./ExercisePlayer";
 import { hasDrawing, hasPicture } from "../lib/exercisePictures";
 import React, { useState, useEffect } from "react";
 import { subscribeToExercises, deleteExercise, updateExercise, setExerciseSharing, subscribeToClubs, subscribeToUsers } from "@/lib/db";
@@ -21,12 +22,14 @@ import { Label } from "@/components/ui/label";
 import { ExerciseRatings } from "./ExerciseRatings";
 import { parseGamePhase, GAME_PHASES_DATA, matchesExerciseGamePhase, getGamePhaseFilterLabel } from "../lib/gamePhases";
 import { GamePhaseSelect, resolvePhaseInfo } from "./GamePhaseSelect";
-import { PlayerCountFilter } from "./PlayerCountFilter";
+import { NeedsKeepers, PlayerCountFilter } from "./PlayerCountFilter";
 import { AddToSession } from "./AddToSession";
-import { fitsPlayerCount } from "../lib/playerCount";
+import { ANY_PLAYERS, matchPlayers, playersLabel, playersText, type PlayerSearch } from "../lib/playerCount";
 import { PrincipleSelect } from "./PrincipleSelect";
 import { matchesExercisePrinciple, getPrincipleGroup } from "../lib/principles";
 import { UploadTab } from "./UploadTab";
+import { ExercisePrintSheet } from "./ExercisePrintSheet";
+import { printNow } from "../lib/pdfExport";
 import { Popup } from "@/components/ui/Popup";
 import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button";
 interface BrowseTabProps {
@@ -50,7 +53,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
   const [filterGoal, setFilterGoal] = useState("all");
   const [filterType, setFilterType] = useState("all");
-  const [filterPlayers, setFilterPlayers] = useState<number | null>(null);
+  const [filterPlayers, setFilterPlayers] = useState<PlayerSearch>(ANY_PLAYERS);
+  const filtersPlayers = filterPlayers.players !== null || filterPlayers.keepers !== null;
   const [filterPrinciples, setFilterPrinciples] = useState<string[]>([]);
   const [filterTrainer, setFilterTrainer] = useState("all");
   const [filterFavorite, setFilterFavorite] = useState(false);
@@ -220,7 +224,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     const matchesPhase = filterPhase === "all" || trainingPhaseOf(ex) === filterPhase;
     const matchesGoal = filterGoal === "all" || (Array.isArray(ex.goal) ? ex.goal.includes(filterGoal) : ex.goal?.trim() === filterGoal);
     const matchesType = filterType === "all" || ex.type?.trim() === filterType;
-    const matchesPlayers = filterPlayers === null || fitsPlayerCount(ex.players, filterPlayers);
+    const matchesPlayers = matchPlayers(ex, filterPlayers) !== null;
     const matchesPrinciple = matchesExercisePrinciple(ex.principle, filterPrinciples);
     const matchesTrainer = filterTrainer === "all" || getTrainerName(ex) === filterTrainer;
     const matchesFavorite = !filterFavorite || favorites.includes(ex.id!);
@@ -230,7 +234,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     return matchesClub && matchesSearch && matchesGamePhase && matchesPhase && matchesGoal && matchesType && matchesPlayers && matchesPrinciple && matchesTrainer && matchesFavorite;
   });
 
-  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filterPlayers !== null || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
+  const hasActiveFilters = filterGamePhases.length > 0 || filterPhase !== "all" || filterGoal !== "all" || filterType !== "all" || filtersPlayers || filterPrinciples.length > 0 || filterTrainer !== "all" || filterClub !== "all" || filterFavorite || searchTerm !== "";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -238,7 +242,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
     setFilterPhase("all");
     setFilterGoal("all");
     setFilterType("all");
-    setFilterPlayers(null);
+    setFilterPlayers(ANY_PLAYERS);
     setFilterPrinciples([]);
     setFilterTrainer("all");
     setFilterClub("all");
@@ -361,7 +365,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
           {(() => {
             const activeCount = [
               filterGamePhases.length > 0, filterPhase !== "all", filterGoal !== "all", filterType !== "all",
-              filterPlayers !== null, filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
+              filtersPlayers, filterPrinciples.length > 0, filterTrainer !== "all", filterClub !== "all"
             ].filter(Boolean).length;
             return (
               <Button
@@ -401,11 +405,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
         </div>
         
         {/* Secondary Filter Dropdowns */}
-        <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 pt-1`}>
-          <div className="space-y-1 col-span-2 sm:col-span-1">
-            <span className="text-xs font-semibold text-slate-600 ml-0.5 h-5 flex items-center">Wie viele Spieler?</span>
-            <PlayerCountFilter value={filterPlayers} onChange={setFilterPlayers} />
-          </div>
+        <div id="exercise-filter-grid" className={`${showFiltersMobile ? "grid" : "hidden"} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8 gap-2.5 pt-1`}>
+          <PlayerCountFilter className="col-span-2" value={filterPlayers} onChange={setFilterPlayers} />
 
           <div className="space-y-1 col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between h-5">
@@ -716,7 +717,8 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                       {ex.players && (
                         <>
                           {ex.type && <span className="text-slate-300">•</span>}
-                          <span>{ex.players} Spieler</span>
+                          <span>{playersLabel(ex)}</span>
+                          <NeedsKeepers count={matchPlayers(ex, filterPlayers)?.needsKeepers} />
                         </>
                       )}
                       {ex.goal && (
@@ -739,7 +741,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                     <p className="text-2xs font-medium text-slate-600 text-left">
                       {[
                         ex.type,
-                        ex.players ? `${ex.players} Spieler` : null,
+                        playersLabel(ex) || null,
                         ex.trainer ? `Trainer: ${getTrainerName(ex)}` : null,
                         isFromOtherClub(ex) ? `Verein: ${clubName(ex)}` : null
                       ].filter(Boolean).join(" · ")}
@@ -747,33 +749,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                     <DialogTitle className="text-lg font-bold text-slate-900 tracking-tight text-left mt-0.5">{ex.name}</DialogTitle>
                   </DialogHeader>
 
-                  <div className="flex-1 overflow-y-auto print:overflow-visible print:h-auto">
-                    <div className="flex flex-col bg-white text-slate-900 p-6 print:p-0">
-                      {/* Print-Only Brand Header */}
-                      <div className="hidden print:flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
-                        <div className="flex items-center gap-2.5">
-                          <img 
-                            src="https://i.postimg.cc/50VWc56S/8146469B-2904-4F27-866C-3FFAC116FFD3-1-102-o.jpg" 
-                            alt="CoachCanvas Logo" 
-                            className="h-10 w-auto object-contain rounded-xl"
-                            referrerPolicy="no-referrer"
-                          />
-                          <div>
-                            <h1 className="text-xl font-black text-slate-900 tracking-tight">Coach<span className="text-emerald-500">Canvas</span></h1>
-                            <p className="text-xs font-semibold text-slate-500">Digitales Trainingsarchiv</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs font-bold text-slate-700">Übungsdatenblatt</p>
-                          <p className="text-2xs font-medium text-slate-500">Gedruckt am {new Date().toLocaleDateString('de-DE')}</p>
-                        </div>
-                      </div>
-
-                      <div className="hidden print:block pb-4 border-b-2 border-slate-200 mb-4">
-                        <h2 className="text-xl font-black text-slate-900">{ex.name}</h2>
-                        {ex.trainer && <p className="text-sm flex items-center gap-1 mt-1 text-slate-600"><User className="w-4 h-4"/> Trainer: {getTrainerName(ex)}</p>}
-                      </div>
-
+                  <ExercisePrintSheet exercise={ex} trainerName={ex.trainer ? getTrainerName(ex) : undefined} />
+                  <div className="flex-1 overflow-y-auto print:hidden">
+                    <div className="flex flex-col bg-white text-slate-900 p-6">
                       {isIframe && (
                         <div className="mb-6 p-4 rounded-xl border border-amber-200/80 bg-amber-50/40 flex items-start gap-3 print:hidden">
                           <div className="bg-amber-100 p-2 rounded-lg text-amber-800 shrink-0 mt-0.5">
@@ -790,31 +768,32 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                           </div>
                         </div>
                       )}
-                      <div className="space-y-6 print:space-y-6">
-                        <div className="flex flex-col lg:flex-row gap-6 items-start print:flex-col print:gap-6">
+                      <div className="space-y-6">
+                        <div className="flex flex-col lg:flex-row gap-6 items-start">
                           {/* Image Section */}
                           {ex.frames && ex.frames.length > 0 ? (
-                            <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full print:grid print:grid-cols-2 print:gap-3 print:w-full print:overflow-visible print:pb-0">
+                            <div className="lg:w-1/2 shrink-0 flex gap-2 overflow-x-auto pb-2 snap-x w-full">
                               {ex.frames.map((frame, fIdx) => (
-                                <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative print:w-full print:h-auto print:break-inside-avoid">
-                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex relative print:bg-white print:border-slate-300 print:w-full print:justify-center">
-                                    <span className="absolute top-1 left-2 text-2xs font-medium text-slate-500 print:text-slate-600">Bild {fIdx + 1}</span>
-                                    <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain print:max-h-[220px]" />
+                                <div key={fIdx} className="flex-shrink-0 w-full flex justify-center snap-center relative">
+                                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex relative">
+                                    <span className="absolute top-1 left-2 text-2xs font-medium text-slate-500">Bild {fIdx + 1}</span>
+                                    <ExercisePicture of={frame} alt={`${ex.name} - Bild ${fIdx + 1}`} className="max-w-full max-h-[300px] object-contain" />
                                   </div>
                                 </div>
                               ))}
                             </div>
                           ) : hasPicture(ex) ? (
-                            <div className="lg:w-1/2 shrink-0 flex justify-center w-full print:w-full print:justify-start">
-                              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex print:bg-white print:border-slate-300">
-                                <ExercisePicture of={ex} alt={ex.name} className="max-w-full max-h-[300px] object-contain print:max-h-[320px]" />
+                            <div className="lg:w-1/2 shrink-0 flex justify-center w-full">
+                              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50/60 p-2 inline-flex">
+                                <ExercisePicture of={ex} alt={ex.name} className="max-w-full max-h-[300px] object-contain" />
                               </div>
                             </div>
                           ) : null}
                           
                           {/* Details Grid */}
-                          <div className={hasPicture(ex) ? "lg:w-1/2 w-full print:w-full" : "w-full"}>
-                            <dl className="divide-y divide-slate-100 border-y border-slate-100 print:border-slate-200">
+                          <div className={hasPicture(ex) ? "lg:w-1/2 w-full" : "w-full"}>
+                            <PlayExerciseButton exercise={ex} name={ex.name} className="mb-4 w-full sm:w-auto" />
+                            <dl className="divide-y divide-slate-100 border-y border-slate-100">
                               {ex.goal && (
                                 <div className="py-2.5 flex flex-col gap-1">
                                   <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Target className="w-3.5 h-3.5" /> Trainingsziel</dt>
@@ -832,7 +811,7 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                               {ex.players && (
                                 <div className="py-2.5 flex items-center justify-between gap-4">
                                   <dt className="text-2xs font-medium text-slate-600 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Spieleranzahl</dt>
-                                  <dd className="text-xs font-semibold text-slate-900 tabular-nums text-right">{ex.players}</dd>
+                                  <dd className="text-xs font-semibold text-slate-900 tabular-nums text-right">{playersText(ex)}</dd>
                                 </div>
                               )}
                               {ex.gamePhase && (() => {
@@ -871,34 +850,34 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                         </div>
 
                         {/* Text Sections */}
-                        <div className="divide-y divide-slate-100 border-t border-slate-100 print:space-y-4 print:divide-none">
+                        <div className="divide-y divide-slate-100 border-t border-slate-100">
                           {ex.procedure && (
-                            <div className="py-4 print:border print:border-slate-200 print:p-4 print:rounded-xl print:break-inside-avoid">
-                              <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2 print:text-sm">
+                            <div className="py-4">
+                              <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2">
                                 <ClipboardList className="w-4 h-4 text-emerald-700" />
                                 Ablauf
                               </h3>
-                              <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.procedure}</p>
+                              <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed">{ex.procedure}</p>
                             </div>
                           )}
 
                           {ex.variations && (
-                            <div className="py-4 print:border print:border-slate-200 print:p-4 print:rounded-xl print:break-inside-avoid">
-                              <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2 print:text-sm">
+                            <div className="py-4">
+                              <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2">
                                 <RefreshCcw className="w-4 h-4 text-amber-600" />
                                 Variationsmöglichkeiten
                               </h3>
-                              <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.variations}</p>
+                              <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed">{ex.variations}</p>
                             </div>
                           )}
 
                           {ex.coaching && (
-                            <div className="py-4 print:border print:border-slate-200 print:p-4 print:rounded-xl print:break-inside-avoid">
-                              <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2 print:text-sm">
+                            <div className="py-4">
+                              <h3 className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-2">
                                 <Megaphone className="w-4 h-4 text-slate-600" />
                                 Coachingpunkte
                               </h3>
-                              <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed print:text-xs print:text-slate-800">{ex.coaching}</p>
+                              <p className="text-slate-600 whitespace-pre-wrap text-xs sm:text-sm leading-relaxed">{ex.coaching}</p>
                             </div>
                           )}
                         </div>
@@ -922,11 +901,6 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                         {/* Ratings and comments section */}
                         <ExerciseRatings exercise={ex} />
 
-                        {/* Print-Only Brand Footer */}
-                        <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 text-slate-500 text-2xs">
-                          <div>Erstellt mit CoachCanvas – Die Trainer-Plattform</div>
-                          <div>https://coachcanvas.de</div>
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -934,6 +908,9 @@ export function BrowseTab({ onEditGraphic, onCopyGraphic, onNavigateToDesigner, 
                     <DialogClose render={<Button variant="outline" className="border-slate-200 text-slate-700 font-medium rounded-xl h-9 px-4 text-xs cursor-pointer" />}>
                       Schließen
                     </DialogClose>
+                    <Button onClick={() => printNow(ex.name)} variant="outline" className="flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl h-9 px-3.5 text-xs cursor-pointer">
+                      <Printer className="w-3.5 h-3.5 text-slate-600" /> Drucken
+                    </Button>
                     {!readOnly && <Button 
                       onClick={() => {
                         if (onCopyGraphic) onCopyGraphic(ex);

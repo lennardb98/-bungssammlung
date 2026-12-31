@@ -65,12 +65,8 @@ Unsere gemeinsame Liste für alles, was noch ansteht. Neue Ideen einfach unten b
 
 ## 🟡 Kleinere Verbesserungen
 
-- [ ] **Drucken & PDF – offene Punkte**
-  - [ ] Matrix: Sehr lange Trainingsziele (ein Tag mit viel Text) machen die Spalte lang. Idee: Im Druck nur die ersten Zeilen zeigen oder die Langfassung in einen Anhang stellen.
-  - [ ] Leere Auswahlfelder (z. B. „Spielphase wählen…“ in Abschnitt B) zeigen im Ausdruck noch den Platzhaltertext.
-  - [ ] Übungs-Druck testen (konnte noch nicht geprüft werden).
-  - [ ] Alle Ausdrucke sind global auf A4 quer eingestellt, auch Einheiten und Übungen.
-    - Prüfen, ob dort Hochformat besser passt.
+- [ ] **Drucken & PDF – Idee**
+  - [ ] Uhrzeit je Übung (z. B. „18:15 Uhr“) mit auf den Ausdruck der Einheit, wenn ein Beginn eingetragen ist.
 - [ ] **Barrierefreiheit – Rest**
   - Einige selbst gebaute Symbol-Schaltflächen (ohne Text) haben noch keine Beschriftung für Screenreader.
 - [ ] **Feste Liste „SVM U14“ in Changing Teams entfernen**
@@ -111,7 +107,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 - **Logo und App-Symbol selbst hosten** – liegen bei einem fremden Bilddienst (i.postimg.cc, 10 Stellen + `manifest.json`). `public/logo.png` ist beschädigt und lässt sich nicht öffnen. Dafür wird die Original-Logodatei gebraucht.
 - **App am Platz offline nutzbar machen** – Die App lässt sich installieren, lädt aber ohne Netz nicht (kein Service Worker). Wichtig für den Spielzeit-Tracker.
 - **Mannschaften aufräumen** – „NLZ Emsland U19 “ hat ein Leerzeichen am Ende, „1234“ und „Test“ sind Test-Mannschaften.
-- **Spielerübersicht** – Pro Spieler Einsatzminuten (Spielzeit-Archiv) und Trainingsbeteiligung (gibt es schon im Kader) zusammenführen.
+- **Spielerübersicht** (Lennard, 30.12.) – gebaut, mit Lennards Ja am 31.12. in der Hauptversion
+  - Im Kader gibt es oben zwei Reiter: „Spieler“ (Kader pflegen wie bisher) und „Übersicht“. Die bisherige Tabelle „Trainingsbeteiligung“ ist in die Übersicht gewandert.
+  - Pro Spieler: Minuten mit Anteil an der Spielzeit, Einsätze, Startelf, Durchschnitt und Trainingsquote. Ein Tipp auf die Spaltenüberschrift sortiert, ein Tipp auf den Spieler zeigt alle Spiele und verpasste Trainings.
+  - Gezeigt wird die neueste Saison (Wechsel am 1. Juli). Gibt es mehrere, lässt sich umschalten.
+  - Spieler, die aus dem Kader entfernt wurden, stehen mit ihren Minuten unter „Nicht mehr im Kader“.
+  - Grenze: Es zählen nur Spiele, die im Spielzeit-Tracker mit gewählter Mannschaft gespeichert wurden, nicht die aus „Eigener Kader (nur ich)“.
+  - Kein Ausdruck, weil die Datenschutzerklärung Spielerdaten in Ausdrucken ausschließt.
+  - Technik: `src/components/PlayerOverview.tsx`, `src/lib/playerOverview.ts`. Keine neuen Datenbank-Regeln nötig.
 - **Nutzerverwaltung mit E-Mails** (28.12.) – zurückgestellt: Lennard möchte es erstmal so lassen, noch nichts gebaut
   - Empfehlung: mit Schritt 1 anfangen.
   - **Schritt 1 – ohne neue Dienste, voraussichtlich kostenlos**
@@ -157,8 +160,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Neues Feld „Beginn“ beim Bearbeiten der Einheit. Ohne Beginn steht statt der Uhrzeit „Minute 15 bis 40“. Nach einer Übung ohne Dauer steht keine Zeit mehr.
   - Technik: `src/components/SessionTimeline.tsx`, `src/lib/sessionTimeline.ts`. Namen und Farben der Trainingsinhalte stehen in `src/lib/trainingContent.ts`.
   - [ ] Mögliche Ergänzung: „Beginn“ aus der letzten Einheit der Mannschaft vorschlagen.
-- **Übung abspielen** (28.12.) – nur Idee, nichts gebaut
-  - Auf Knopfdruck zeichnet sich eine Übung Schritt für Schritt, zum Erklären vor der Mannschaft.
+- **Übung abspielen** (Lennard, 30.12.) – gebaut, mit Lennards Ja am 31.12. in der Hauptversion
+  - Knopf „Übung abspielen“ im Übungsfenster, in der geöffneten Einheit und bei geteilten Links. Die Zeichnung füllt den Bildschirm und baut sich auf: Aufbau, dann jede Mannschaft, dann jeder Pfeil einzeln.
+  - Läuft von selbst oder im eigenen Tempo mit den Pfeiltasten daneben. Quer gehaltenes Handy wird unterstützt.
+  - Die Pfeile kommen in der Reihenfolge, in der sie gezeichnet wurden. In der Einheit wird die abgewandelte Skizze oder das ausgewählte Bild abgespielt.
+  - Hochgeladene Bilder haben keinen Knopf, weil es dazu keine Zeichnungsdaten gibt.
+  - [ ] Mögliche Ergänzung: Reihenfolge der Pfeile beim Zeichnen ändern.
+  - [ ] Mögliche Ergänzung: Bei mehreren Bildern laufen die Spieler von einer Aufstellung zur nächsten.
+  - Technik: `src/components/ExercisePlayer.tsx`, `src/lib/drawingSteps.ts`. Keine neuen Firebase-Regeln nötig.
 - **Bausteine mit „Best-Practice“-Einheiten** (Lennard, 28.12.) – noch nichts gebaut
   - Lennards Idee: eine Funktion für Bausteine und zu jedem Baustein komplette „Best-Practice“-Einheiten.
   - Stand heute: Bausteine in diesem Sinn gibt es in der App nicht. Ähnlich sind nur „Musterpläne laden“ (ganze Wochenpläne) und „Standard-Wochenplan“ (Vorlage für die Wochenstruktur), beide in der Wochenplanung.
@@ -174,7 +183,12 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - [x] Filter „Wie viele Spieler?“ als Zahl, auch beim Hinzufügen in der Einheit: 14 findet „12+2“ und „12 bis 18“. „X“ und „egal“ passen immer, „?“ und leere Angaben nie. (`src/lib/playerCount.ts`)
   - [x] Im Übungsfenster Knopf „In Einheit“: nächste Einheiten, angefangene Einheit oder neue Einheit, mit „Zurücknehmen“. (`AddToSession.tsx`)
   - [x] Dabei gefunden: Der Ausdruck aus einem geöffneten Fenster war halb abgeschnitten, behoben in `src/index.css`.
-  - [ ] Kleinigkeiten: Datum „2026-12-29“ und „Hoch (High)“ in der Einheit, leere „Smarte Empfehlungen“ beim Hinzufügen, abgeschnittene Spalte „Abo“ am Handy.
+  - [ ] Kleinigkeiten: „Hoch (High)“ in der Einheit, leere „Smarte Empfehlungen“ beim Hinzufügen, abgeschnittene Spalte „Abo“ am Handy.
+- **Feldspieler und Torhüter getrennt** (Lennard, 30.12.) – gebaut, mit Lennards Ja am 31.12. in der Hauptversion
+  - Übung: zwei Felder. Neutrale Spieler zählen als Feldspieler. Bleibt „Torhüter“ leer, gilt die Zahl wie bisher für alle zusammen.
+  - Suche (Übungssammlung und Übungsauswahl in der Einheit): zum Beispiel 12 Feldspieler und 2 Torhüter. Fehlen Torhüter, bleibt die Übung mit dem Hinweis „braucht 2 TW“ stehen.
+  - Plus bei der Spieleranzahl heißt immer Torhüter, bei allen Trainern (Lennard, 30.12.). Die App liest „12+2“ selbst als „12 + 2 TW“, niemand muss etwas nachtragen. Zahlen im Übungsnamen (oft neutrale Spieler) wertet sie nicht aus.
+  - Technik: Gespeichert wird weiter ein Text („12 + 2 TW“), keine neuen Firebase-Regeln nötig.
 - **Übungskacheln: Ablauf schneller sehen** (Lennard, 28.12.) – entschieden am 28.12.: bleibt, wie es ist, nichts gebaut
   - Lennards Idee: Kacheln als Carousel, am Handy durch Wischen Infos zum Ablauf zeigen.
   - Einschätzung: eher nicht. Wischen wird leicht übersehen, in der Kachel ist wenig Platz für den Ablauf, beim Scrollen wischt man aus Versehen, und Übungen lassen sich schlechter vergleichen.
@@ -198,6 +212,14 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
   - Kleinigkeiten:
     - [ ] Übungsvorschau beim Hinzufügen öffnet bei den Bewertungen statt beim Bild.
     - [ ] Eingabefelder mit kleiner Schrift (unter 16 px): Das iPhone zoomt dort beim Antippen üblicherweise hinein, auf echtem Gerät prüfen.
+- **Materialliste für Einheiten** (Lennard, 30.12.) – fertig, am 31.12. in die Hauptversion übernommen
+  - In der geöffneten Einheit und bei geteilten Links steht oben „Material: 1 Großtor, 4 Minitore, 8 Hütchen, 12 Bälle“, auch auf dem Ausdruck. Ein Tipp zeigt, welche Übung was braucht.
+  - Gezählt wird aus den Zeichnungen. Es gilt der höchste Bedarf einer Übung, weil Material weiterverwendet wird. Gleichzeitige Gruppen werden zusammengezählt. Aufgeklappt steht auch, was man braucht, wenn alles vorher aufgebaut wird.
+  - Bei mehreren Bildern zählt das mit dem höchsten Bedarf, bei einer abgewandelten Skizze die Skizze.
+  - Übungen mit hochgeladenem Bild oder ohne Zeichnung stehen unter „Nicht auszählbar“. Lässt sich in der ganzen Einheit nichts zählen, erscheint keine Liste.
+  - Grenze: Gezählt wird nur, was eingezeichnet ist. Ersatzbälle fehlen also.
+  - [ ] Mögliche Ergänzung: Leibchen aus den Spielerfarben ableiten.
+  - Technik: `src/lib/sessionMaterial.ts`, `src/components/SessionMaterialList.tsx`. Keine neuen Firebase-Regeln nötig.
 
 ---
 
@@ -215,6 +237,13 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
 ---
 
 ## ✅ Erledigt
+
+### Ausdrucke verbessern (30.12.2026) – mit Lennards Ja am 31.12. in der Hauptversion
+- **Hochformat** für Übungen und Einheiten. Wochenplan, Matrix und Saisonplan bleiben im Querformat (`src/components/PrintPortrait.tsx`).
+- **Übungen:** ein gemeinsames Druckblatt für alle Stellen (`src/components/ExercisePrintSheet.tsx`), meist eine Seite statt zwei bis drei. Neuer Knopf „Drucken“ im Übungsfenster.
+- **Einheiten:** weniger Leerraum, Coaching und Variationen nebeneinander, Datum in deutscher Schreibweise, Athletik und Torwart nicht mehr doppelt. Im Test 4 statt 7 Seiten.
+- **Wochenplan:** Sehr lange Trainingsziele stehen gekürzt in der Tabelle, der volle Text folgt direkt darunter (`src/lib/printText.ts`). Leere Auswahlfelder zeigen nur noch einen Strich, Formulierungshilfen werden nicht mitgedruckt.
+- **Fehler behoben:** Der Ausdruck aus einem geöffneten Fenster war in der veröffentlichten Version weiter halb abgeschnitten. Die Korrektur vom 29.12. wirkte nur im Entwicklungsmodus.
 
 - **Selbst registrieren repariert** (28.12.)
   - Die App las beim Registrieren alle Einladungen, das erlauben die Regeln nur dem Superuser. Jetzt liest sie nur die eigene Einladung.

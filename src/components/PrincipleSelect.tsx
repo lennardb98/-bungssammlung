@@ -332,7 +332,12 @@ export const PrincipleSelect: React.FC<PrincipleSelectProps> = ({
                 (multiple ? currentValues.length > 0 : value) ? "text-slate-900 font-bold" : "text-slate-500 font-normal"
               }`}
             >
-              {!multiple && value ? value : placeholder}
+              {!multiple && value ? value : (
+                <>
+                  <span className="print:hidden">{placeholder}</span>
+                  <span className="hidden print:inline">–</span>
+                </>
+              )}
             </span>
           </div>
         )}
