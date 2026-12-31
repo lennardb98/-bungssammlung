@@ -212,6 +212,21 @@ _Hier landen neue Ideen, bevor wir sie einordnen._
     - [x] Nach dem Speichern: kurzer Hinweis statt Fenster, und der Kalender zeigt den Tag der Einheit.
     - [x] Größere Schrift in den Eingabefeldern, damit das iPhone beim Antippen nicht hineinzoomt.
   - [ ] Auf einem echten Handy ausprobieren: Zurück-Wischen und Tippen in Felder. Geprüft ist es nur in simulierter Handygröße.
+- **Übersicht und Tabs beurteilt** (Lennard, 31.12.) – Einschätzung, noch nichts umgesetzt
+  - Fehler:
+    - [ ] Übersicht, „Rückblick & Trainer-Reflexion“: Antwort 2 und 3 landen in der Einheit unter „Athletik“ und „Torwart“. Sie brauchen eigene Felder. (`LandingPageTab.tsx`, `handleSaveReflection`)
+    - [ ] Der Rückblick fragt schon vor dem Training nach der heutigen Einheit.
+    - [ ] „Ausblick auf den nächsten Matchday“ zeigt ohne Eintrag erfundene Notizen („Kompaktes Zentrum halten …“). Besser leer lassen.
+    - [ ] Spieltagsvorbereitung zeigt als Wochenschwerpunkt immer „Schwerpunkt Spielaufbau & Pressing“ statt des Wochenziels aus dem Plan. (`MatchdayPrepTab.tsx`)
+    - [ ] Übersicht am Handy: In der Tabelle „Wochendramaturgie“ verdeckt die linke Spalte die Inhalte.
+  - Übersicht kürzen:
+    - [ ] Tabelle „Wochendramaturgie“ herausnehmen, sie gehört in die Wochenplanung. Nächstes Spiel und Rückblick klein darunter.
+    - [ ] „Alle Mannschaften“: pro Mannschaft eine kompakte Zeile statt einer großen Karte.
+  - Tabs:
+    - [ ] Kalender: Spiele aus dem Wochenplan anzeigen und das Lernziel statt „Vorbereiten“ oder „Belasten“.
+    - [ ] Menü: Übungssammlung zu „Planen“; Kader, Spielzeit und Turnier zusammen; „Changing Teams Turnier“ kürzer, weil abgeschnitten.
+    - [ ] Wochenplanung: Fußzeile „NLZ Emsland Ausbildungsdokument“ steht auch bei anderen Vereinen, der Speichern-Hinweis auch beim Lesen.
+    - [ ] Videoanalyse am Handy: Werkzeugleiste ist abgeschnitten.
 - **Materialliste für Einheiten** (Lennard, 30.12.) – fertig, am 31.12. in die Hauptversion übernommen
   - In der geöffneten Einheit und bei geteilten Links steht oben „Material: 1 Großtor, 4 Minitore, 8 Hütchen, 12 Bälle“, auch auf dem Ausdruck. Ein Tipp zeigt, welche Übung was braucht.
   - Gezählt wird aus den Zeichnungen. Es gilt der höchste Bedarf einer Übung, weil Material weiterverwendet wird. Gleichzeitige Gruppen werden zusammengezählt. Aufgeklappt steht auch, was man braucht, wenn alles vorher aufgebaut wird.
